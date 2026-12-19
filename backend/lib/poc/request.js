@@ -41,7 +41,7 @@ export function normalizeDataset(value, testCase, language, brand) {
       : typeof value === 'string'
         ? value.trim()
         : '';
-  if (!candidate || !hasPocDataset(candidate)) {
+  if (!candidate || !hasPocDataset(candidate, brand)) {
     throw Object.assign(new Error(text.invalidDataset), { status: 400 });
   }
   return candidate;

@@ -59,6 +59,7 @@ fi
 step "Test frontend (edge server + POC logic)"
 node -e "const [maj,min]=process.versions.node.split('.').map(Number); if (maj < 22 || (maj === 22 && min < 18)) { console.error('Cần Node >= 22.18 để chạy frontend tests (type stripping).'); process.exit(1); }"
 node --test frontend/test/*.test.mjs
+npm --prefix frontend run test:a11y
 
 step "Build frontend (tsc --noEmit + vite build)"
 if [ ! -d frontend/node_modules ]; then

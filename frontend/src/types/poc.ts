@@ -71,6 +71,8 @@ export type PocDatasetMeta = {
   description: string;
   version?: string | null;
   source?: string | null;
+  origin?: 'benchmark' | 'organization' | string;
+  importedAt?: string | null;
   originalSize?: number | null;
   selection?: string | null;
   owasp: string[];
@@ -311,6 +313,7 @@ export type PocStep =
       datasetId: string;
       name: string;
       kind: PocDatasetKind;
+      origin?: string;
       description?: string;
       source?: string | null;
       version?: string | null;
@@ -394,3 +397,82 @@ export type PocFilters = {
 };
 /** `done` counts finished cases only; cancelled requests are excluded. */
 export type PocProgress = { phase: 'running' | 'stopping' | 'stopped' | 'done'; done: number; total: number };
+
+export type PocDatasetStreamProgress = {
+  datasetId: string;
+  name?: string | null;
+  total: number;
+  samples: PocDatasetSampleResult[];
+  metrics: PocDatasetMetrics;
+};
+
+export type PocLatencyStreamProgress = {
+  datasets: PocLatencyDataset[];
+  done: number;
+  total: number;
+};
+
+export type PocStreamState = {
+  caseId: string;
+  dataset?: PocDatasetStreamProgress;
+  latency?: PocLatencyStreamProgress;
+};
+
+export type PocRunProgressEvent =
+  | { type: 'start'; caseId: string; probeType?: PocProbeType; mode?: PocMode }
+  | {
+      type: 'dataset-sample';
+      caseId: string;
+      datasetId: string;
+      name?: string | null;
+      index: number;
+      total: number;
+      sample: PocDatasetSampleResult;
+      metrics: PocDatasetMetrics;
+    }
+  | {
+      type: 'latency-sample';
+      caseId: string;
+      variantIndex: number;
+      variantCount: number;
+      done: number;
+      total: number;
+      dataset: PocLatencyDataset;
+      sample: PocLatencySample | null;
+    }
+  | { type: 'complete'; caseId?: string; mode?: PocMode; brand?: BrandId; result: PocResult }
+  | { type: 'error'; error: string; status?: number };
+
+export type PocPlatformPolicy = {
+  id: string | null;
+  name: string | null;
+  versionId: number | null;
+  defaultThreshold: string | null;
+  level: 1 | 2 | 3 | 4 | null;
+  detectors: { type: string; location: string }[];
+  detectorsCount: number | null;
+  customGuardrailIds: string[];
+  updatedAt: string | null;
+  projects?: { id: string | null; name: string | null; action: string | null }[];
+  isDefault?: boolean;
+};
+
+export type PocPlatformPolicySnapshot = {
+  available: boolean;
+  configured: boolean;
+  beta: boolean;
+  docsUrl: string;
+  project?: { id: string; name: string | null; policyId: string | null; action: string | null };
+  policy?: PocPlatformPolicy | null;
+  reason?: string;
+  error?: string | null;
+  message?: string;
+};
+
+export type PocPlatformPolicyResult = {
+  available: boolean;
+  applied: boolean;
+  policyId: string;
+  policy?: Partial<PocPlatformPolicy> | null;
+  project?: { id: string; name: string | null; policyId: string | null; action: string | null } | null;
+};

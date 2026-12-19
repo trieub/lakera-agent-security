@@ -36,7 +36,7 @@
 ## 4. Testing
 
 - Backend: `node:test` with mock HTTP servers for LiteLLM/Lakera/Langfuse/Elasticsearch; integration tests spawn real backend/RAG/agent processes. Add regression tests for guardrails, ownership, validation, limits, timeouts and deployment parity.
-- Frontend: pure logic tests via Node type stripping (`frontend/test/*.test.mjs`); edge proxy tests spawn `frontend/server.mjs`; add tests for NDJSON/SSE parsing, storage parsing, POC helpers and security headers/auth.
+- Frontend: pure logic tests via Node type stripping (`frontend/test/*.test.mjs`); edge proxy tests spawn `frontend/server.mjs`; Vitest + jsdom + axe-core accessibility/focus-trap tests (`frontend/test-a11y/*.test.mjs`); add tests for NDJSON/SSE parsing, storage parsing, POC helpers and security headers/auth.
 - Every behavior/security change needs a failing-then-passing regression test. Keep tests deterministic, offline and fast; no real network/LLM calls.
 
 ## 5. Infrastructure and Docs

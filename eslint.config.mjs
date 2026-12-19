@@ -28,7 +28,13 @@ export default tseslint.config(
     files: ['frontend/**/*.{ts,tsx}'],
   })),
   {
-    files: ['backend/**/*.js', 'mcp/**/*.js', 'frontend/server.mjs', 'frontend/test/**/*.mjs'],
+    files: [
+      'backend/**/*.js',
+      'mcp/**/*.js',
+      'frontend/server.mjs',
+      'frontend/test/**/*.mjs',
+      'frontend/test-a11y/**/*.mjs',
+    ],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
@@ -52,6 +58,20 @@ export default tseslint.config(
       ecmaVersion: 2022,
       sourceType: 'script',
       globals: { ...globals.browser },
+    },
+    rules: {
+      'no-console': 'off',
+      eqeqeq: ['error', 'smart'],
+      'no-var': 'error',
+      'prefer-const': 'error',
+    },
+  },
+  {
+    files: ['frontend/test-a11y/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: { ...globals.node, ...globals.browser },
     },
     rules: {
       'no-console': 'off',

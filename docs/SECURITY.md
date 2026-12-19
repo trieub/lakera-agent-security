@@ -32,13 +32,14 @@ Browser → edge proxy → backend → internal gateway/RAG/MCP/agent → extern
 
 | Layer | Controls |
 |---|---|
-| Edge (`frontend/server.mjs`) | CSP `'self'` only (no third-party fonts/scripts), X-Frame-Options DENY, nosniff, no-referrer, Permissions-Policy, COOP/CORP, optional HSTS (`ENABLE_HSTS=true`), upload limit 413, request timeout 300 s, static path traversal guard, no source maps/debug endpoints |
+| Edge (`frontend/server.mjs`) | CSP `'self'` only (no third-party fonts/scripts), X-Frame-Options DENY, nosniff, no-referrer, Permissions-Policy, COOP/CORP, optional HSTS (`ENABLE_HSTS=true`), optional HTTP Basic auth (`ADMIN_BASIC_AUTH`) for `/console` + `/poc`, per-IP rate limit, upload limit 413, request timeout 300 s, static path traversal guard, no source maps/debug endpoints |
 | Backend | Body size limits, strict validation of ids/upload fields, owner/conversation checks (`customerId`, `guest:<cap>`, `a2a`, brand), read-only internal notes mount, fail-closed guardrail defaults, deterministic scope guard + RAG injection scanner, secret masking, graceful shutdown |
 | AI Gateway | Only LiteLLM talks to Ollama; master key server-side; internal chat/embedding model groups excluded from gateway guardrail policy to avoid double screening; browser uses LiteLLM via backend only |
 | MCP | Public tools separate from bank tools; `/mcp/bank` requires HS256 scoped token per customer/brand; unknown tools rejected |
 | Data/RAG | Ingest screened once (Lakera + local scanner), chunked and owner-scoped; retrieval re-filters risky chunks and strips invisible controls; private document ids/owners isolated per brand |
 | Observability | SIEM sanitizer strips sensitive keys (`content`, `messages`, `prompt`, `answer`, `token`, `api_key`, …) and bounds queue/ring buffers; Langfuse queue bounded, errors swallowed |
 | Browser storage | POC results/manual notes only in `sessionStorage` tied to backend epoch; settings per brand in `localStorage`; no credentials stored there |
+| Organization data / Platform API | Imported datasets stay in bounded backend memory (no disk/log), validated/deduped; Platform API credentials resolved server-side, never returned; policy create/apply uses allowlisted Platform host, explicit `apply:true` + UI confirmation, and audit events |
 
 ## 4. OWASP LLM Top 10 Mapping
 

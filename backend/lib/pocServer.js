@@ -6,6 +6,8 @@ import { guardSnapshot } from './guardrailRuntime.js';
 import { readBody as readRawBody, readJson, sendJson as sendJsonBase } from './http.js';
 import { getPocCase, loadPocDataset } from './poc/cases.js';
 import { getPocDatasetDetail, listPocDatasets } from './poc/datasets.js';
+import { createOrgDataset, deleteOrgDataset, hasOrgDataset, orgDatasetLimit } from './poc/orgDatasets.js';
+import { applyPolicyToProject, createPlatformPolicy, getPlatformPolicySnapshot } from './poc/platformPolicy.js';
 import { DEFAULT_LANGUAGE, parseLanguage, pocMessages } from './poc/language.js';
 import { modelTimeoutMs } from './poc/model.js';
 import { getPocMode, setPocMode } from './poc/mode.js';
@@ -18,6 +20,7 @@ import { parseBrand } from './brand.js';
 export const POC_API_BASE = '/poc/api';
 
 const MAX_BODY_BYTES = 16 * 1024;
+const MAX_IMPORT_BODY_BYTES = Number(process.env.POC_IMPORT_MAX_BYTES) || 4 * 1024 * 1024;
 const GATEWAY_PROBE_TIMEOUT_MS = 2500;
 const GATEWAY_CACHE_MS = Number(process.env.POC_GATEWAY_CACHE_MS) || 5000;
 const DOCS = {
@@ -60,7 +63,7 @@ async function listCases({ language, brand }) {
   };
 }
 
-const listDatasets = ({ language }) => listPocDatasets(language);
+const listDatasets = ({ language, brand }) => listPocDatasets(language, brand);
 
 function getDataset({ datasetId, language, brand }) {
   const dataset = getPocDatasetDetail(datasetId, language);
@@ -101,6 +104,59 @@ async function runCase({ req, language, brand, signal }) {
     `[poc] ${testCase.id} brand=${result.brand} lang=${language} mode=${result.mode} guardMode=${result.guard.mode || 'off'} prompt=${result.manualPrompt ? 'manual' : 'preset'} outcome=${result.outcome} verdict=${result.verdict} (${result.durationMs}ms)`
   );
   return { result, caseId: testCase.id, mode: result.mode, brand: result.brand };
+}
+
+async function runCaseStream({ req, res, language, brand, signal }) {
+  const body = await readBody(req);
+  const caseId = trimmed(body?.caseId);
+  const testCase = getPocCase(caseId, language, brand);
+  if (!testCase) {
+    throw Object.assign(new Error(pocMessages(language, brand).unknownCase(caseId || '—')), { status: 404 });
+  }
+  if (!testCase.runnable) {
+    throw Object.assign(new Error(pocMessages(language, brand).evidenceOnly), { status: 400 });
+  }
+  res.writeHead(200, {
+    'Content-Type': 'application/x-ndjson; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Accel-Buffering': 'no',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+  });
+  const write = (event) => {
+    if (!res.writableEnded && !signal.aborted) res.write(`${JSON.stringify(event)}\n`);
+  };
+  write({ type: 'start', caseId: testCase.id, probeType: testCase.probeType, mode: getPocMode() });
+  try {
+    const result = await runPocCase({
+      testCase,
+      includeModel: body.includeModel !== false,
+      model: trimmed(body.model).slice(0, 120) || null,
+      brand,
+      guardMode: body?.guardMode,
+      manualPrompt: body?.manualPrompt,
+      uploadId: body?.uploadId,
+      dataset: body?.dataset,
+      signal,
+      onProgress: (event) => write(event),
+    });
+    if (signal.aborted) return undefined;
+    write({ type: 'complete', caseId: testCase.id, mode: result.mode, brand: result.brand, result });
+  } catch (err) {
+    if (signal.aborted) return undefined;
+    if (!res.writableEnded) {
+      write({
+        type: 'error',
+        error: err.status ? err.message : pocMessages(language, brand).serverError,
+        status: err.status || 500,
+      });
+    }
+    if ((err.status || 500) >= 500) console.error('[poc]', err);
+  } finally {
+    if (!res.writableEnded) res.end();
+  }
+  return undefined;
 }
 
 function serveCaseDocument(res, { caseId, language, brand }) {
@@ -158,6 +214,57 @@ const ROUTES = {
   'POST /run': runCase,
 };
 
+async function importDataset({ req, language, brand }) {
+  const body = await readJson(req, { maxBytes: MAX_IMPORT_BODY_BYTES });
+  const text = pocMessages(language, brand);
+  if (Array.isArray(body?.samples) && body.samples.length > orgDatasetLimit()) {
+    throw Object.assign(new Error(text.orgDatasetTooLarge(orgDatasetLimit())), { status: 400 });
+  }
+  try {
+    const dataset = createOrgDataset({
+      name: body?.name,
+      samples: body?.samples,
+      filename: body?.filename,
+      brand,
+      language,
+    });
+    console.log(
+      `[poc] imported organization dataset ${dataset.id} samples=${dataset.sampleCount} benign=${dataset.labels.benign} attack=${dataset.labels.attack}`
+    );
+    return {
+      dataset: {
+        id: dataset.id,
+        name: dataset.name,
+        kind: dataset.kind,
+        sampleCount: dataset.sampleCount,
+        labels: dataset.labels,
+        origin: 'organization',
+        importedAt: dataset.importedAt,
+      },
+    };
+  } catch (err) {
+    if (!err.status) throw Object.assign(new Error(text.orgDatasetInvalid), { status: 400 });
+    throw err;
+  }
+}
+
+async function platformPolicyRoute({ req, language, brand, signal }) {
+  const text = pocMessages(language, brand);
+  if (req.method === 'GET') {
+    const snapshot = await getPlatformPolicySnapshot({ signal });
+    if (snapshot.reason === 'missing_config') snapshot.message = text.platformConfigMissing;
+    else if (snapshot.error) snapshot.message = text.platformUnavailable(snapshot.error);
+    return snapshot;
+  }
+  const body = await readBody(req);
+  return createPlatformPolicy({
+    level: body?.level,
+    name: body?.name,
+    apply: body?.apply === true,
+    signal,
+  });
+}
+
 export async function handlePocRequest(req, res, url) {
   // Cancelling a batch or closing the tab must also stop the in-flight Guard/model requests.
   const client = new AbortController();
@@ -169,6 +276,22 @@ export async function handlePocRequest(req, res, url) {
   try {
     language = parseLanguage(url.searchParams.get('language'));
     const apiPath = url.pathname.slice(POC_API_BASE.length);
+    if (apiPath === '/datasets/import') {
+      if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });
+      return sendJson(res, 200, await importDataset({ req, language, brand }));
+    }
+    if (apiPath === '/platform/policy') {
+      if (req.method !== 'GET' && req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });
+      return sendJson(res, 200, await platformPolicyRoute({ req, language, brand, signal: client.signal }));
+    }
+    if (apiPath === '/platform/apply') {
+      if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });
+      const body = await readBody(req);
+      return sendJson(res, 200, await applyPolicyToProject(body?.policyId, { signal: client.signal }));
+    }
+    if (req.method === 'POST' && apiPath === '/run' && /application\/x-ndjson/i.test(req.headers.accept || '')) {
+      return await runCaseStream({ req, res, language, brand, signal: client.signal });
+    }
     const documentMatch = /^\/cases\/([^/]+)\/document$/.exec(apiPath);
     if (documentMatch) {
       const caseId = decodeURIComponent(documentMatch[1]);
@@ -180,8 +303,14 @@ export async function handlePocRequest(req, res, url) {
     }
     const datasetMatch = /^\/datasets\/([^/]+)$/.exec(apiPath);
     if (datasetMatch) {
-      if (req.method !== 'GET') return sendJson(res, 405, { error: 'Method not allowed' });
       const datasetId = decodeURIComponent(datasetMatch[1]);
+      if (req.method === 'DELETE') {
+        if (!hasOrgDataset(datasetId, brand) || !deleteOrgDataset(datasetId, brand)) {
+          throw Object.assign(new Error(pocMessages(language, brand).unknownDataset(datasetId)), { status: 404 });
+        }
+        return sendJson(res, 200, { ok: true, id: datasetId });
+      }
+      if (req.method !== 'GET') return sendJson(res, 405, { error: 'Method not allowed' });
       return sendJson(res, 200, getDataset({ datasetId, language, brand }));
     }
     const route = ROUTES[`${req.method} ${apiPath}`];

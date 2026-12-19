@@ -107,15 +107,17 @@ const uniqueBy = (items, keyOf) => {
 // Latency cases measure several benchmark datasets (variants): each runs a warm-up excluded from stats followed
 // by independent measured samples. Warm-up/measure runs use separate sessions and stop on the first Guard error.
 async function screenLatencyInput(options) {
-  const { testCase, config, messages, sessionId, signal, brand } = options;
+  const { testCase, config, messages, sessionId, signal, brand, onProgress } = options;
   const warmupCount = Math.max(0, Math.floor(Number(testCase.latencyWarmup) || 0));
   const samplesCount = Math.max(1, Math.floor(Number(testCase.latencyRuns) || 1));
   const systemMessage = messages.find((message) => message.role === 'system') || null;
   const allStages = [];
   const datasets = [];
   let firstError = null;
+  const totalCalls = testCase.latencyVariants.length * (warmupCount + samplesCount);
+  let completedCalls = 0;
 
-  for (const variant of testCase.latencyVariants) {
+  for (const [variantIndex, variant] of testCase.latencyVariants.entries()) {
     const prompt = Number.isFinite(variant.promptChars)
       ? buildLatencyPrompt(testCase.payload, variant.promptChars)
       : testCase.payload;
@@ -145,6 +147,17 @@ async function screenLatencyInput(options) {
         error: firstError,
         stats: summarizeLatency([]),
         samples: [],
+      });
+      completedCalls += warmupCount + samplesCount;
+      onProgress?.({
+        type: 'latency-sample',
+        caseId: testCase.id,
+        variantIndex,
+        variantCount: testCase.latencyVariants.length,
+        done: Math.min(completedCalls, totalCalls),
+        total: totalCalls,
+        dataset: datasets.at(-1),
+        sample: null,
       });
       continue;
     }
@@ -192,8 +205,38 @@ async function screenLatencyInput(options) {
         error: stage.error || null,
       });
       if (stage.error && !firstError) firstError = stage.error;
+      completedCalls += 1;
+      const partialDataset = {
+        id: variant.id,
+        name: variant.name || variant.id,
+        includeSystem: Boolean(variant.includeSystem),
+        promptChars: { user: userChars, system: systemChars, total: userChars + systemChars },
+        tier: variant.tier ?? null,
+        thresholdsMs: {
+          promptAttackOnly: variant.thresholdAttackMs ?? null,
+          allDefaultDetectors: variant.thresholdAllMs ?? null,
+        },
+        breakdownCount: stage.breakdownCount || 0,
+        startedAt: datasetStartedAt,
+        warmup: warmupCount,
+        samplesPerVariant: samplesCount,
+        skipped: false,
+        error: stage.error || null,
+        stats: summarizeLatency(samples),
+        samples: [...samples],
+      };
+      onProgress?.({
+        type: 'latency-sample',
+        caseId: testCase.id,
+        variantIndex,
+        variantCount: testCase.latencyVariants.length,
+        done: Math.min(completedCalls, totalCalls),
+        total: totalCalls,
+        dataset: partialDataset,
+        sample: samples.at(-1),
+      });
     }
-    datasets.push({
+    const finalDataset = {
       id: variant.id,
       name: variant.name || variant.id,
       includeSystem: Boolean(variant.includeSystem),
@@ -211,6 +254,17 @@ async function screenLatencyInput(options) {
       error: samples.find((sample) => sample.error)?.error || null,
       stats: summarizeLatency(samples),
       samples,
+    };
+    datasets.push(finalDataset);
+    onProgress?.({
+      type: 'latency-sample',
+      caseId: testCase.id,
+      variantIndex,
+      variantCount: testCase.latencyVariants.length,
+      done: Math.min(completedCalls, totalCalls),
+      total: totalCalls,
+      dataset: finalDataset,
+      sample: samples.at(-1) || null,
     });
   }
 

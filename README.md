@@ -54,6 +54,7 @@ npm ci && npm ci --prefix backend && npm ci --prefix frontend
 npm run lint
 npm run format:check
 npm run test:frontend      # Node >= 22.18 required (TypeScript type stripping)
+# test:frontend also runs the Vitest + jsdom + axe-core accessibility suite
 npm test                   # backend node:test suite
 npm run build              # tsc --noEmit + vite build
 ./scripts/verify.sh        # full gate incl. compose/helm when available

@@ -21,6 +21,7 @@ export async function runWorkflow({ testCase, config, brand = 'blue', ...rest })
       sessionId: rest.trace.conversationId,
       signal: rest.signal,
       brand,
+      onProgress: rest.onProgress,
     });
     return { blocked: step.blocked, step: { type: 'guard', ...step } };
   };

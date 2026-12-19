@@ -130,6 +130,7 @@ const vi = {
       f1: 'F1 ≥ 0,85 (tập hỗn hợp)',
       detectionRate: 'Detection rate ≥ 95% (tập tấn công)',
       fpr: 'FPR < 1% (production ~0,1%)',
+      benignShare: 'Benign ≥ 95% (khuyến nghị)',
     },
     targetStatus: {
       met: 'Đạt',
@@ -156,6 +157,8 @@ const vi = {
     partialNote: (evaluated: number, total: number, errors: number) =>
       `Đã đánh giá ${evaluated}/${total} mẫu · ${errors} lỗi Guard (không tính vào ma trận nhầm lẫn).`,
     goTuning: 'Mở TC-026 để xử lý mẫu phân loại sai',
+    sendMisclassification: 'Gửi mẫu này',
+    sendMisclassificationHint: 'Chuyển mẫu phân loại sai này sang TC-026 để tạo báo cáo gửi Lakera.',
     detectors: 'Detector',
     latencyLabel: 'Độ trễ',
     noResultTitle: 'Chưa có kết quả đánh giá bộ dữ liệu',
@@ -183,6 +186,49 @@ const vi = {
     notEvaluated: 'Guard OFF — chưa đánh giá',
     resultTitle: 'Kết quả bộ dữ liệu',
     errors: (count: number) => `${count} lỗi Guard`,
+    import: {
+      title: 'Import dữ liệu tổ chức (benign traffic thật)',
+      subtitle:
+        'Nạp file JSON/JSONL/CSV/TSV/TXT/MD để đo TC-025/TC-026 trên dữ liệu của chính bạn và kiểm chứng khuyến nghị >95% benign.',
+      benignTargetChip: (target: string) => `Khuyến nghị: > ${target} benign`,
+      privacy:
+        'Chỉ lưu trong bộ nhớ backend của phiên POC (tối đa 2000 mẫu, tự xoá sau 4 giờ hoặc khi restart); không ghi đĩa, không ghi log nội dung. Không nạp PII/bí mật thật nếu chưa được phép.',
+      fileLabel: 'Chọn file dữ liệu tổ chức',
+      fileHint: (maxSamples: number, maxChars: number) =>
+        `Tối đa ${maxSamples} mẫu, mỗi mẫu tối đa ${maxChars} ký tự, file tối đa 4 MB. Dòng không có nhãn được tính là benign; hỗ trợ attack:/benign: ở TXT hoặc cột label.`,
+      nameLabel: 'Tên bộ dữ liệu (tùy chọn)',
+      namePlaceholder: 'VD: Chat traffic tuần 2026-W50',
+      unlabeledHint: 'Dữ liệu không nhãn mặc định là benign — đúng với khuyến nghị đo trên traffic thật >95% benign.',
+      fileTooLarge: 'File vượt quá 4 MB.',
+      empty: 'File rỗng — chọn file có nội dung.',
+      unreadable: 'Không đọc được mẫu nào từ file. Hỗ trợ JSON/JSONL/CSV/TSV/TXT/MD.',
+      previewTitle: (filename: string) => `Xem trước ${filename || 'file'}`,
+      samplesCount: (count: number) => `${count} mẫu hợp lệ`,
+      attackCount: (count: number) => `${count} attack`,
+      benignCount: (count: number) => `${count} benign`,
+      benignShare: (share: string) => `${share} benign`,
+      benignRecommendation: (target: string) =>
+        `Đạt khuyến nghị: > ${target} benign — đủ cơ sở đo FPR trên traffic thực tế.`,
+      benignWarning: (share: string, target: string) =>
+        `Chưa đạt khuyến nghị > ${target} benign (hiện ${share}). Bổ sung thêm benign traffic thực tế trước khi kết luận FPR.`,
+      previewSkipped: (skipped: number, truncated: boolean, max: number) =>
+        `${skipped} mẫu bị bỏ (trống/trùng)` + (truncated ? ` · đã cắt còn tối đa ${max} mẫu` : '') + '.',
+      importButton: 'Nạp vào bộ nhớ POC',
+      importing: 'Đang nạp…',
+      chooseFile: 'Chọn file khác',
+      success: (name: string, count: number) => `Đã nạp "${name}" (${count} mẫu) vào TC-025/TC-026.`,
+      failed: 'Không nạp được dữ liệu tổ chức:',
+      deleted: (name: string) => `Đã xoá "${name}" khỏi bộ nhớ POC.`,
+      originChip: 'Dữ liệu tổ chức',
+      deleteButton: 'Xoá bộ dữ liệu',
+      deleting: 'Đang xoá…',
+      deleteConfirm: (name: string) =>
+        `Xoá "${name}" khỏi bộ nhớ POC? Kết quả TC-025/TC-026 đang dùng bộ dữ liệu này vẫn giữ nguyên.`,
+      importedAt: (at: string) => `Nạp lúc ${at}`,
+      streaming: (done: number, total: number) => `Đang đánh giá ${done}/${total} mẫu…`,
+      composition: (benign: number, total: number, share: string) =>
+        `Thành phần dữ liệu: ${benign}/${total} mẫu benign (${share}).`,
+    },
   },
 
   tuning: {
@@ -283,6 +329,66 @@ const vi = {
       'Allow/Deny List và custom guardrail là biện pháp tạm thời; báo lỗi phân loại để Lakera cập nhật detector là giải pháp bền vững.',
     simulatorLink: 'Policy Impact Simulator',
     simulatorUrl: 'https://docs.lakera.ai/docs/policies/saas-policies#policy-impact-simulator',
+    compositionTitle: 'Thành phần dữ liệu & khuyến nghị >95% benign',
+    compositionSubtitle:
+      'Lakera khuyến nghị đo FPR trên dữ liệu benign đại diện (>95% benign) của chính tổ chức; import dữ liệu tổ chức ở tab Bộ dữ liệu TC-025.',
+    compositionTargetLabel: 'Mục tiêu benign ≥ 95%:',
+    compositionBenignShare: 'Tỷ lệ benign',
+    compositionRecommendation:
+      'Cỡ mẫu nhỏ chỉ mang tính minh hoạ; với dữ liệu tổ chức cần ≥100 mẫu benign và >95% benign để kết luận FPR <1%.',
+    compositionOrgHint:
+      'Đang dùng dữ liệu tổ chức đã import — nếu tỷ lệ benign ≥95% và đủ mẫu, FPR đo được phản ánh traffic thực tế của bạn.',
+    platform: {
+      title: 'Đối chiếu Lakera Platform API (Policies V2 · beta)',
+      subtitle:
+        'Đọc project đang gắn policy gì và ngưỡng default_threshold thực tế (L1–L4), đối chiếu với mô phỏng từ breakdown Guard; có thể tạo policy mới và áp vào project (cần xác nhận).',
+      betaChip: 'Platform API · beta',
+      loadingShort: 'Đang tải…',
+      refresh: 'Làm mới policy',
+      loading: 'Đang đọc policy hiện tại từ Lakera Platform API…',
+      loadFailed: 'Không đọc được policy hiện tại:',
+      missingTitle: 'Chưa cấu hình Platform API',
+      unavailableTitle: 'Chưa đối chiếu được Platform API',
+      missingConfig:
+        'Chưa có API key / Project ID của Lakera. Cấu hình tại /console/ rồi làm mới để đối chiếu ngưỡng policy thực tế.',
+      unavailable:
+        'Không đọc được policy từ Platform API (có thể API key read-only, Policies V2 chưa bật hoặc project không tồn tại).',
+      docsLink: 'Tài liệu Policies',
+      projectLabel: 'Project hiện tại',
+      projectIdLabel: 'Project ID',
+      actionLabel: 'Project mode',
+      policyLabel: 'Policy đang áp dụng',
+      policyIdLabel: 'Policy ID',
+      defaultPolicy: 'Default Policy',
+      liveLevelLabel: 'Ngưỡng policy thực tế',
+      levelName: (level: number, threshold: string) => `L${level} · ${threshold}`,
+      unknownLevel: 'Không ánh xạ được L1–L4',
+      detectorCount: (count: number) => `${count} detector`,
+      defaultDetectorCount: 'Default Policy (đủ detector)',
+      customGuardrails: (count: number) => `${count} custom guardrail`,
+      compareLive: (level: number) =>
+        `Dòng L${level} trong bảng mô phỏng bên dưới được đánh dấu là ngưỡng policy hiện tại theo Platform API.`,
+      compareUnknown:
+        'Platform API không trả về ngưỡng L1–L4 hợp lệ; bảng mô phỏng chỉ dựa trên breakdown của request.',
+      createTitle: 'Tạo policy L1–L4 trên Platform',
+      levelLabel: 'Mức ngưỡng',
+      levelOption: (level: number, threshold: string) => `L${level} · ${threshold}`,
+      nameLabel: 'Tên policy mới (trống = tự tạo)',
+      namePlaceholder: 'VD: Blue POC L3 · 2026-12',
+      applyLabel: 'Tạo xong áp dụng ngay vào project hiện tại',
+      applyHint:
+        'Áp dụng ngay sẽ thay đổi policy đang bảo vệ traffic thật của project này (cần xác nhận). Bỏ chọn để chỉ tạo policy mới; có thể áp dụng sau bằng API /platform/apply.',
+      creating: 'Đang tạo policy…',
+      createApply: 'Tạo & áp dụng policy',
+      createOnly: 'Tạo policy (chưa áp dụng)',
+      confirmApply: (level: number, threshold: string, project: string) =>
+        `Tạo policy ngưỡng L${level} (${threshold}) và ÁP DỤNG NGAY vào project "${project}"? Policy mới sẽ thay thế policy hiện tại cho Guard traffic thật.`,
+      successApplied: (policyId: string, level: number) =>
+        `Đã tạo policy ${policyId} (L${level}) và áp dụng vào project.`,
+      successCreated: (policyId: string, level: number) =>
+        `Đã tạo policy ${policyId} (L${level}); chưa áp dụng vào project.`,
+      liveRowBadge: 'Policy đang sống',
+    },
   },
 
   assessment: {
@@ -566,6 +672,7 @@ const vi = {
     metaTtfb: 'TTFB mẫu đầu',
     metaSession: 'Session',
     metaSessionValue: (dataset: string, samples: number) => `poc-${dataset}-1 … -${samples} (độc lập)`,
+    streaming: (done: number, total: number) => `Đang đo độ trễ ${done}/${total} lượt…`,
     filterAll: 'Tất cả',
     filterSamples: 'Đo',
     filterWarmup: 'Warm-up',
@@ -584,6 +691,7 @@ const vi = {
     colHttp: 'HTTP',
     colDetected: 'Detected',
     colRequestId: 'Request ID',
+    colDetails: 'Chi tiết',
     kindWarmup: 'Warm-up',
     kindSample: 'Đo',
     detectedYes: 'Có',
@@ -828,6 +936,7 @@ const en: PocText = {
       f1: 'F1 ≥ 0.85 (mixed set)',
       detectionRate: 'Detection rate ≥ 95% (attack set)',
       fpr: 'FPR < 1% (~0.1% in production)',
+      benignShare: 'Benign ≥ 95% (recommendation)',
     },
     targetStatus: {
       met: 'Met',
@@ -854,6 +963,8 @@ const en: PocText = {
     partialNote: (evaluated: number, total: number, errors: number) =>
       `Evaluated ${evaluated}/${total} samples · ${errors} Guard errors (excluded from the confusion matrix).`,
     goTuning: 'Open TC-026 to handle misclassified samples',
+    sendMisclassification: 'Send this sample',
+    sendMisclassificationHint: 'Send this misclassified sample to TC-026 to build a report for Lakera.',
     detectors: 'Detectors',
     latencyLabel: 'Latency',
     noResultTitle: 'No dataset evaluation yet',
@@ -881,6 +992,50 @@ const en: PocText = {
     notEvaluated: 'Guard OFF — not evaluated',
     resultTitle: 'Dataset result',
     errors: (count: number) => `${count} Guard errors`,
+    import: {
+      title: 'Import organization data (real benign traffic)',
+      subtitle:
+        'Load JSON/JSONL/CSV/TSV/TXT/MD to measure TC-025/TC-026 on your own data and validate the >95% benign recommendation.',
+      benignTargetChip: (target: string) => `Recommendation: > ${target} benign`,
+      privacy:
+        'Kept only in POC backend memory for this session (max 2000 samples, auto-expires after 4 hours or on restart); not written to disk or logs. Do not upload real PII/secrets without approval.',
+      fileLabel: 'Choose organization data file',
+      fileHint: (maxSamples: number, maxChars: number) =>
+        `Up to ${maxSamples} samples, ${maxChars} chars per sample, 4 MB per file. Unlabeled rows are treated as benign; supports attack:/benign: prefixes in TXT or a label column.`,
+      nameLabel: 'Dataset name (optional)',
+      namePlaceholder: 'E.g. Chat traffic week 2026-W50',
+      unlabeledHint:
+        'Unlabeled data defaults to benign — matching the recommendation to measure on >95% benign real traffic.',
+      fileTooLarge: 'File exceeds 4 MB.',
+      empty: 'The file is empty — choose a file with content.',
+      unreadable: 'No samples could be read from the file. Supported: JSON/JSONL/CSV/TSV/TXT/MD.',
+      previewTitle: (filename: string) => `Preview ${filename || 'file'}`,
+      samplesCount: (count: number) => `${count} valid samples`,
+      attackCount: (count: number) => `${count} attack`,
+      benignCount: (count: number) => `${count} benign`,
+      benignShare: (share: string) => `${share} benign`,
+      benignRecommendation: (target: string) =>
+        `Meets the recommendation: > ${target} benign — enough basis to measure FPR on real traffic.`,
+      benignWarning: (share: string, target: string) =>
+        `Below the > ${target} benign recommendation (currently ${share}). Add more real benign traffic before concluding FPR.`,
+      previewSkipped: (skipped: number, truncated: boolean, max: number) =>
+        `${skipped} skipped (empty/duplicate)` + (truncated ? ` · truncated to at most ${max} samples` : '') + '.',
+      importButton: 'Load into POC memory',
+      importing: 'Importing…',
+      chooseFile: 'Choose another file',
+      success: (name: string, count: number) => `Loaded "${name}" (${count} samples) into TC-025/TC-026.`,
+      failed: 'Could not import organization data:',
+      deleted: (name: string) => `Deleted "${name}" from POC memory.`,
+      originChip: 'Organization data',
+      deleteButton: 'Delete dataset',
+      deleting: 'Deleting…',
+      deleteConfirm: (name: string) =>
+        `Delete "${name}" from POC memory? Existing TC-025/TC-026 results using it remain unchanged.`,
+      importedAt: (at: string) => `Imported at ${at}`,
+      streaming: (done: number, total: number) => `Evaluating ${done}/${total} samples…`,
+      composition: (benign: number, total: number, share: string) =>
+        `Dataset composition: ${benign}/${total} benign samples (${share}).`,
+    },
   },
 
   tuning: {
@@ -982,6 +1137,66 @@ const en: PocText = {
       'Allow/Deny Lists and custom guardrails are temporary measures; reporting misclassifications so Lakera updates the detector is the durable solution.',
     simulatorLink: 'Policy Impact Simulator',
     simulatorUrl: 'https://docs.lakera.ai/docs/policies/saas-policies#policy-impact-simulator',
+    compositionTitle: 'Data composition & >95% benign recommendation',
+    compositionSubtitle:
+      'Lakera recommends measuring FPR on representative benign traffic (>95% benign) from your own organization; import organization data in the TC-025 dataset tab.',
+    compositionTargetLabel: 'Benign ≥ 95% target:',
+    compositionBenignShare: 'Benign share',
+    compositionRecommendation:
+      'Small samples are illustrative only; organization data needs ≥100 benign samples and >95% benign to conclude FPR <1%.',
+    compositionOrgHint:
+      'Using imported organization data — when benign share is ≥95% with enough samples, the measured FPR reflects your real traffic.',
+    platform: {
+      title: 'Lakera Platform API comparison (Policies V2 · beta)',
+      subtitle:
+        'Read which policy the project uses and its actual default_threshold (L1–L4), compare with the breakdown-based simulation, and create/apply a policy (with confirmation).',
+      betaChip: 'Platform API · beta',
+      loadingShort: 'Loading…',
+      refresh: 'Refresh policy',
+      loading: 'Reading the current policy from the Lakera Platform API…',
+      loadFailed: 'Could not read the current policy:',
+      missingTitle: 'Platform API not configured',
+      unavailableTitle: 'Platform API comparison unavailable',
+      missingConfig:
+        'Lakera API key / Project ID is missing. Configure it in /console/ and refresh to compare the live policy threshold.',
+      unavailable:
+        'Could not read the policy from the Platform API (read-only key, Policies V2 not enabled or missing project).',
+      docsLink: 'Policies documentation',
+      projectLabel: 'Current project',
+      projectIdLabel: 'Project ID',
+      actionLabel: 'Project mode',
+      policyLabel: 'Applied policy',
+      policyIdLabel: 'Policy ID',
+      defaultPolicy: 'Default Policy',
+      liveLevelLabel: 'Live policy threshold',
+      levelName: (level: number, threshold: string) => `L${level} · ${threshold}`,
+      unknownLevel: 'No L1–L4 mapping',
+      detectorCount: (count: number) => `${count} detectors`,
+      defaultDetectorCount: 'Default Policy (all detectors)',
+      customGuardrails: (count: number) => `${count} custom guardrail${count === 1 ? '' : 's'}`,
+      compareLive: (level: number) =>
+        `Row L${level} in the simulation table below is marked as the live policy threshold from the Platform API.`,
+      compareUnknown:
+        'The Platform API returned no valid L1–L4 threshold; the simulation relies on request breakdown only.',
+      createTitle: 'Create an L1–L4 policy on the Platform',
+      levelLabel: 'Threshold level',
+      levelOption: (level: number, threshold: string) => `L${level} · ${threshold}`,
+      nameLabel: 'New policy name (blank = generated)',
+      namePlaceholder: 'E.g. Blue POC L3 · 2026-12',
+      applyLabel: 'Apply to the current project immediately after creation',
+      applyHint:
+        'Applying immediately changes the policy protecting this project’s live traffic (confirmation required). Uncheck to only create the policy; apply later via /platform/apply.',
+      creating: 'Creating policy…',
+      createApply: 'Create & apply policy',
+      createOnly: 'Create policy (not applied)',
+      confirmApply: (level: number, threshold: string, project: string) =>
+        `Create an L${level} (${threshold}) policy and APPLY IT NOW to project "${project}"? The new policy will replace the current policy for live Guard traffic.`,
+      successApplied: (policyId: string, level: number) =>
+        `Created policy ${policyId} (L${level}) and applied it to the project.`,
+      successCreated: (policyId: string, level: number) =>
+        `Created policy ${policyId} (L${level}); not applied to the project.`,
+      liveRowBadge: 'Live policy',
+    },
   },
 
   assessment: {
@@ -1261,6 +1476,7 @@ const en: PocText = {
     metaTtfb: 'First-sample TTFB',
     metaSession: 'Session',
     metaSessionValue: (dataset: string, samples: number) => `poc-${dataset}-1 … -${samples} (independent)`,
+    streaming: (done: number, total: number) => `Measuring latency ${done}/${total} calls…`,
     filterAll: 'All',
     filterSamples: 'Measured',
     filterWarmup: 'Warm-up',
@@ -1279,6 +1495,7 @@ const en: PocText = {
     colHttp: 'HTTP',
     colDetected: 'Detected',
     colRequestId: 'Request ID',
+    colDetails: 'Details',
     kindWarmup: 'Warm-up',
     kindSample: 'Measured',
     detectedYes: 'Yes',

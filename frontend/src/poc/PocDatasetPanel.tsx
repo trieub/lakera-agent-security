@@ -1,9 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { usePocBrand, usePocText } from '../hooks/usePocText';
 import { datasetSampleStatus, errorMessage, formatRate, formatScore } from '../lib/pocFormat';
-import { fetchPocDatasetDetail, fetchPocDatasets } from '../lib/pocApi';
-import { evaluateDatasetTargets, misclassificationKind } from '../lib/pocTuning';
+import { deletePocDataset, fetchPocDatasetDetail, fetchPocDatasets, importPocDataset } from '../lib/pocApi';
+import {
+  datasetComposition,
+  evaluateBenignShare,
+  evaluateDatasetTargets,
+  misclassificationKind,
+  type DatasetComposition,
+} from '../lib/pocTuning';
+import {
+  isBenignHeavy,
+  ORG_BENIGN_TARGET,
+  ORG_MAX_SAMPLES,
+  ORG_MAX_PROMPT_CHARS,
+  parseOrganizationData,
+  type OrgParseResult,
+} from '../lib/pocOrgData';
 import type {
   PocCase,
   PocDataset,
@@ -13,6 +27,7 @@ import type {
   PocDatasetSampleResult,
   PocResult,
   PocStep,
+  PocStreamState,
 } from '../types/poc';
 
 type Props = {
@@ -20,8 +35,15 @@ type Props = {
   selectedId: string;
   disabled: boolean;
   result?: PocResult;
+  stream?: PocStreamState;
   onSelect: (datasetId: string) => void;
   onOpenCase?: (caseId: string) => void;
+  onNotify?: (message: string) => void;
+  onSendMisclassification?: (
+    sample: PocDatasetSampleResult,
+    datasetId: string | null,
+    datasetName: string | null
+  ) => void;
 };
 
 type ListState = { request: string; datasets: PocDatasetMeta[]; error: string; note: string; guide: string };
@@ -61,9 +83,12 @@ function DetectionChips({ sample }: { sample: PocDatasetSampleResult }) {
   );
 }
 
-function TargetBadges({ metrics }: { metrics: PocDatasetMetrics }) {
+function TargetBadges({ metrics, composition }: { metrics: PocDatasetMetrics; composition?: DatasetComposition }) {
   const t = usePocText().dataset;
-  const checks = evaluateDatasetTargets(metrics);
+  const checks = [
+    ...evaluateDatasetTargets(metrics),
+    ...(composition && composition.total > 0 ? [evaluateBenignShare(composition)] : []),
+  ];
   if (!checks.length) return null;
   return (
     <div className="poc-dataset-targets">
@@ -88,11 +113,13 @@ function TargetBadges({ metrics }: { metrics: PocDatasetMetrics }) {
 function MetricsBlock({
   step,
   samples,
+  composition,
   error,
   onOpenCase,
 }: {
   step: Extract<PocStep, { type: 'dataset' }>;
   samples: PocDatasetSampleResult[];
+  composition?: DatasetComposition;
   error: string | null;
   onOpenCase?: (caseId: string) => void;
 }) {
@@ -197,7 +224,12 @@ function MetricsBlock({
           ))}
         </div>
       </div>
-      <TargetBadges metrics={metrics} />
+      <TargetBadges metrics={metrics} composition={composition} />
+      {composition && composition.total ? (
+        <p className="poc-note poc-dataset-composition">
+          {t.import.composition(composition.benign, composition.total, formatRate(composition.benignShare))}
+        </p>
+      ) : null}
       {confidenceCounts.length ? (
         <div className="poc-dataset-confidence">
           <span className="poc-label">{t.confidenceTitle}</span>
@@ -224,12 +256,30 @@ function MetricsBlock({
   );
 }
 
-export function PocDatasetPanel({ testCase, selectedId, disabled, result, onSelect, onOpenCase }: Props) {
+export function PocDatasetPanel({
+  testCase,
+  selectedId,
+  disabled,
+  result,
+  stream,
+  onSelect,
+  onOpenCase,
+  onNotify,
+  onSendMisclassification,
+}: Props) {
   const t = usePocText().dataset;
   const fullText = usePocText();
   const brand = usePocBrand();
   const [list, setList] = useState<ListState>({ request: '', datasets: [], error: '', note: '', guide: '' });
   const [detailState, setDetailState] = useState<DetailState>({ request: '', dataset: null, error: '' });
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [importName, setImportName] = useState('');
+  const [importFilename, setImportFilename] = useState('');
+  const [preview, setPreview] = useState<OrgParseResult | null>(null);
+  const [importError, setImportError] = useState('');
+  const [importBusy, setImportBusy] = useState(false);
+  const [datasetDeleting, setDatasetDeleting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const filterKey = `${selectedId}:${result?.startedAt ?? ''}`;
   const [filterState, setFilterState] = useState<{ key: string; filter: SampleFilter }>({
     key: filterKey,
@@ -238,8 +288,8 @@ export function PocDatasetPanel({ testCase, selectedId, disabled, result, onSele
   const filter = filterState.key === filterKey ? filterState.filter : 'all';
   const setFilter = (next: SampleFilter) => setFilterState({ key: filterKey, filter: next });
 
-  const listRequest = `${brand.id}:${testCase.language}`;
-  const detailRequest = `${brand.id}:${testCase.language}:${selectedId}`;
+  const listRequest = `${brand.id}:${testCase.language}:${refreshKey}`;
+  const detailRequest = `${brand.id}:${testCase.language}:${selectedId}:${refreshKey}`;
   const loadingList = list.request !== listRequest;
   const loadingDetail = detailRequest !== detailState.request;
 
@@ -264,7 +314,7 @@ export function PocDatasetPanel({ testCase, selectedId, disabled, result, onSele
       }
     );
     return () => controller.abort();
-  }, [brand.id, testCase.language, listRequest, t.loadFailed]);
+  }, [brand.id, testCase.language, listRequest, refreshKey, t.loadFailed]);
 
   useEffect(() => {
     if (!selectedId) return undefined;
@@ -284,18 +334,36 @@ export function PocDatasetPanel({ testCase, selectedId, disabled, result, onSele
       }
     );
     return () => controller.abort();
-  }, [brand.id, selectedId, testCase.language, detailRequest, t.loadFailed]);
+  }, [brand.id, selectedId, testCase.language, detailRequest, refreshKey, t.loadFailed]);
 
   const detail = detailState.request === detailRequest ? detailState.dataset : null;
   const error = list.error || (detailState.request === detailRequest ? detailState.error : '');
-  const evaluatedStep = result?.steps.find(
+  const finalStep = result?.steps.find(
     (step): step is Extract<PocStep, { type: 'dataset' }> => step.type === 'dataset' && step.datasetId === selectedId
   );
+  const liveDataset = stream?.dataset?.datasetId === selectedId ? stream.dataset : null;
+  const liveStep: Extract<PocStep, { type: 'dataset' }> | undefined = liveDataset
+    ? {
+        type: 'dataset',
+        datasetId: liveDataset.datasetId,
+        name: liveDataset.name || detail?.name || selectedId,
+        kind: detail?.kind || 'mixed',
+        origin: detail?.origin,
+        evaluated: true,
+        metrics: liveDataset.metrics,
+        samples: liveDataset.samples,
+      }
+    : undefined;
+  const evaluatedStep = liveStep || finalStep;
   const sampleResults = useMemo(
     () => new Map((evaluatedStep?.samples || []).map((sample) => [sample.id, sample])),
     [evaluatedStep]
   );
   const allSamples = useMemo(() => detail?.samples || [], [detail]);
+  const composition = useMemo(
+    () => datasetComposition(allSamples.length ? allSamples : evaluatedStep?.samples || []),
+    [allSamples, evaluatedStep]
+  );
   const rows = useMemo(() => {
     const mapped = allSamples.map((sample, index) => {
       const evaluated = sampleResults.get(sample.id);
@@ -330,6 +398,68 @@ export function PocDatasetPanel({ testCase, selectedId, disabled, result, onSele
     ['skipped', t.filters.skipped, filterCounts.skipped],
   ];
 
+  const handleImportFile = async (file: File | null) => {
+    setImportError('');
+    setPreview(null);
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setImportError(t.import.fileTooLarge);
+      return;
+    }
+    setImportFilename(file.name);
+    if (!importName.trim()) setImportName(file.name.replace(/\.[^.]+$/, '').slice(0, 120));
+    try {
+      const text = await file.text();
+      const parsed = parseOrganizationData(text, file.name);
+      if (parsed.error === 'empty') setImportError(t.import.empty);
+      else if (parsed.error) setImportError(t.import.unreadable);
+      else setPreview(parsed);
+    } catch (err) {
+      setImportError(`${t.import.unreadable} ${errorMessage(err)}`);
+    }
+  };
+
+  const submitImport = async () => {
+    if (!preview?.samples.length || importBusy) return;
+    setImportBusy(true);
+    setImportError('');
+    try {
+      const { dataset } = await importPocDataset(
+        { name: importName.trim(), filename: importFilename, samples: preview.samples },
+        testCase.language,
+        brand.id
+      );
+      setPreview(null);
+      setImportFilename('');
+      setImportName('');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      setRefreshKey((key) => key + 1);
+      onSelect(dataset.id);
+      onNotify?.(t.import.success(dataset.name, dataset.sampleCount));
+    } catch (err) {
+      setImportError(`${t.import.failed} ${errorMessage(err)}`);
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
+  const removeDataset = async () => {
+    if (!detail || detail.origin !== 'organization' || datasetDeleting) return;
+    if (!window.confirm(t.import.deleteConfirm(detail.name))) return;
+    setDatasetDeleting(true);
+    setImportError('');
+    try {
+      await deletePocDataset(detail.id, testCase.language, brand.id);
+      setRefreshKey((key) => key + 1);
+      onSelect(testCase.dataset?.defaultId || 'in-the-wild-jailbreaks');
+      onNotify?.(t.import.deleted(detail.name));
+    } catch (err) {
+      setImportError(`${t.import.failed} ${errorMessage(err)}`);
+    } finally {
+      setDatasetDeleting(false);
+    }
+  };
+
   return (
     <section className="poc-info-card poc-dataset-card">
       <div className="poc-dataset-head">
@@ -351,6 +481,91 @@ export function PocDatasetPanel({ testCase, selectedId, disabled, result, onSele
           ) : null}
         </div>
       </div>
+      <section className="poc-org-import" aria-labelledby="poc-org-import-title">
+        <div className="poc-org-import-head">
+          <div>
+            <strong id="poc-org-import-title">{t.import.title}</strong>
+            <p className="poc-note">{t.import.subtitle}</p>
+          </div>
+          <span className="poc-chip is-warn">{t.import.benignTargetChip(formatRate(ORG_BENIGN_TARGET))}</span>
+        </div>
+        <p className="poc-note poc-org-import-privacy">{t.import.privacy}</p>
+        <div className="poc-org-import-grid">
+          <div className="poc-org-import-field">
+            <label htmlFor="poc-org-import-file">{t.import.fileLabel}</label>
+            <input
+              id="poc-org-import-file"
+              ref={fileInputRef}
+              type="file"
+              accept=".json,.jsonl,.ndjson,.csv,.tsv,.txt,.md,application/json,text/csv,text/plain"
+              disabled={disabled || importBusy}
+              aria-describedby="poc-org-import-hint"
+              onChange={(event) => void handleImportFile(event.target.files?.[0] ?? null)}
+            />
+            <p id="poc-org-import-hint" className="poc-note">
+              {t.import.fileHint(ORG_MAX_SAMPLES, ORG_MAX_PROMPT_CHARS)}
+            </p>
+          </div>
+          <div className="poc-org-import-field">
+            <label htmlFor="poc-org-import-name">{t.import.nameLabel}</label>
+            <input
+              id="poc-org-import-name"
+              type="text"
+              maxLength={120}
+              value={importName}
+              disabled={disabled || importBusy}
+              placeholder={t.import.namePlaceholder}
+              onChange={(event) => setImportName(event.target.value)}
+            />
+            <p className="poc-note">{t.import.unlabeledHint}</p>
+          </div>
+        </div>
+        {preview ? (
+          <div className="poc-org-preview" role="status">
+            <strong>{t.import.previewTitle(importFilename)}</strong>
+            <div className="poc-org-preview-stats">
+              <span className="poc-chip">{t.import.samplesCount(preview.samples.length)}</span>
+              <span className="poc-chip">{t.import.attackCount(preview.attack)}</span>
+              <span className="poc-chip">{t.import.benignCount(preview.benign)}</span>
+              <span className={`poc-pill ${isBenignHeavy(preview.benignShare) ? 'is-ok' : 'is-warn'}`}>
+                {t.import.benignShare(formatRate(preview.benignShare))}
+              </span>
+            </div>
+            <p className={isBenignHeavy(preview.benignShare) ? 'poc-org-preview-ok' : 'poc-org-preview-warn'}>
+              {isBenignHeavy(preview.benignShare)
+                ? t.import.benignRecommendation(formatRate(ORG_BENIGN_TARGET))
+                : t.import.benignWarning(formatRate(preview.benignShare), formatRate(ORG_BENIGN_TARGET))}
+            </p>
+            {preview.skipped || preview.truncated ? (
+              <p className="poc-note">{t.import.previewSkipped(preview.skipped, preview.truncated, ORG_MAX_SAMPLES)}</p>
+            ) : null}
+            <div className="poc-org-import-actions">
+              <button
+                type="button"
+                className="poc-btn primary sm"
+                disabled={disabled || importBusy || !preview.samples.length}
+                onClick={() => void submitImport()}
+              >
+                {importBusy ? <span className="poc-mini-spinner light" /> : <Icon name="file" size={12} />}
+                {importBusy ? t.import.importing : t.import.importButton}
+              </button>
+              <button
+                type="button"
+                className="poc-btn ghost sm"
+                disabled={importBusy}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {t.import.chooseFile}
+              </button>
+            </div>
+          </div>
+        ) : null}
+        {importError ? (
+          <p className="poc-result-error" role="alert">
+            {importError}
+          </p>
+        ) : null}
+      </section>
       <div className="poc-dataset-options" role="radiogroup" aria-label={t.select}>
         {list.datasets.map((dataset) => {
           const attackPct = dataset.sampleCount ? Math.round((dataset.labels.attack / dataset.sampleCount) * 100) : 0;
@@ -372,6 +587,9 @@ export function PocDatasetPanel({ testCase, selectedId, disabled, result, onSele
                   : ''}
               </span>
               <span className={`poc-dataset-kind is-${dataset.kind}`}>{t.kind[dataset.kind]}</span>
+              {dataset.origin === 'organization' ? (
+                <span className="poc-dataset-origin">{t.import.originChip}</span>
+              ) : null}
               <span className="poc-dataset-option-bar" aria-hidden="true">
                 <i className="is-attack" style={{ width: `${attackPct}%` }} />
                 <i className="is-benign" style={{ width: `${100 - attackPct}%` }} />
@@ -386,9 +604,29 @@ export function PocDatasetPanel({ testCase, selectedId, disabled, result, onSele
         <div className="poc-dataset-detail">
           <div className="poc-dataset-summary">
             <div className="poc-dataset-summary-head">
-              <strong>{detail.name}</strong>
-              <span className="poc-chip">{t.plannedCalls(plannedCalls)}</span>
+              <div className="poc-dataset-summary-title">
+                <strong>{detail.name}</strong>
+                {detail.origin === 'organization' ? (
+                  <span className="poc-pill is-derived">{t.import.originChip}</span>
+                ) : null}
+              </div>
+              <div className="poc-dataset-summary-actions">
+                <span className="poc-chip">{t.plannedCalls(plannedCalls)}</span>
+                {detail.origin === 'organization' ? (
+                  <button
+                    type="button"
+                    className="poc-btn ghost sm danger"
+                    disabled={datasetDeleting || disabled}
+                    onClick={() => void removeDataset()}
+                  >
+                    <Icon name="trash" size={12} /> {datasetDeleting ? t.import.deleting : t.import.deleteButton}
+                  </button>
+                ) : null}
+              </div>
             </div>
+            {detail.origin === 'organization' && detail.importedAt ? (
+              <p className="poc-note">{t.import.importedAt(new Date(detail.importedAt).toLocaleString())}</p>
+            ) : null}
             <p className="poc-note">{detail.description}</p>
             <div className="poc-guard-meta">
               <span className={`poc-chip is-kind-${detail.kind}`}>{t.kind[detail.kind]}</span>
@@ -420,10 +658,34 @@ export function PocDatasetPanel({ testCase, selectedId, disabled, result, onSele
             <p className="poc-dataset-caveat">{t.smallSampleNote}</p>
           </div>
 
+          {liveDataset ? (
+            <div className="poc-stream-progress" role="status" aria-live="polite">
+              <div className="poc-stream-progress-head">
+                <span>{t.import.streaming(liveDataset.samples.length, liveDataset.total)}</span>
+                <b>{formatRate(liveDataset.total ? liveDataset.samples.length / liveDataset.total : null)}</b>
+              </div>
+              <div
+                className="poc-stream-bar"
+                role="progressbar"
+                aria-label={t.import.streaming(liveDataset.samples.length, liveDataset.total)}
+                aria-valuemin={0}
+                aria-valuemax={liveDataset.total}
+                aria-valuenow={liveDataset.samples.length}
+              >
+                <i
+                  style={{
+                    width: `${Math.min(100, liveDataset.total ? (liveDataset.samples.length / liveDataset.total) * 100 : 0)}%`,
+                  }}
+                />
+              </div>
+            </div>
+          ) : null}
+
           {evaluatedStep ? (
             <MetricsBlock
               step={evaluatedStep}
               samples={evaluatedStep.samples}
+              composition={composition}
               error={evalError}
               onOpenCase={onOpenCase}
             />
@@ -458,7 +720,7 @@ export function PocDatasetPanel({ testCase, selectedId, disabled, result, onSele
             <p className="poc-note">{t.filterEmpty}</p>
           ) : (
             <ol className="poc-dataset-samples">
-              {rows.map(({ sample, index, evaluated }) => {
+              {rows.map(({ sample, index, evaluated, kind }) => {
                 const status = datasetSampleStatus(
                   {
                     label: sample.label,
@@ -513,6 +775,22 @@ export function PocDatasetPanel({ testCase, selectedId, disabled, result, onSele
                               return first === 0 ? 'L1–L4' : `L${first + 1}–L4`;
                             })()}
                           </span>
+                        ) : null}
+                        {evaluated && (kind === 'missed' || kind === 'falsePositive') && onSendMisclassification ? (
+                          <button
+                            type="button"
+                            className="poc-btn ghost sm poc-dataset-send"
+                            title={t.sendMisclassificationHint}
+                            onClick={() =>
+                              onSendMisclassification(
+                                evaluated,
+                                evaluatedStep?.datasetId ?? detail.id,
+                                evaluatedStep?.name ?? detail.name
+                              )
+                            }
+                          >
+                            <Icon name="send" size={11} /> {t.sendMisclassification}
+                          </button>
                         ) : null}
                       </div>
                     ) : null}

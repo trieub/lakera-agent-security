@@ -25,6 +25,7 @@ Follow [`docs/CODING_STANDARDS.md`](docs/CODING_STANDARDS.md) and [`docs/SECURIT
 
 - [ ] `npm run lint` and `npm run format:check` pass
 - [ ] `npm test` and `npm run test:frontend` pass (new/updated regression tests included)
+- [ ] New/changed UI panels pass axe-core accessibility tests (`npm --prefix frontend run test:a11y`)
 - [ ] `npm run build` passes
 - [ ] `./scripts/verify.sh` passes (or explain any skipped tooling)
 - [ ] Docs updated: `README.md`, relevant `docs/*`, chart README, `CHANGELOG.md`; ADR added/updated for architecture-affecting changes

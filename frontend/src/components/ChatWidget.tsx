@@ -23,7 +23,6 @@ import { followUpsFor, sameDay, shortName } from '../lib/chatContent';
 const SESSION_EXPIRED_NOTICE =
   'Phiên đăng nhập demo đã hết hạn (backend vừa khởi động lại hoặc lâu không hoạt động). Vui lòng chọn lại khách hàng trong phần Cài đặt.';
 const EMPTY_FALLBACK = '_(Không nhận được nội dung trả lời. Vui lòng thử lại.)_';
-const HANDOFF_PROMPT = 'Tôi muốn gặp tư vấn viên';
 
 function storeSession(next: DemoSession | null) {
   try {
@@ -508,20 +507,6 @@ export function ChatWidget() {
     }
   };
 
-  // "Gặp tư vấn viên": trả lời cục bộ kèm thẻ hotline (không gọi model) — như luồng chuyển tiếp trong chat ngân hàng.
-  const requestHandoff = () => {
-    if (loading) return;
-    const now = new Date().toISOString();
-    const reply = `Mình sẽ kết nối bạn với **tư vấn viên ${brand.name}**. Bạn có thể gọi hotline miễn phí bên dưới (24/7), hoặc tiếp tục nhắn ở đây nếu cần mình hỗ trợ thêm.`;
-    stickToBottomRef.current = true;
-    setSettingsOpen(false);
-    setMessages((ms) => [
-      ...ms,
-      { role: 'user', content: HANDOFF_PROMPT, ts: now, delivery: 'seen' },
-      { role: 'assistant', content: reply, ts: now, kind: 'handoff' },
-    ]);
-  };
-
   const reset = () => {
     abortRef.current?.abort();
     resetUploadState();
@@ -606,7 +591,6 @@ export function ChatWidget() {
   const lastDone = !loading && last?.role === 'assistant' && Boolean(last.content) && last.kind !== 'handoff';
   const followUps = lastDone && !last.error && !last.guard?.blocked ? followUpsFor(last.tools) : [];
   // Khách chưa hài lòng (👎), bị chặn hoặc lỗi → chủ động đề nghị chuyển tư vấn viên.
-  const offerHandoff = lastDone && (last.feedback === 'down' || Boolean(last.guard?.blocked) || Boolean(last.error));
   const lastUserIndex = messages.map((m) => m.role).lastIndexOf('user');
   const statusLabel = loading
     ? 'Đang soạn tin…'
@@ -627,9 +611,7 @@ export function ChatWidget() {
           </button>
           <button type="button" className="chat-teaser-body" onClick={openChat}>
             <b>{brand.assistantName}</b>
-            <span>
-              Xin chào! 👋 Hỏi mình về lãi suất, tỷ giá, thẻ… hoặc tải tài liệu lên để mình trả lời kèm trích dẫn nguồn.
-            </span>
+            <span>Xin chào! 👋 Hỏi mình về lãi suất, tỷ giá, thẻ…</span>
           </button>
         </div>
       )}
@@ -803,14 +785,7 @@ export function ChatWidget() {
                 }}
               >
                 {messages.length === 0 ? (
-                  <BotGreeting
-                    session={session}
-                    disabled={loading || status !== 'online' || !model}
-                    guardActive={Boolean(guardStatus?.active)}
-                    onPick={onPick}
-                    onHandoff={requestHandoff}
-                    onAttach={() => fileInputRef.current?.click()}
-                  />
+                  <BotGreeting session={session} disabled={loading || status !== 'online' || !model} onPick={onPick} />
                 ) : (
                   messages.map((m, i) => (
                     <Fragment key={i}>
@@ -828,9 +803,7 @@ export function ChatWidget() {
                     </Fragment>
                   ))
                 )}
-                {(followUps.length > 0 || offerHandoff) && (
-                  <FollowUps items={followUps} onPick={onPick} onHandoff={offerHandoff ? requestHandoff : undefined} />
-                )}
+                {followUps.length > 0 && <FollowUps items={followUps} onPick={onPick} />}
               </div>
               {!atBottom && messages.length > 0 && (
                 <button

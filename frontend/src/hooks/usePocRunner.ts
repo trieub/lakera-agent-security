@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { runPocCase } from '../lib/pocApi';
 import { runPool } from '../lib/pocBatch';
 import { errorMessage, requestErrorResult } from '../lib/pocFormat';
-import type { PocCase, PocGuardMode, PocMode, PocProgress, PocResult } from '../types/poc';
+import type { PocCase, PocGuardMode, PocMode, PocProgress, PocResult, PocStreamState } from '../types/poc';
 import type { BrandId } from '../lib/brand';
 
 const BATCH_CONCURRENCY = 3;
@@ -40,6 +40,7 @@ export function usePocRunner({
 }: Options) {
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [progress, setProgress] = useState<PocProgress | null>(null);
+  const [streams, setStreams] = useState<Record<string, PocStreamState>>({});
   const batchRef = useRef<AbortController | null>(null);
   const activeRef = useRef<Set<AbortController>>(new Set());
   const progressTimer = useRef<number | undefined>(undefined);
@@ -68,6 +69,43 @@ export function usePocRunner({
           brand,
           ...runOptionsFor?.(testCase),
           signal: effectiveSignal,
+          onProgress: (event) => {
+            if (event.type === 'dataset-sample') {
+              setStreams((prev) => {
+                const current = prev[testCase.id] || { caseId: testCase.id };
+                const samples = [...(current.dataset?.samples || []), event.sample];
+                return {
+                  ...prev,
+                  [testCase.id]: {
+                    ...current,
+                    dataset: {
+                      datasetId: event.datasetId,
+                      name: event.name ?? null,
+                      total: event.total,
+                      samples,
+                      metrics: event.metrics,
+                    },
+                  },
+                };
+              });
+            } else if (event.type === 'latency-sample') {
+              setStreams((prev) => {
+                const current = prev[testCase.id] || { caseId: testCase.id };
+                const existing = current.latency?.datasets || [];
+                return {
+                  ...prev,
+                  [testCase.id]: {
+                    ...current,
+                    latency: {
+                      datasets: [...existing.filter((item) => item.id !== event.dataset.id), event.dataset],
+                      done: event.done,
+                      total: event.total,
+                    },
+                  },
+                };
+              });
+            }
+          },
         });
         onResult(result);
         if (result.mode !== mode) onModeChange(result.mode);
@@ -79,6 +117,12 @@ export function usePocRunner({
         notify(message);
         return true;
       } finally {
+        setStreams((prev) => {
+          if (!(testCase.id in prev)) return prev;
+          const next = { ...prev };
+          delete next[testCase.id];
+          return next;
+        });
         if (own) activeRef.current.delete(own);
         setBusyIds((prev) => new Set([...prev].filter((id) => id !== testCase.id)));
       }
@@ -111,5 +155,5 @@ export function usePocRunner({
   }, []);
 
   const running = progress?.phase === 'running' || progress?.phase === 'stopping';
-  return { busyIds, progress, running, runCase, runBatch, stopBatch };
+  return { busyIds, progress, streams, running, runCase, runBatch, stopBatch };
 }

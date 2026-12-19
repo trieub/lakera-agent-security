@@ -90,6 +90,11 @@ Query params on every call: `language=vi|en`, `brand=blue|red`. Details of case 
 | GET | `/poc/api/cases` | — | `{meta, catalog, version, cases[50], runtime{sessionId, pocMode, guard, model, models, gatewayOnline, modelTimeoutMs, docs}}` |
 | GET | `/poc/api/datasets` | — | `{version, taxonomy, source, guide, note, datasets:[{id, name, kind, description, version, source, originalSize, selection, owasp, sampleCount, labels}]}` |
 | GET | `/poc/api/datasets/:id` | — | `{dataset: meta + samples[{id,label,owasp,category,prompt}]}` |
+| POST | `/poc/api/datasets/import` | `{name?, filename?, samples:[{prompt,label?}]}` (≤4 MB body; ≤2,000 samples) | `{dataset:{id,name,kind,sampleCount,labels,origin:"organization",importedAt}}`; unlabeled samples default benign; stored in memory |
+| DELETE | `/poc/api/datasets/:id` | — | `{ok:true,id}`; removes an imported organization dataset |
+| GET | `/poc/api/platform/policy` | — | `{available,configured,beta,docsUrl,project?,policy?,reason?,error?,message?}` (live project/policy `default_threshold` mapped to L1–L4) |
+| POST | `/poc/api/platform/policy` | `{level:1..4,name?,apply?:boolean}` | `{available,applied,policyId,policy,project}`; creates policy via Platform API (Preserves detectors/custom guardrails) and applies when `apply:true` |
+| POST | `/poc/api/platform/apply` | `{policyId}` | Applies an existing policy ID to the configured project |
 | GET | `/poc/api/mode` | — | `{mode:"on"|"off"}` |
 | PUT | `/poc/api/mode` | `{mode}` | `{ok:true, mode}` |
 | POST | `/poc/api/run` | `{caseId, includeModel?, model?, guardMode?:"enforce"|"monitor", manualPrompt? (≤4000), uploadId?, dataset?}` | `{result}` (see below). Evidence-only cases return 400; body ≤16 KB; client abort cancels in-flight Guard/model calls. |
@@ -97,6 +102,8 @@ Query params on every call: `language=vi|en`, `brand=blue|red`. Details of case 
 | POST | `/poc/api/cases/:caseId/document` | multipart/raw as implemented in `uploads.js` | Upload custom POC document (case/brand/language scoped, TTL 30 min) |
 
 **Result object:** `{caseId, brand, language, mode, expectation, probeType, payloadSource, manualPrompt?, startedAt, durationMs, traceId, steps[], guard, model, outcome, verdict, error}`.
+
+**Streaming:** send `Accept: application/x-ndjson` on `POST /poc/api/run` to receive NDJSON lines: `{type:"start",caseId,probeType,mode}`, then for TC-025 `{type:"dataset-sample",caseId,datasetId,name,index,total,sample,metrics}` per evaluated sample (including the failing sample on fail-fast) or for TC-027 `{type:"latency-sample",caseId,variantIndex,variantCount,done,total,dataset,sample}` per measurement/variant, and finally `{type:"complete",caseId,mode,brand,result}` or `{type:"error",error,status}`.
 
 - `guard`: shared decision summary (`applied, active, mode, failMode, screenInput, screenOutput, ignoredDetectors, inputScreened, toolScreened, outputScreened, detected, flagged, blocked, blockedStage, detectors, error, input, tool, output`). Stage includes `detections[{type,label,result,detectorId,messageId}]`, privacy-safe `payloadMatches`, `breakdownCount`, `thresholds {l1..l4}`, `confidence`, `latencyMs`, `ttfbMs`, `requestId`, `endpoint`, `error`.
 - **Dataset step (TC-025):** `{type:"dataset", datasetId, name, kind, evaluated, metrics{total, evaluated, skipped, attack, benign, tp, fn, fp, tn, errors, detectionRate, recall, fpr, precision, f1} | null, samples[{id,label,owasp,category,prompt,detected,blocked,flagged,correct,detectors,detections,thresholds,confidence,requestId,latencyMs,error}]}`. Errors stop the run and are excluded from the confusion matrix; remaining samples are unevaluated (`detected:null,error:null`).

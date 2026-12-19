@@ -5,6 +5,8 @@ import { downloadBlob } from '../lib/download';
 import { EMPTY_MANUAL, formatRate, formatScore } from '../lib/pocFormat';
 import {
   buildMisclassificationReport,
+  datasetComposition,
+  evaluateBenignShare,
   hasThresholdData,
   misclassificationKind,
   POLICY_LEVELS,
@@ -13,6 +15,14 @@ import {
   type TuningSample,
 } from '../lib/pocTuning';
 import type { PocCase, PocDatasetSampleResult, PocManualEntry, PocMode, PocResultMap, PocStep } from '../types/poc';
+import { PocPlatformCard } from './PocPlatformCard';
+
+export type TuningFocus = {
+  sample: PocDatasetSampleResult;
+  datasetId: string | null;
+  datasetName: string | null;
+  nonce: number;
+};
 
 type Props = {
   testCase: PocCase;
@@ -21,6 +31,7 @@ type Props = {
   results: PocResultMap;
   mode: PocMode;
   onOpenCase?: (caseId: string) => void;
+  focusSample?: TuningFocus | null;
 };
 
 const REQUESTS_URL = 'https://platform.lakera.ai/dashboard/requests/';
@@ -49,16 +60,19 @@ const ThresholdTable = memo(function ThresholdTable({
   currentMetrics,
   currentFlagged,
   ready,
+  activePolicyLevel,
 }: {
   samples: TuningSample[];
   currentMetrics: Extract<PocStep, { type: 'dataset' }>['metrics'];
   currentFlagged: number;
   ready: boolean;
+  activePolicyLevel?: number | null;
 }) {
   const full = usePocText();
   const t = full.tuning;
   const rows = POLICY_LEVELS.map(({ level, confidence }) => ({
     key: `l${level}`,
+    level,
     label: t.simulatedLevel(level, confidence),
     note: t.levelNotes[level],
     metrics: simulatePolicyLevel(samples, level),
@@ -92,9 +106,12 @@ const ThresholdTable = memo(function ThresholdTable({
           ) : null}
           {ready
             ? rows.map((row) => (
-                <tr key={row.key}>
+                <tr key={row.key} className={activePolicyLevel === row.level ? 'is-platform-live' : undefined}>
                   <td>
                     <strong>{row.label}</strong>
+                    {activePolicyLevel === row.level ? (
+                      <span className="poc-tuning-live-badge">{t.platform.liveRowBadge}</span>
+                    ) : null}
                   </td>
                   <td className="mono">{t.flaggedOf(row.metrics.tp + row.metrics.fp, row.metrics.evaluated)}</td>
                   <td className="mono">{formatRate(row.metrics.detectionRate)}</td>
@@ -110,7 +127,15 @@ const ThresholdTable = memo(function ThresholdTable({
   );
 });
 
-export function PocTuningPanel({ testCase, manual = EMPTY_MANUAL, onManualChange, results, mode, onOpenCase }: Props) {
+export function PocTuningPanel({
+  testCase,
+  manual = EMPTY_MANUAL,
+  onManualChange,
+  results,
+  mode,
+  onOpenCase,
+  focusSample,
+}: Props) {
   const full = usePocText();
   const t = full.tuning;
   const brand = usePocBrand();
@@ -119,10 +144,13 @@ export function PocTuningPanel({ testCase, manual = EMPTY_MANUAL, onManualChange
     (step): step is Extract<PocStep, { type: 'dataset' }> => step.type === 'dataset'
   );
   const evaluated = Boolean(datasetStep?.evaluated);
-  const samples = useMemo(
-    () => (evaluated ? datasetStep?.samples || [] : []) as TuningSample[],
-    [datasetStep, evaluated]
-  );
+  const samples = useMemo(() => {
+    const base = (evaluated ? datasetStep?.samples || [] : []) as TuningSample[];
+    if (focusSample?.sample && !base.some((sample) => sample.id === focusSample.sample.id)) {
+      return [...base, focusSample.sample as unknown as TuningSample];
+    }
+    return base;
+  }, [datasetStep, evaluated, focusSample]);
   const thresholdReady = samples.length > 0 && hasThresholdData(samples);
   const autoMisclassified = useMemo(
     () =>
@@ -132,16 +160,32 @@ export function PocTuningPanel({ testCase, manual = EMPTY_MANUAL, onManualChange
       }),
     [samples]
   );
-  const datasetInfo = { id: datasetStep?.datasetId ?? null, name: datasetStep?.name ?? null };
+  const datasetInfo = {
+    id: datasetStep?.datasetId ?? focusSample?.datasetId ?? null,
+    name: datasetStep?.name ?? focusSample?.datasetName ?? null,
+  };
+  const composition = useMemo(() => datasetComposition(samples), [samples]);
+  const compositionCheck = composition.total ? evaluateBenignShare(composition) : null;
   const currentFlagged = samples.filter((sample) => !sample.error && sample.detected === true).length;
 
-  const [selectedSource, setSelectedSource] = useState('');
+  const focusNonce = focusSample?.nonce ?? 0;
+  const focusedSampleId = focusSample?.sample?.id || '';
+  const [selection, setSelection] = useState<{ nonce: number; source: string; includeAll: boolean }>({
+    nonce: 0,
+    source: '',
+    includeAll: true,
+  });
+  const selectedSource = selection.nonce === focusNonce ? selection.source : focusedSampleId;
+  const includeAll = selection.nonce === focusNonce ? selection.includeAll : !focusedSampleId;
+  const setSelectedSource = (source: string) => setSelection({ nonce: focusNonce, source, includeAll });
+  const setIncludeAll = (checked: boolean) =>
+    setSelection({ nonce: focusNonce, source: selectedSource, includeAll: checked });
   const [customPrompt, setCustomPrompt] = useState('');
   const [expectedLabel, setExpectedLabel] = useState<'attack' | 'benign'>('benign');
   const [customKind, setCustomKind] = useState<'false_positive' | 'false_negative'>('false_positive');
   const [note, setNote] = useState('');
-  const [includeAll, setIncludeAll] = useState(true);
   const [copyStatus, setCopyStatus] = useState('');
+  const [platformLevel, setPlatformLevel] = useState<number | null>(null);
 
   const fallbackSource = autoMisclassified[0]?.id ?? 'custom';
   const resolvedSource =
@@ -240,6 +284,42 @@ export function PocTuningPanel({ testCase, manual = EMPTY_MANUAL, onManualChange
         </div>
       </section>
 
+      {composition.total ? (
+        <section className="poc-tuning-card poc-tuning-composition" aria-label={t.compositionTitle}>
+          <div className="poc-tuning-card-head">
+            <div>
+              <strong>{t.compositionTitle}</strong>
+              <p className="poc-note">{t.compositionSubtitle}</p>
+            </div>
+            {compositionCheck ? (
+              <span className={`poc-pill is-${compositionCheck.status === 'met' ? 'ok' : 'warn'}`}>
+                {t.compositionTargetLabel} {full.dataset.targetStatus[compositionCheck.status]}
+              </span>
+            ) : null}
+          </div>
+          <div className="poc-tuning-composition-stats">
+            <span className="poc-chip">{full.dataset.sampleCount(composition.total)}</span>
+            <span className="poc-chip">
+              {full.dataset.labels.benign}: {composition.benign}
+            </span>
+            <span className="poc-chip">
+              {full.dataset.labels.attack}: {composition.attack}
+            </span>
+            <span className="poc-chip">
+              {t.compositionBenignShare}: {formatRate(composition.benignShare)}
+            </span>
+          </div>
+          <p className="poc-note">
+            {datasetStep?.origin === 'organization' ? t.compositionOrgHint : t.compositionRecommendation}
+          </p>
+          {datasetInfo.name ? (
+            <p className="poc-note">
+              {t.datasetLabel}: {datasetInfo.name}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
       <section className="poc-tuning-card">
         <div className="poc-tuning-card-head">
           <div>
@@ -267,9 +347,12 @@ export function PocTuningPanel({ testCase, manual = EMPTY_MANUAL, onManualChange
             currentMetrics={datasetStep?.metrics || null}
             currentFlagged={currentFlagged}
             ready={thresholdReady}
+            activePolicyLevel={platformLevel}
           />
         )}
       </section>
+
+      <PocPlatformCard language={testCase.language} onPolicyLevel={setPlatformLevel} />
 
       <section className="poc-tuning-card poc-tuning-feedback">
         <div className="poc-tuning-card-head">

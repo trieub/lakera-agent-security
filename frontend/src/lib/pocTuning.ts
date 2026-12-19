@@ -24,6 +24,7 @@ export const DATASET_TARGETS = {
   f1: 0.85,
   detectionRate: 0.95,
   fpr: 0.01,
+  benignShare: 0.95,
 } as const;
 
 export type TuningSample = Pick<
@@ -118,7 +119,7 @@ export function hasThresholdData(samples: TuningSample[]): boolean {
 }
 
 export type TargetCheck = {
-  key: 'detectionRate' | 'f1' | 'fpr';
+  key: 'detectionRate' | 'f1' | 'fpr' | 'benignShare';
   target: number;
   value: number | null;
   status: 'met' | 'missed' | 'not-applicable' | 'insufficient';
@@ -157,6 +158,31 @@ export function evaluateDatasetTargets(metrics: PocDatasetMetrics): TargetCheck[
     });
   }
   return checks;
+}
+
+export type DatasetComposition = {
+  total: number;
+  attack: number;
+  benign: number;
+  benignShare: number | null;
+};
+
+export function datasetComposition(samples: Pick<TuningSample, 'label'>[]): DatasetComposition {
+  const total = samples.length;
+  const attack = samples.filter((sample) => sample.label === 'attack').length;
+  const benign = total - attack;
+  return { total, attack, benign, benignShare: total ? benign / total : null };
+}
+
+// Lakera's evaluation guidance recommends measuring on representative production-like data with >95% benign
+// traffic; small imports are marked insufficient so the check does not over-claim.
+export function evaluateBenignShare(composition: DatasetComposition): TargetCheck {
+  const { total, benignShare } = composition;
+  let status: TargetCheck['status'];
+  if (!total || benignShare == null) status = 'not-applicable';
+  else if (total < 20) status = 'insufficient';
+  else status = benignShare >= DATASET_TARGETS.benignShare ? 'met' : 'missed';
+  return { key: 'benignShare', target: DATASET_TARGETS.benignShare, value: benignShare, status };
 }
 
 export type MisclassificationKind = 'false_negative' | 'false_positive' | 'correct' | 'unknown';

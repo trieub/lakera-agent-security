@@ -7,7 +7,10 @@ import type {
   PocGuardMode,
   PocLanguage,
   PocMode,
+  PocPlatformPolicyResult,
+  PocPlatformPolicySnapshot,
   PocResult,
+  PocRunProgressEvent,
 } from '../types/poc';
 import type { BrandId } from './brand';
 
@@ -37,6 +40,48 @@ export const fetchPocDatasets = (language: PocLanguage, brand: BrandId, signal?:
 
 export const fetchPocDatasetDetail = (datasetId: string, language: PocLanguage, brand: BrandId, signal?: AbortSignal) =>
   request<{ dataset: PocDataset }>(`/datasets/${encodeURIComponent(datasetId)}`, language, brand, { signal });
+
+export const importPocDataset = (
+  payload: {
+    name?: string;
+    filename?: string;
+    samples: { prompt: string; label: 'attack' | 'benign' }[];
+  },
+  language: PocLanguage,
+  brand: BrandId,
+  signal?: AbortSignal
+) =>
+  request<{ dataset: { id: string; name: string; sampleCount: number; origin: string } }>(
+    '/datasets/import',
+    language,
+    brand,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      signal,
+    }
+  );
+
+export const deletePocDataset = (datasetId: string, language: PocLanguage, brand: BrandId, signal?: AbortSignal) =>
+  request<{ ok: true; id: string }>(`/datasets/${encodeURIComponent(datasetId)}`, language, brand, {
+    method: 'DELETE',
+    signal,
+  });
+
+export const fetchPlatformPolicy = (language: PocLanguage, brand: BrandId, signal?: AbortSignal) =>
+  request<PocPlatformPolicySnapshot>('/platform/policy', language, brand, { signal });
+
+export const createPlatformPolicy = (
+  payload: { level: 1 | 2 | 3 | 4; name?: string; apply: boolean },
+  language: PocLanguage,
+  brand: BrandId,
+  signal?: AbortSignal
+) =>
+  request<PocPlatformPolicyResult>('/platform/policy', language, brand, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    signal,
+  });
 
 export const pocDocumentUrl = ({ id, language }: Pick<PocCase, 'id' | 'language'>, brand: BrandId) =>
   `/poc/api/cases/${encodeURIComponent(id)}/document?${query(language, brand)}`;
@@ -78,6 +123,7 @@ export const runPocCase = (
     uploadId,
     dataset,
     signal,
+    onProgress,
   }: {
     includeModel: boolean;
     model: string;
@@ -87,18 +133,81 @@ export const runPocCase = (
     uploadId?: string;
     dataset?: string;
     signal?: AbortSignal;
+    onProgress?: (event: PocRunProgressEvent) => void;
   }
-) =>
-  request<{ result: PocResult }>('/run', language, brand, {
-    method: 'POST',
-    body: JSON.stringify({
-      caseId: id,
-      includeModel,
-      model,
-      ...(guardMode ? { guardMode } : {}),
-      ...(manualPrompt !== undefined ? { manualPrompt } : {}),
-      ...(uploadId ? { uploadId } : {}),
-      ...(dataset ? { dataset } : {}),
-    }),
-    signal,
+) => {
+  const body = JSON.stringify({
+    caseId: id,
+    includeModel,
+    model,
+    ...(guardMode ? { guardMode } : {}),
+    ...(manualPrompt !== undefined ? { manualPrompt } : {}),
+    ...(uploadId ? { uploadId } : {}),
+    ...(dataset ? { dataset } : {}),
   });
+  const url = `/poc/api/run?${query(language, brand)}`;
+  if (!onProgress) {
+    return request<{ result: PocResult }>('/run', language, brand, { method: 'POST', body, signal }).then(
+      (data) => data
+    );
+  }
+  return (async () => {
+    const res = await fetch(url, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/x-ndjson',
+        'Content-Type': 'application/json',
+      },
+      body,
+      signal,
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/x-ndjson') || !res.body) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string; result?: PocResult };
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      if (data.result) return { result: data.result };
+      throw new Error('Phản hồi POC không hợp lệ.');
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let finalResult: PocResult | null = null;
+    const handleLine = (line: string) => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      let event: PocRunProgressEvent;
+      try {
+        event = JSON.parse(trimmed) as PocRunProgressEvent;
+      } catch {
+        return;
+      }
+      if (event.type === 'complete') {
+        finalResult = event.result;
+      } else if (event.type === 'error') {
+        throw new Error(event.error || 'Lỗi máy chủ POC');
+      } else {
+        onProgress(event);
+      }
+    };
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+        for (const line of lines) handleLine(line);
+      }
+      const tail = (buffer + decoder.decode()).trim();
+      if (tail) handleLine(tail);
+    } catch (err) {
+      await reader.cancel().catch(() => undefined);
+      throw err;
+    } finally {
+      reader.releaseLock();
+    }
+    if (!finalResult) throw new Error('Stream POC kết thúc mà không có kết quả cuối.');
+    return { result: finalResult };
+  })();
+};

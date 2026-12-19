@@ -68,6 +68,7 @@ const baseDatasetStep = (dataset) => ({
   datasetId: dataset.id,
   name: dataset.name,
   kind: dataset.kind,
+  origin: dataset.origin || 'benchmark',
   description: dataset.description,
   source: dataset.source,
   version: dataset.version,
@@ -99,10 +100,11 @@ export async function runDatasetEvaluation({
   guardMode = null,
   trace,
   signal,
+  onProgress,
 }) {
   const language = testCase.language || DEFAULT_LANGUAGE;
   const text = pocMessages(language, brand);
-  const dataset = getPocDatasetDetail(datasetId, language);
+  const dataset = getPocDatasetDetail(datasetId, language, brand);
   if (!dataset) throw Object.assign(new Error(text.unknownDataset(datasetId)), { status: 404 });
 
   if (mode === 'off') {
@@ -180,8 +182,28 @@ export async function runDatasetEvaluation({
       // Stop on the first Guard failure (e.g. 429 quota or auth): remaining samples stay unevaluated instead of
       // being mis-scored as missed attacks / true negatives.
       for (const rest of dataset.samples.slice(index + 1)) sampleResults.push(unevaluatedSample(rest));
+      onProgress?.({
+        type: 'dataset-sample',
+        caseId: testCase.id,
+        datasetId: dataset.id,
+        name: dataset.name,
+        index,
+        total: dataset.samples.length,
+        sample: sampleResults[index],
+        metrics: metricsFor(sampleResults),
+      });
       break;
     }
+    onProgress?.({
+      type: 'dataset-sample',
+      caseId: testCase.id,
+      datasetId: dataset.id,
+      name: dataset.name,
+      index,
+      total: dataset.samples.length,
+      sample: sampleResults.at(-1),
+      metrics: metricsFor(sampleResults),
+    });
   }
   const metrics = metricsFor(sampleResults);
   const guard = summarizeGuard(snapshot, true, guardSteps, firstError);

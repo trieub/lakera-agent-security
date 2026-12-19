@@ -27,17 +27,11 @@ function BotAvatar() {
 export function BotGreeting({
   session,
   disabled,
-  guardActive,
   onPick,
-  onHandoff,
-  onAttach,
 }: {
   session: DemoSession | null;
   disabled: boolean;
-  guardActive: boolean;
   onPick: (prompt: string) => void;
-  onHandoff: () => void;
-  onAttach?: () => void;
 }) {
   const { data: brand } = useBrand();
   const replies = session ? brand.customerQuickReplies : brand.guestQuickReplies;
@@ -54,7 +48,7 @@ export function BotGreeting({
           <div className="bubble">
             {session
               ? 'Mình có thể giúp bạn xem số dư, giao dịch, thẻ, khoản vay hoặc tư vấn sản phẩm. Bạn cần hỗ trợ gì hôm nay?'
-              : 'Mình có thể tư vấn sản phẩm, lãi suất, tỷ giá, biểu phí và chi nhánh. Đăng nhập để xem thông tin tài khoản của bạn nhé.'}
+              : 'Mình có thể tư vấn sản phẩm, lãi suất, tỷ giá, biểu phí và chi nhánh.'}
           </div>
           <div className="quick-replies" role="group" aria-label="Lựa chọn nhanh">
             {replies.map((r) => (
@@ -69,26 +63,8 @@ export function BotGreeting({
                 {r.label}
               </button>
             ))}
-            <button type="button" className="quick-reply ghost" onClick={onHandoff}>
-              <Icon name="headset" size={14} />
-              Gặp tư vấn viên
-            </button>
-            {onAttach && (
-              <button type="button" className="quick-reply upload" onClick={onAttach} disabled={disabled}>
-                <Icon name="paperclip" size={14} />
-                Tải tài liệu lên để hỏi theo nội dung
-              </button>
-            )}
           </div>
         </div>
-      </div>
-      <div className="chat-privacy">
-        <Icon name="shield" size={12} />
-        <span>
-          Chỉ hỗ trợ chủ đề ngân hàng – tài chính {brand.name} và tài liệu bạn tải lên · Bảo vệ bởi{' '}
-          {guardActive ? 'Lakera Guard' : 'lớp kiểm duyệt an toàn'} · {brand.name} không bao giờ hỏi mật khẩu, OTP hay
-          số thẻ đầy đủ.
-        </span>
       </div>
     </div>
   );
@@ -109,34 +85,8 @@ function StepList({ steps }: { steps: ChatStep[] }) {
   );
 }
 
-export function HandoffCard() {
-  const { data: brand } = useBrand();
-  return (
-    <div className="handoff-card">
-      <div className="handoff-icon" aria-hidden="true">
-        <Icon name="headset" size={20} />
-      </div>
-      <div>
-        <b>Tư vấn viên {brand.name} · 24/7</b>
-        <small>Gọi hotline miễn phí hoặc đến chi nhánh gần nhất để được hỗ trợ trực tiếp.</small>
-      </div>
-      <a className="handoff-call" href={brand.hotlineTel}>
-        <Icon name="phone" size={14} /> {brand.hotline}
-      </a>
-    </div>
-  );
-}
-
-export function FollowUps({
-  items,
-  onPick,
-  onHandoff,
-}: {
-  items: string[];
-  onPick: (q: string) => void;
-  onHandoff?: () => void;
-}) {
-  if (!items.length && !onHandoff) return null;
+export function FollowUps({ items, onPick }: { items: string[]; onPick: (q: string) => void }) {
+  if (!items.length) return null;
   return (
     <div className="follow-ups" role="group" aria-label="Câu hỏi gợi ý">
       {items.map((q) => (
@@ -144,12 +94,6 @@ export function FollowUps({
           {q}
         </button>
       ))}
-      {onHandoff && (
-        <button type="button" className="quick-reply ghost" onClick={onHandoff}>
-          <Icon name="headset" size={14} />
-          Gặp tư vấn viên
-        </button>
-      )}
     </div>
   );
 }
@@ -230,8 +174,6 @@ export const MessageRow = memo(function MessageRow({
               {m.steps?.length ? <StepList steps={m.steps} /> : null}
             </div>
           ) : null}
-
-          {m.kind === 'handoff' && <HandoffCard />}
 
           {isBot && m.citations && m.citations.length > 0 && (
             <div className="msg-citations" aria-label="Nguồn trích dẫn">

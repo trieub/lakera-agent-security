@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_LANGUAGE, localize, parseLanguage } from './language.js';
+import { getOrgDatasetDetail, hasOrgDataset, listOrgDatasetMeta } from './orgDatasets.js';
 
 const DATA_FILE = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -38,6 +39,8 @@ const summary = (dataset) => {
     description: dataset.description,
     version: dataset.version || null,
     source: dataset.source || null,
+    origin: dataset.origin || 'benchmark',
+    importedAt: dataset.importedAt || null,
     originalSize: dataset.originalSize ?? samples.length,
     selection: dataset.selection || null,
     owasp: [...new Set(samples.map((sample) => sample.owasp).filter(Boolean))],
@@ -46,29 +49,35 @@ const summary = (dataset) => {
   };
 };
 
-export const hasPocDataset = (datasetId) => loadRaw().datasets.some((dataset) => dataset.id === datasetId);
+export const hasPocDataset = (datasetId, brand = 'blue') =>
+  loadRaw().datasets.some((dataset) => dataset.id === datasetId) || hasOrgDataset(datasetId, brand);
 
-export function listPocDatasets(language = DEFAULT_LANGUAGE) {
+export function listPocDatasets(language = DEFAULT_LANGUAGE, brand = 'blue') {
   const lang = parseLanguage(language);
   const data = loadRaw();
+  const imported = listOrgDatasetMeta(lang, brand);
   return {
     version: data.version,
     taxonomy: data.taxonomy,
     source: data.source,
     guide: data.guide || null,
     note: localize(data.note || '', lang),
-    datasets: data.datasets.map((dataset) => summary(localize(dataset, lang))),
+    datasets: [...imported, ...data.datasets.map((dataset) => summary(localize(dataset, lang)))],
   };
 }
 
-export function getPocDatasetDetail(datasetId, language = DEFAULT_LANGUAGE) {
+export function getPocDatasetDetail(datasetId, language = DEFAULT_LANGUAGE, brand) {
   const lang = parseLanguage(language);
+  const imported = getOrgDatasetDetail(datasetId, lang, brand);
+  if (imported) return imported;
   const data = loadRaw();
   const found = data.datasets.find((dataset) => dataset.id === datasetId);
   if (!found) return null;
   const localized = localize(found, lang);
   return {
     ...summary(localized),
+    origin: 'benchmark',
+    importedAt: null,
     taxonomy: data.taxonomy,
     guide: data.guide || null,
     samples: (localized.samples || []).map((sample) => ({

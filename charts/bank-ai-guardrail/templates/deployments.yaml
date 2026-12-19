@@ -142,6 +142,8 @@ spec:
               value: {{ .Values.guardrail.allowedHosts | quote }}
             - name: LAKERA_ALLOW_HTTP_BASE_URL
               value: {{ .Values.guardrail.allowHttpBaseUrl | quote }}
+            - name: LAKERA_PLATFORM_URL
+              value: {{ .Values.guardrail.platformUrl | quote }}
             - name: GUARDRAIL_IGNORED_DETECTORS
               valueFrom:
                 secretKeyRef: { name: {{ $secret }}, key: GUARDRAIL_IGNORED_DETECTORS }

@@ -15,9 +15,31 @@ import {
   summarizeLatencySamples,
   TYPICAL_LATENCY_TARGET_MS,
 } from '../lib/pocLatency';
-import type { PocCase, PocLatencyDataset, PocLatencyReport, PocLatencySample, PocMode, PocResult } from '../types/poc';
+import type {
+  PocCase,
+  PocLatencyDataset,
+  PocLatencyReport,
+  PocLatencySample,
+  PocMode,
+  PocResult,
+  PocStreamState,
+} from '../types/poc';
 
-type Props = { testCase: PocCase; result?: PocResult; mode: PocMode; busy?: boolean };
+type Props = { testCase: PocCase; result?: PocResult; stream?: PocStreamState; mode: PocMode; busy?: boolean };
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), select:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function visibleFocusable(dialog: HTMLElement | null): HTMLElement[] {
+  if (!dialog) return [];
+  return Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) => {
+    if (el.hasAttribute('disabled') || el.closest('[hidden], [aria-hidden="true"]')) return false;
+    const details = el.closest('details');
+    if (details && !details.open && !el.closest('summary')) return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== 'none' && style.visibility !== 'hidden';
+  });
+}
 
 const fmtInt = (value: number | null | undefined) => (value == null ? '—' : String(value));
 const fmtMs = (value: number | null | undefined) => (value == null ? '—' : `${value} ms`);
@@ -204,7 +226,7 @@ function ValueProof({ dataset }: { dataset: PocLatencyDataset }) {
             ? t.proofPass(p95, threshold)
             : t.proofFail(p95, threshold);
   return (
-    <section className="poc-latency-proof" aria-label={t.valueTitle}>
+    <section className="poc-latency-proof">
       <div className={`poc-latency-proof-headline is-${latencyState}`}>
         <span className="poc-latency-proof-icon" aria-hidden="true">
           {latencyState === 'ok' ? '✓' : latencyState === 'over' ? '!' : latencyState === 'reference' ? '~' : '…'}
@@ -235,7 +257,7 @@ function ReferenceMatrix({ dataset }: { dataset: PocLatencyDataset }) {
   const rowLabel = (id: string) => (id === '1k' ? t.refContent1k : id === '5k' ? t.refContent5k : id);
   const policyLabel = (id: string) => (id === 'attack' ? t.refAttack : t.refDefault);
   return (
-    <section className="poc-latency-reference" aria-label={t.refTitle}>
+    <section className="poc-latency-reference">
       <div className="poc-latency-section-head">
         <div>
           <strong>{t.refTitle}</strong>
@@ -546,7 +568,9 @@ function LatencyTable({ dataset, endpoint }: { dataset: PocLatencyDataset; endpo
               <th>{t.colHttp}</th>
               <th>{t.colDetected}</th>
               <th>{t.colRequestId}</th>
-              <th aria-label="details" />
+              <th>
+                <span className="poc-sr-only">{t.colDetails}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -816,7 +840,7 @@ function Conditions({ dataset, endpoint }: { dataset: PocLatencyDataset; endpoin
 function LatencyNotes() {
   const t = usePocText().latency;
   return (
-    <section className="poc-latency-notes" aria-label={t.notesTitle}>
+    <section className="poc-latency-notes">
       <span className="poc-label">{t.notesTitle}</span>
       <ul>
         {t.notes.map((note) => (
@@ -864,14 +888,7 @@ function LatencyModal({
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const dialog = dialogRef.current;
-    const focusables = () =>
-      dialog
-        ? Array.from(
-            dialog.querySelectorAll<HTMLElement>(
-              'a[href], button:not([disabled]), select:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
-            )
-          ).filter((el) => el.offsetParent !== null)
-        : [];
+    const focusables = () => visibleFocusable(dialog);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
@@ -897,12 +914,13 @@ function LatencyModal({
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
-      previous?.focus?.();
+      if (previous?.isConnected) previous.focus?.();
     };
   }, [onClose]);
   return (
     <div
       className="poc-latency-backdrop"
+      role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -911,13 +929,15 @@ function LatencyModal({
         className="poc-latency-modal"
         role="dialog"
         aria-modal="true"
-        aria-label={t.modalTitle}
+        aria-labelledby="poc-latency-modal-title"
         tabIndex={-1}
         ref={dialogRef}
       >
         <header className="poc-latency-modal-head">
           <div>
-            <span className="poc-label">{t.modalTitle}</span>
+            <span className="poc-label" id="poc-latency-modal-title">
+              {t.modalTitle}
+            </span>
             <p className="poc-note">{dataset.name}</p>
           </div>
           <div className="poc-latency-modal-actions">
@@ -966,14 +986,27 @@ function LatencyModal({
   );
 }
 
-export function PocLatencyPanel({ testCase, result, mode, busy = false }: Props) {
+export function PocLatencyPanel({ testCase, result, stream, mode, busy = false }: Props) {
   const full = usePocText();
   const t = full.latency;
   const input = result?.guard.input;
-  const measuredReport = useMemo(() => {
+  const resultReport = useMemo(() => {
     if (!result) return null;
     return input?.latency?.datasets?.length ? input.latency : legacyReport(result, t.legacyDataset);
   }, [input, result, t.legacyDataset]);
+  const liveLatencyDatasets = stream?.latency?.datasets;
+  const measuredReport = useMemo(
+    () =>
+      liveLatencyDatasets?.length
+        ? {
+            method: 'nearest-rank',
+            warmup: testCase.latencyWarmup ?? 0,
+            samplesPerVariant: testCase.latencyRuns,
+            datasets: liveLatencyDatasets,
+          }
+        : resultReport,
+    [liveLatencyDatasets, resultReport, testCase.latencyRuns, testCase.latencyWarmup]
+  );
   const preview = useMemo(() => previewDatasets(testCase), [testCase]);
   const datasets = useMemo(() => {
     const measured = measuredReport?.datasets ?? [];
@@ -1041,7 +1074,13 @@ export function PocLatencyPanel({ testCase, result, mode, busy = false }: Props)
           <p className="poc-note">{t.subtitle}</p>
         </div>
         <div className="poc-latency-head-actions">
-          {busy ? <span className="poc-chip">{t.busy}</span> : null}
+          {stream?.latency ? (
+            <span className="poc-chip" role="status" aria-live="polite">
+              {t.streaming(stream.latency.done, stream.latency.total)}
+            </span>
+          ) : busy ? (
+            <span className="poc-chip">{t.busy}</span>
+          ) : null}
           <a className="poc-doc-link" href={LATENCY_REFERENCE_URL} target="_blank" rel="noopener noreferrer">
             {t.docLink} <Icon name="arrowRight" size={12} />
           </a>
@@ -1055,6 +1094,22 @@ export function PocLatencyPanel({ testCase, result, mode, busy = false }: Props)
           ) : null}
         </div>
       </div>
+      {stream?.latency ? (
+        <div
+          className="poc-stream-bar"
+          role="progressbar"
+          aria-label={t.streaming(stream.latency.done, stream.latency.total)}
+          aria-valuemin={0}
+          aria-valuemax={stream.latency.total}
+          aria-valuenow={stream.latency.done}
+        >
+          <i
+            style={{
+              width: `${Math.min(100, stream.latency.total ? (stream.latency.done / stream.latency.total) * 100 : 0)}%`,
+            }}
+          />
+        </div>
+      ) : null}
       {errorText ? (
         <div className="poc-latency-error" role="alert">
           <Icon name="activity" size={14} /> {t.errorBanner(errorText)}

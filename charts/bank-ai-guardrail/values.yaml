@@ -153,6 +153,7 @@ guardrail:
   requireActive: false
   allowedHosts: ""
   allowHttpBaseUrl: false
+  platformUrl: "https://platform.lakera.ai"
 
 # Tinh chỉnh RAG service (kho kiến thức + tài liệu khách tải lên)
 rag:

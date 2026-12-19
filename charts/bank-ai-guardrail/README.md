@@ -37,7 +37,7 @@ helm upgrade --install blue charts/bank-ai-guardrail \
 | Public/LLM | `public.*` (`scheme`, `host`, `ollamaBaseUrl`, `ollamaModel`, `pocModelTimeoutMs`, Langfuse/ES/Kibana URLs), `gateway.models`, `gateway.chatbotModelPrefix`, `gateway.ragModelPrefix`, `gateway.mcpGatewayTimeoutMs`, `gateway.modelsProbeCacheMs`, `gateway.pocGatewayCacheMs` |
 | Frontend proxy | `frontendProxy.maxUploadBytes`, `proxyTimeoutMs`, `hsts`, `basicAuth` (HTTP Basic for `/console` + `/poc`), `rateLimitPerMinute` (per-IP edge limit) |
 | Secrets | `secrets.*` (empty → generated and retained via `lookup`), `secrets.existingSecret`, `secrets.lakeraApiKey/lakeraProjectId/lakeraApiBase`, `secrets.guardrailIgnoredDetectors`, `secrets.litellmUi*/langfuseUser*/...` |
-| Guardrails | `guardrail.{mode,failMode,timeoutMs,systemPrompt,requireActive,allowedHosts,allowHttpBaseUrl}` (bootstrap until `/console` saves config), `gateway.guardrails` (LiteLLM policy) |
+| Guardrails | `guardrail.{mode,failMode,timeoutMs,systemPrompt,requireActive,allowedHosts,allowHttpBaseUrl,platformUrl}` (bootstrap until `/console` saves config; Platform API key falls back to the Guard key), `gateway.guardrails` (LiteLLM policy) |
 | RAG | `rag.{maxUploadBytes,maxChars,maxDocsPerConversation,minScore,embedBatch,embedTimeoutMs,ingestAllowPii,seedKnowledge}` |
 | Persistence | `persistence.{enabled,storageClass,guardrailSize,conversationSize,ragSize}` → PVCs `*-guardrail`, `*-conversations`, `*-agent-conversations`, `*-rag` |
 | Ingress | `ingress.*` (main app), `adminIngress.*` (LiteLLM/Langfuse/Kibana/Staff) — restrict admin hosts |

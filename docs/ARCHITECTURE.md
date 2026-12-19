@@ -74,6 +74,7 @@ flowchart TB
 | Guardrails | `guardrail.js`, `guardrailRuntime.js`, `guardrailStore.js`, `poc/screening.js` | Shared decision logic for chat and POC; breakdown confidence converted to L1–L4 threshold flags; atomic config writes. |
 | Console | `backend/lib/consoleServer.js`, `console-ui/` | Embedded UI (2 views: Cấu hình, Nhật ký), static assets cached + gzip/ETag, config/test/events APIs. |
 | POC | `backend/lib/poc/*`, `pocServer.js` | 50-case catalog + probes, runner/engine/workflow/direct, dataset runner, latency runner, uploads TTL store, evidence checklists. |
+| POC datasets/policy | `poc/orgDatasets.js`, `poc/platformPolicy.js` | Bounded in-memory organization imports; Lakera Platform API (Policies V2 beta) read/create/apply with confirmation + audit; NDJSON progress streaming for TC-025/TC-027. |
 | Observability | `backend/lib/observability/*` | Correlation context, audit helpers, SIEM batch queue with retries+ring buffer, Langfuse tracer queue, status probes (3s cache, singleflight). |
 | RAG | `backend/lib/rag/*`, `rag.js` | Extraction limits, zip-bomb guard, screen windows, batch embeddings, vector store JSON persistence, MCP/REST server, background knowledge seeding. |
 

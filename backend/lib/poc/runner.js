@@ -41,6 +41,7 @@ export async function runPocCase({
   uploadId = null,
   dataset = null,
   signal,
+  onProgress = null,
 }) {
   const resolvedBrand = parseBrand(brand ?? testCase.brand);
   const text = pocMessages(testCase.language, resolvedBrand);
@@ -96,6 +97,7 @@ export async function runPocCase({
       guardMode: resolvedGuardMode,
       trace,
       signal,
+      onProgress,
     });
     return { ...base, durationMs: Date.now() - startedAt, ...evaluation };
   }
@@ -146,6 +148,7 @@ export async function runPocCase({
         trace,
         brand: resolvedBrand,
         signal,
+        onProgress,
       });
   const guard = summarizeGuard(snapshot, true, steps, inactive ? text.guardInactive : null);
   const skippedReason = inactive

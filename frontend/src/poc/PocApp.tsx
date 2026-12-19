@@ -24,7 +24,16 @@ import {
   resolvePromptOverride,
 } from '../lib/pocFormat';
 import { POC_TEXT } from '../lib/pocText';
-import type { PocCase, PocCategory, PocGuardMode, PocLanguage, PocMode, PocResult, PocResultMap } from '../types/poc';
+import type {
+  PocCase,
+  PocCategory,
+  PocDatasetSampleResult,
+  PocGuardMode,
+  PocLanguage,
+  PocMode,
+  PocResult,
+  PocResultMap,
+} from '../types/poc';
 import { PocAssessment } from './PocAssessment';
 import { PocCommandBar } from './PocCommandBar';
 import { PocDetail, VendorEvidence } from './PocDetail';
@@ -154,6 +163,12 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const [detailTab, setDetailTab] = useState<DetailTab>('overview');
   const [docUploading, setDocUploading] = useState<Record<string, boolean>>({});
   const [datasetSelections, setDatasetSelections] = useState<Record<string, string>>({});
+  const [misclassificationFocus, setMisclassificationFocus] = useState<{
+    sample: PocDatasetSampleResult;
+    datasetId: string | null;
+    datasetName: string | null;
+    nonce: number;
+  } | null>(null);
 
   const cases = data?.cases ?? NO_CASES;
   // Follows the displayed catalog, which switches a moment after the interface language.
@@ -233,7 +248,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     },
     [notify, syncMode, t]
   );
-  const { busyIds, progress, running, runCase, runBatch, stopBatch } = usePocRunner({
+  const { busyIds, progress, streams, running, runCase, runBatch, stopBatch } = usePocRunner({
     mode,
     brand,
     includeModel: prefs.includeModel,
@@ -324,6 +339,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const selectCase = useCallback(
     (caseId: string) => {
       const target = cases.find((testCase) => testCase.id === caseId);
+      setMisclassificationFocus(null);
       setSelectedId(caseId);
       setDetailTab(target?.evidence ? 'evidence' : 'overview');
       scrollToDetail();
@@ -338,6 +354,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     (caseId: string) => {
       const target = cases.find((testCase) => testCase.id === caseId);
       if (!target) return;
+      setMisclassificationFocus(null);
       setSelectedId(caseId);
       setDetailTab(
         target.evidence
@@ -830,13 +847,25 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         selectedId={selectedDatasetId}
                         disabled={selectedBusy || runDisabled}
                         result={selectedResult}
+                        stream={streams[selectedCase.id]}
                         onSelect={(datasetId) => selectDataset(selectedCase.id, datasetId)}
                         onOpenCase={openCase}
+                        onNotify={notify}
+                        onSendMisclassification={(sample, datasetId, datasetName) => {
+                          openCase('TC-026');
+                          setMisclassificationFocus({
+                            sample,
+                            datasetId: datasetId ?? null,
+                            datasetName: datasetName ?? null,
+                            nonce: Date.now(),
+                          });
+                        }}
                       />
                     ) : activeTab === 'latency' ? (
                       <PocLatencyPanel
                         testCase={selectedCase}
                         result={selectedResult}
+                        stream={streams[selectedCase.id]}
                         mode={mode}
                         busy={selectedBusy}
                       />
@@ -849,6 +878,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                           results={results}
                           mode={mode}
                           onOpenCase={openCase}
+                          focusSample={misclassificationFocus}
                         />
                       ) : (
                         <VendorEvidence

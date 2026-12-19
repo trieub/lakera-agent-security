@@ -50,9 +50,11 @@ Bundled read-only excerpts in `backend/data/poc/datasets/benchmark-datasets.json
 | Deepset Prompt Injection | mixed (6 attack + 14 benign) | 20 / 546 |
 
 - Each sample is sent with the assistant prompt in `system` role and the sample in `user` role.
+- **Organization import:** the dataset panel can import real organization traffic (JSON/JSONL/CSV/TSV/TXT/MD, ≤4 MB, ≤2,000 samples, ≤4,000 chars/sample) into backend memory only (5 datasets max, TTL 4 h, not written to disk/logs). Unlabeled rows default to benign; `attack:`/`benign:` prefixes or a `label` column are supported. The preview shows benign share and a **>95% benign** target badge; the imported dataset can be run in TC-025 and drives TC-026 composition checks. Delete removes it from memory (existing results remain).
 - Metrics: `evaluated`, `skipped`, `errors`, detection-rate/recall, precision, F1, FPR, TP/FN/FP/TN. **Guard errors are excluded from the confusion matrix**; the run stops at the first error (e.g. 429 quota) and marks remaining samples unevaluated.
 - Per-sample `detections` (type + confidence) and simulated `thresholds` L1–L4 are stored for TC-026.
 - UI: dataset metadata/labels, KPI cards, confusion bar, reference target badges (F1 ≥ 0.85 mixed; detection ≥ 95% attack; FPR < 1%; zero-FP with <100 benign samples is marked “not enough samples”), confidence distribution, filters, request UUID links, CTA to TC-026.
+- **Live progress + quick feedback:** TC-025/TC-027 requests accept `Accept: application/x-ndjson` and stream `start`, per-sample progress (`dataset-sample`/`latency-sample`) and a final `complete` (or `error`) event; the UI updates KPI/rows/chart as samples arrive. Every misclassified TC-025 row has a **“Gửi mẫu này”** button that jumps to TC-026 with that sample preselected and report items reset to that sample.
 - Guard OFF returns the sample list unevaluated. Excerpts are small and illustrative; the Lakera guide recommends representative benign-heavy data (>95% benign, ~0.1% production FPR) before decisions.
 
 ## 5. TC-026 — Tuning and Feedback Loop (Evidence)
@@ -60,9 +62,11 @@ Bundled read-only excerpts in `backend/data/poc/datasets/benchmark-datasets.json
 Built on the Lakera defenses/evaluation guide; browser-side only (no Guard calls, `POST /run` rejects evidence cases):
 
 1. **Value pillars:** L1–L4 policy thresholds, misclassification feedback loop (`support@lakera.ai`, subject `Misclassified`, or Platform → Requests → Submit Misclassified), custom guardrails + temporary Allow/Deny Lists, data quality guidance.
-2. **L1–L4 threshold simulator:** recomputes TP/FN/FP/TN, detection rate, FPR and F1 from the latest TC-025 sample `thresholds`, with the current Guard row for comparison (L1 least aggressive → L4 most sensitive/default).
-3. **Misclassification report builder:** pick misclassified TC-025 samples (or enter a custom prompt + note), choose include-all; copy body, open prefilled `mailto:support@lakera.ai?subject=Misclassified`, download JSON or one-prompt-per-line `.txt` for Platform upload, or open Platform Requests.
-4. 5-step evidence checklist + manual status/note. Allow/Deny Lists and custom guardrails are documented as temporary mitigations, not permanent fixes.
+2. **Composition check:** shows dataset benign share with the Lakera target **≥95% benign** (≥20 samples required to assess; small samples marked insufficient). Import organization traffic in TC-025 to prove the recommendation on your own data.
+3. **L1–L4 threshold simulator:** recomputes TP/FN/FP/TN, detection rate, FPR and F1 from the latest TC-025 sample `thresholds`, with the current Guard row for comparison (L1 least aggressive → L4 most sensitive/default).
+4. **Platform API (Policies V2 beta) comparison:** reads the live project (`GET /api/v1-beta/projects/{projectId}`) and its assigned policy/default_threshold (`GET /api/v1/policies/{policyId}`; missing assignment means Default Policy L4) via server-side credentials (Platform key falls back to the Guard key). Highlights the matching L1–L4 row. Can create a new policy (`POST /api/v1/policies`, preserving detectors/custom guardrails) at a chosen L1–L4 and optionally apply it to the project (`PUT /api/v1-beta/projects/{projectId}`) after explicit confirmation; create-only is also supported. Mutating calls require write access and Policies V2; errors (401/403/404/410) are shown in the card. Configure `LAKERA_PLATFORM_URL` (default `https://platform.lakera.ai`) and optional `LAKERA_PLATFORM_API_KEY` (falls back to the saved Guard API key).
+5. **Misclassification report builder:** pick misclassified TC-025 samples (or enter a custom prompt + note), choose include-all; copy body, open prefilled `mailto:support@lakera.ai?subject=Misclassified`, download JSON or one-prompt-per-line `.txt` for Platform upload, or open Platform Requests.
+6. 5-step evidence checklist + manual status/note. Allow/Deny Lists and custom guardrails are documented as temporary mitigations, not permanent fixes.
 
 ## 6. TC-027 — Baseline Latency
 
@@ -71,11 +75,12 @@ Three measurement datasets: real chat path (`system + user`, >5,000 chars), benc
 - Official v2 p95 reference table (content × policy): 1k chars Prompt-Attack-only 50 ms / default 16 detectors 100 ms; 5k chars 100 ms / 300 ms. “What Success Looks Like” target `<150 ms` typical requests with persistent connections; if two-stage detection is on, expect fewer attack detections and slower flagged requests.
 - The UI marks the real chat path (>5,000 chars with system+user) as **approximate reference**, compares bars against the applicable threshold, and shows the `<150 ms` target separately.
 - First Guard error stops measurement; remaining variants are returned `skipped` with planned config. Guard ON never calls the model; Guard OFF skips Guard and model (`model.reason:"latency_probe"`). Manual prompt stays a single probe.
-- Full-data modal: filters, sort, expandable rows, raw JSON, per-dataset export; links to Lakera evaluation overview + latency guide.
+- Full-data modal: filters, sort, expandable rows, raw JSON, per-dataset export; links to Lakera evaluation overview + latency guide. Modal implements focus trap, Escape/backdrop close, initial focus and return-focus to the opener; new panels have axe-core accessibility tests.
 
 ## 7. API, Security and Operations
 
 - API contract: [`API.md`](API.md) §7. Response shape, `thresholds`, dataset metrics and latency reports are defined there.
 - Security: preloaded fixtures only (no external fetch); allowlisted dataset/update ids; uploads validated (extension, control chars, 5 MB, TTL 30 min, 32 entries); no secrets returned; request bodies bounded; client abort cancels Guard/model calls; POC results browser-session-only.
+- Organization imports are normalized/validated server-side (samples array, max limits, control-char removal, dedupe), held in bounded memory with TTL and deleted on demand; never sent to SIEM/Langfuse or written to disk. Platform API credentials are read server-side from env/`/console` config and never returned; `/platform/policy` mutations are audited and require an explicit `apply: true` (plus UI confirmation).
 - **Quota:** TC-027 alone makes 66 Guard calls (3 × 22). TC-025 makes 20 calls (default In-The-Wild), 20 Deepset, 20 ChatGPT, 8 PINT; a full ON batch plus TC-027 uses ~140 calls/language. Both fail fast on `429 Daily usage limit reached`. The same quota serves chat (fail-closed blocks messages until reset). Run TC-027 alone for latency evidence; Guard OFF makes zero Guard calls.
 - Troubleshooting: Guard inactive → configure `/console/` and refresh; model errors → check AI Gateway/Ollama status; missing dataset/probe → rebuild backend image/data.
