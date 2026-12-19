@@ -644,6 +644,11 @@ export function PocDatasetPanel({
                   {t.version}: {detail.version}
                 </span>
               ) : null}
+              {detail.license ? (
+                <span className="poc-chip" title={detail.license}>
+                  {t.license}: {detail.license}
+                </span>
+              ) : null}
               {detail.source ? (
                 <a className="poc-doc-link" href={detail.source} target="_blank" rel="noopener noreferrer">
                   {t.source} ↗

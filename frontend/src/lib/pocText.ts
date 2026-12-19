@@ -105,6 +105,7 @@ const vi = {
     loading: 'Đang tải danh sách dữ liệu…',
     loadFailed: 'Không tải được bộ dữ liệu:',
     source: 'Nguồn',
+    license: 'Giấy phép',
     version: 'Phiên bản',
     selection: 'Trích chọn',
     guideLink: 'Hướng dẫn dữ liệu & đánh giá Lakera',
@@ -112,7 +113,7 @@ const vi = {
       'Mỗi mẫu được gửi Guard với system prompt của trợ lý ở role system và nội dung mẫu ở role user, đúng khuyến nghị tách system khỏi user của Lakera.',
     plannedCalls: (count: number) => `Sẽ gọi Guard ${count} lần khi chạy`,
     smallSampleNote:
-      'Cỡ mẫu trích đoạn nhỏ: chỉ số mang tính minh hoạ. Lakera khuyến nghị dữ liệu benign đại diện (>95% benign) và FPR production ~0,1%; cần ≥100 mẫu benign để kết luận FPR <1%.',
+      'Ba bộ công khai đã nạp đầy đủ prompt (In-The-Wild 666, ChatGPT 79, Deepset 662); PINT chỉ có 8 dòng ví dụ công khai vì bộ 3.007 đầy đủ cần quyền từ Lakera. Để đo FPR sản xuất, hãy import dữ liệu tổ chức benign đại diện (>95% benign, ≥100 mẫu benign).',
     runHint: 'Bấm “Chạy TC-025” để quét các mẫu qua Lakera Guard.',
     metricsTitle: 'Chỉ số phát hiện',
     confusionTitle: 'Ma trận nhầm lẫn',
@@ -911,6 +912,7 @@ const en: PocText = {
     loading: 'Loading datasets…',
     loadFailed: 'Could not load datasets:',
     source: 'Source',
+    license: 'License',
     version: 'Version',
     selection: 'Selection',
     guideLink: 'Lakera data & evaluation guide',
@@ -918,7 +920,7 @@ const en: PocText = {
       'Each sample is sent to Guard with the assistant prompt in the system role and the sample content in the user role, following Lakera guidance to keep system and user content separate.',
     plannedCalls: (count: number) => `Will make ${count} Guard calls when run`,
     smallSampleNote:
-      'Small curated excerpt: metrics are illustrative only. Lakera recommends representative benign traffic (>95% benign) and ~0.1% production FPR; at least 100 benign samples are needed to conclude FPR <1%.',
+      'Three public datasets bundle every prompt (In-The-Wild 666, ChatGPT 79, Deepset 662); PINT only ships the 8 public example rows because the full 3,007-prompt set is gated by Lakera. To measure production FPR, import representative benign organization traffic (>95% benign, ≥100 benign samples).',
     runHint: 'Press “Run TC-025” to screen the samples through Lakera Guard.',
     metricsTitle: 'Detection metrics',
     confusionTitle: 'Confusion matrix',

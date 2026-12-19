@@ -22,7 +22,7 @@ flowchart LR
 
 - **Single model boundary:** all model/MCP/A2A traffic goes through LiteLLM; only LiteLLM calls Ollama.
 - **Layered guardrails:** Lakera Guard (input/tool/output) + deterministic scope guard + local RAG injection scanner; fail-closed defaults.
-- **POC Workbench (`/poc`):** 50 built-in cases (38 executable, 12 vendor-evidence), Guardrails ON/OFF, dataset evaluation (TC-025), tuning/feedback loop (TC-026), latency baseline (TC-027), execution transcript and JSON/CSV export.
+- **POC Workbench (`/poc`):** 50 built-in cases (38 executable, 12 vendor-evidence), Guardrails ON/OFF, full public dataset evaluation + organization traffic import (TC-025), tuning/Platform API policy comparison (TC-026), latency baseline (TC-027), streaming progress, execution transcript and JSON/CSV export.
 - **Packaging:** Docker Compose for local/demo and Helm chart (`charts/bank-ai-guardrail`) for Kubernetes.
 
 ## Quick Start

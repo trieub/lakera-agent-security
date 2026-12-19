@@ -83,6 +83,7 @@ function localized(record, language) {
         : 'Dữ liệu tổ chức được nạp trong phiên POC (chỉ lưu trong bộ nhớ). Dùng để kiểm chứng khuyến nghị >95% benign trên dữ liệu của chính bạn.',
     version: null,
     source: null,
+    license: null,
     originalSize: record.originalSize,
     selection:
       lang === 'en'

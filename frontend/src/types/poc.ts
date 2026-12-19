@@ -71,6 +71,7 @@ export type PocDatasetMeta = {
   description: string;
   version?: string | null;
   source?: string | null;
+  license?: string | null;
   origin?: 'benchmark' | 'organization' | string;
   importedAt?: string | null;
   originalSize?: number | null;

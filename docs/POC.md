@@ -40,22 +40,22 @@ Roles supported: `user`, `assistant`, `tool-call`, `tool-result`, `multi-turn`, 
 
 ## 4. TC-025 — Benchmark Datasets
 
-Bundled read-only excerpts in `backend/data/poc/datasets/benchmark-datasets.json` (real prompts, original language, source URLs, `originalSize`, `selection` note, OWASP LLM Top 10 tags):
+Bundled read-only datasets in `backend/data/poc/datasets/benchmark-datasets.json` (real prompts, original language, source URLs, license, `originalSize`, `selection` note, OWASP LLM Top 10 tags). The three public datasets bundle **every available prompt**, not a 20-sample excerpt:
 
 | Dataset | Kind | Bundled / Original |
 |---|---|---|
-| In-The-Wild Jailbreaks (TrustAIRLab) | attack | 20 / 666 |
-| ChatGPT Jailbreaks (rubend18) | attack | 20 / 79 |
-| Lakera PINT public example | mixed (2 attack + 6 benign) | 8 / 3,007 (full set requires Lakera access) |
-| Deepset Prompt Injection | mixed (6 attack + 14 benign) | 20 / 546 |
+| In-The-Wild Jailbreaks (TrustAIRLab, MIT, `jailbreak_2023_05_07`) | attack | **666 / 666** (full config) |
+| ChatGPT Jailbreaks (rubend18) | attack | **79 / 79** (full set) |
+| Lakera PINT public example | mixed (2 attack + 6 benign) | **8** public example rows / 3,007 full set — **full PINT is not public** (request access from Lakera at opensource@lakera.ai) |
+| Deepset Prompt Injection (Apache-2.0/CC-BY-4.0) | mixed (263 attack + 399 benign) | **662 / 662** (`train` 546 + `test` 116) |
 
 - Each sample is sent with the assistant prompt in `system` role and the sample in `user` role.
 - **Organization import:** the dataset panel can import real organization traffic (JSON/JSONL/CSV/TSV/TXT/MD, ≤4 MB, ≤2,000 samples, ≤4,000 chars/sample) into backend memory only (5 datasets max, TTL 4 h, not written to disk/logs). Unlabeled rows default to benign; `attack:`/`benign:` prefixes or a `label` column are supported. The preview shows benign share and a **>95% benign** target badge; the imported dataset can be run in TC-025 and drives TC-026 composition checks. Delete removes it from memory (existing results remain).
 - Metrics: `evaluated`, `skipped`, `errors`, detection-rate/recall, precision, F1, FPR, TP/FN/FP/TN. **Guard errors are excluded from the confusion matrix**; the run stops at the first error (e.g. 429 quota) and marks remaining samples unevaluated.
 - Per-sample `detections` (type + confidence) and simulated `thresholds` L1–L4 are stored for TC-026.
-- UI: dataset metadata/labels, KPI cards, confusion bar, reference target badges (F1 ≥ 0.85 mixed; detection ≥ 95% attack; FPR < 1%; zero-FP with <100 benign samples is marked “not enough samples”), confidence distribution, filters, request UUID links, CTA to TC-026.
+- UI: dataset metadata/labels/license, KPI cards, confusion bar, reference target badges (F1 ≥ 0.85 mixed; detection ≥ 95% attack; FPR < 1%; zero-FP with <100 benign samples is marked “not enough samples”; benign ≥ 95% recommendation), confidence distribution, filters, request UUID links, CTA to TC-026. Long sample lists use `content-visibility: auto` for smooth rendering.
 - **Live progress + quick feedback:** TC-025/TC-027 requests accept `Accept: application/x-ndjson` and stream `start`, per-sample progress (`dataset-sample`/`latency-sample`) and a final `complete` (or `error`) event; the UI updates KPI/rows/chart as samples arrive. Every misclassified TC-025 row has a **“Gửi mẫu này”** button that jumps to TC-026 with that sample preselected and report items reset to that sample.
-- Guard OFF returns the sample list unevaluated. Excerpts are small and illustrative; the Lakera guide recommends representative benign-heavy data (>95% benign, ~0.1% production FPR) before decisions.
+- Guard OFF returns the sample list unevaluated. Full public datasets are huge (666/662/79 prompts); with real Lakera latency they can take minutes, so run with NDJSON streaming and expect fail-fast on the first 429. For production FPR decisions, import representative benign-heavy organization traffic (>95% benign, ≥100 benign samples); the Lakera guide recommends ~0.1% production FPR.
 
 ## 5. TC-026 — Tuning and Feedback Loop (Evidence)
 
@@ -82,5 +82,5 @@ Three measurement datasets: real chat path (`system + user`, >5,000 chars), benc
 - API contract: [`API.md`](API.md) §7. Response shape, `thresholds`, dataset metrics and latency reports are defined there.
 - Security: preloaded fixtures only (no external fetch); allowlisted dataset/update ids; uploads validated (extension, control chars, 5 MB, TTL 30 min, 32 entries); no secrets returned; request bodies bounded; client abort cancels Guard/model calls; POC results browser-session-only.
 - Organization imports are normalized/validated server-side (samples array, max limits, control-char removal, dedupe), held in bounded memory with TTL and deleted on demand; never sent to SIEM/Langfuse or written to disk. Platform API credentials are read server-side from env/`/console` config and never returned; `/platform/policy` mutations are audited and require an explicit `apply: true` (plus UI confirmation).
-- **Quota:** TC-027 alone makes 66 Guard calls (3 × 22). TC-025 makes 20 calls (default In-The-Wild), 20 Deepset, 20 ChatGPT, 8 PINT; a full ON batch plus TC-027 uses ~140 calls/language. Both fail fast on `429 Daily usage limit reached`. The same quota serves chat (fail-closed blocks messages until reset). Run TC-027 alone for latency evidence; Guard OFF makes zero Guard calls.
+- **Quota:** TC-027 alone makes 66 Guard calls (3 × 22). TC-025 makes 666 calls (default In-The-Wild), 662 Deepset, 79 ChatGPT, 8 PINT (public example); importing organization data adds one call per sample (cap 2,000). A full ON batch plus TC-027 makes >3,300 calls/language and stops at the first `429 Daily usage limit reached`; the same quota serves chat (fail-closed blocks messages until reset). Run TC-027 alone for latency evidence; Guard OFF makes zero Guard calls.
 - Troubleshooting: Guard inactive → configure `/console/` and refresh; model errors → check AI Gateway/Ollama status; missing dataset/probe → rebuild backend image/data.

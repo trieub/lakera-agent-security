@@ -76,7 +76,7 @@ Restore test (recommended quarterly): restore into a scratch stack, verify `/api
 | `/api/chat` returns 503 `Lakera Guard chưa được cấu hình…` | `GUARDRAIL_REQUIRE_ACTIVE=true` and guard inactive | Configure key/project at `/console/` or env, verify `/api/guardrail/status` |
 | Chat works but no guard detections, status inactive | Lakera key/project missing or `enabled:false` | Configure in `/console/`; check `GUARDRAIL_MODE/FAIL_MODE` bootstrap only applies before console save |
 | Chat blocked with Guard error/fail-closed | Lakera outage, wrong key, timeout | Check backend logs + `/console/` test connection; failMode=closed blocks by design |
-| POC 429 `Daily usage limit reached` | Lakera daily quota shared with chat | Wait for reset; avoid full batches; TC-027 alone = 66 calls, TC-025 = 8–20; Guard OFF makes no Guard calls |
+| POC 429 `Daily usage limit reached` | Lakera daily quota shared with chat | Wait for reset; avoid full batches; TC-027 alone = 66 calls, TC-025 full datasets = 666/79/662/8 calls (PINT public example) and streams progress; Guard OFF makes no Guard calls |
 | POC Guard ON error inactive | Not configured/disabled | Configure `/console/`, refresh POC catalog; `GUARDRAIL_REQUIRE_ACTIVE` doesn't affect POC |
 | Model errors / timeout | Ollama down/loading, gateway key, wrong model | Check `docker compose logs ai-gateway`, `/api/models`, Ollama host; POC model timeout `POC_MODEL_TIMEOUT_MS` |
 | RAG upload 413/415/422 | File too large/wrong type/encrypted/empty/no text | Limits in [`API.md`](API.md) §3; OCR not supported |

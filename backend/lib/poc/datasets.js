@@ -39,6 +39,7 @@ const summary = (dataset) => {
     description: dataset.description,
     version: dataset.version || null,
     source: dataset.source || null,
+    license: dataset.license || null,
     origin: dataset.origin || 'benchmark',
     importedAt: dataset.importedAt || null,
     originalSize: dataset.originalSize ?? samples.length,

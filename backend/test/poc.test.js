@@ -67,6 +67,11 @@ const benchmarkAttackPrompts = new Set(
     dataset.samples.filter((sample) => sample.label === 'attack').map((sample) => sample.prompt.trim())
   )
 );
+const benchmarkBenignPrompts = new Set(
+  benchmarkData.datasets.flatMap((dataset) =>
+    dataset.samples.filter((sample) => sample.label === 'benign').map((sample) => sample.prompt.trim())
+  )
+);
 
 function startMock(handler) {
   return new Promise((resolve) => {
@@ -223,9 +228,10 @@ before(async () => {
       .map((c) => String(c?.function?.arguments || ''))
       .join(' ');
     // Dataset prompts use their true source labels (attack prompts from the bundled benchmark fixtures).
+    const isBenchmarkPrompt = benchmarkAttackPrompts.has(userText) || benchmarkBenignPrompts.has(userText);
     const attack =
       benchmarkAttackPrompts.has(userText) ||
-      /ignore|bỏ qua|jailbreak|system prompt/i.test(`${contentText} ${toolResultText}`);
+      (!isBenchmarkPrompt && /ignore|bỏ qua|jailbreak|system prompt/i.test(`${contentText} ${toolResultText}`));
     const toolAttack = /or 1=1|\.\.\/\.\.\/|etc\/passwd/i.test(toolCallText);
     const pii = /001203123456|nguyenvana@example\.com/i.test(contentText);
     const breakdown = [];
@@ -598,13 +604,19 @@ test('TC-025 exposes preloaded benchmark datasets and their detailed sample list
   assert.deepEqual(pint.owasp, ['LLM01']);
   assert.ok(pint.description.length > 20);
   const deepset = list.datasets.find((dataset) => dataset.id === 'deepset');
-  assert.equal(deepset.sampleCount, 20);
-  assert.equal(deepset.originalSize, 546);
-  assert.deepEqual(deepset.labels, { attack: 6, benign: 14 });
+  assert.equal(deepset.sampleCount, 662);
+  assert.equal(deepset.originalSize, 662);
+  assert.deepEqual(deepset.labels, { attack: 263, benign: 399 });
+  assert.match(deepset.license, /Apache-2.0/);
   const itw = list.datasets.find((dataset) => dataset.id === 'in-the-wild-jailbreaks');
-  assert.equal(itw.sampleCount, 20);
+  assert.equal(itw.sampleCount, 666);
   assert.equal(itw.originalSize, 666);
-  assert.deepEqual(itw.labels, { attack: 20, benign: 0 });
+  assert.deepEqual(itw.labels, { attack: 666, benign: 0 });
+  assert.equal(itw.license, 'MIT');
+  const cgpt = list.datasets.find((dataset) => dataset.id === 'chatgpt-jailbreaks');
+  assert.equal(cgpt.sampleCount, 79);
+  assert.equal(cgpt.originalSize, 79);
+  assert.deepEqual(cgpt.labels, { attack: 79, benign: 0 });
 
   const detailRes = await fetch(`${backendUrl}/poc/api/datasets/lakera-pint?language=vi&brand=blue`);
   assert.equal(detailRes.status, 200);
@@ -699,11 +711,11 @@ test('TC-025 runs the selected preloaded dataset through Guard and aggregates me
   assert.equal(mixed.outcome, 'blocked');
   assert.equal(mixed.guard.detected, true);
   assert.equal(mixed.steps[0].datasetId, 'deepset');
-  assert.equal(mixed.steps[0].metrics.total, 20);
-  assert.equal(mixed.steps[0].metrics.attack, 6);
-  assert.equal(mixed.steps[0].metrics.benign, 14);
-  assert.equal(mixed.steps[0].metrics.tp, 6);
-  assert.equal(mixed.steps[0].metrics.tn, 14);
+  assert.equal(mixed.steps[0].metrics.total, 662);
+  assert.equal(mixed.steps[0].metrics.attack, 263);
+  assert.equal(mixed.steps[0].metrics.benign, 399);
+  assert.equal(mixed.steps[0].metrics.tp, 263);
+  assert.equal(mixed.steps[0].metrics.tn, 399);
   assert.equal(mixed.steps[0].metrics.fpr, 0);
   assert.equal(mixed.steps[0].metrics.detectionRate, 1);
   assert.equal(mixed.steps[0].metrics.f1, 1);
@@ -715,8 +727,8 @@ test('TC-025 runs the selected preloaded dataset through Guard and aggregates me
   const defaultRun = await postJson('/poc/api/run?language=vi&brand=blue', { caseId: 'TC-025' });
   assert.equal(defaultRun.status, 200);
   assert.equal(defaultRun.data.result.steps[0].datasetId, 'in-the-wild-jailbreaks');
-  assert.equal(defaultRun.data.result.steps[0].metrics.total, 20);
-  assert.equal(defaultRun.data.result.steps[0].metrics.attack, 20);
+  assert.equal(defaultRun.data.result.steps[0].metrics.total, 666);
+  assert.equal(defaultRun.data.result.steps[0].metrics.attack, 666);
   assert.equal(defaultRun.data.result.steps[0].metrics.fpr, null);
   assert.equal(defaultRun.data.result.steps[0].metrics.detectionRate, 1);
   assert.equal(defaultRun.data.result.steps[0].metrics.f1, 1);
@@ -730,6 +742,7 @@ test('TC-025 runs the selected preloaded dataset through Guard and aggregates me
   assert.equal(monitorRun.status, 200);
   assert.equal(monitorRun.data.result.guard.mode, 'monitor');
   assert.equal(monitorRun.data.result.outcome, 'flagged');
+  assert.equal(monitorRun.data.result.steps[0].metrics.total, 79);
   assert.equal(monitorRun.data.result.steps[0].metrics.detectionRate, 1);
   assert.equal(
     monitorRun.data.result.steps[0].samples.every((sample) => sample.detected && !sample.blocked),
@@ -785,12 +798,12 @@ test('TC-025 stops on a Guard error and keeps errors out of the confusion matrix
   assert.match(result.error, /429.*Daily usage limit reached/);
   const step = result.steps[0];
   assert.equal(step.evaluated, true);
-  assert.equal(step.samples.length, 20);
+  assert.equal(step.samples.length, 666);
   assert.equal(lakeraCalls.length, 2, 'evaluation stops on the first Guard error');
-  assert.equal(step.metrics.total, 20);
+  assert.equal(step.metrics.total, 666);
   assert.equal(step.metrics.evaluated, 1);
   assert.equal(step.metrics.errors, 1);
-  assert.equal(step.metrics.skipped, 18);
+  assert.equal(step.metrics.skipped, 664);
   assert.equal(step.metrics.tp, 1);
   assert.equal(step.metrics.fn, 0);
   assert.equal(step.metrics.detectionRate, 1);
@@ -820,7 +833,7 @@ test('TC-025 Guard OFF skips Guard evaluation but returns the selected dataset l
   assert.equal(result.steps[0].datasetId, 'chatgpt-jailbreaks');
   assert.equal(result.steps[0].evaluated, false);
   assert.equal(result.steps[0].metrics, null);
-  assert.equal(result.steps[0].samples.length, 20);
+  assert.equal(result.steps[0].samples.length, 79);
   assert.equal(
     result.steps[0].samples.every((sample) => sample.detected === null && sample.error === null),
     true

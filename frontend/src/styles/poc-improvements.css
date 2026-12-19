@@ -83,6 +83,10 @@
 .poc-dataset-detail {
   gap: 10px;
 }
+.poc-dataset-sample {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 140px;
+}
 .poc-dataset-summary {
   display: grid;
   gap: 6px;

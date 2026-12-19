@@ -84,7 +84,7 @@ flowchart TB
 
 **Upload:** `POST /api/uploads` (raw body, `X-File-Name`) → owner/conversation check → RAG extract → Lakera/local screen once → chunk → embeddings via LiteLLM → store scoped `conversation` document → NDJSON progress.
 
-**POC ON/OFF:** ON calls `screenStage` (Guard API) and workflow engine; OFF uses `direct.js` (no Guard imports) with the same system prompt. TC-025 screens dataset excerpts sequentially (fail-fast); TC-026 is evidence-only and computes L1–L4 simulation + misclassification report in-browser from the latest TC-025 result; TC-027 measures Guard API latency (2 warm-up + 20 samples × 3 datasets), skipping the model and returning skipped variants after an error.
+**POC ON/OFF:** ON calls `screenStage` (Guard API) and workflow engine; OFF uses `direct.js` (no Guard imports) with the same system prompt. TC-025 screens every prompt of the bundled public datasets sequentially with NDJSON progress (ITW 666, ChatGPT 79, Deepset 662; PINT 8 public example rows, full PINT gated) and fail-fast on Guard errors; TC-026 is evidence-only and computes L1–L4 simulation + composition + Platform API policy comparison + misclassification report; TC-027 measures Guard API latency (2 warm-up + 20 samples × 3 datasets), skipping the model and returning skipped variants after an error.
 
 **A2A:** LiteLLM posts `message/send` or `message/stream` to `bank-agent`; agent runs the shared pipeline with `owner: a2a`, ingests base64 files into RAG, streams artifact chunks/status events.
 
@@ -120,7 +120,7 @@ Trust boundaries: browser ↔ edge proxy ↔ backend ↔ internal gateway/RAG/MC
 - Edge rate limiting is per-IP in memory (single instance); use ingress/service-mesh rate limiting when scaling.
 - Third-party container image tags in Compose/Helm are partially floating; pin digests for regulated releases.
 - Chroma/vector search is in-memory brute-force cosine + lexical scoring; suitable for demo/POC corpus sizes, not large RAG corpora.
-- POC datasets are small public excerpts (20/20/8/20 samples); metrics are illustrative, not full-benchmark certification. Lakera daily quota is shared with chat.
+- Bundled public TC-025 datasets are full for In-The-Wild (666), ChatGPT (79) and Deepset (662; train+test); Lakera PINT full 3,007 prompts are gated/not public, so only its 8 public example rows ship. Metrics are not a substitute for organization traffic (>95% benign); Lakera daily quota is shared with chat and full runs can take minutes/stop at the first 429.
 
 ## 10. Architecture Decisions
 
