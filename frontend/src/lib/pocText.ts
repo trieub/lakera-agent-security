@@ -34,15 +34,15 @@ const vi = {
     language: 'Ngôn ngữ',
     gatewayOnline: 'AI Gateway online',
     gatewayOffline: 'AI Gateway offline',
-    attention: (count: number) => `${count} ca không đạt hoặc lỗi`,
+    attention: (count: number) => `${count} case không đạt hoặc lỗi`,
   },
 
   posture: {
     empty: 'Sẵn sàng kiểm chứng',
-    baseline: (count: number) => `${count} ca đã chạy không có Guard`,
-    failing: (count: number) => `${count} ca cần xử lý`,
-    review: (count: number) => `${count} ca cần đánh giá`,
-    partial: (count: number) => `${count} ca đã chạy đều đạt`,
+    baseline: (count: number) => `${count} case đã chạy không có Guard`,
+    failing: (count: number) => `${count} case cần xử lý`,
+    review: (count: number) => `${count} case cần đánh giá`,
+    partial: (count: number) => `${count} case đã chạy đều đạt`,
     allPassed: 'Toàn bộ test case đều đạt',
   },
 
@@ -446,7 +446,7 @@ const vi = {
     review: 'Cần đánh giá',
     bypassed: 'Bỏ qua Guard',
     notRun: 'Chưa chạy',
-    caseCount: (count: number) => `${count} ca`,
+    caseCount: (count: number) => `${count} case`,
   },
 
   path: {
