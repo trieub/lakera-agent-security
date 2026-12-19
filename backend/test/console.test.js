@@ -125,6 +125,9 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(body, /id="theme-toggle-text"/);
   assert.match(body, /data-view="config"/);
   assert.match(body, /data-view="events"/);
+  assert.match(body, /id="dirty-badge"/);
+  assert.match(body, /class="skip-link"/);
+  assert.match(body, /class="actions save-bar"/);
   assert.doesNotMatch(body, /class="sidebar"/);
   const js = await fetch(`${consoleUrl}/console/app.js`);
   assert.equal(js.status, 200);
@@ -142,6 +145,8 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.doesNotMatch(cssText, /Blue/i);
   assert.match(cssText, /\[data-theme='light'\]/);
   assert.match(cssText, /\[data-theme='dark'\]/);
+  assert.match(cssText, /@font-face/);
+  assert.match(cssText, /\/fonts\/be-vietnam-pro\//);
   const favicon = await fetch(`${consoleUrl}/console/favicon.svg`);
   assert.equal(favicon.status, 200);
   assert.doesNotMatch(await favicon.text(), /Blue/i);

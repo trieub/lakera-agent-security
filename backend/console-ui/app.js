@@ -39,7 +39,10 @@
   function fmtTime(iso) {
     if (!iso) return '—';
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleString('vi-VN');
+    if (Number.isNaN(d.getTime())) return String(iso);
+    const time = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const date = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+    return `${time} ${date}`;
   }
 
   async function api(path, options = {}) {
@@ -73,7 +76,7 @@
     document.documentElement.style.colorScheme = theme;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#070a12' : '#f4f6fb');
+      ?.setAttribute('content', theme === 'dark' ? '#070b14' : '#f4f6fb');
     const btn = $('theme-toggle');
     const text = $('theme-toggle-text');
     if (btn) {
@@ -188,7 +191,15 @@
     $('updated-at').textContent = c.updatedAt
       ? `Cập nhật lần cuối: ${fmtTime(c.updatedAt)}`
       : 'Chưa lưu cấu hình từ console';
+    setDirty(false);
   }
+
+  const dirtyBadge = $('dirty-badge');
+  function setDirty(dirty) {
+    if (dirtyBadge) dirtyBadge.hidden = !dirty;
+  }
+  $('config-form').addEventListener('input', () => setDirty(true));
+  $('config-form').addEventListener('change', () => setDirty(true));
 
   function collectPatch() {
     const patch = {
@@ -767,6 +778,17 @@
       if (state.view === 'events') void loadEvents({ silent: true });
     } catch (err) {
       showBanner('error', err.message);
+    }
+  });
+
+  // Ctrl/Cmd+S saves the config form without leaving the page (only on the config view).
+  window.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 's') {
+      if (state.view !== 'config') return;
+      event.preventDefault();
+      const form = $('config-form');
+      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
     }
   });
 

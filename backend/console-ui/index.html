@@ -3,91 +3,127 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#070a12" />
+    <meta name="theme-color" content="#070b14" />
     <title>Guardrail Console — Lakera SaaS</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <a class="skip-link" href="#main">Bỏ qua tới nội dung chính</a>
+
     <!-- Ứng dụng console (bỏ qua đăng nhập/xác thực cho demo) -->
     <div id="app-view" class="app-shell">
       <header class="topbar">
-        <a class="brand" href="./" aria-label="Guardrail Console">
-          <span class="brand-mark" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+        <div class="topbar-inner">
+          <a class="brand" href="./" aria-label="Guardrail Console">
+            <span class="brand-mark" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="19"
+                height="19"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3 4.5 6v5.5c0 4.4 3.1 8.2 7.5 9.5 4.4-1.3 7.5-5.1 7.5-9.5V6L12 3Z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </span>
+            <span class="brand-copy">
+              <strong>Guardrail Console</strong>
+              <span class="topbar-sub">Lakera SaaS · Control plane</span>
+            </span>
+          </a>
+
+          <nav class="view-tabs" aria-label="Điều hướng console">
+            <button type="button" class="view-tab is-active" data-view="config" aria-pressed="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="13"
+                height="13"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+                <circle cx="16" cy="7" r="2" />
+                <circle cx="8" cy="17" r="2" />
+              </svg>
+              Cấu hình
+            </button>
+            <button type="button" class="view-tab" data-view="events" aria-pressed="false">
+              <svg
+                viewBox="0 0 24 24"
+                width="13"
+                height="13"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 6h14M5 12h14M5 18h9" />
+              </svg>
+              Nhật ký
+            </button>
+          </nav>
+
+          <div class="topbar-actions">
+            <span class="top-links">
+              <a href="/poc">POC</a>
+              <a href="/">Chat</a>
+            </span>
+            <button
+              id="theme-toggle"
+              type="button"
+              class="theme-toggle"
+              aria-label="Chuyển sang giao diện sáng"
+              title="Chuyển giao diện"
             >
-              <path d="M12 3 4.5 6v5.5c0 4.4 3.1 8.2 7.5 9.5 4.4-1.3 7.5-5.1 7.5-9.5V6L12 3Z" />
-              <path d="m9 12 2 2 4-4" />
-            </svg>
-          </span>
-          <div>
-            <strong>Guardrail Console</strong>
-            <span class="topbar-sub">Lakera SaaS · cấu hình chung</span>
+              <svg
+                class="theme-icon theme-icon-sun"
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path
+                  d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.41M17.66 6.34l1.41-1.41"
+                />
+              </svg>
+              <svg
+                class="theme-icon theme-icon-moon"
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" />
+              </svg>
+              <span id="theme-toggle-text">Sáng</span>
+            </button>
+            <span id="top-status" class="pill">…</span>
           </div>
-        </a>
-
-        <nav class="view-tabs" aria-label="Điều hướng console">
-          <button type="button" class="view-tab is-active" data-view="config" aria-pressed="true">
-            Cấu hình
-          </button>
-          <button type="button" class="view-tab" data-view="events" aria-pressed="false">Nhật ký</button>
-        </nav>
-
-        <div class="topbar-actions">
-          <span class="top-links">
-            <a href="/poc">POC</a>
-            <a href="/">Chat</a>
-          </span>
-          <button
-            id="theme-toggle"
-            type="button"
-            class="theme-toggle"
-            aria-label="Chuyển sang giao diện sáng"
-            title="Chuyển giao diện"
-          >
-            <svg
-              class="theme-icon theme-icon-sun"
-              viewBox="0 0 24 24"
-              width="15"
-              height="15"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-            >
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.41M17.66 6.34l1.41-1.41"
-              />
-            </svg>
-            <svg
-              class="theme-icon theme-icon-moon"
-              viewBox="0 0 24 24"
-              width="15"
-              height="15"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" />
-            </svg>
-            <span id="theme-toggle-text">Sáng</span>
-          </button>
-          <span id="top-status" class="pill">…</span>
         </div>
       </header>
 
-      <main class="container">
+      <main class="container" id="main">
         <div class="console-view" data-view="config">
           <section class="page-head" id="overview">
             <div>
@@ -148,11 +184,27 @@
           </section>
 
           <div class="layout">
-            <section class="card" id="conn">
+            <section class="card config-card" id="conn">
               <div class="card-head">
-                <div>
-                  <h2>Kết nối &amp; chính sách</h2>
-                  <p class="muted small">API key và Project ID dùng chung cho Chat, POC và RAG.</p>
+                <div class="card-title">
+                  <span class="card-icon" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M12 3 4.5 6v5.5c0 4.4 3.1 8.2 7.5 9.5 4.4-1.3 7.5-5.1 7.5-9.5V6L12 3Z" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h2>Kết nối &amp; chính sách</h2>
+                    <p class="muted small">API key và Project ID dùng chung cho Chat, POC và RAG.</p>
+                  </div>
                 </div>
                 <span class="card-tag">Shared config</span>
               </div>
@@ -214,15 +266,15 @@
                     <label class="field">
                       <span>Chế độ xử lý</span>
                       <select id="f-mode">
-                        <option value="enforce">Thực thi — chặn nội dung bị đánh dấu</option>
-                        <option value="monitor">Giám sát — chỉ cảnh báo, vẫn cho qua</option>
+                        <option value="enforce">Thực thi — chặn khi bị đánh dấu</option>
+                        <option value="monitor">Giám sát — cảnh báo, vẫn cho qua</option>
                       </select>
                     </label>
                     <label class="field">
                       <span>Khi Lakera lỗi / timeout</span>
                       <select id="f-failMode">
                         <option value="closed">Fail-closed — chặn để an toàn</option>
-                        <option value="open">Fail-open — vẫn cho chat tiếp tục</option>
+                        <option value="open">Fail-open — cho chat tiếp tục</option>
                       </select>
                     </label>
                     <label class="field">
@@ -231,7 +283,7 @@
                     </label>
                   </div>
 
-                  <div class="checks">
+                  <div class="checks check-grid">
                     <label class="checkline">
                       <input id="f-screenInput" type="checkbox" />
                       <span>Kiểm duyệt đầu vào trước khi gọi model</span>
@@ -252,12 +304,13 @@
                   </label>
                 </div>
 
-                <div id="form-msg" class="banner" hidden></div>
+                <div id="form-msg" class="banner" role="status" aria-live="polite" hidden></div>
 
                 <div class="actions save-bar">
                   <button id="save-btn" type="submit" class="btn primary">Lưu cấu hình</button>
                   <button id="test-btn" type="button" class="btn secondary">Kiểm tra kết nối</button>
                   <button id="reload-btn" type="button" class="btn ghost-dark">Tải lại</button>
+                  <span id="dirty-badge" class="dirty-badge" hidden>Chưa lưu</span>
                   <span id="updated-at" class="muted small"></span>
                 </div>
               </form>
@@ -266,7 +319,26 @@
             <div class="side">
               <section class="card" id="test-result-card">
                 <div class="card-head">
-                  <h2>Kết quả kiểm tra kết nối</h2>
+                  <div class="card-title">
+                    <span class="card-icon is-green" aria-hidden="true">
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M4 12h4l2-6 4 12 2-6h4" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h2>Kết quả kiểm tra kết nối</h2>
+                      <p class="muted small">Gửi một câu hỏi mẫu tới Lakera.</p>
+                    </div>
+                  </div>
                 </div>
                 <div id="test-result" class="result-box">
                   <p class="muted small">Chưa kiểm tra.</p>
@@ -275,7 +347,26 @@
 
               <section class="card" id="quick-test">
                 <div class="card-head">
-                  <h2>Kiểm thử nhanh nội dung</h2>
+                  <div class="card-title">
+                    <span class="card-icon is-amber" aria-hidden="true">
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="m13 2-9 12h7l-1 8 9-12h-7l1-8Z" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h2>Kiểm thử nhanh nội dung</h2>
+                      <p class="muted small">Chạy thử một câu qua policy hiện tại.</p>
+                    </div>
+                  </div>
                 </div>
                 <label class="field">
                   <span>Nội dung cần kiểm tra</span>
@@ -298,18 +389,19 @@
         </div>
 
         <div class="console-view" data-view="events" hidden>
-          <section class="card events-card" id="events">
-            <div class="card-head">
-              <div>
-                <span class="eyebrow">Guardrail control plane</span>
-                <h1>Nhật ký kiểm duyệt</h1>
-                <p class="muted small">Không lưu nội dung tin nhắn hay API key.</p>
-              </div>
-              <div class="actions compact">
-                <button id="refresh-events" type="button" class="btn ghost-dark sm">Làm mới</button>
-                <button id="clear-events" type="button" class="btn danger sm">Xóa nhật ký</button>
-              </div>
+          <section class="page-head events-page-head">
+            <div>
+              <span class="eyebrow">Guardrail control plane</span>
+              <h1>Nhật ký kiểm duyệt</h1>
+              <p class="page-sub">Không lưu nội dung tin nhắn hay API key. Tự động làm mới mỗi 5 giây.</p>
             </div>
+            <div class="actions compact">
+              <button id="refresh-events" type="button" class="btn ghost-dark sm">Làm mới</button>
+              <button id="clear-events" type="button" class="btn danger sm">Xóa nhật ký</button>
+            </div>
+          </section>
+
+          <section class="card events-card" id="events">
             <div class="events-tools">
               <div class="event-summary" id="event-summary" aria-live="polite">
                 <span class="event-metric"><strong id="event-total">0</strong> sự kiện</span>
