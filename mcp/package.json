@@ -1,0 +1,15 @@
+{
+  "name": "bank-ai-guardrail-mcp-server",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "description": "Blue AI Guardrail internal MCP server (public + authenticated banking tools)",
+  "license": "SEE LICENSE IN LICENSE"
+}

@@ -1,0 +1,240 @@
+// Semantic audit events — lớp trung gian giữa domain (chat/guardrail/gateway/staff/console)
+// và bộ xuất SIEM ECS. Mọi sự kiện đều mang traceId/session/user để nối với Langfuse trace & log.
+import { emitSiemEvent } from './siem.js';
+
+export function auditAuth({
+  action = 'demo_login',
+  outcome = 'success',
+  customerId = null,
+  sourceIp = null,
+  message,
+  fields = {},
+} = {}) {
+  const severity = outcome === 'success' ? 2 : 5;
+  return emitSiemEvent({
+    action,
+    category: ['authentication'],
+    outcome,
+    severity,
+    message: message || `${action} ${outcome}`,
+    userId: customerId || null,
+    sourceIp,
+    fields: { auth: fields.auth || {} },
+  });
+}
+
+export function auditGuardrailDecision(event = {}) {
+  const detectors = Array.isArray(event.detectors) ? event.detectors : [];
+  const ignoredDetectors = Array.isArray(event.ignoredDetectors) ? event.ignoredDetectors : [];
+  const outcome =
+    event.action === 'blocked' || event.action === 'error' || event.action === 'unavailable'
+      ? 'failure'
+      : event.action === 'reported'
+        ? 'unknown'
+        : 'success';
+  const severity = event.blocked ? 8 : event.degraded ? 6 : event.flagged ? 5 : 2;
+  return emitSiemEvent({
+    action: `guardrail_${event.stage}_${event.action}`,
+    category: ['intrusion_detection', 'web'],
+    outcome,
+    severity,
+    message: `Guardrail ${event.stage} ${event.action}${event.tool ? ` · tool=${event.tool}` : ''}${
+      detectors.length ? ` · ${detectors.join(', ')}` : ''
+    }${ignoredDetectors.length ? ` · bỏ qua false-positive: ${ignoredDetectors.join(', ')}` : ''}`,
+    userId: event.customerId || null,
+    sessionId: event.conversationId || null,
+    traceId: event.traceId || event.requestId || null,
+    requestId: event.requestId || null,
+    fields: {
+      guardrail: {
+        source: event.source,
+        stage: event.stage,
+        action: event.action,
+        flagged: event.flagged,
+        blocked: event.blocked,
+        degraded: event.degraded,
+        detectors,
+        ignored_detectors: ignoredDetectors,
+        mode: event.mode,
+        latency_ms: event.latencyMs,
+        internal_request_id: event.traceId || null,
+        lakera_request_id: event.requestId || null,
+        tool: event.tool || null,
+        server: event.server || null,
+        error: event.error,
+      },
+    },
+  });
+}
+
+export function auditGatewayCall(event = {}) {
+  const severity = event.status === 'error' ? 7 : 2;
+  return emitSiemEvent({
+    action: 'llm_gateway_call',
+    category: ['network', 'web'],
+    outcome: event.status === 'error' ? 'failure' : 'success',
+    severity,
+    message: `AI Gateway ${event.status === 'error' ? 'lỗi' : 'thành công'} · model=${event.model || '—'} · ${event.latencyMs ?? '—'}ms`,
+    userId: event.customerId || 'guest',
+    sessionId: event.conversationId || null,
+    traceId: event.traceId || event.requestId || null,
+    requestId: event.requestId || null,
+    fields: {
+      gateway: {
+        provider: 'LiteLLM',
+        request_id: event.requestId || null,
+        model: event.model,
+        response_model: event.responseModel,
+        round: event.round,
+        status: event.status,
+        http_status: event.httpStatus,
+        latency_ms: event.latencyMs,
+        prompt_tokens: event.promptTokens,
+        completion_tokens: event.completionTokens,
+        total_tokens: event.totalTokens,
+        tool_calls: event.toolCalls,
+        finish_reason: event.finishReason,
+        error: event.error,
+      },
+    },
+  });
+}
+
+export function auditToolInvocation({ ctx, round, name, server = null, hasError = false } = {}) {
+  return emitSiemEvent({
+    action: 'tool_invoked',
+    category: ['process'],
+    outcome: hasError ? 'failure' : 'success',
+    severity: hasError ? 4 : 2,
+    message: `Tool ${name} ${hasError ? 'lỗi' : 'thành công'}`,
+    userId: ctx?.userId || ctx?.customerId || 'guest',
+    sessionId: ctx?.conversationId || null,
+    traceId: ctx?.traceId || null,
+    fields: {
+      tool: {
+        name,
+        server,
+        via: 'litellm-mcp-gateway',
+        round: round || null,
+        customer_id: ctx?.customerId || null,
+        has_error: Boolean(hasError),
+      },
+    },
+  });
+}
+
+export function auditMcpGatewayError({ ctx, operation = 'tools/list', error } = {}) {
+  return emitSiemEvent({
+    action: 'mcp_gateway_error',
+    category: ['network', 'web'],
+    outcome: 'failure',
+    severity: 6,
+    message: `LiteLLM MCP Gateway lỗi ${operation}: ${String(error || 'unknown').slice(0, 200)}`,
+    userId: ctx?.userId || ctx?.customerId || 'guest',
+    sessionId: ctx?.conversationId || null,
+    traceId: ctx?.traceId || null,
+    fields: {
+      mcp: {
+        gateway: 'litellm',
+        operation,
+        error: typeof error === 'string' ? error.slice(0, 300) : null,
+      },
+    },
+  });
+}
+
+export function auditStaffAccess({
+  action = 'staff_api_access',
+  outcome = 'success',
+  severity = 2,
+  message,
+  staffId = null,
+  sourceIp = null,
+  fields = {},
+} = {}) {
+  return emitSiemEvent({
+    action,
+    category:
+      action === 'staff_api_auth_failed'
+        ? ['authentication', 'web']
+        : action === 'staff_note_created'
+          ? ['web', 'database']
+          : ['web'],
+    outcome,
+    severity,
+    message: message || action,
+    userId: staffId || null,
+    sourceIp,
+    fields: { staff: fields.staff || {} },
+  });
+}
+
+export function auditChatFeedback({ ctx, value, traceId } = {}) {
+  return emitSiemEvent({
+    action: 'chat_feedback',
+    category: ['web'],
+    outcome: 'success',
+    severity: value === 'down' ? 3 : 1,
+    message: `Khách đánh giá câu trả lời: ${value === 'up' ? 'hữu ích' : 'chưa hữu ích'}`,
+    userId: ctx?.customerId || 'guest',
+    sessionId: ctx?.conversationId || null,
+    traceId: traceId || null,
+    fields: { feedback: { value } },
+  });
+}
+
+export function auditDocument({
+  action,
+  customerId = null,
+  conversationId = null,
+  traceId = null,
+  document = {},
+  reason,
+  sourceIp,
+} = {}) {
+  const rejected = action === 'document_rejected';
+  return emitSiemEvent({
+    action,
+    category: ['file', 'web'],
+    outcome: rejected ? 'failure' : 'success',
+    severity: rejected ? 5 : 2,
+    message: `${rejected ? 'Từ chối' : action === 'document_deleted' ? 'Xoá' : 'Nạp'} tài liệu RAG${document.filename ? ` · ${document.filename}` : ''}${reason ? ` (${reason})` : ''}`,
+    userId: customerId || 'guest',
+    sessionId: conversationId,
+    traceId,
+    sourceIp,
+    fields: {
+      file: {
+        document_id: document.id || null,
+        name: document.filename || null,
+        type: document.type || null,
+        pages: document.pages ?? null,
+        chunks: document.chunks ?? null,
+        guardrail: document.guardrail?.decision || null,
+        reason: reason || null,
+      },
+    },
+  });
+}
+
+export function auditConfigChange({ saved, active = false, sourceIp = null } = {}) {
+  return emitSiemEvent({
+    action: 'guardrail_config_updated',
+    category: ['configuration'],
+    outcome: 'success',
+    severity: 4,
+    message: `Cập nhật cấu hình guardrail (enabled=${saved.enabled}, mode=${saved.mode}, failMode=${saved.failMode})`,
+    sourceIp,
+    fields: {
+      configuration: {
+        enabled: saved.enabled,
+        active,
+        mode: saved.mode,
+        fail_mode: saved.failMode,
+        screen_input: saved.screenInput,
+        screen_output: saved.screenOutput,
+        updated_by: saved.updatedBy,
+      },
+    },
+  });
+}

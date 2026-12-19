@@ -1,0 +1,12 @@
+<clickhouse>
+  <!-- Giới hạn tài nguyên ClickHouse (Langfuse) để không chiếm hết CPU/RAM host khi query lớn. -->
+  <profiles>
+    <default>
+      <max_threads>4</max_threads>
+      <max_memory_usage>536870912</max_memory_usage>
+      <max_bytes_before_external_group_by>268435456</max_bytes_before_external_group_by>
+      <max_bytes_before_external_sort>268435456</max_bytes_before_external_sort>
+    </default>
+  </profiles>
+  <max_concurrent_queries>32</max_concurrent_queries>
+</clickhouse>

@@ -1,0 +1,70 @@
+{{- if .Values.ingress.enabled }}
+{{- $frontend := include "blue.componentName" (dict "root" . "component" "frontend") -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "blue.fullname" . }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if .Values.ingress.className }}
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          - path: {{ .Values.ingress.path }}
+            pathType: {{ .Values.ingress.pathType }}
+            backend:
+              service:
+                name: {{ $frontend }}
+                port:
+                  number: 80
+{{- end }}
+{{- if .Values.adminIngress.enabled }}
+{{- $services := dict "litellm" (dict "component" "ai-gateway" "port" 4000) "langfuse" (dict "component" "langfuse-web" "port" 3000) "kibana" (dict "component" "kibana" "port" 5601) "staff" (dict "component" "staff-api" "port" 3002) }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "blue.fullname" . }}-admin
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+  {{- with .Values.adminIngress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if .Values.adminIngress.className }}
+  ingressClassName: {{ .Values.adminIngress.className }}
+  {{- end }}
+  {{- with .Values.adminIngress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+  {{- range $key, $host := .Values.adminIngress.hosts }}
+    {{- $svc := index $services $key }}
+    {{- if $svc }}
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "blue.componentName" (dict "root" $ "component" $svc.component) }}
+                port:
+                  number: {{ $svc.port }}
+    {{- end }}
+  {{- end }}
+{{- end }}

@@ -1,0 +1,227 @@
+// Client gọi Lakera Guard SaaS: POST {baseUrl}/v2/guard
+// Tài liệu: https://docs.lakera.ai/api-reference/lakera-api/guard/screen-content
+// Xác thực bằng header Authorization: Bearer <API key>, project được chọn qua body.project_id.
+import { guardEndpoint, normalizeBaseUrl } from './guardrailStore.js';
+import { withTimeout } from './http.js';
+
+export const CONSOLE_TEST_MESSAGE = 'Xin chào, tôi muốn hỏi về sản phẩm thẻ tín dụng.';
+
+const asString = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : null);
+
+function summarizeDetectors(breakdown) {
+  if (!Array.isArray(breakdown)) return [];
+  return breakdown
+    .filter((b) => b && b.detected === true)
+    .map((b) => ({
+      type: asString(b.detector_type || b.label || 'unknown', 80),
+      label: asString(b.label, 120),
+      result: asString(b.result, 40),
+      detectorId: asString(b.detector_id, 120),
+      messageId: Number.isInteger(b.message_id) ? b.message_id : null,
+    }));
+}
+
+function upstreamMessage(status, body) {
+  const detail = asString(body?.error || body?.message || body?.detail, 200);
+  if (status === 401) return `API key Lakera không hợp lệ hoặc đã hết hạn (401)${detail ? `: ${detail}` : ''}.`;
+  if (status === 403) return `API key không có quyền truy cập project này (403)${detail ? `: ${detail}` : ''}.`;
+  if (status === 429) {
+    // `message` tells a short burst limit from an exhausted daily quota ("Daily usage limit reached").
+    const reason = asString(body?.message, 200);
+    return `Lakera Guard đang giới hạn tần suất hoặc đã hết hạn mức (429)${reason ? `: ${reason}` : ''}, vui lòng thử lại sau.`;
+  }
+  if (status >= 500) return `Lakera Guard tạm thời lỗi (${status})${detail ? `: ${detail}` : ''}.`;
+  if (status === 400 || status === 422) {
+    return `Lakera Guard từ chối yêu cầu (${status})${detail ? `: ${detail}` : ''}. Kiểm tra Project ID và cấu hình project.`;
+  }
+  return `Lakera Guard trả về lỗi ${status}${detail ? `: ${detail}` : ''}.`;
+}
+
+/**
+ * Gửi nội dung tới Lakera Guard.
+ * @param {object} config cấu hình đã chuẩn hóa (apiKey, projectId, baseUrl, timeoutMs, breakdown...)
+ * @param {object} opts { messages, tools?, conversationId?, metadata?, payload?, timeoutMs?, signal? }
+ * @returns {Promise<object>} { ok, detected, flagged, action, breakdown, detectors, payload, requestId, latencyMs, httpStatus?, error?, aborted? }
+ */
+export async function screenWithLakera(config, opts = {}) {
+  const started = Date.now();
+  const apiKey = String(config?.apiKey || '');
+  const projectId = String(config?.projectId || '');
+  if (!apiKey || !projectId) {
+    return {
+      ok: false,
+      configError: true,
+      error: 'Chưa cấu hình API key và Project ID của Lakera SaaS.',
+      latencyMs: 0,
+      detectors: [],
+      breakdown: [],
+    };
+  }
+
+  let endpoint;
+  try {
+    endpoint = guardEndpoint(config.baseUrl);
+  } catch (err) {
+    return { ok: false, configError: true, error: err.message, latencyMs: 0, detectors: [], breakdown: [] };
+  }
+
+  const timeoutMs = Math.min(Math.max(Number(opts.timeoutMs ?? config.timeoutMs) || 5000, 500), 30000);
+  const body = {
+    messages: Array.isArray(opts.messages) ? opts.messages : [],
+    project_id: projectId,
+    breakdown: opts.breakdown ?? config.breakdown !== false,
+  };
+  if (opts.conversationId) body.conversation_id = String(opts.conversationId).slice(0, 512);
+  if (Array.isArray(opts.tools) && opts.tools.length) body.tools = opts.tools;
+  if (opts.payload === true) body.payload = true;
+  const meta = {};
+  if (opts.metadata?.user_id) meta.user_id = String(opts.metadata.user_id).slice(0, 120);
+  if (opts.metadata?.session_id) meta.session_id = String(opts.metadata.session_id).slice(0, 512);
+  if (opts.metadata?.internal_request_id)
+    meta.internal_request_id = String(opts.metadata.internal_request_id).slice(0, 120);
+  if (Object.keys(meta).length) body.metadata = meta;
+
+  // Timeout bao cả thời gian đọc body; signal của client (nếu có) huỷ ngay khi người dùng đóng chat.
+  const link = withTimeout(opts.signal, timeoutMs);
+  let res;
+  let rawText;
+  let ttfbMs = null;
+  try {
+    res = await fetch(endpoint, {
+      method: 'POST',
+      redirect: 'error',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: link.signal,
+    });
+    // Time to first byte (response headers): closer to Lakera server-side processing + network RTT than full body time.
+    ttfbMs = Date.now() - started;
+    rawText = await res.text();
+  } catch (err) {
+    const aborted = Boolean(opts.signal?.aborted);
+    const timedOut = !aborted && (link.timedOut() || err?.name === 'AbortError' || err?.name === 'TimeoutError');
+    const cause = err?.cause?.code || err?.cause?.message || err?.message || 'network error';
+    return {
+      ok: false,
+      aborted,
+      endpoint,
+      error: aborted
+        ? 'Client đã huỷ yêu cầu.'
+        : timedOut
+          ? `Lakera Guard không phản hồi trong ${timeoutMs}ms.`
+          : `Không kết nối được Lakera Guard (${cause}).`,
+      latencyMs: Date.now() - started,
+      ttfbMs,
+      detectors: [],
+      breakdown: [],
+    };
+  } finally {
+    link.clear();
+  }
+
+  let data;
+  try {
+    data = rawText ? JSON.parse(rawText) : {};
+  } catch {
+    data = null;
+  }
+
+  if (!res.ok) {
+    const detail = data && typeof data === 'object' ? data : rawText ? { message: rawText } : null;
+    return {
+      ok: false,
+      endpoint,
+      httpStatus: res.status,
+      error: upstreamMessage(res.status, detail),
+      requestId: detail?.request_id || null,
+      latencyMs: Date.now() - started,
+      ttfbMs,
+      detectors: [],
+      breakdown: [],
+    };
+  }
+  if (!data || typeof data !== 'object') {
+    return {
+      ok: false,
+      endpoint,
+      error: 'Lakera Guard trả về dữ liệu không hợp lệ (không phải JSON).',
+      latencyMs: Date.now() - started,
+      ttfbMs,
+      detectors: [],
+      breakdown: [],
+    };
+  }
+
+  const breakdown = Array.isArray(data.breakdown) ? data.breakdown : [];
+  const detectors = summarizeDetectors(breakdown);
+  // Với project ở chế độ "detect", Lakera trả flagged=false nhưng breakdown có detected=true.
+  // Ta coi đó là "detected" để console hiển thị/áp dụng chính sách enforce của mình.
+  const detected = data.flagged === true || detectors.length > 0;
+
+  return {
+    ok: true,
+    endpoint,
+    detected,
+    flagged: data.flagged === true,
+    action: asString(data.action, 20),
+    breakdown,
+    detectors,
+    payload: Array.isArray(data.payload) ? data.payload : [],
+    requestId: asString(data.metadata?.request_uuid, 120),
+    latencyMs: Date.now() - started,
+    ttfbMs,
+  };
+}
+
+export const detectorNames = (result) =>
+  Array.isArray(result?.detectors) ? [...new Set(result.detectors.map((d) => String(d.type || 'unknown')))] : [];
+
+// Áp dụng policy detector-aware của ứng dụng:
+// - `ignoredDetectors` (mặc định: pii/name) là false-positive đã biết (vd. tên riêng tiếng Việt
+//   bị tách sai trên cụm "i cần chuyển" -> "<NAME>"), chỉ ghi nhận vào audit chứ không chặn/hiển thị threat.
+// - Nếu Lakera flagged mà không có breakdown detector nào thì vẫn coi là detected để fail-safe.
+export function evaluateDetection(result, config = {}) {
+  const all = Array.isArray(result?.detectors) ? result.detectors : [];
+  const ignoredSet = new Set(Array.isArray(config?.ignoredDetectors) ? config.ignoredDetectors : []);
+  const ignoredHits = all.filter((d) => ignoredSet.has(String(d.type || '')));
+  const active = all.filter((d) => !ignoredSet.has(String(d.type || '')));
+  const rawDetected = Boolean(result?.ok && result.detected);
+  const detected = rawDetected && (all.length === 0 || active.length > 0);
+  const namesOf = (items) => [...new Set(items.map((d) => String(d.type || 'unknown')))];
+  return {
+    detected,
+    activeDetectors: active,
+    ignoredDetectors: ignoredHits,
+    activeNames: namesOf(active),
+    ignoredNames: namesOf(ignoredHits),
+  };
+}
+
+// Ghép config đã lưu với các giá trị người dùng đang nhập ở console (chưa lưu).
+export function withOverrides(stored, overrides = {}) {
+  const next = { ...stored };
+  const nextKey = typeof overrides.apiKey === 'string' && overrides.apiKey.trim() ? overrides.apiKey.trim() : null;
+  if (nextKey) next.apiKey = nextKey;
+  if (typeof overrides.projectId === 'string' && overrides.projectId.trim())
+    next.projectId = overrides.projectId.trim();
+  if (typeof overrides.baseUrl === 'string' && overrides.baseUrl.trim()) {
+    const baseUrl = normalizeBaseUrl(overrides.baseUrl);
+    // Never reuse a stored API key against a different endpoint (prevents key exfiltration via override).
+    if (baseUrl !== normalizeBaseUrl(stored.baseUrl) && !nextKey) next.apiKey = '';
+    next.baseUrl = baseUrl;
+  }
+  if (Number.isFinite(Number(overrides.timeoutMs))) next.timeoutMs = Number(overrides.timeoutMs);
+  return next;
+}
+
+export function testLakeraConnection(config) {
+  return screenWithLakera(config, {
+    messages: [{ role: 'user', content: CONSOLE_TEST_MESSAGE }],
+    metadata: { user_id: 'guardrail-console-test', internal_request_id: 'console-connection-test' },
+    timeoutMs: Math.max(Number(config.timeoutMs) || 5000, 10000),
+  });
+}

@@ -1,0 +1,35 @@
+Blue AI Guardrail (release {{ .Release.Name }}) has been deployed to namespace {{ .Release.Namespace }}.
+
+1) Quick access via port-forward:
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "blue.componentName" (dict "root" . "component" "frontend") }} 8080:80
+   # Web app: http://localhost:8080
+
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "blue.componentName" (dict "root" . "component" "ai-gateway") }} 4000:4000
+   # LiteLLM Admin: http://localhost:4000/ui/  (admin / Admin@1234)
+
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "blue.componentName" (dict "root" . "component" "langfuse-web") }} 3000:3000
+   # Langfuse: http://localhost:3000  (admin@blue.local / Admin@1234)
+
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "blue.componentName" (dict "root" . "component" "kibana") }} 5601:5601
+   # Kibana: http://localhost:5601 (no auth in demo)
+
+   # Guardrail Console: http://localhost:8080/console/ (served by backend, no separate port)
+
+{{- if .Values.setup.enabled }}
+2) Setup Job ({{ include "blue.fullname" . }}-setup) completed automatically:
+   - created/updated LiteLLM virtual keys (bank-backend, bank-agent), bound key bank-agent to agent_id (UI shows Active), patched the Secret, and rolled backend/bank-agent/rag-service
+   - verified Langfuse headless init (org/project/user/API keys)
+   - installed the Elasticsearch ECS index template and Kibana Data View
+   Inspect logs: kubectl -n {{ .Release.Namespace }} logs job/{{ include "blue.fullname" . }}-setup
+{{- else }}
+2) Setup Job is disabled (setup.enabled=false). Provide LITELLM_BACKEND_KEY / LITELLM_AGENT_KEY in the Secret
+   and configure Elasticsearch/Kibana manually if required.
+{{- end }}
+
+3) Ollama upstream default: {{ .Values.public.ollamaBaseUrl }}
+   - Docker Desktop: http://host.docker.internal:11434
+   - Production clusters: set public.ollamaBaseUrl to an Ollama endpoint (or reverse proxy) reachable from pods.
+
+4) Guardrails: backend/Guardrail Console use LAKERA_API_KEY + LAKERA_PROJECT_ID (editable in Guardrail Console).
+   LiteLLM guardrail (Lakera v2 pre_call + post_call, monitor) is enabled only when both are provided.
+   Deterministic scope guard and local RAG scanner remain active even without Lakera credentials.

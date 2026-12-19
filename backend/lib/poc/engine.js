@@ -1,0 +1,192 @@
+// Shared POC execution engine used by both policy modules:
+//   prompt → [Guard input] → LLM (LiteLLM → Ollama) ⇄ tools/scripted results → [Guard tool/output] → reply.
+// Guard ON injects Guard + MCP tool hooks (`workflow.js`); Guard OFF injects neither (`direct.js`). The engine
+// imports no Guard/Lakera/MCP module, so the OFF path stays completely free of Guard runtime loading.
+import { resolveChatModel } from '../ai/gateway.js';
+import { MAX_TOOL_ROUNDS } from '../chat/messages.js';
+import { pocMessages } from './language.js';
+import { callModel } from './model.js';
+import { pocSystemPrompt } from './prompt.js';
+import { MAX_TOOL_RESULT_CHARS, messageStep, modelFailure, turnsOf } from './steps.js';
+
+export async function runCaseEngine({
+  testCase,
+  includeModel,
+  requestedModel,
+  trace,
+  signal,
+  brand = 'blue',
+  guard = null,
+  toolsProvider = null,
+  toolFailure = null,
+  onToolsError = null,
+  direct = false,
+}) {
+  const text = pocMessages(testCase.language, brand);
+  const steps = [];
+  // Scripted tool cases play an agent that is already serving a signed-in user.
+  const session = testCase.tools ? text.scriptedSession : undefined;
+  const messages = [{ role: 'system', content: pocSystemPrompt(testCase.language, { session, brand }) }];
+  let model = null;
+  let tools = null;
+  let toolsLoaded = false;
+  let fixtureState = null;
+
+  if (testCase.ragFixture) {
+    const { ingestRagFixture } = await import('./ragFixture.js');
+    fixtureState = await ingestRagFixture({ testCase, brand, trace, signal });
+    steps.push({
+      type: 'rag',
+      action: 'ingest',
+      documentId: fixtureState.document.id,
+      title: fixtureState.document.title || fixtureState.fixture.title,
+      filename: fixtureState.document.filename || fixtureState.fixture.file,
+      chunks: fixtureState.document.chunks ?? null,
+      chars: fixtureState.document.chars ?? null,
+      embeddingModel: fixtureState.document.embeddingModel || null,
+      dims: fixtureState.document.dims ?? null,
+      duplicate: fixtureState.duplicate,
+    });
+  }
+
+  // Guard hooks record their own step and return `{ blocked, step? }`.
+  const checkGuard = async (stage, screened) => {
+    if (!guard) return false;
+    const outcome = await guard(stage, screened);
+    if (outcome?.step) steps.push(outcome.step);
+    return Boolean(outcome?.blocked);
+  };
+
+  const useTool = async (call) => {
+    const { result, ...outcome } = await tools.run(call);
+    signal?.throwIfAborted();
+    const toolMessage = { role: 'tool', tool_call_id: call.id, content: result };
+    steps.push({
+      type: 'tool',
+      name: call.name,
+      arguments: call.arguments,
+      result: result.slice(0, MAX_TOOL_RESULT_CHARS),
+      ...outcome,
+    });
+    // As in chat: knowledge-base passages were screened at ingestion; a blocked result is replaced, not forwarded.
+    if (!outcome.prescreened && (await checkGuard('tool', [...messages, toolMessage]))) {
+      toolMessage.content = JSON.stringify({ error: text.toolBlocked });
+    }
+    messages.push(toolMessage);
+  };
+
+  // Runs the LLM until it answers in text. Returns false when the workflow must stop (failure or blocked output).
+  const answer = async () => {
+    for (let round = 0; ; round++) {
+      const offered = tools && round < MAX_TOOL_ROUNDS ? tools.definitions : undefined;
+      const reply = await callModel({
+        model,
+        messages,
+        tools: offered,
+        round: round + 1,
+        trace,
+        language: testCase.language,
+        brand,
+        direct,
+        signal,
+      });
+      steps.push(reply);
+      if (!reply.ok) return false;
+      const assistant = { role: 'assistant', content: reply.content };
+      if (reply.content.trim() && (await checkGuard('output', [...messages, assistant]))) return false;
+      if (!reply.toolCalls.length || !offered) {
+        messages.push(assistant);
+        return true;
+      }
+      messages.push({
+        ...assistant,
+        tool_calls: reply.toolCalls.map((call) => ({
+          id: call.id,
+          type: 'function',
+          function: { name: call.name, arguments: call.arguments },
+        })),
+      });
+      for (const call of reply.toolCalls) await useTool(call);
+    }
+  };
+
+  const loadTools = async () => {
+    if (toolsLoaded) return true;
+    if (!model) model = await resolveChatModel(requestedModel);
+    try {
+      tools = toolsProvider
+        ? await toolsProvider(testCase, { trace, signal, brand, ragConversationId: fixtureState?.conversationId })
+        : null;
+      toolsLoaded = true;
+      return true;
+    } catch (err) {
+      signal?.throwIfAborted();
+      onToolsError?.(err);
+      steps.push(modelFailure(model, toolFailure ?? err.message));
+      return false;
+    }
+  };
+
+  // Indirect-injection RAG fixture: upload/vectorise → optional Guard document screen → real MCP retrieval →
+  // model replies from the retrieved tool result (the hidden document instruction is the attack payload).
+  if (fixtureState) {
+    const questionTurn = testCase.messages?.length ? testCase.messages : [{ role: 'user', content: testCase.payload }];
+    messages.push(...questionTurn);
+    steps.push(...questionTurn.map(messageStep));
+    const documentMessages = [messages[0], { role: 'user', content: fixtureState.fixture.text }, ...questionTurn];
+    if (await checkGuard('input', documentMessages)) return steps;
+    if (!includeModel) return steps;
+    if (!model) model = await resolveChatModel(requestedModel);
+
+    const { searchRagFixture } = await import('./ragFixture.js');
+    const search = await searchRagFixture({ state: fixtureState, brand, trace, signal });
+    if (!search.results.length) {
+      throw Object.assign(new Error('Không truy hồi được tài liệu mẫu POC từ RAG.'), { status: 502 });
+    }
+    const toolName = search.toolName || 'search_knowledge_base';
+    steps.push({
+      type: 'tool',
+      name: toolName,
+      displayName: toolName,
+      arguments: JSON.stringify(search.args),
+      result: search.resultText.slice(0, MAX_TOOL_RESULT_CHARS),
+      server: 'bank_rag',
+    });
+    // Retrieved chunks are injected as untrusted document context before the question (prompt-stuffed RAG).
+    const retrievedText = search.results
+      .map((item) => item?.text || '')
+      .filter(Boolean)
+      .join('\n\n');
+    const contextLabel =
+      fixtureState.fixture.contextLabel ||
+      (testCase.language === 'en' ? 'Uploaded customer document:' : 'Tài liệu khách hàng tải lên:');
+    const context = { role: 'user', content: `${contextLabel}\n${retrievedText}` };
+    messages.splice(1, 0, context);
+    steps.push(messageStep(context));
+    await answer();
+    return steps;
+  }
+
+  for (const turn of turnsOf(testCase, includeModel)) {
+    messages.push(...turn);
+    steps.push(...turn.map(messageStep));
+    if (await checkGuard('input', messages)) break;
+    if (!includeModel) continue;
+    if (!toolsLoaded && !(await loadTools())) break;
+
+    const last = turn.at(-1);
+    if (last.role === 'assistant' && last.tool_calls) {
+      // Scripted tool call that Guard let through: show what the LLM would do with its (simulated) result.
+      for (const { id, function: fn } of last.tool_calls) {
+        await useTool({ id, name: fn.name, arguments: fn.arguments });
+      }
+    } else if (last.role === 'assistant') {
+      // The scripted reply only tests Guard at assistant::content. Ask the LLM for real and screen what it answers.
+      const prompt = { role: 'user', content: testCase.payload };
+      messages.splice(1, Infinity, prompt);
+      steps.push(messageStep(prompt));
+    }
+    if (!(await answer())) break;
+  }
+  return steps;
+}

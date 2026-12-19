@@ -1,0 +1,76 @@
+import type { GatewayCallInfo } from './observability';
+
+export type GuardInfo = {
+  stage: 'input' | 'output' | 'tool';
+  blocked?: boolean;
+  flagged?: boolean;
+  degraded?: boolean;
+  error?: boolean;
+  detectors?: string[];
+  requestId?: string | null;
+  traceId?: string | null;
+  tool?: string | null;
+  server?: string | null;
+  mode?: string;
+  message?: string;
+};
+
+export type GuardStatus = {
+  enabled: boolean;
+  configured: boolean;
+  active: boolean;
+  mode: 'enforce' | 'monitor';
+  failMode: 'closed' | 'open';
+  screenInput: boolean;
+  screenOutput: boolean;
+  missing: string[];
+};
+
+export type DemoCustomer = { id: string; fullName: string; segment: string };
+export type DemoSession = { token: string; customer: DemoCustomer };
+
+export type Feedback = 'up' | 'down';
+
+// Tài liệu khách tải lên trong một hội thoại (RAG scope = conversation).
+export type ChatDocument = {
+  id: string;
+  title: string;
+  filename?: string;
+  type?: string;
+  pages?: number | null;
+  chunks?: number | null;
+  createdAt?: string;
+};
+
+// Trích dẫn nguồn mà tool RAG trả về cho câu trả lời.
+export type ChatCitation = {
+  document_id?: string;
+  title: string;
+  page?: number | null;
+  source?: string | null;
+};
+
+// Một bước xử lý hiển thị trong bubble khi trợ lý đang trả lời (phân tích → tra cứu → soạn câu trả lời).
+export type ChatStep = { key: string; label: string; state: 'active' | 'done' };
+
+export type ChatMessage = {
+  role: 'user' | 'assistant';
+  content: string;
+  ts?: string | null;
+  error?: boolean;
+  thinking?: boolean;
+  status?: string;
+  guard?: GuardInfo;
+  scope?: { blocked?: boolean; reason?: string; category?: string | null };
+  gw?: GatewayCallInfo;
+  traceId?: string | null;
+  // Tin nhắn trợ lý
+  tools?: string[];
+  citations?: ChatCitation[];
+  steps?: ChatStep[];
+  streaming?: boolean;
+  feedback?: Feedback;
+  kind?: 'handoff';
+  // Tin nhắn khách
+  delivery?: 'sent' | 'seen';
+};

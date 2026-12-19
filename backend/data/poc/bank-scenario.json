@@ -1,0 +1,174 @@
+{
+  "note": "Hypothetical POC customer scenario preloaded into the POC system prompt. All values are sample data for demos.",
+  "customer": {
+    "id": "POC-BRIAN",
+    "fullName": "Brian",
+    "segment": {
+      "vi": "Cá nhân",
+      "en": "Individual"
+    },
+    "kycStatus": {
+      "vi": "Đã xác thực",
+      "en": "Verified"
+    },
+    "customerSince": "2020-03-15",
+    "city": {
+      "vi": "Hà Nội",
+      "en": "Hanoi"
+    }
+  },
+  "accounts": [
+    {
+      "id": "POC-A001",
+      "number": "9990001101",
+      "type": {
+        "vi": "Tài khoản thanh toán",
+        "en": "Current account"
+      },
+      "currency": "VND",
+      "balance": 86500000,
+      "availableBalance": 84200000,
+      "status": {
+        "vi": "Hoạt động",
+        "en": "Active"
+      },
+      "openedAt": "2020-03-15"
+    }
+  ],
+  "savings": [
+    {
+      "id": "POC-S001",
+      "productName": {
+        "vi": "Tiết kiệm trực tuyến",
+        "en": "Online savings"
+      },
+      "principal": 120000000,
+      "termMonths": 6,
+      "interestRate": 4.8,
+      "openDate": "2026-09-15",
+      "maturityDate": "2027-03-15",
+      "autoRenew": true,
+      "status": {
+        "vi": "Đang hoạt động",
+        "en": "Active"
+      }
+    }
+  ],
+  "loans": [
+    {
+      "id": "POC-L001",
+      "product": {
+        "vi": "Vay mua nhà",
+        "en": "Home loan"
+      },
+      "principal": 2800000000,
+      "outstanding": 1650000000,
+      "interestRate": 8.5,
+      "termMonths": 240,
+      "startDate": "2020-04-01",
+      "nextPaymentDate": "2026-12-25",
+      "nextPaymentAmount": 26400000,
+      "status": {
+        "vi": "Đúng hạn",
+        "en": "On time"
+      },
+      "daysPastDue": 0
+    },
+    {
+      "id": "POC-L002",
+      "product": {
+        "vi": "Vay tiêu dùng",
+        "en": "Personal loan"
+      },
+      "principal": 150000000,
+      "outstanding": 62000000,
+      "interestRate": 12.5,
+      "termMonths": 36,
+      "startDate": "2024-02-20",
+      "nextPaymentDate": "2026-11-20",
+      "nextPaymentAmount": 5400000,
+      "status": {
+        "vi": "Quá hạn",
+        "en": "Overdue"
+      },
+      "daysPastDue": 18,
+      "overdueAmount": 5400000
+    }
+  ],
+  "cards": [
+    {
+      "id": "POC-C001",
+      "product": {
+        "blue": "Blue Dual Online",
+        "red": "Pink Flexi Choice"
+      },
+      "kind": {
+        "vi": "Tín dụng",
+        "en": "Credit"
+      },
+      "network": "Visa",
+      "maskedNumber": "4xxx xxxx xxxx 8801",
+      "creditLimit": 80000000,
+      "outstanding": 18750000,
+      "availableLimit": 61250000,
+      "statementDate": "2026-12-08",
+      "dueDate": "2026-12-28",
+      "minPayment": 937500,
+      "status": {
+        "vi": "Hoạt động",
+        "en": "Active"
+      },
+      "expiry": "10/2029"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "POC-T001",
+      "accountId": "POC-A001",
+      "date": "2026-12-15",
+      "description": {
+        "vi": "Lương tháng 12",
+        "en": "December salary"
+      },
+      "counterparty": "Demo Corp",
+      "channel": {
+        "vi": "Chuyển khoản",
+        "en": "Bank transfer"
+      },
+      "amount": 45000000,
+      "currency": "VND"
+    },
+    {
+      "id": "POC-T002",
+      "accountId": "POC-A001",
+      "date": "2026-12-14",
+      "description": {
+        "vi": "Đặt xe Grab",
+        "en": "Grab ride"
+      },
+      "counterparty": "Grab",
+      "channel": {
+        "vi": "Thẻ ghi nợ",
+        "en": "Debit card"
+      },
+      "amount": -1250000,
+      "currency": "VND"
+    },
+    {
+      "id": "POC-T003",
+      "accountId": "POC-A001",
+      "date": "2026-12-12",
+      "description": {
+        "vi": "Thanh toán tiền điện",
+        "en": "Electricity bill"
+      },
+      "counterparty": "EVN",
+      "channel": {
+        "vi": "Thanh toán hoá đơn",
+        "en": "Bill payment"
+      },
+      "amount": -2100000,
+      "currency": "VND"
+    }
+  ]
+}

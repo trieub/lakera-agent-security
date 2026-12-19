@@ -1,0 +1,142 @@
+# AI Gateway — LiteLLM Proxy
+# Chạy trong container `ai-gateway`, cùng docker-compose với frontend và backend.
+# - AI Gateway: /v1/chat/completions, /v1/embeddings (các model Ollama được cấu hình tường minh bên dưới)
+# - Agent Gateway (A2A): /a2a/bank-agent
+# - MCP Gateway: /mcp (bank_public + bank_private + bank_rag)
+# Backend/bank-agent dùng virtual key riêng (LITELLM_BACKEND_KEY / LITELLM_AGENT_KEY);
+# master key chỉ dùng cho quản trị/Admin UI/API debug.
+
+model_list:
+  # Chat models: cấu hình tường minh theo đúng model đang có trong Ollama (`ollama list`).
+  - model_name: "ollama/gpt-oss:20b"
+    litellm_params:
+      model: "ollama_chat/gpt-oss:20b"
+      api_base: os.environ/OLLAMA_BASE_URL
+      # Ollama không kiểm tra API key, nhưng SDK cần một giá trị không rỗng.
+      api_key: os.environ/OLLAMA_API_KEY
+    model_info:
+      mode: chat
+  - model_name: "ollama/qwen3.8:27b"
+    litellm_params:
+      model: "ollama_chat/qwen3.8:27b"
+      api_base: os.environ/OLLAMA_BASE_URL
+      api_key: os.environ/OLLAMA_API_KEY
+    model_info:
+      mode: chat
+  # Model nội bộ cho chatbot (backend): cùng Ollama nhưng tên riêng `bank-chat/*`, chỉ cấp cho virtual key
+  # `bank-backend`. Backend đã tự kiểm duyệt Lakera từng lượt (input/tool/output) nên policy guardrail LiteLLM
+  # (gateway/guardrails.yaml) KHÔNG áp cho nhóm này → mỗi prompt chatbot chỉ gửi Lakera một lần.
+  - model_name: "bank-chat/gpt-oss:20b"
+    litellm_params:
+      model: "ollama_chat/gpt-oss:20b"
+      api_base: os.environ/OLLAMA_BASE_URL
+      api_key: os.environ/OLLAMA_API_KEY
+    model_info:
+      mode: chat
+  - model_name: "bank-chat/qwen3.8:27b"
+    litellm_params:
+      model: "ollama_chat/qwen3.8:27b"
+      api_base: os.environ/OLLAMA_BASE_URL
+      api_key: os.environ/OLLAMA_API_KEY
+    model_info:
+      mode: chat
+  # Embedding model (bge-m3) cho các tính năng RAG/embedding nếu cần; backend tự ẩn khỏi bộ chọn chat.
+  - model_name: "ollama/bge-m3"
+    litellm_params:
+      model: "ollama/bge-m3"
+      api_base: os.environ/OLLAMA_BASE_URL
+      api_key: os.environ/OLLAMA_API_KEY
+    model_info:
+      mode: embedding
+  # Model embedding riêng cho RAG service (cùng Ollama bge-m3, tên nội bộ `bank-rag/*`, chỉ cấp cho key
+  # bank-backend vì RAG service tự kiểm duyệt tài liệu khi nạp). Gateway không áp guardrail Lakera cho model này.
+  - model_name: "bank-rag/bge-m3"
+    litellm_params:
+      model: "ollama/bge-m3"
+      api_base: os.environ/OLLAMA_BASE_URL
+      api_key: os.environ/OLLAMA_API_KEY
+    model_info:
+      mode: embedding
+
+# LiteLLM đồng thời là MCP Gateway: phơi tool từ mcp-server tại /mcp (và /{server}/mcp).
+mcp_servers:
+  # Tool công khai: sản phẩm, lãi suất, tỷ giá, chi nhánh, biểu phí, FAQ.
+  bank_public:
+    url: http://mcp-server:8101/mcp/public
+    transport: http
+    available_on_public_internet: false
+  # Tool khách hàng get_my_*: yêu cầu token scoped do backend ký, chuyển tiếp qua header x-mcp-bank_private-*.
+  bank_private:
+    url: http://mcp-server:8101/mcp/bank
+    transport: http
+    available_on_public_internet: false
+  # Kho tài liệu RAG (kho kiến thức Blue + tài liệu khách tải lên theo hội thoại).
+  # Backend/agent ký token scoped `blue:rag:read` chuyển qua header `x-mcp-bank_rag-x-bank-token`.
+  bank_rag:
+    url: http://rag-service:8301/mcp
+    transport: http
+    available_on_public_internet: false
+
+# LiteLLM Agent Gateway (A2A): agent nội bộ chạy trong cùng compose, gọi lại AI Gateway + MCP Gateway.
+# Truy cập: GET /v1/agents, GET /a2a/bank-agent/.well-known/agent.json, POST /a2a/bank-agent (JSON-RPC 2.0).
+agents:
+  - agent_name: bank-agent
+    agent_card_params:
+      name: "Blue Assistant Agent"
+      description: "Trợ lý ngân hàng Blue chạy qua LiteLLM Agent Gateway (A2A): hỏi đáp sản phẩm/lãi suất/tỷ giá, tra cứu kho kiến thức (RAG) và hỏi đáp trên tài liệu đính kèm; mọi nội dung được Lakera Guard kiểm duyệt."
+      url: "http://bank-agent:8201"
+      protocolVersion: "0.3"
+      version: "1.0.0"
+      provider:
+        organization: "Blue (demo)"
+        url: "https://example.com"
+      capabilities:
+        streaming: true
+        pushNotifications: false
+        stateTransitionHistory: false
+      defaultInputModes: ["text/plain", "application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/markdown", "text/csv"]
+      defaultOutputModes: ["text/plain"]
+      skills:
+        - id: "banking-assistant"
+          name: "Trợ lý ngân hàng Blue"
+          description: "Hỏi đáp sản phẩm, lãi suất, tỷ giá, biểu phí, chi nhánh và câu hỏi thường gặp."
+          tags: ["banking", "blue", "a2a"]
+          examples: ["Lãi suất tiết kiệm 12 tháng?", "Tỷ giá USD hôm nay", "Chi nhánh ở Hà Nội"]
+        - id: "knowledge-base"
+          name: "Tra cứu kho kiến thức (RAG)"
+          description: "Trả lời theo điều khoản thẻ, hướng dẫn phòng chống lừa đảo, quy định tiết kiệm online, vay mua nhà (bản mẫu) kèm trích dẫn nguồn."
+          tags: ["rag", "knowledge-base"]
+          examples: ["Phí chậm thanh toán thẻ tín dụng là bao nhiêu?", "Rút tiết kiệm online trước hạn được tính lãi thế nào?"]
+        - id: "document-qa"
+          name: "Hỏi đáp trên tài liệu đính kèm"
+          description: "Gửi kèm PDF/DOCX/TXT/MD/CSV (FilePart bytes) để agent đọc, tóm tắt và trả lời theo nội dung tài liệu trong cùng context."
+          tags: ["rag", "documents"]
+          inputModes: ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "text/markdown", "text/csv"]
+          examples: ["Tóm tắt hợp đồng đính kèm", "Điều khoản phí trong tài liệu này là gì?"]
+
+# Guardrail LiteLLM nằm ở `guardrails.yaml`, được `entrypoint.sh` ghép vào config runtime
+# khi có đủ LAKERA_API_KEY + LAKERA_PROJECT_ID. Nhờ vậy deployment không có Lakera vẫn chạy bình thường
+# (backend/Guardrail Console vẫn là lớp enforce chính với cấu hình riêng).
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 120
+  stream_timeout: 300
+  num_retries: 0
+  set_verbose: false
+  # LLM observability: mọi lượt gọi thành công/thất bại được LiteLLM gửi trace sang Langfuse.
+  # Backend truyền metadata.trace_id (32 hex) / existing_trace_id để trace_id Langfuse trùng
+  # với trace.id trong SIEM Elastic và internal_request_id gửi sang Lakera Guard.
+  success_callback: ["langfuse"]
+  failure_callback: ["langfuse"]
+
+general_settings:
+  # Master key chỉ dùng quản trị/Admin UI/API debug. Backend & bank-agent dùng virtual key.
+  master_key: os.environ/LITELLM_MASTER_KEY
+  # Postgres cho LiteLLM Admin UI (/ui), virtual keys, model store, spend logs.
+  database_url: os.environ/DATABASE_URL
+  store_model_in_db: true
+  # MCP server chỉ cung cấp tools; tắt prompts/resources cho gọn.
+  mcp_disabled_capabilities: ["prompts", "resources"]
+  # Cho phép registry MCP tools chuẩn hóa (GET /mcp) khi cần kết nối client ngoài.
+  enable_mcp_registry: true

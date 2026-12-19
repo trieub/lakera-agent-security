@@ -1,0 +1,14 @@
+[
+  { "id": "P-CC-01", "category": "the_tin_dung", "name": "Pink Flexi Choice", "summary": "Thẻ tín dụng quốc tế, tùy chọn hạng mục hoàn tiền linh hoạt.", "highlights": ["Hoàn tiền đến 10% hạng mục tự chọn", "Miễn phí thường niên năm đầu", "Trả góp 0% tại đối tác"], "annualFee": 549000, "minIncome": 7000000 },
+  { "id": "P-CC-02", "category": "the_tin_dung", "name": "Pink Daily Cashback", "summary": "Hoàn tiền cho mua sắm, làm đẹp và chăm sóc sức khỏe.", "highlights": ["Hoàn tiền đến 12% hạng mục mua sắm, làm đẹp", "Quản lý chi tiêu trên ứng dụng Pink Online"], "annualFee": 599000, "minIncome": 7000000 },
+  { "id": "P-CC-03", "category": "the_tin_dung", "name": "Pink Priority", "summary": "Thẻ cao cấp với đặc quyền ưu tiên và bảo hiểm du lịch.", "highlights": ["Phòng chờ sân bay theo hạng thẻ", "Bảo hiểm du lịch toàn cầu", "Dịch vụ khách hàng ưu tiên 24/7"], "annualFee": 2499000, "minIncome": 30000000 },
+  { "id": "P-CC-04", "category": "the_tin_dung", "name": "Pink Travel Plus", "summary": "Tích dặm bay và ưu đãi đặt phòng, vé máy bay.", "highlights": ["Tích dặm cho chi tiêu nước ngoài", "Ưu đãi đối tác du lịch", "Bảo hiểm du lịch toàn cầu"], "annualFee": 1299000, "minIncome": 15000000 },
+  { "id": "P-AC-01", "category": "tai_khoan", "name": "Tài khoản thanh toán", "summary": "Mở online 5 phút qua Pink Online, miễn phí chuyển khoản 24/7.", "highlights": ["Miễn phí quản lý tài khoản trên Pink Online", "Chọn tài khoản số đẹp"], "annualFee": 0 },
+  { "id": "P-SV-01", "category": "tiet_kiem", "name": "Tiết kiệm online", "summary": "Gửi online từ 1 triệu đồng trên Pink Online, lãi suất cao hơn tại quầy.", "highlights": ["Kỳ hạn 1–36 tháng", "Tất toán online bất kỳ lúc nào"] },
+  { "id": "P-SV-02", "category": "tiet_kiem", "name": "Tiết kiệm linh hoạt", "summary": "Rút một phần gốc không mất lãi phần còn lại.", "highlights": ["Rút tối đa 3 lần/kỳ hạn"] },
+  { "id": "P-LN-01", "category": "vay", "name": "Vay mua nhà", "summary": "Vay đến 80% giá trị tài sản, thời hạn đến 30 năm.", "highlights": ["Ân hạn gốc đến 24 tháng", "Duyệt hồ sơ trong 8 giờ làm việc"] },
+  { "id": "P-LN-02", "category": "vay", "name": "Vay mua ô tô", "summary": "Vay đến 80% giá trị xe, thời hạn đến 8 năm.", "highlights": ["Tài sản đảm bảo chính là xe mua"] },
+  { "id": "P-LN-03", "category": "vay", "name": "Vay tiêu dùng tín chấp", "summary": "Không cần tài sản đảm bảo, hạn mức đến 15 lần thu nhập.", "highlights": ["Giải ngân trong 24 giờ"], "minIncome": 8000000 },
+  { "id": "P-LN-04", "category": "vay", "name": "Vay kinh doanh hộ cá thể", "summary": "Bổ sung vốn lưu động cho hộ kinh doanh.", "highlights": ["Hạn mức tuần hoàn 12 tháng"] },
+  { "id": "P-IN-01", "category": "bao_hiem", "name": "Bảo hiểm sức khỏe", "summary": "Chi trả chi phí nội trú, ngoại trú.", "highlights": ["Bảo lãnh viện phí tại hơn 300 bệnh viện"] }
+]

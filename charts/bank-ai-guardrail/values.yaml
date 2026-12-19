@@ -1,0 +1,261 @@
+# Giá trị mặc định cho Helm chart Blue AI Guardrail.
+# Toàn bộ secret rỗng sẽ được Helm sinh ngẫu nhiên lần đầu và giữ nguyên qua các lần upgrade
+# (dùng lookup Secret hiện có). Có thể truyền secret từ secret manager bên ngoài qua existingSecret.
+
+nameOverride: ""
+fullnameOverride: ""
+
+imagePullPolicy: IfNotPresent
+imagePullSecrets: []
+
+images:
+  # Build từ repo này: docker build -t <registry>/bank-backend:<tag> ./backend
+  backend:
+    repository: bank-ai-guardrail/backend
+    tag: latest
+  frontend:
+    repository: bank-ai-guardrail/frontend
+    tag: latest
+  # Build từ root repo: docker build -f mcp/Dockerfile -t <registry>/bank-mcp-server:<tag> .
+  mcpServer:
+    repository: bank-ai-guardrail/mcp-server
+    tag: latest
+  aiGateway:
+    repository: ghcr.io/berriai/litellm
+    tag: main-stable
+  postgres:
+    repository: postgres
+    tag: "17"
+  clickhouse:
+    repository: clickhouse/clickhouse-server
+    tag: "26.3.62.3"
+  redis:
+    repository: redis
+    tag: "7"
+  minio:
+    repository: cgr.dev/chainguard/minio
+    tag: latest
+  langfuseWeb:
+    repository: docker.langfuse.com/langfuse/langfuse
+    tag: "4"
+  langfuseWorker:
+    repository: docker.langfuse.com/langfuse/langfuse-worker
+    tag: "4"
+  elasticsearch:
+    repository: docker.elastic.co/elasticsearch/elasticsearch
+    tag: "8.17.0"
+  kibana:
+    repository: docker.elastic.co/kibana/kibana
+    tag: "8.17.0"
+
+# URL/endpoint công khai dùng cho link Langfuse/Kibana/Elasticsearch/NEXTAUTH_URL và Ollama upstream.
+# Khi bật ingress, cập nhật các URL này theo hostname thật.
+public:
+  scheme: http
+  host: localhost
+  langfuseUrl: http://localhost:3000
+  elasticsearchUrl: http://localhost:9200
+  kibanaUrl: http://localhost:5601
+  litellmUrl: http://localhost:4000
+  frontendUrl: http://localhost
+  ollamaBaseUrl: http://host.docker.internal:11434
+  ollamaApiKey: ollama
+  ollamaModel: gpt-oss:20b
+  ollamaThink: ""
+  # POC Workbench: maximum time of one LLM call in ms, including a cold model load in Ollama.
+  pocModelTimeoutMs: "90000"
+
+# Frontend edge proxy (Node.js, same backend/application base image; no nginx image required)
+frontendProxy:
+  maxUploadBytes: 8388608
+  proxyTimeoutMs: "300000"
+  hsts: false
+  basicAuth: ""
+  rateLimitPerMinute: 600
+
+siem:
+  index: bank-security
+  timeoutMs: 3000
+
+# Secret do chart quản lý. Giá trị rỗng => Helm tự sinh (và giữ nguyên khi upgrade).
+# Nếu dùng existingSecret, chart không tạo Secret và đọc các key cùng tên từ secret đó.
+secrets:
+  existingSecret: ""
+  litellmMasterKey: ""
+  litellmBackendKey: ""
+  litellmAgentKey: ""
+  litellmSaltKey: ""
+  staffApiKey: ""
+  bankMcpTokenSecret: ""
+  litellmPostgresUser: litellm
+  litellmPostgresPassword: ""
+  litellmPostgresDb: litellm
+  langfusePostgresUser: postgres
+  langfusePostgresPassword: ""
+  langfusePostgresDb: postgres
+  langfuseClickhouseUser: clickhouse
+  langfuseClickhousePassword: ""
+  langfuseRedisPassword: ""
+  langfuseMinioUser: minio
+  langfuseMinioPassword: ""
+  langfuseEncryptionKey: ""
+  langfuseSalt: ""
+  langfuseNextauthSecret: ""
+  langfuseProjectId: bank-assistant
+  langfuseProjectName: Blue Assistant
+  langfuseOrganizationId: blue
+  langfuseOrganizationName: Blue Demo
+  langfuseProjectPublicKey: ""
+  langfuseProjectSecretKey: ""
+  langfuseUserEmail: admin@blue.local
+  langfuseUserName: admin
+  langfuseUserPassword: Admin@1234
+  litellmUiUsername: admin
+  litellmUiPassword: Admin@1234
+  lakeraApiKey: ""
+  lakeraProjectId: ""
+  lakeraApiBase: https://api.lakera.ai
+  guardrailIgnoredDetectors: pii/name
+
+gateway:
+  models:
+    - name: "ollama/gpt-oss:20b"
+      model: "ollama_chat/gpt-oss:20b"
+      mode: chat
+    - name: "ollama/qwen3.8:27b"
+      model: "ollama_chat/qwen3.8:27b"
+      mode: chat
+    - name: "ollama/bge-m3"
+      model: "ollama/bge-m3"
+      mode: embedding
+  # Model nội bộ cho chatbot = <prefix><tên model chat> (vd bank-chat/gpt-oss:20b), chỉ cấp cho key bank-backend.
+  # Backend tự kiểm duyệt Lakera nên nhóm này nằm ngoài policy guardrail LiteLLM (tránh log trùng trên Lakera).
+  chatbotModelPrefix: "bank-chat/"
+  # Model embedding nội bộ cho RAG service = <prefix><tên model embedding> (vd bank-rag/bge-m3), chỉ cấp cho bank-backend.
+  ragModelPrefix: "bank-rag/"
+  guardrails:
+    enabled: true
+    mode: ["pre_call", "post_call"]
+    onFlagged: monitor
+    breakdown: false
+  mcpGatewayTimeoutMs: "12000"
+  modelsProbeCacheMs: "3000"
+  pocGatewayCacheMs: "5000"
+  mcpDisabledCapabilities: ["prompts", "resources"]
+  enableMcpRegistry: true
+
+# Bootstrap defaults for the app guardrail runtime when /console has no saved config yet.
+guardrail:
+  mode: enforce
+  failMode: closed
+  timeoutMs: "5000"
+  systemPrompt: ""
+  requireActive: false
+  allowedHosts: ""
+  allowHttpBaseUrl: false
+
+# Tinh chỉnh RAG service (kho kiến thức + tài liệu khách tải lên)
+rag:
+  maxUploadBytes: 5242880
+  maxChars: 150000
+  maxDocsPerConversation: 10
+  minScore: "0.3"
+  embedBatch: "16"
+  embedTimeoutMs: "60000"
+  ingestAllowPii: "true"
+  seedKnowledge: "true"
+
+persistence:
+  enabled: true
+  storageClass: ""
+  guardrailSize: 1Gi
+  conversationSize: 1Gi
+  ragSize: 1Gi
+  litellmPostgresSize: 2Gi
+  langfusePostgresSize: 2Gi
+  langfuseClickhouseSize: 5Gi
+  langfuseRedisSize: 1Gi
+  langfuseMinioSize: 5Gi
+  elasticsearchSize: 5Gi
+
+resources:
+  frontend:
+    requests: { cpu: 50m, memory: 32Mi }
+    limits: { cpu: 300m, memory: 128Mi }
+  backend:
+    requests: { cpu: 100m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+  staffApi:
+    requests: { cpu: 50m, memory: 32Mi }
+    limits: { cpu: 300m, memory: 128Mi }
+  agent:
+    requests: { cpu: 100m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+  mcpServer:
+    requests: { cpu: 50m, memory: 32Mi }
+    limits: { cpu: 300m, memory: 128Mi }
+  rag:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  aiGateway:
+    requests: { cpu: 500m, memory: 512Mi }
+    limits: { cpu: "2", memory: 1536Mi }
+  litellmPostgres:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+  langfusePostgres:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+  langfuseClickhouse:
+    requests: { cpu: 500m, memory: 512Mi }
+    limits: { cpu: "2", memory: 1Gi }
+  langfuseRedis:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 300m, memory: 128Mi }
+  langfuseMinio:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+  langfuseWeb:
+    requests: { cpu: 200m, memory: 256Mi }
+    limits: { cpu: "1", memory: 768Mi }
+  langfuseWorker:
+    requests: { cpu: 150m, memory: 192Mi }
+    limits: { cpu: "1", memory: 512Mi }
+  elasticsearch:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: "1", memory: 1Gi }
+  kibana:
+    requests: { cpu: 150m, memory: 256Mi }
+    limits: { cpu: "1", memory: 1Gi }
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  host: blue.local
+  path: /
+  pathType: Prefix
+  tls: []
+
+# Ingress riêng cho các công cụ quản trị (tùy chọn).
+adminIngress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  tls: []
+  hosts:
+    litellm: litellm.local
+    langfuse: langfuse.local
+    kibana: kibana.local
+    staff: staff.local
+
+# Setup Job chạy sau khi cài/upgrade: tạo virtual key LiteLLM, xác minh Langfuse,
+# cấu hình Elasticsearch/Kibana SIEM, patch Kubernetes Secret và rollout backend/bank-agent/rag-service.
+setup:
+  enabled: true
+  waitTimeoutMs: 600000
+  backoffLimit: 6
+  activeDeadlineSeconds: 900
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 300m, memory: 256Mi }

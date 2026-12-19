@@ -1,0 +1,177 @@
+// Reusable document upload lifecycle for the chat (upload queue, progress, drag-and-drop, delete, cleanup).
+import { useCallback, useEffect, useRef, useState, type DragEvent, type MutableRefObject } from 'react';
+import type { ChatDocument, DemoSession } from '../types/chat';
+import { api, isSessionExpired, uploadDocument } from '../lib/api';
+import { MAX_UPLOAD_BYTES, uploadProgressLabel } from '../lib/chatConfig';
+import type { BrandId } from '../lib/brand';
+
+type UseDocumentUploadOptions = {
+  conversationIdRef: MutableRefObject<string>;
+  sessionRef: MutableRefObject<DemoSession | null>;
+  brand: BrandId;
+  disabled?: boolean;
+  onStart?: () => void;
+  onSessionExpired: () => void;
+};
+
+export function useDocumentUpload({
+  conversationIdRef,
+  sessionRef,
+  brand,
+  disabled = false,
+  onStart,
+  onSessionExpired,
+}: UseDocumentUploadOptions) {
+  const [documents, setDocuments] = useState<ChatDocument[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState('');
+  const [uploadError, setUploadError] = useState('');
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const uploadAbortRef = useRef<AbortController | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const dragDepthRef = useRef(0);
+  const optionsRef = useRef({ disabled, onStart, onSessionExpired, brand });
+  useEffect(() => {
+    optionsRef.current = { disabled, onStart, onSessionExpired, brand };
+  }, [disabled, onStart, onSessionExpired, brand]);
+
+  const resetUploadState = useCallback(() => {
+    uploadAbortRef.current?.abort();
+    uploadAbortRef.current = null;
+    setDocuments([]);
+    setUploading(false);
+    setUploadStatus('');
+    setUploadError('');
+    setUploadPct(null);
+    setDragging(false);
+  }, []);
+
+  const uploadFiles = useCallback(
+    async (fileList: FileList | File[]) => {
+      const files = Array.from(fileList);
+      if (!files.length) return;
+      setUploadError('');
+      setUploadPct(null);
+      optionsRef.current.onStart?.();
+      uploadAbortRef.current?.abort();
+      const ctrl = new AbortController();
+      uploadAbortRef.current = ctrl;
+      setUploading(true);
+      try {
+        for (const file of files) {
+          if (file.size > MAX_UPLOAD_BYTES) {
+            setUploadError(`"${file.name}" vượt quá 5 MB — vui lòng chọn tệp nhỏ hơn.`);
+            continue;
+          }
+          setUploadStatus(`Đang tải "${file.name}"…`);
+          setUploadPct(null);
+          try {
+            const res = await uploadDocument({
+              conversationId: conversationIdRef.current,
+              brand: optionsRef.current.brand,
+              file,
+              token: sessionRef.current?.token,
+              signal: ctrl.signal,
+              onProgress: (p) => {
+                setUploadStatus(`"${file.name}": ${uploadProgressLabel(p)}`);
+                if (p.total && p.done != null) setUploadPct(Math.min(100, Math.round((p.done / p.total) * 100)));
+              },
+            });
+            setDocuments((prev) => {
+              if (res.documents?.length) return res.documents;
+              const exists = prev.some((d) => d.id === res.document.id);
+              return exists ? prev.map((d) => (d.id === res.document.id ? res.document : d)) : [...prev, res.document];
+            });
+          } catch (err) {
+            if ((err as Error).name === 'AbortError') return;
+            if (isSessionExpired(err)) {
+              optionsRef.current.onSessionExpired();
+              return;
+            }
+            setUploadError(`Không tải được "${file.name}": ${(err as Error).message}`);
+          }
+        }
+      } finally {
+        if (uploadAbortRef.current === ctrl) uploadAbortRef.current = null;
+        if (!ctrl.signal.aborted) {
+          setUploading(false);
+          setUploadStatus('');
+          setUploadPct(null);
+        }
+      }
+    },
+    [conversationIdRef, sessionRef]
+  );
+
+  const removeDocument = useCallback(
+    async (doc: ChatDocument) => {
+      if (uploading) return;
+      setUploadError('');
+      try {
+        const res = await api.deleteUpload(
+          doc.id,
+          conversationIdRef.current,
+          sessionRef.current?.token,
+          optionsRef.current.brand
+        );
+        setDocuments(Array.isArray(res.documents) ? res.documents : []);
+      } catch (err) {
+        if (isSessionExpired(err)) optionsRef.current.onSessionExpired();
+        else setUploadError(`Không xoá được "${doc.title}": ${(err as Error).message}`);
+      }
+    },
+    [conversationIdRef, sessionRef, uploading]
+  );
+
+  const isFileDrag = (e: DragEvent<HTMLElement>) => Array.from(e.dataTransfer.types || []).includes('Files');
+  const dragHandlers = {
+    onDragEnter: (e: DragEvent<HTMLElement>) => {
+      if (optionsRef.current.disabled || !isFileDrag(e)) return;
+      e.preventDefault();
+      dragDepthRef.current += 1;
+      setDragging(true);
+    },
+    onDragOver: (e: DragEvent<HTMLElement>) => {
+      if (optionsRef.current.disabled || !isFileDrag(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    },
+    onDragLeave: (e: DragEvent<HTMLElement>) => {
+      if (optionsRef.current.disabled || !isFileDrag(e)) return;
+      e.preventDefault();
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) setDragging(false);
+    },
+    onDrop: (e: DragEvent<HTMLElement>) => {
+      if (optionsRef.current.disabled) return;
+      e.preventDefault();
+      dragDepthRef.current = 0;
+      setDragging(false);
+      const files = e.dataTransfer.files;
+      if (files && files.length) void uploadFiles(files);
+    },
+  };
+
+  useEffect(
+    () => () => {
+      uploadAbortRef.current?.abort();
+    },
+    []
+  );
+
+  return {
+    documents,
+    uploading,
+    uploadStatus,
+    uploadError,
+    uploadPct,
+    dragging,
+    fileInputRef,
+    uploadFiles,
+    removeDocument,
+    replaceDocuments: setDocuments,
+    resetUploadState,
+    dragHandlers,
+  };
+}

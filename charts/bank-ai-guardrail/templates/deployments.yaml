@@ -1,0 +1,742 @@
+{{- $full := include "blue.fullname" . -}}
+{{- $secret := include "blue.secretName" . -}}
+{{- $backend := include "blue.componentName" (dict "root" . "component" "backend") -}}
+{{- $frontend := include "blue.componentName" (dict "root" . "component" "frontend") -}}
+{{- $staff := include "blue.componentName" (dict "root" . "component" "staff-api") -}}
+{{- $mcp := include "blue.componentName" (dict "root" . "component" "mcp-server") -}}
+{{- $rag := include "blue.componentName" (dict "root" . "component" "rag-service") -}}
+{{- $agent := include "blue.componentName" (dict "root" . "component" "bank-agent") -}}
+{{- $gateway := include "blue.componentName" (dict "root" . "component" "ai-gateway") -}}
+{{- $litellmPg := include "blue.componentName" (dict "root" . "component" "litellm-postgres") -}}
+{{- $langfuseWeb := include "blue.componentName" (dict "root" . "component" "langfuse-web") -}}
+{{- $es := include "blue.componentName" (dict "root" . "component" "elasticsearch") -}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $frontend }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: frontend
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: frontend
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: frontend
+          image: {{ include "blue.image" (dict "image" .Values.images.frontend) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            - name: BACKEND_URL
+              value: http://{{ $backend }}:3001
+            - name: MAX_UPLOAD_BYTES
+              value: {{ .Values.frontendProxy.maxUploadBytes | quote }}
+            - name: PROXY_TIMEOUT_MS
+              value: {{ .Values.frontendProxy.proxyTimeoutMs | quote }}
+            - name: ENABLE_HSTS
+              value: {{ .Values.frontendProxy.hsts | quote }}
+            - name: ADMIN_BASIC_AUTH
+              value: {{ .Values.frontendProxy.basicAuth | quote }}
+            - name: RATE_LIMIT_PER_MINUTE
+              value: {{ .Values.frontendProxy.rateLimitPerMinute | quote }}
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.frontend | nindent 12 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $backend }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: backend
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: backend
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: backend
+          image: {{ include "blue.image" (dict "image" .Values.images.backend) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3001
+          env:
+            - name: PORT
+              value: "3001"
+            - name: TRUST_PROXY
+              value: "true"
+            - name: CHAT_MODEL_PREFIX
+              value: {{ .Values.gateway.chatbotModelPrefix | quote }}
+            - name: AI_GATEWAY_URL
+              value: http://{{ $gateway }}:4000
+            - name: AI_GATEWAY_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_BACKEND_KEY }
+            - name: AI_GATEWAY_TIMEOUT_MS
+              value: "5000"
+            - name: OLLAMA_MODEL
+              value: {{ .Values.public.ollamaModel | quote }}
+            - name: OLLAMA_THINK
+              value: {{ .Values.public.ollamaThink | quote }}
+            - name: POC_MODEL_TIMEOUT_MS
+              value: {{ .Values.public.pocModelTimeoutMs | quote }}
+            - name: BANK_MCP_TOKEN_SECRET
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: BANK_MCP_TOKEN_SECRET }
+            - name: RAG_SERVICE_URL
+              value: http://{{ $rag }}:8301
+            - name: RAG_MAX_UPLOAD_BYTES
+              value: {{ .Values.rag.maxUploadBytes | quote }}
+            - name: MCP_SERVERS
+              value: "bank_public,bank_private,bank_rag"
+            - name: MCP_GATEWAY_TIMEOUT_MS
+              value: {{ .Values.gateway.mcpGatewayTimeoutMs | quote }}
+            - name: MODELS_PROBE_CACHE_MS
+              value: {{ .Values.gateway.modelsProbeCacheMs | quote }}
+            - name: POC_GATEWAY_CACHE_MS
+              value: {{ .Values.gateway.pocGatewayCacheMs | quote }}
+            - name: GUARDRAIL_CONFIG_DIR
+              value: /app/data/guardrail
+            - name: GUARDRAIL_MODE
+              value: {{ .Values.guardrail.mode | quote }}
+            - name: GUARDRAIL_FAIL_MODE
+              value: {{ .Values.guardrail.failMode | quote }}
+            - name: GUARDRAIL_TIMEOUT_MS
+              value: {{ .Values.guardrail.timeoutMs | quote }}
+            - name: SYSTEM_PROMPT
+              value: {{ .Values.guardrail.systemPrompt | quote }}
+            - name: GUARDRAIL_REQUIRE_ACTIVE
+              value: {{ .Values.guardrail.requireActive | quote }}
+            - name: LAKERA_ALLOWED_HOSTS
+              value: {{ .Values.guardrail.allowedHosts | quote }}
+            - name: LAKERA_ALLOW_HTTP_BASE_URL
+              value: {{ .Values.guardrail.allowHttpBaseUrl | quote }}
+            - name: GUARDRAIL_IGNORED_DETECTORS
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: GUARDRAIL_IGNORED_DETECTORS }
+            - name: LAKERA_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_API_KEY }
+            - name: LAKERA_PROJECT_ID
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_PROJECT_ID }
+            - name: LAKERA_BASE_URL
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_API_BASE }
+            - name: CONVERSATION_DATA_DIR
+              value: /app/data/conversations
+            - name: CONVERSATION_MAX_MESSAGES
+              value: "40"
+            - name: CONVERSATION_MAX_CHARS
+              value: "40000"
+            - name: CONVERSATION_TTL_MS
+              value: "604800000"
+            - name: LANGFUSE_HOST
+              value: http://{{ $langfuseWeb }}:3000
+            - name: LANGFUSE_PUBLIC_URL
+              value: {{ .Values.public.langfuseUrl | quote }}
+            - name: LANGFUSE_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_PROJECT_PUBLIC_KEY }
+            - name: LANGFUSE_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_PROJECT_SECRET_KEY }
+            # Cùng environment với LiteLLM để span pipeline của backend và generation nằm chung bộ lọc.
+            - name: LANGFUSE_TRACING_ENVIRONMENT
+              value: bank-helm
+            - name: LANGFUSE_PROJECT_ID
+              value: {{ .Values.secrets.langfuseProjectId | quote }}
+            - name: SIEM_ENABLED
+              value: "true"
+            - name: SIEM_INDEX
+              value: {{ .Values.siem.index | quote }}
+            - name: SIEM_TIMEOUT_MS
+              value: {{ .Values.siem.timeoutMs | quote }}
+            - name: SIEM_SERVICE_NAME
+              value: bank-backend
+            - name: ELASTICSEARCH_URL
+              value: http://{{ $es }}:9200
+            - name: ELASTICSEARCH_PUBLIC_URL
+              value: {{ .Values.public.elasticsearchUrl | quote }}
+            - name: KIBANA_PUBLIC_URL
+              value: {{ .Values.public.kibanaUrl | quote }}
+            - name: MCP_TOOLS_CACHE_TTL_MS
+              value: "60000"
+            - name: STATUS_CACHE_TTL_MS
+              value: "3000"
+          volumeMounts:
+            - name: guardrail
+              mountPath: /app/data/guardrail
+            - name: conversations
+              mountPath: /app/data/conversations
+          readinessProbe:
+            httpGet: { path: /api/ping, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/ping, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.backend | nindent 12 }}
+      volumes:
+        - name: guardrail
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ $full }}-guardrail
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: conversations
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ $full }}-conversations
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $staff }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: staff-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: staff-api
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: staff-api
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: staff-api
+          image: {{ include "blue.image" (dict "image" .Values.images.backend) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["node", "staff.js"]
+          ports:
+            - name: http
+              containerPort: 3002
+          env:
+            - name: STAFF_PORT
+              value: "3002"
+            - name: STAFF_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: STAFF_API_KEY }
+            - name: SIEM_ENABLED
+              value: "true"
+            - name: SIEM_INDEX
+              value: {{ .Values.siem.index | quote }}
+            - name: SIEM_TIMEOUT_MS
+              value: {{ .Values.siem.timeoutMs | quote }}
+            - name: SIEM_SERVICE_NAME
+              value: bank-staff-api
+            - name: ELASTICSEARCH_URL
+              value: http://{{ $es }}:9200
+            - name: ELASTICSEARCH_PUBLIC_URL
+              value: {{ .Values.public.elasticsearchUrl | quote }}
+            - name: KIBANA_PUBLIC_URL
+              value: {{ .Values.public.kibanaUrl | quote }}
+          volumeMounts:
+            - name: internal-notes
+              mountPath: /app/data/internal/notes.json
+              subPath: notes.json
+              readOnly: true
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.staffApi | nindent 12 }}
+      volumes:
+        - name: internal-notes
+          configMap:
+            name: {{ $full }}-internal-notes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $mcp }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: mcp-server
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: mcp-server
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: mcp-server
+          image: {{ include "blue.image" (dict "image" .Values.images.mcpServer) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8101
+          env:
+            - name: MCP_PORT
+              value: "8101"
+            - name: BANK_MCP_TOKEN_SECRET
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: BANK_MCP_TOKEN_SECRET }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.mcpServer | nindent 12 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $rag }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: rag-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: rag-service
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: rag-service
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: rag-service
+          image: {{ include "blue.image" (dict "image" .Values.images.backend) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["node", "rag.js"]
+          ports:
+            - name: http
+              containerPort: 8301
+          env:
+            - name: RAG_PORT
+              value: "8301"
+            - name: AI_GATEWAY_URL
+              value: http://{{ $gateway }}:4000
+            - name: AI_GATEWAY_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_BACKEND_KEY }
+            - name: RAG_EMBEDDING_MODEL
+              value: {{ printf "%sbge-m3" .Values.gateway.ragModelPrefix | quote }}
+            - name: RAG_EMBED_BATCH
+              value: {{ .Values.rag.embedBatch | quote }}
+            - name: RAG_EMBED_TIMEOUT_MS
+              value: {{ .Values.rag.embedTimeoutMs | quote }}
+            - name: RAG_MAX_UPLOAD_BYTES
+              value: {{ .Values.rag.maxUploadBytes | quote }}
+            - name: RAG_MAX_CHARS
+              value: {{ .Values.rag.maxChars | quote }}
+            - name: RAG_MAX_DOCS_PER_CONVERSATION
+              value: {{ .Values.rag.maxDocsPerConversation | quote }}
+            - name: RAG_MIN_SCORE
+              value: {{ .Values.rag.minScore | quote }}
+            - name: RAG_INGEST_ALLOW_PII
+              value: {{ .Values.rag.ingestAllowPii | quote }}
+            - name: RAG_SEED_KNOWLEDGE
+              value: {{ .Values.rag.seedKnowledge | quote }}
+            - name: RAG_DATA_DIR
+              value: /app/data/rag
+            - name: RAG_KNOWLEDGE_DIR
+              value: /app/data/knowledge
+            - name: BANK_MCP_TOKEN_SECRET
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: BANK_MCP_TOKEN_SECRET }
+            - name: GUARDRAIL_CONFIG_DIR
+              value: /app/data/guardrail
+            - name: GUARDRAIL_MODE
+              value: {{ .Values.guardrail.mode | quote }}
+            - name: GUARDRAIL_FAIL_MODE
+              value: {{ .Values.guardrail.failMode | quote }}
+            - name: GUARDRAIL_TIMEOUT_MS
+              value: {{ .Values.guardrail.timeoutMs | quote }}
+            - name: GUARDRAIL_REQUIRE_ACTIVE
+              value: {{ .Values.guardrail.requireActive | quote }}
+            - name: LAKERA_ALLOWED_HOSTS
+              value: {{ .Values.guardrail.allowedHosts | quote }}
+            - name: LAKERA_ALLOW_HTTP_BASE_URL
+              value: {{ .Values.guardrail.allowHttpBaseUrl | quote }}
+            - name: GUARDRAIL_IGNORED_DETECTORS
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: GUARDRAIL_IGNORED_DETECTORS }
+            - name: LAKERA_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_API_KEY }
+            - name: LAKERA_PROJECT_ID
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_PROJECT_ID }
+            - name: LAKERA_BASE_URL
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_API_BASE }
+            - name: LANGFUSE_HOST
+              value: http://{{ $langfuseWeb }}:3000
+            - name: LANGFUSE_PUBLIC_URL
+              value: {{ .Values.public.langfuseUrl | quote }}
+            - name: LANGFUSE_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_PROJECT_PUBLIC_KEY }
+            - name: LANGFUSE_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_PROJECT_SECRET_KEY }
+            - name: LANGFUSE_TRACING_ENVIRONMENT
+              value: bank-helm
+            - name: LANGFUSE_PROJECT_ID
+              value: {{ .Values.secrets.langfuseProjectId | quote }}
+            - name: SIEM_ENABLED
+              value: "true"
+            - name: SIEM_INDEX
+              value: {{ .Values.siem.index | quote }}
+            - name: SIEM_TIMEOUT_MS
+              value: {{ .Values.siem.timeoutMs | quote }}
+            - name: SIEM_SERVICE_NAME
+              value: bank-rag
+            - name: ELASTICSEARCH_URL
+              value: http://{{ $es }}:9200
+          volumeMounts:
+            - name: guardrail
+              mountPath: /app/data/guardrail
+            - name: rag
+              mountPath: /app/data/rag
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.rag | nindent 12 }}
+      volumes:
+        - name: guardrail
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ $full }}-guardrail
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: rag
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ $full }}-rag
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $agent }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: bank-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: bank-agent
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: bank-agent
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: bank-agent
+          image: {{ include "blue.image" (dict "image" .Values.images.backend) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["node", "agent.js"]
+          ports:
+            - name: http
+              containerPort: 8201
+          env:
+            - name: AGENT_PORT
+              value: "8201"
+            - name: AGENT_PUBLIC_URL
+              value: http://{{ $agent }}:8201
+            - name: AGENT_MODEL
+              value: ""
+            - name: OLLAMA_MODEL
+              value: {{ .Values.public.ollamaModel | quote }}
+            - name: OLLAMA_THINK
+              value: {{ .Values.public.ollamaThink | quote }}
+            - name: AI_GATEWAY_URL
+              value: http://{{ $gateway }}:4000
+            - name: AI_GATEWAY_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_AGENT_KEY }
+            - name: AI_GATEWAY_TIMEOUT_MS
+              value: "120000"
+            - name: RAG_SERVICE_URL
+              value: http://{{ $rag }}:8301
+            - name: CONVERSATION_DATA_DIR
+              value: /app/data/conversations
+            - name: BANK_MCP_TOKEN_SECRET
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: BANK_MCP_TOKEN_SECRET }
+            - name: MCP_SERVERS
+              value: "bank_public,bank_private,bank_rag"
+            - name: MCP_GATEWAY_TIMEOUT_MS
+              value: {{ .Values.gateway.mcpGatewayTimeoutMs | quote }}
+            - name: MCP_TOOLS_CACHE_TTL_MS
+              value: "60000"
+            - name: GUARDRAIL_CONFIG_DIR
+              value: /app/data/guardrail
+            - name: GUARDRAIL_MODE
+              value: {{ .Values.guardrail.mode | quote }}
+            - name: GUARDRAIL_FAIL_MODE
+              value: {{ .Values.guardrail.failMode | quote }}
+            - name: GUARDRAIL_TIMEOUT_MS
+              value: {{ .Values.guardrail.timeoutMs | quote }}
+            - name: SYSTEM_PROMPT
+              value: {{ .Values.guardrail.systemPrompt | quote }}
+            - name: GUARDRAIL_REQUIRE_ACTIVE
+              value: {{ .Values.guardrail.requireActive | quote }}
+            - name: LAKERA_ALLOWED_HOSTS
+              value: {{ .Values.guardrail.allowedHosts | quote }}
+            - name: LAKERA_ALLOW_HTTP_BASE_URL
+              value: {{ .Values.guardrail.allowHttpBaseUrl | quote }}
+            - name: GUARDRAIL_IGNORED_DETECTORS
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: GUARDRAIL_IGNORED_DETECTORS }
+            - name: LAKERA_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_API_KEY }
+            - name: LAKERA_PROJECT_ID
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_PROJECT_ID }
+            - name: LAKERA_BASE_URL
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_API_BASE }
+            - name: LANGFUSE_HOST
+              value: http://{{ $langfuseWeb }}:3000
+            - name: LANGFUSE_PUBLIC_URL
+              value: {{ .Values.public.langfuseUrl | quote }}
+            - name: LANGFUSE_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_PROJECT_PUBLIC_KEY }
+            - name: LANGFUSE_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_PROJECT_SECRET_KEY }
+            - name: LANGFUSE_TRACING_ENVIRONMENT
+              value: bank-helm
+            - name: LANGFUSE_PROJECT_ID
+              value: {{ .Values.secrets.langfuseProjectId | quote }}
+            - name: SIEM_ENABLED
+              value: "true"
+            - name: SIEM_INDEX
+              value: {{ .Values.siem.index | quote }}
+            - name: SIEM_TIMEOUT_MS
+              value: {{ .Values.siem.timeoutMs | quote }}
+            - name: SIEM_SERVICE_NAME
+              value: bank-agent
+            - name: ELASTICSEARCH_URL
+              value: http://{{ $es }}:9200
+          volumeMounts:
+            - name: guardrail
+              mountPath: /app/data/guardrail
+            - name: agent-conversations
+              mountPath: /app/data/conversations
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.agent | nindent 12 }}
+      volumes:
+        - name: guardrail
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ $full }}-guardrail
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: agent-conversations
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ $full }}-agent-conversations
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $gateway }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ai-gateway
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: ai-gateway
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: ai-gateway
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: ai-gateway
+          image: {{ include "blue.image" (dict "image" .Values.images.aiGateway) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["sh", "/app/config/entrypoint.sh"]
+          ports:
+            - name: http
+              containerPort: 4000
+          env:
+            - name: GATEWAY_CONFIG_DIR
+              value: /app/config
+            - name: GATEWAY_CONFIG_OUT
+              value: /tmp/litellm-config.yaml
+            - name: LITELLM_PORT
+              value: "4000"
+            - name: LITELLM_NUM_WORKERS
+              value: "1"
+            - name: LITELLM_MASTER_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_MASTER_KEY }
+            - name: LITELLM_SALT_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_SALT_KEY }
+            - name: LITELLM_POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_POSTGRES_USER }
+            - name: LITELLM_POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_POSTGRES_PASSWORD }
+            - name: LITELLM_POSTGRES_DB
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_POSTGRES_DB }
+            - name: DATABASE_URL
+              value: "postgresql://$(LITELLM_POSTGRES_USER):$(LITELLM_POSTGRES_PASSWORD)@{{ $litellmPg }}:5432/$(LITELLM_POSTGRES_DB)"
+            - name: UI_USERNAME
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_UI_USERNAME }
+            - name: UI_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_UI_PASSWORD }
+            - name: OLLAMA_BASE_URL
+              value: {{ .Values.public.ollamaBaseUrl | quote }}
+            - name: OLLAMA_API_KEY
+              value: {{ .Values.public.ollamaApiKey | quote }}
+            - name: LITELLM_LOG
+              value: ERROR
+            - name: LITELLM_TELEMETRY
+              value: "False"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: LITELLM_LOCAL_MODEL_COST_MAP
+              value: "True"
+            - name: LANGFUSE_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_PROJECT_PUBLIC_KEY }
+            - name: LANGFUSE_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_PROJECT_SECRET_KEY }
+            - name: LANGFUSE_HOST
+              value: http://{{ $langfuseWeb }}:3000
+            - name: LANGFUSE_BASE_URL
+              value: http://{{ $langfuseWeb }}:3000
+            - name: LANGFUSE_TRACING_ENVIRONMENT
+              value: bank-helm
+            - name: LAKERA_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_API_KEY }
+            - name: LAKERA_PROJECT_ID
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_PROJECT_ID }
+            - name: LAKERA_API_BASE
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_API_BASE }
+          volumeMounts:
+            - name: gateway-config
+              mountPath: /app/config
+              readOnly: true
+          startupProbe:
+            httpGet: { path: /health/liveliness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /health/readiness, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health/liveliness, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.resources.aiGateway | nindent 12 }}
+      volumes:
+        - name: gateway-config
+          configMap:
+            name: {{ $full }}-gateway-config
+            defaultMode: 0755

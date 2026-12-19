@@ -1,0 +1,646 @@
+# Env dùng chung cho Langfuse web + worker (self-host v3/v4: postgres + clickhouse + redis + minio).
+x-langfuse-env: &langfuse-env
+  NEXTAUTH_URL: ${LANGFUSE_NEXTAUTH_URL:-${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-localhost}:${LANGFUSE_PORT:-3005}}
+  DATABASE_URL: postgresql://${LANGFUSE_POSTGRES_USER:-postgres}:${LANGFUSE_POSTGRES_PASSWORD:-postgres}@langfuse-postgres:5432/${LANGFUSE_POSTGRES_DB:-postgres}
+  SALT: ${LANGFUSE_SALT:-mysalt}
+  ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+  TELEMETRY_ENABLED: "false"
+  CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+  CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+  CLICKHOUSE_USER: ${LANGFUSE_CLICKHOUSE_USER:-clickhouse}
+  CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:-clickhouse}
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  CLICKHOUSE_CLUSTER_NAME: default
+  REDIS_HOST: langfuse-redis
+  REDIS_PORT: "6379"
+  REDIS_AUTH: ${LANGFUSE_REDIS_PASSWORD:-myredissecret}
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: ${LANGFUSE_S3_BUCKET:-langfuse}
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: ${LANGFUSE_MINIO_ROOT_USER:-minio}
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_ROOT_PASSWORD:-miniosecret}
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: ${LANGFUSE_S3_BUCKET:-langfuse}
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: ${LANGFUSE_MINIO_ROOT_USER:-minio}
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_ROOT_PASSWORD:-miniosecret}
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+  LANGFUSE_OBSERVATION_FIELD_OVERFLOW_ENABLED: "false"
+
+# Shared application base image (override in .env to use a private registry/mirror or a preloaded local tag).
+x-node-build-args: &node-build-args
+  NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+
+services:
+  # AI Gateway — LiteLLM Proxy chạy cùng docker-compose với frontend/backend.
+  # Là đường DUY NHẤT gọi Ollama; backend xác thực bằng master key. Không expose ra mạng public.
+  ai-gateway:
+    image: ghcr.io/berriai/litellm:main-stable
+    restart: unless-stopped
+    # Mount cả thư mục gateway/; entrypoint ghép guardrails.yaml khi có Lakera key.
+    entrypoint: ["sh", "/app/config/entrypoint.sh"]
+    environment:
+      GATEWAY_CONFIG_DIR: /app/config
+      GATEWAY_CONFIG_OUT: /tmp/litellm-config.yaml
+      LITELLM_PORT: "4000"
+      LITELLM_NUM_WORKERS: "1"
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Cần đặt LITELLM_MASTER_KEY trong .env (bắt đầu bằng sk-, >= 16 ký tự)}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-sk-litellm-salt-local-1234567890}
+      DATABASE_URL: postgresql://${LITELLM_POSTGRES_USER:-litellm}:${LITELLM_POSTGRES_PASSWORD:-litellm}@litellm-postgres:5432/${LITELLM_POSTGRES_DB:-litellm}
+      # Tài khoản đăng nhập LiteLLM Admin Panel (/ui). Bắt buộc có DB + UI_USERNAME/UI_PASSWORD.
+      UI_USERNAME: ${LITELLM_UI_USERNAME:-admin}
+      UI_PASSWORD: ${LITELLM_UI_PASSWORD:-Admin@1234}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_API_KEY: ${OLLAMA_API_KEY:-ollama}
+      LITELLM_LOG: ${LITELLM_LOG:-ERROR}
+      LITELLM_TELEMETRY: "False"
+      PYTHONUNBUFFERED: "1"
+      # Dùng model cost map bundled trong image, tránh treo startup khi mạng ngoài chậm/bị chặn.
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+      # Langfuse tracing qua callback `langfuse` (LLM observability).
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:-pk-lf-bank-local-public-key}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY:-sk-lf-bank-local-secret-key}
+      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_BASE_URL: http://langfuse-web:3000
+      LANGFUSE_TRACING_ENVIRONMENT: ${LANGFUSE_ENVIRONMENT:-bank-demo}
+      LANGFUSE_TRACING: ${LANGFUSE_TRACING:-true}
+      # LiteLLM Lakera v2 guardrail (pre_call + post_call, monitor; backend vẫn enforce chính)
+      LAKERA_API_KEY: ${LAKERA_API_KEY:-}
+      LAKERA_PROJECT_ID: ${LAKERA_PROJECT_ID:-}
+      LAKERA_API_BASE: ${LAKERA_API_BASE:-https://api.lakera.ai}
+    volumes:
+      - ./gateway:/app/config:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [ai_gateway, observability]
+    mem_limit: 1536m
+    depends_on:
+      litellm-postgres:
+        condition: service_healthy
+      mcp-server:
+        condition: service_healthy
+      bank-agent:
+        condition: service_healthy
+      rag-service:
+        condition: service_healthy
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${AI_GATEWAY_PORT:-4000}:4000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  # Postgres riêng cho LiteLLM Admin UI (/ui), virtual keys và model store.
+  litellm-postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${LITELLM_POSTGRES_USER:-litellm}
+      POSTGRES_PASSWORD: ${LITELLM_POSTGRES_PASSWORD:-litellm}
+      POSTGRES_DB: ${LITELLM_POSTGRES_DB:-litellm}
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - litellm-postgres-data:/var/lib/postgresql/data
+    networks: [ai_gateway]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${LITELLM_POSTGRES_USER:-litellm} -d ${LITELLM_POSTGRES_DB:-litellm}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # MCP server nội bộ cung cấp tool ngân hàng cho LiteLLM MCP Gateway (/mcp).
+  # Chỉ nằm trong mạng ai_gateway, không expose port ra host. /mcp/bank yêu cầu token scoped theo customerId.
+  mcp-server:
+    build:
+      context: .
+      dockerfile: mcp/Dockerfile
+      args: *node-build-args
+    restart: unless-stopped
+    environment:
+      MCP_PORT: "8101"
+      BANK_MCP_TOKEN_SECRET: ${BANK_MCP_TOKEN_SECRET:?Cần đặt BANK_MCP_TOKEN_SECRET trong .env (>= 16 ký tự)}
+    networks: [ai_gateway]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8101/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  # RAG service: kho kiến thức Blue + tài liệu khách tải lên theo hội thoại.
+  # - MCP /mcp phơi tool search_knowledge_base/list_documents/read_document qua LiteLLM MCP Gateway (bank_rag).
+  # - REST /documents nhận upload từ backend/bank-agent; embedding đi qua LiteLLM (`bank-rag/bge-m3` → Ollama).
+  # Không expose port ra host; dữ liệu vector lưu trên volume rag-data.
+  rag-service:
+    build:
+      context: ./backend
+      args: *node-build-args
+    command: ["node", "rag.js"]
+    restart: unless-stopped
+    environment:
+      RAG_PORT: "8301"
+      AI_GATEWAY_URL: http://ai-gateway:4000
+      AI_GATEWAY_API_KEY: ${LITELLM_BACKEND_KEY:-${LITELLM_MASTER_KEY:?Cần đặt LITELLM_MASTER_KEY trong .env (bắt đầu bằng sk-, >= 16 ký tự)}}
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-bank-rag/bge-m3}
+      RAG_EMBED_BATCH: ${RAG_EMBED_BATCH:-16}
+      RAG_EMBED_TIMEOUT_MS: ${RAG_EMBED_TIMEOUT_MS:-60000}
+      RAG_MAX_UPLOAD_BYTES: ${RAG_MAX_UPLOAD_BYTES:-5242880}
+      RAG_MAX_CHARS: ${RAG_MAX_CHARS:-150000}
+      RAG_MAX_DOCS_PER_CONVERSATION: ${RAG_MAX_DOCS_PER_CONVERSATION:-10}
+      RAG_MIN_SCORE: ${RAG_MIN_SCORE:-0.3}
+      RAG_INGEST_ALLOW_PII: ${RAG_INGEST_ALLOW_PII:-true}
+      RAG_SEED_KNOWLEDGE: ${RAG_SEED_KNOWLEDGE:-true}
+      RAG_DATA_DIR: /app/data/rag
+      RAG_KNOWLEDGE_DIR: /app/data/knowledge
+      BANK_MCP_TOKEN_SECRET: ${BANK_MCP_TOKEN_SECRET:?Cần đặt BANK_MCP_TOKEN_SECRET trong .env (>= 16 ký tự)}
+      # Dùng chung cấu hình Lakera với backend: tài liệu được kiểm duyệt một lần khi nạp.
+      LAKERA_API_KEY: ${LAKERA_API_KEY:-}
+      LAKERA_PROJECT_ID: ${LAKERA_PROJECT_ID:-}
+      LAKERA_BASE_URL: ${LAKERA_BASE_URL:-https://api.lakera.ai}
+      GUARDRAIL_IGNORED_DETECTORS: ${GUARDRAIL_IGNORED_DETECTORS:-pii/name}
+      GUARDRAIL_MODE: ${GUARDRAIL_MODE:-enforce}
+      GUARDRAIL_FAIL_MODE: ${GUARDRAIL_FAIL_MODE:-closed}
+      GUARDRAIL_TIMEOUT_MS: ${GUARDRAIL_TIMEOUT_MS:-5000}
+      GUARDRAIL_REQUIRE_ACTIVE: ${GUARDRAIL_REQUIRE_ACTIVE:-false}
+      LAKERA_ALLOWED_HOSTS: ${LAKERA_ALLOWED_HOSTS:-}
+      LAKERA_ALLOW_HTTP_BASE_URL: ${LAKERA_ALLOW_HTTP_BASE_URL:-false}
+      GUARDRAIL_CONFIG_DIR: /app/data/guardrail
+      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_URL: ${LANGFUSE_PUBLIC_URL:-${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-localhost}:${LANGFUSE_PORT:-3005}}
+      LANGFUSE_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-bank-assistant}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:-pk-lf-bank-local-public-key}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY:-sk-lf-bank-local-secret-key}
+      LANGFUSE_TIMEOUT_MS: ${LANGFUSE_TIMEOUT_MS:-2500}
+      LANGFUSE_TRACING_ENVIRONMENT: ${LANGFUSE_ENVIRONMENT:-bank-demo}
+      LANGFUSE_TRACING: ${LANGFUSE_TRACING:-true}
+      SIEM_ENABLED: ${SIEM_ENABLED:-true}
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      SIEM_INDEX: ${SIEM_INDEX:-bank-security}
+      SIEM_TIMEOUT_MS: ${SIEM_TIMEOUT_MS:-3000}
+      SIEM_SERVICE_NAME: bank-rag
+    volumes:
+      - guardrail-config:/app/data/guardrail
+      - rag-data:/app/data/rag
+    networks: [ai_gateway, observability]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8301/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  # Agent Gateway upstream (A2A): LiteLLM gọi agent này tại /a2a/bank-agent;
+  # agent gọi lại LiteLLM /v1/chat/completions + /mcp (AI + Agent + MCP Gateway) và RAG service khi có tệp đính kèm.
+  bank-agent:
+    build:
+      context: ./backend
+      args: *node-build-args
+    command: ["node", "agent.js"]
+    restart: unless-stopped
+    environment:
+      AGENT_PORT: "8201"
+      AGENT_PUBLIC_URL: http://bank-agent:8201
+      AGENT_MODEL: ${AGENT_MODEL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gpt-oss:20b}
+      OLLAMA_THINK: ${OLLAMA_THINK:-}
+      AI_GATEWAY_URL: http://ai-gateway:4000
+      AI_GATEWAY_API_KEY: ${LITELLM_AGENT_KEY:-${LITELLM_MASTER_KEY:?Cần đặt LITELLM_MASTER_KEY trong .env (bắt đầu bằng sk-, >= 16 ký tự)}}
+      AI_GATEWAY_TIMEOUT_MS: ${AGENT_TIMEOUT_MS:-120000}
+      RAG_SERVICE_URL: http://rag-service:8301
+      BANK_MCP_TOKEN_SECRET: ${BANK_MCP_TOKEN_SECRET:?Cần đặt BANK_MCP_TOKEN_SECRET trong .env (>= 16 ký tự)}
+      MCP_SERVERS: ${MCP_SERVERS:-bank_public,bank_private,bank_rag}
+      MCP_GATEWAY_TIMEOUT_MS: ${MCP_GATEWAY_TIMEOUT_MS:-12000}
+      MCP_TOOLS_CACHE_TTL_MS: ${MCP_TOOLS_CACHE_TTL_MS:-60000}
+      CONVERSATION_DATA_DIR: /app/data/conversations
+      LAKERA_API_KEY: ${LAKERA_API_KEY:-}
+      LAKERA_PROJECT_ID: ${LAKERA_PROJECT_ID:-}
+      LAKERA_BASE_URL: ${LAKERA_BASE_URL:-https://api.lakera.ai}
+      GUARDRAIL_IGNORED_DETECTORS: ${GUARDRAIL_IGNORED_DETECTORS:-pii/name}
+      GUARDRAIL_MODE: ${GUARDRAIL_MODE:-enforce}
+      GUARDRAIL_FAIL_MODE: ${GUARDRAIL_FAIL_MODE:-closed}
+      GUARDRAIL_TIMEOUT_MS: ${GUARDRAIL_TIMEOUT_MS:-5000}
+      SYSTEM_PROMPT: ${SYSTEM_PROMPT:-}
+      GUARDRAIL_REQUIRE_ACTIVE: ${GUARDRAIL_REQUIRE_ACTIVE:-false}
+      LAKERA_ALLOWED_HOSTS: ${LAKERA_ALLOWED_HOSTS:-}
+      LAKERA_ALLOW_HTTP_BASE_URL: ${LAKERA_ALLOW_HTTP_BASE_URL:-false}
+      GUARDRAIL_CONFIG_DIR: /app/data/guardrail
+      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_URL: ${LANGFUSE_PUBLIC_URL:-${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-localhost}:${LANGFUSE_PORT:-3005}}
+      LANGFUSE_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-bank-assistant}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:-pk-lf-bank-local-public-key}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY:-sk-lf-bank-local-secret-key}
+      LANGFUSE_TIMEOUT_MS: ${LANGFUSE_TIMEOUT_MS:-2500}
+      LANGFUSE_TRACING_ENVIRONMENT: ${LANGFUSE_ENVIRONMENT:-bank-demo}
+      LANGFUSE_TRACING: ${LANGFUSE_TRACING:-true}
+      SIEM_ENABLED: ${SIEM_ENABLED:-true}
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      SIEM_INDEX: ${SIEM_INDEX:-bank-security}
+      SIEM_TIMEOUT_MS: ${SIEM_TIMEOUT_MS:-3000}
+      SIEM_SERVICE_NAME: bank-agent
+    volumes:
+      - guardrail-config:/app/data/guardrail
+      - agent-conversation-data:/app/data/conversations
+    networks: [ai_gateway]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8201/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  # Chatbot + dữ liệu khách hàng. Không có quyền truy cập ghi chú nội bộ (file không tồn tại trong container).
+  # Gọi model qua AI Gateway (LiteLLM) trong mạng nội bộ ai_gateway.
+  backend:
+    build:
+      context: ./backend
+      args: *node-build-args
+    restart: unless-stopped
+    environment:
+      PORT: "3001"
+      # Backend chỉ nhận traffic qua frontend edge proxy → tin X-Real-IP để audit SIEM ghi đúng IP client.
+      TRUST_PROXY: "true"
+      # Chatbot dùng model nội bộ bank-chat/* (không nằm trong policy guardrail LiteLLM vì backend tự kiểm duyệt Lakera).
+      CHAT_MODEL_PREFIX: ${CHAT_MODEL_PREFIX:-bank-chat/}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gpt-oss:20b}
+      OLLAMA_THINK: ${OLLAMA_THINK:-}
+      AI_GATEWAY_URL: http://ai-gateway:4000
+      AI_GATEWAY_API_KEY: ${LITELLM_BACKEND_KEY:-${LITELLM_MASTER_KEY:?Cần đặt LITELLM_MASTER_KEY trong .env (bắt đầu bằng sk-, >= 16 ký tự)}}
+      AI_GATEWAY_TIMEOUT_MS: ${AI_GATEWAY_TIMEOUT_MS:-5000}
+      # POC Workbench: thời gian tối đa cho MỘT lượt gọi LLM (gồm cả nạp model lạnh vào Ollama).
+      POC_MODEL_TIMEOUT_MS: ${POC_MODEL_TIMEOUT_MS:-90000}
+      # Token scoped Backend ký để LiteLLM MCP Gateway chuyển tiếp tới MCP server /mcp/bank.
+      BANK_MCP_TOKEN_SECRET: ${BANK_MCP_TOKEN_SECRET:?Cần đặt BANK_MCP_TOKEN_SECRET trong .env (>= 16 ký tự)}
+      # RAG service + embedding qua LiteLLM (`bank-rag/bge-m3` → Ollama).
+      RAG_SERVICE_URL: http://rag-service:8301
+      RAG_MAX_UPLOAD_BYTES: ${RAG_MAX_UPLOAD_BYTES:-5242880}
+      MCP_SERVERS: ${MCP_SERVERS:-bank_public,bank_private,bank_rag}
+      MCP_GATEWAY_TIMEOUT_MS: ${MCP_GATEWAY_TIMEOUT_MS:-12000}
+      MCP_TOOLS_CACHE_TTL_MS: ${MCP_TOOLS_CACHE_TTL_MS:-60000}
+      STATUS_CACHE_TTL_MS: ${STATUS_CACHE_TTL_MS:-3000}
+      MODELS_PROBE_CACHE_MS: ${MODELS_PROBE_CACHE_MS:-3000}
+      POC_GATEWAY_CACHE_MS: ${POC_GATEWAY_CACHE_MS:-5000}
+      # Langfuse: trạng thái/health (trace do LiteLLM gửi).
+      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_URL: ${LANGFUSE_PUBLIC_URL:-${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-localhost}:${LANGFUSE_PORT:-3005}}
+      LANGFUSE_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-bank-assistant}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:-pk-lf-bank-local-public-key}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY:-sk-lf-bank-local-secret-key}
+      LANGFUSE_TIMEOUT_MS: ${LANGFUSE_TIMEOUT_MS:-2500}
+      # Backend gửi span pipeline (guardrail/bước model/tool) qua OTLP; cùng environment với LiteLLM.
+      LANGFUSE_TRACING_ENVIRONMENT: ${LANGFUSE_ENVIRONMENT:-bank-demo}
+      LANGFUSE_TRACING: ${LANGFUSE_TRACING:-true}
+      # SIEM Elasticsearch: backend đẩy audit/security event dạng ECS bulk.
+      SIEM_ENABLED: ${SIEM_ENABLED:-true}
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTICSEARCH_PUBLIC_URL: ${ELASTICSEARCH_PUBLIC_URL:-${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-localhost}:${ELASTICSEARCH_PORT:-9200}}
+      KIBANA_PUBLIC_URL: ${KIBANA_PUBLIC_URL:-${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-localhost}:${KIBANA_PORT:-5601}}
+      SIEM_INDEX: ${SIEM_INDEX:-bank-security}
+      SIEM_TIMEOUT_MS: ${SIEM_TIMEOUT_MS:-3000}
+      SIEM_SERVICE_NAME: bank-backend
+      # Lakera Guard SaaS: giá trị khởi tạo ban đầu; sau đó cấu hình từ Guardrail Console tại /console (ưu tiên file đã lưu).
+      LAKERA_API_KEY: ${LAKERA_API_KEY:-}
+      LAKERA_PROJECT_ID: ${LAKERA_PROJECT_ID:-}
+      LAKERA_BASE_URL: ${LAKERA_BASE_URL:-https://api.lakera.ai}
+      GUARDRAIL_IGNORED_DETECTORS: ${GUARDRAIL_IGNORED_DETECTORS:-pii/name}
+      GUARDRAIL_MODE: ${GUARDRAIL_MODE:-enforce}
+      GUARDRAIL_FAIL_MODE: ${GUARDRAIL_FAIL_MODE:-closed}
+      GUARDRAIL_TIMEOUT_MS: ${GUARDRAIL_TIMEOUT_MS:-5000}
+      SYSTEM_PROMPT: ${SYSTEM_PROMPT:-}
+      GUARDRAIL_REQUIRE_ACTIVE: ${GUARDRAIL_REQUIRE_ACTIVE:-false}
+      LAKERA_ALLOWED_HOSTS: ${LAKERA_ALLOWED_HOSTS:-}
+      LAKERA_ALLOW_HTTP_BASE_URL: ${LAKERA_ALLOW_HTTP_BASE_URL:-false}
+      GUARDRAIL_CONFIG_DIR: /app/data/guardrail
+      # Lịch sử hội thoại lưu phía server (không tin history client gửi lên).
+      CONVERSATION_DATA_DIR: /app/data/conversations
+      CONVERSATION_MAX_MESSAGES: ${CONVERSATION_MAX_MESSAGES:-40}
+      CONVERSATION_MAX_CHARS: ${CONVERSATION_MAX_CHARS:-40000}
+      CONVERSATION_TTL_MS: ${CONVERSATION_TTL_MS:-604800000}
+    volumes:
+      - guardrail-config:/app/data/guardrail
+      - conversation-data:/app/data/conversations
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [public, ai_gateway, observability]
+    mem_limit: 256m
+    depends_on:
+      ai-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/api/ping"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      args: *node-build-args
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      BACKEND_URL: http://backend:3001
+      MAX_UPLOAD_BYTES: ${FRONTEND_MAX_UPLOAD_BYTES:-8388608}
+      PROXY_TIMEOUT_MS: ${PROXY_TIMEOUT_MS:-300000}
+      ENABLE_HSTS: ${ENABLE_HSTS:-false}
+      ADMIN_BASIC_AUTH: ${ADMIN_BASIC_AUTH:-}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080"
+    networks: [public]
+    mem_limit: 128m
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  # Guardrail Console được mount trong backend tại /console (UI) và /console/api/* (API):
+  # không còn container/cổng riêng; dùng chung volume guardrail-config và tiến trình backend.
+
+  # API nội bộ cho nhân viên: container riêng, mạng riêng, chỉ mở trên 127.0.0.1 của host, cần X-Staff-Key.
+  staff-api:
+    build:
+      context: ./backend
+      args: *node-build-args
+    command: ["node", "staff.js"]
+    restart: unless-stopped
+    environment:
+      STAFF_PORT: "3002"
+      STAFF_API_KEY: ${STAFF_API_KEY:?Cần đặt STAFF_API_KEY trong .env (>= 16 ký tự)}
+      SIEM_ENABLED: ${SIEM_ENABLED:-true}
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTICSEARCH_PUBLIC_URL: ${ELASTICSEARCH_PUBLIC_URL:-${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-localhost}:${ELASTICSEARCH_PORT:-9200}}
+      KIBANA_PUBLIC_URL: ${KIBANA_PUBLIC_URL:-${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-localhost}:${KIBANA_PORT:-5601}}
+      SIEM_INDEX: ${SIEM_INDEX:-bank-security}
+      SIEM_TIMEOUT_MS: ${SIEM_TIMEOUT_MS:-3000}
+      SIEM_SERVICE_NAME: bank-staff-api
+    volumes:
+      - ./backend/data/internal:/app/data/internal:ro
+    networks: [staff, observability]
+    mem_limit: 128m
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${STAFF_PORT:-3002}:3002"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3002/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  # One-off setup container (profile "tools"): tự tạo virtual key LiteLLM, cấu hình SIEM
+  # (index template + Kibana Data View) và xác minh Langfuse project keys mà không cần sửa UI.
+  # Chạy tự động qua ./scripts/bootstrap.sh hoặc thủ công:
+  #   docker compose --profile tools run --rm setup
+  setup:
+    build:
+      context: ./backend
+      args: *node-build-args
+    profiles: ["tools"]
+    command: ["node", "setup.js"]
+    user: "0:0"
+    environment:
+      WORKSPACE_DIR: /workspace
+      APP_ENV_FILE: /workspace/.env
+      LITELLM_GATEWAY_URL: http://ai-gateway:4000
+      CHAT_MODEL_PREFIX: ${CHAT_MODEL_PREFIX:-bank-chat/}
+      RAG_MODEL_PREFIX: ${RAG_MODEL_PREFIX:-bank-rag/}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Cần đặt LITELLM_MASTER_KEY trong .env (bắt đầu bằng sk-, >= 16 ký tự)}
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      KIBANA_URL: http://kibana:5601
+      SIEM_INDEX: ${SIEM_INDEX:-bank-security}
+      LANGFUSE_HOST: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:-pk-lf-bank-local-public-key}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY:-sk-lf-bank-local-secret-key}
+      LANGFUSE_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-bank-assistant}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-admin@blue.local}
+      SETUP_WAIT_TIMEOUT_MS: ${SETUP_WAIT_TIMEOUT_MS:-300000}
+    volumes:
+      - ./:/workspace
+    networks: [ai_gateway, observability]
+
+  # =========================================================================
+  # Langfuse — LLM observability (trace prompt/response/token/latency)
+  # LiteLLM gửi trace bằng callback `langfuse`; UI xem tại http://localhost:LANGFUSE_PORT
+  # =========================================================================
+  langfuse-postgres:
+    profiles: ["observability"]
+    image: postgres:${LANGFUSE_POSTGRES_VERSION:-17}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${LANGFUSE_POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${LANGFUSE_POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${LANGFUSE_POSTGRES_DB:-postgres}
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - langfuse-postgres-data:/var/lib/postgresql/data
+    networks: [langfuse_internal]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${LANGFUSE_POSTGRES_USER:-postgres} -d ${LANGFUSE_POSTGRES_DB:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  langfuse-clickhouse:
+    profiles: ["observability"]
+    image: clickhouse/clickhouse-server:${LANGFUSE_CLICKHOUSE_IMAGE_TAG:-26.3.62.3}
+    restart: unless-stopped
+    user: "101:101"
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: ${LANGFUSE_CLICKHOUSE_USER:-clickhouse}
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:-clickhouse}
+    volumes:
+      - langfuse-clickhouse-data:/var/lib/clickhouse
+      - langfuse-clickhouse-logs:/var/log/clickhouse-server
+      - ./infra/clickhouse-limits.xml:/etc/clickhouse-server/config.d/limits.xml:ro
+    networks: [langfuse_internal]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- --timeout=3 --tries=1 http://127.0.0.1:8123/ping || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  langfuse-redis:
+    profiles: ["observability"]
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${LANGFUSE_REDIS_PASSWORD:-myredissecret}", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - langfuse-redis-data:/data
+    networks: [langfuse_internal]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${LANGFUSE_REDIS_PASSWORD:-myredissecret}", "--no-auth-warning", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  langfuse-minio:
+    profiles: ["observability"]
+    image: cgr.dev/chainguard/minio
+    restart: unless-stopped
+    entrypoint: sh
+    # Tạo sẵn bucket `langfuse` trước khi chạy MinIO.
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    environment:
+      MINIO_ROOT_USER: ${LANGFUSE_MINIO_ROOT_USER:-minio}
+      MINIO_ROOT_PASSWORD: ${LANGFUSE_MINIO_ROOT_PASSWORD:-miniosecret}
+    volumes:
+      - langfuse-minio-data:/data
+    networks: [langfuse_internal]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+  langfuse-worker:
+    profiles: ["observability"]
+    image: docker.langfuse.com/langfuse/langfuse-worker:${LANGFUSE_IMAGE_TAG:-4}
+    restart: unless-stopped
+    depends_on:
+      langfuse-postgres:
+        condition: service_healthy
+      langfuse-clickhouse:
+        condition: service_healthy
+      langfuse-redis:
+        condition: service_healthy
+      langfuse-minio:
+        condition: service_healthy
+    environment: *langfuse-env
+    networks: [langfuse_internal]
+    mem_limit: 512m
+
+  langfuse-web:
+    profiles: ["observability"]
+    image: docker.langfuse.com/langfuse/langfuse:${LANGFUSE_IMAGE_TAG:-4}
+    restart: unless-stopped
+    depends_on:
+      langfuse-postgres:
+        condition: service_healthy
+      langfuse-clickhouse:
+        condition: service_healthy
+      langfuse-redis:
+        condition: service_healthy
+      langfuse-minio:
+        condition: service_healthy
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${LANGFUSE_PORT:-3005}:3000"
+    environment:
+      <<: *langfuse-env
+      # Bắt buộc listen trên mọi interface để container backend/ai-gateway ở mạng observability gọi được.
+      HOSTNAME: "0.0.0.0"
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:-change-me-nextauth-secret}
+      LANGFUSE_INIT_ORG_ID: ${LANGFUSE_INIT_ORG_ID:-blue}
+      LANGFUSE_INIT_ORG_NAME: ${LANGFUSE_INIT_ORG_NAME:-Blue Demo}
+      LANGFUSE_INIT_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-bank-assistant}
+      LANGFUSE_INIT_PROJECT_NAME: ${LANGFUSE_INIT_PROJECT_NAME:-Blue Assistant}
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:-pk-lf-bank-local-public-key}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY:-sk-lf-bank-local-secret-key}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-admin@blue.local}
+      LANGFUSE_INIT_USER_NAME: ${LANGFUSE_INIT_USER_NAME:-admin}
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-Admin@1234}
+    networks: [langfuse_internal, observability]
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/public/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # =========================================================================
+  # SIEM — Elasticsearch + Kibana (Elastic Security)
+  # Backend & Guard Console đẩy audit/security event ECS vào index `bank-security-*`.
+  # =========================================================================
+  elasticsearch:
+    profiles: ["siem"]
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_IMAGE_TAG:-8.17.0}
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.enrollment.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.ml.enabled: "false"
+      ingest.geoip.downloader.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks: [observability]
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${ELASTICSEARCH_PORT:-9200}:9200"
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=5s' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 45s
+
+  kibana:
+    profiles: ["siem"]
+    image: docker.elastic.co/kibana/kibana:${ELASTIC_IMAGE_TAG:-8.17.0}
+    restart: unless-stopped
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      SERVER_HOST: "0.0.0.0"
+      SERVER_PUBLICBASEURL: ${KIBANA_PUBLIC_URL:-${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-localhost}:${KIBANA_PORT:-5601}}
+      TELEMETRY_OPTIN: "false"
+      XPACK_SECURITY_ENABLED: "false"
+    networks: [observability]
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${KIBANA_PORT:-5601}:5601"
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:5601/api/status || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+volumes:
+  guardrail-config: {}
+  conversation-data: {}
+  rag-data: {}
+  agent-conversation-data: {}
+  litellm-postgres-data: {}
+  langfuse-postgres-data: {}
+  langfuse-clickhouse-data: {}
+  langfuse-clickhouse-logs: {}
+  langfuse-redis-data: {}
+  langfuse-minio-data: {}
+  elasticsearch-data: {}
+
+networks:
+  public: {}
+  ai_gateway: {}
+  staff: {}
+  langfuse_internal: {}
+  observability: {}

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Entrypoint LiteLLM: tạo config runtime từ config.yaml (+ guardrails.yaml nếu có Lakera credentials)
+# để deployment không cần Lakera vẫn chạy bình thường.
+set -eu
+
+CONFIG_DIR="${GATEWAY_CONFIG_DIR:-/app/config}"
+OUT="${GATEWAY_CONFIG_OUT:-/tmp/litellm-config.yaml}"
+PORT="${LITELLM_PORT:-4000}"
+WORKERS="${LITELLM_NUM_WORKERS:-1}"
+
+cp "$CONFIG_DIR/config.yaml" "$OUT"
+if [ -n "${LAKERA_API_KEY:-}" ] && [ -n "${LAKERA_PROJECT_ID:-}" ]; then
+  printf '\n' >> "$OUT"
+  cat "$CONFIG_DIR/guardrails.yaml" >> "$OUT"
+  echo "[gateway] LiteLLM guardrails enabled: bank-lakera-guard (pre_call + post_call, monitor; policy ollama/*, chatbot bank-chat/* do backend kiểm duyệt)"
+else
+  echo "[gateway] LAKERA_API_KEY/LAKERA_PROJECT_ID trống — bỏ qua LiteLLM guardrail (backend/Console vẫn cấu hình riêng)"
+fi
+
+exec /app/docker-entrypoint.sh --config "$OUT" --port "$PORT" --num_workers "$WORKERS"

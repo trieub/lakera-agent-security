@@ -1,0 +1,78 @@
+// Nội dung tĩnh + helper hiển thị của widget chat (tách khỏi component để dễ chỉnh câu chữ).
+import type { GuardInfo } from '../types/chat';
+
+// Tool → nguồn dữ liệu hiển thị dưới câu trả lời ("Đã tra cứu: …").
+export const TOOL_SOURCES: Record<string, string> = {
+  get_products: 'Danh mục sản phẩm',
+  get_interest_rates: 'Biểu lãi suất',
+  get_exchange_rates: 'Bảng tỷ giá',
+  find_branches: 'Mạng lưới chi nhánh',
+  get_fee_schedule: 'Biểu phí dịch vụ',
+  search_faq: 'Câu hỏi thường gặp',
+  get_my_profile: 'Hồ sơ của bạn',
+  get_my_accounts: 'Tài khoản của bạn',
+  get_my_transactions: 'Lịch sử giao dịch',
+  get_my_cards: 'Thẻ của bạn',
+  get_my_loans: 'Khoản vay của bạn',
+  get_my_savings: 'Sổ tiết kiệm của bạn',
+};
+
+// Gợi ý câu hỏi tiếp theo theo ngữ cảnh câu trả lời gần nhất (tool đã dùng).
+const FOLLOW_UPS: Record<string, string[]> = {
+  get_interest_rates: ['So sánh lãi suất các kỳ hạn khác', 'Lãi suất vay mua nhà là bao nhiêu?'],
+  get_exchange_rates: ['Tỷ giá EUR hôm nay?', 'Phí chuyển tiền quốc tế là bao nhiêu?'],
+  find_branches: ['Chi nhánh làm việc giờ nào?', 'Tìm chi nhánh ở TP. Hồ Chí Minh'],
+  get_products: ['Điều kiện mở thẻ tín dụng là gì?', 'Thẻ nào hoàn tiền tốt nhất?'],
+  get_fee_schedule: ['Phí thường niên thẻ tín dụng?', 'Phí rút tiền ATM là bao nhiêu?'],
+  search_faq: ['Tôi bị mất thẻ thì làm gì?', 'Cách nhận biết cuộc gọi lừa đảo?'],
+  get_my_accounts: ['Cho tôi xem giao dịch gần đây', 'Thẻ tín dụng của tôi đến hạn khi nào?'],
+  get_my_transactions: ['Tháng này tôi chi tiêu bao nhiêu?', 'Giao dịch lớn nhất gần đây là gì?'],
+  get_my_cards: ['Hạn mức còn lại của thẻ?', 'Số tiền tối thiểu cần thanh toán?'],
+  get_my_loans: ['Kỳ thanh toán khoản vay tới là khi nào?', 'Lãi suất khoản vay của tôi?'],
+  get_my_savings: ['Sổ tiết kiệm nào sắp đáo hạn?', 'Lãi suất tiết kiệm hiện hành?'],
+};
+const DEFAULT_FOLLOW_UPS = ['Biểu phí dịch vụ', 'Tìm chi nhánh gần tôi'];
+
+export function followUpsFor(tools: string[] = []) {
+  const out: string[] = [];
+  for (const t of tools) for (const q of FOLLOW_UPS[t] || []) if (!out.includes(q)) out.push(q);
+  for (const q of DEFAULT_FOLLOW_UPS) if (out.length < 2 && !out.includes(q)) out.push(q);
+  return out.slice(0, 3);
+}
+
+export function formatTime(ts?: string | null) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+}
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+export function dayLabel(ts?: string | null) {
+  const d = ts ? new Date(ts) : new Date();
+  if (Number.isNaN(d.getTime())) return 'Hôm nay';
+  const today = new Date();
+  const yesterday = new Date(Date.now() - 86_400_000);
+  if (dayKey(d) === dayKey(today)) return 'Hôm nay';
+  if (dayKey(d) === dayKey(yesterday)) return 'Hôm qua';
+  const label = d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+export const sameDay = (a?: string | null, b?: string | null) =>
+  Boolean(a && b) && dayKey(new Date(a!)) === dayKey(new Date(b!));
+
+export function guardText(g: GuardInfo) {
+  if (g.blocked) {
+    if (g.degraded) return 'Lakera Guard không phản hồi — đã chặn theo chế độ fail-closed';
+    if (g.stage === 'input') return 'Lakera Guard đã chặn yêu cầu này';
+    if (g.stage === 'tool') return `Lakera Guard đã chặn kết quả công cụ${g.tool ? ` (${g.tool})` : ''}`;
+    return 'Lakera Guard đã chặn phản hồi này';
+  }
+  if (g.degraded) return 'Lakera Guard tạm thời không phản hồi — tiếp tục theo chế độ fail-open';
+  return `Lakera Guard cảnh báo (chế độ giám sát)${g.stage === 'tool' ? ' · kết quả tool' : ''}${
+    g.detectors?.length ? `: ${g.detectors.join(', ')}` : ''
+  }`;
+}
+
+// Tên ngắn thân thiện: "Nguyễn Minh Anh" → "Minh Anh".
+export const shortName = (fullName?: string) => (fullName ? fullName.trim().split(/\s+/).slice(-2).join(' ') : '');

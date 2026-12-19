@@ -1,0 +1,95 @@
+{{- if .Values.setup.enabled }}
+{{- $full := include "blue.fullname" . -}}
+{{- $secret := include "blue.secretName" . -}}
+{{- $backend := include "blue.componentName" (dict "root" . "component" "backend") -}}
+{{- $agent := include "blue.componentName" (dict "root" . "component" "bank-agent") -}}
+{{- $rag := include "blue.componentName" (dict "root" . "component" "rag-service") -}}
+{{- $gateway := include "blue.componentName" (dict "root" . "component" "ai-gateway") -}}
+{{- $es := include "blue.componentName" (dict "root" . "component" "elasticsearch") -}}
+{{- $kibana := include "blue.componentName" (dict "root" . "component" "kibana") -}}
+{{- $lfWeb := include "blue.componentName" (dict "root" . "component" "langfuse-web") -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $full }}-setup
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: setup
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "10"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: {{ .Values.setup.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.setup.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: setup
+    spec:
+      serviceAccountName: {{ $full }}-setup
+      restartPolicy: OnFailure
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: setup
+          image: {{ include "blue.image" (dict "image" .Values.images.backend) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["node", "setup.js"]
+          env:
+            - name: WORKSPACE_DIR
+              value: /tmp
+            - name: K8S_SECRET_NAME
+              value: {{ $secret | quote }}
+            - name: K8S_NAMESPACE
+              valueFrom:
+                fieldRef: { fieldPath: metadata.namespace }
+            - name: K8S_RESTART_DEPLOYMENTS
+              value: {{ printf "%s,%s,%s" $backend $agent $rag | quote }}
+            - name: LITELLM_GATEWAY_URL
+              value: http://{{ $gateway }}:4000
+            - name: CHAT_MODEL_PREFIX
+              value: {{ .Values.gateway.chatbotModelPrefix | quote }}
+            - name: RAG_MODEL_PREFIX
+              value: {{ .Values.gateway.ragModelPrefix | quote }}
+            - name: LITELLM_MASTER_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_MASTER_KEY }
+            - name: LITELLM_BACKEND_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_BACKEND_KEY }
+            - name: LITELLM_AGENT_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_AGENT_KEY }
+            - name: ELASTICSEARCH_URL
+              value: http://{{ $es }}:9200
+            - name: KIBANA_URL
+              value: http://{{ $kibana }}:5601
+            - name: SIEM_INDEX
+              value: {{ .Values.siem.index | quote }}
+            - name: SIEM_TEMPLATE_PATH
+              value: /etc/blue/siem-index-template.json
+            - name: LANGFUSE_HOST
+              value: http://{{ $lfWeb }}:3000
+            - name: LANGFUSE_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_PROJECT_PUBLIC_KEY }
+            - name: LANGFUSE_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_PROJECT_SECRET_KEY }
+            - name: LANGFUSE_PROJECT_ID
+              value: {{ .Values.secrets.langfuseProjectId | quote }}
+            - name: SETUP_WAIT_TIMEOUT_MS
+              value: {{ .Values.setup.waitTimeoutMs | quote }}
+          volumeMounts:
+            - name: siem-template
+              mountPath: /etc/blue/siem-index-template.json
+              subPath: index-template.json
+              readOnly: true
+          resources:
+            {{- toYaml .Values.setup.resources | nindent 12 }}
+      volumes:
+        - name: siem-template
+          configMap:
+            name: {{ $full }}-siem-template
+{{- end }}

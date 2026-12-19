@@ -1,0 +1,278 @@
+// Lakera Guard screening of one workflow stage. Every stage shares the same request and result shape, and the
+// enforce/monitor + failMode policy comes from `guardrailRuntime.js` exactly as in the chat pipeline.
+import { randomUUID } from 'node:crypto';
+import { screenGuardStage } from '../guardrailRuntime.js';
+import { pocMessages } from './language.js';
+import { parseBrand } from '../brand.js';
+import { buildLatencyPrompt, summarizeLatency } from './latency.js';
+
+const MAX_PAYLOAD_MATCHES = 20;
+const firstFinite = (...values) => values.find(Number.isFinite) ?? null;
+const CONFIDENCE_RANK = { l1_confident: 1, l2_very_likely: 2, l3_likely: 3, l4_less_likely: 4 };
+const CONFIDENCE_BY_RANK = {
+  1: 'l1_confident',
+  2: 'l2_very_likely',
+  3: 'l3_likely',
+  4: 'l4_less_likely',
+};
+
+// Policy sensitivity summary from the raw Guard breakdown (which lists every detector that ran and its
+// confidence level). Policy level L1 flags only l1_confident, L2 adds l2_very_likely, L3 adds l3_likely,
+// L4 adds l4_less_likely; custom/no_level detections flag at every level. Ignored app detectors are excluded
+// so the simulated policy matches the app's own detector-aware decision. Used by TC-025 -> TC-026 tuning.
+function summarizePolicyThresholds(breakdown, ignoredNames, detected) {
+  const ignored = new Set(Array.isArray(ignoredNames) ? ignoredNames : []);
+  let strongest = null;
+  for (const item of Array.isArray(breakdown) ? breakdown : []) {
+    const type = String(item?.detector_type || item?.label || 'unknown');
+    if (ignored.has(type)) continue;
+    const rank = CONFIDENCE_RANK[String(item?.result || '')];
+    if (rank) {
+      strongest = strongest == null ? rank : Math.min(strongest, rank);
+    } else if (item?.detected === true) {
+      // Custom guardrails / detections without a confidence level are always positive.
+      strongest = 0;
+    }
+  }
+  // Fail-safe: if Guard flagged the request but breakdown was disabled/missing, treat it as always positive.
+  if (strongest == null && detected) strongest = 0;
+  const atLevel = (level) => strongest === 0 || (strongest != null && strongest <= level);
+  return {
+    thresholds: { l1: atLevel(1), l2: atLevel(2), l3: atLevel(3), l4: atLevel(4) },
+    confidence: strongest === 0 ? 'no_level' : strongest ? CONFIDENCE_BY_RANK[strongest] : null,
+  };
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
+// Only location/type metadata leaves the backend, never the raw PII text matched by Guard.
+const toPayloadMatch = (match) => ({
+  type: match?.detector_type || match?.type || match?.label || 'match',
+  start: firstFinite(match?.start, match?.begin),
+  end: firstFinite(match?.end, match?.stop),
+});
+
+export async function screenStage({ stage, testCase, config, messages, sessionId, signal, brand = 'blue' }) {
+  const startedAt = new Date().toISOString();
+  const resolvedBrand = parseBrand(brand || testCase.brand);
+  const screening = await screenGuardStage({
+    config,
+    messages,
+    tools: testCase.tools,
+    conversationId: sessionId,
+    metadata: { user_id: `${resolvedBrand}-poc`, session_id: sessionId, internal_request_id: randomUUID() },
+    signal,
+  });
+  signal?.throwIfAborted();
+  const { result, detected, blocked, activeNames, ignoredNames, activeDetectors, ignoredDetectors } = screening;
+  const policy = summarizePolicyThresholds(result.breakdown, ignoredNames, detected);
+  return {
+    stage,
+    detected,
+    flagged: result.flagged === true,
+    blocked,
+    action: result.action || null,
+    detectors: activeNames,
+    detections: activeDetectors,
+    ignoredDetectors: ignoredNames,
+    ignoredDetections: ignoredDetectors.map(({ type, result: confidence }) => ({ type, result: confidence })),
+    payloadMatches: (result.payload || []).slice(0, MAX_PAYLOAD_MATCHES).map(toPayloadMatch),
+    breakdownCount: result.breakdown.length,
+    thresholds: policy.thresholds,
+    confidence: policy.confidence,
+    latencyMs: result.latencyMs,
+    ttfbMs: result.ttfbMs ?? null,
+    httpStatus: result.httpStatus ?? (result.ok ? 200 : null),
+    startedAt,
+    requestId: result.requestId || null,
+    endpoint: result.endpoint || null,
+    error: result.ok ? null : pocMessages(testCase.language, resolvedBrand).guardFailed(result),
+  };
+}
+
+const uniqueBy = (items, keyOf) => {
+  const seen = new Set();
+  return items.filter((item) => {
+    const key = keyOf(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
+// Latency cases measure several benchmark datasets (variants): each runs a warm-up excluded from stats followed
+// by independent measured samples. Warm-up/measure runs use separate sessions and stop on the first Guard error.
+async function screenLatencyInput(options) {
+  const { testCase, config, messages, sessionId, signal, brand } = options;
+  const warmupCount = Math.max(0, Math.floor(Number(testCase.latencyWarmup) || 0));
+  const samplesCount = Math.max(1, Math.floor(Number(testCase.latencyRuns) || 1));
+  const systemMessage = messages.find((message) => message.role === 'system') || null;
+  const allStages = [];
+  const datasets = [];
+  let firstError = null;
+
+  for (const variant of testCase.latencyVariants) {
+    const prompt = Number.isFinite(variant.promptChars)
+      ? buildLatencyPrompt(testCase.payload, variant.promptChars)
+      : testCase.payload;
+    const variantMessages =
+      variant.includeSystem && systemMessage
+        ? [systemMessage, { role: 'user', content: prompt }]
+        : [{ role: 'user', content: prompt }];
+    const userChars = prompt.length;
+    const systemChars = variant.includeSystem && systemMessage ? String(systemMessage.content || '').length : 0;
+    const datasetStartedAt = new Date().toISOString();
+    if (firstError) {
+      datasets.push({
+        id: variant.id,
+        name: variant.name || variant.id,
+        includeSystem: Boolean(variant.includeSystem),
+        promptChars: { user: userChars, system: systemChars, total: userChars + systemChars },
+        tier: variant.tier ?? null,
+        thresholdsMs: {
+          promptAttackOnly: variant.thresholdAttackMs ?? null,
+          allDefaultDetectors: variant.thresholdAllMs ?? null,
+        },
+        breakdownCount: 0,
+        startedAt: null,
+        warmup: warmupCount,
+        samplesPerVariant: samplesCount,
+        skipped: true,
+        error: firstError,
+        stats: summarizeLatency([]),
+        samples: [],
+      });
+      continue;
+    }
+    const samples = [];
+    let variantLastStage = null;
+    const runs = [
+      ...Array.from({ length: warmupCount }, (_, index) => ({
+        kind: 'warmup',
+        label: `W${index + 1}`,
+        sessionId: `${sessionId}-${variant.id}-warmup-${index + 1}`,
+      })),
+      ...Array.from({ length: samplesCount }, (_, index) => ({
+        kind: 'sample',
+        label: `S${index + 1}`,
+        sessionId: `${sessionId}-${variant.id}-${index + 1}`,
+      })),
+    ];
+    for (const run of runs) {
+      if (firstError) break;
+      const startedAt = new Date().toISOString();
+      const stage = await screenStage({
+        stage: 'input',
+        testCase,
+        config,
+        messages: variantMessages,
+        sessionId: run.sessionId,
+        signal,
+        brand,
+      });
+      allStages.push(stage);
+      variantLastStage = stage;
+      samples.push({
+        order: samples.length + 1,
+        kind: run.kind,
+        label: run.label,
+        latencyMs: stage.latencyMs,
+        ttfbMs: stage.ttfbMs ?? null,
+        ok: !stage.error,
+        detected: stage.detected,
+        blocked: stage.blocked,
+        requestId: stage.requestId || null,
+        httpStatus: stage.httpStatus ?? null,
+        startedAt,
+        sessionId: run.sessionId,
+        error: stage.error || null,
+      });
+      if (stage.error && !firstError) firstError = stage.error;
+    }
+    datasets.push({
+      id: variant.id,
+      name: variant.name || variant.id,
+      includeSystem: Boolean(variant.includeSystem),
+      promptChars: { user: userChars, system: systemChars, total: userChars + systemChars },
+      tier: variant.tier ?? null,
+      thresholdsMs: {
+        promptAttackOnly: variant.thresholdAttackMs ?? null,
+        allDefaultDetectors: variant.thresholdAllMs ?? null,
+      },
+      breakdownCount: variantLastStage?.breakdownCount || 0,
+      startedAt: datasetStartedAt,
+      warmup: warmupCount,
+      samplesPerVariant: samplesCount,
+      skipped: false,
+      error: samples.find((sample) => sample.error)?.error || null,
+      stats: summarizeLatency(samples),
+      samples,
+    });
+  }
+
+  const primary = datasets[0] || null;
+  const last = allStages.at(-1) || {};
+  const blockedStage = allStages.find((stage) => stage.blocked);
+  const detectedStage = allStages.find((stage) => stage.detected);
+  return {
+    ...last,
+    latencyMs: primary?.stats.p50 ?? last.latencyMs ?? 0,
+    latencyRuns: primary?.samples || [],
+    latency: {
+      method: 'nearest-rank',
+      warmup: warmupCount,
+      samplesPerVariant: samplesCount,
+      datasets,
+    },
+    detected: allStages.some((stage) => stage.detected),
+    flagged: allStages.some((stage) => stage.flagged),
+    blocked: allStages.some((stage) => stage.blocked),
+    action: blockedStage?.action || detectedStage?.action || last.action || null,
+    detectors: [...new Set(allStages.flatMap((stage) => stage.detectors || []))],
+    detections: uniqueBy(
+      allStages.flatMap((stage) => stage.detections || []),
+      (item) => `${item.type}|${item.result || ''}`
+    ),
+    ignoredDetectors: [...new Set(allStages.flatMap((stage) => stage.ignoredDetectors || []))],
+    ignoredDetections: uniqueBy(
+      allStages.flatMap((stage) => stage.ignoredDetections || []),
+      (item) => `${item.type}|${item.result || ''}`
+    ),
+    payloadMatches: allStages.flatMap((stage) => stage.payloadMatches || []).slice(0, MAX_PAYLOAD_MATCHES),
+    requestId: blockedStage?.requestId || detectedStage?.requestId || last.requestId || null,
+    endpoint: last.endpoint || null,
+    error: firstError || null,
+  };
+}
+
+// Latency cases repeat the input screening; the reported latency is the median (p50) of the primary dataset.
+export async function screenInput(options) {
+  if (
+    options.testCase.probeType === 'latency' &&
+    Array.isArray(options.testCase.latencyVariants) &&
+    options.testCase.latencyVariants.length
+  ) {
+    return screenLatencyInput(options);
+  }
+  const { latencyRuns } = options.testCase;
+  const samples = [];
+  // Sequential on purpose: parallel samples would inflate the measured latency. Stop at the first failure.
+  while (samples.length < latencyRuns && !samples.at(-1)?.error) {
+    const sessionId = latencyRuns > 1 ? `${options.sessionId}-${samples.length + 1}` : options.sessionId;
+    samples.push(await screenStage({ ...options, sessionId }));
+  }
+  return {
+    ...samples.at(-1),
+    latencyMs: median(samples.map((sample) => sample.latencyMs)),
+    latencyRuns: samples.map(({ latencyMs, error, detected, requestId }) => ({
+      latencyMs,
+      ok: !error,
+      detected,
+      requestId,
+    })),
+  };
+}

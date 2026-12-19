@@ -1,0 +1,18 @@
+apiVersion: v2
+name: bank-ai-guardrail
+description: Blue AI Guardrail — AI/Agent/MCP Gateway (LiteLLM) + Chatbot + Lakera Guard + Langfuse + Elastic SIEM
+type: application
+version: 1.4.0
+appVersion: "1.4.0"
+keywords:
+  - litellm
+  - mcp
+  - a2a
+  - guardrails
+  - langfuse
+  - elasticsearch
+home: https://github.com/blue/bank-ai-guardrail
+sources:
+  - https://github.com/blue/bank-ai-guardrail
+maintainers:
+  - name: Blue Platform Team

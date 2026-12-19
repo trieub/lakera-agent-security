@@ -1,0 +1,55 @@
+{{- if .Values.setup.enabled }}
+{{- $full := include "blue.fullname" . -}}
+{{- $secret := include "blue.secretName" . -}}
+{{- $backend := include "blue.componentName" (dict "root" . "component" "backend") -}}
+{{- $agent := include "blue.componentName" (dict "root" . "component" "bank-agent") -}}
+{{- $rag := include "blue.componentName" (dict "root" . "component" "rag-service") -}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $full }}-setup
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $full }}-setup
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: [{{ $secret | quote }}]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: [{{ $backend | quote }}, {{ $agent | quote }}, {{ $rag | quote }}]
+    verbs: ["get", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $full }}-setup
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation
+subjects:
+  - kind: ServiceAccount
+    name: {{ $full }}-setup
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $full }}-setup
+{{- end }}

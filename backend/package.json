@@ -1,0 +1,19 @@
+{
+  "name": "bank-ai-guardrail-backend",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  },
+  "description": "Blue AI Guardrail backend services (chat, RAG, A2A agent, guard console, staff API)",
+  "license": "SEE LICENSE IN LICENSE"
+}

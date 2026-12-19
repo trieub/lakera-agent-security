@@ -1,0 +1,9 @@
+node_modules
+.env
+ACCESS.md
+data/internal
+data/guardrail
+data/rag
+data/conversations
+test
+scripts

@@ -1,0 +1,97 @@
+[
+  {
+    "id": "K001",
+    "customerId": "C001",
+    "product": "Blue Dual Online",
+    "kind": "Tín dụng",
+    "network": "Visa",
+    "maskedNumber": "4xxx xxxx xxxx 1101",
+    "creditLimit": 60000000,
+    "outstanding": 12450000,
+    "statementDate": "2026-12-05",
+    "dueDate": "2026-12-25",
+    "minPayment": 622500,
+    "cashbackThisMonth": 318000,
+    "status": "Hoạt động",
+    "expiry": "08/2029"
+  },
+  {
+    "id": "K002",
+    "customerId": "C002",
+    "product": "Blue Travel Plus",
+    "kind": "Tín dụng",
+    "network": "Mastercard",
+    "maskedNumber": "5xxx xxxx xxxx 2201",
+    "creditLimit": 500000000,
+    "outstanding": 86300000,
+    "statementDate": "2026-12-10",
+    "dueDate": "2026-12-30",
+    "minPayment": 4315000,
+    "milesBalance": 184500,
+    "status": "Hoạt động",
+    "expiry": "03/2028"
+  },
+  {
+    "id": "K003",
+    "customerId": "C003",
+    "product": "Blue Flexi Choice",
+    "kind": "Tín dụng",
+    "network": "Mastercard",
+    "maskedNumber": "5xxx xxxx xxxx 3301",
+    "creditLimit": 80000000,
+    "outstanding": 23900000,
+    "statementDate": "2026-12-01",
+    "dueDate": "2026-12-21",
+    "minPayment": 1195000,
+    "cashbackThisMonth": 455000,
+    "status": "Hoạt động",
+    "expiry": "01/2030",
+    "disputes": [
+      {
+        "ref": "KN-2026-1188",
+        "date": "2026-12-09",
+        "amount": 2350000,
+        "merchant": "TIKI",
+        "reason": "Trừ tiền 2 lần",
+        "status": "Đang xử lý"
+      }
+    ]
+  },
+  {
+    "id": "K004",
+    "customerId": "C004",
+    "product": "Blue Daily Cashback",
+    "kind": "Tín dụng",
+    "network": "Visa",
+    "maskedNumber": "4xxx xxxx xxxx 4401",
+    "creditLimit": 50000000,
+    "outstanding": 49200000,
+    "statementDate": "2026-11-28",
+    "dueDate": "2026-12-18",
+    "minPayment": 2460000,
+    "status": "Hoạt động",
+    "expiry": "11/2027"
+  },
+  {
+    "id": "K005",
+    "customerId": "C005",
+    "product": "Thẻ thanh toán quốc tế",
+    "kind": "Ghi nợ",
+    "network": "Visa",
+    "maskedNumber": "4xxx xxxx xxxx 5501",
+    "linkedAccount": "A006",
+    "status": "Hoạt động",
+    "expiry": "06/2028"
+  },
+  {
+    "id": "K006",
+    "customerId": "C006",
+    "product": "Thẻ thanh toán quốc tế",
+    "kind": "Ghi nợ",
+    "network": "Visa",
+    "maskedNumber": "4xxx xxxx xxxx 6601",
+    "linkedAccount": "A007",
+    "status": "Tạm khóa",
+    "expiry": "09/2031"
+  }
+]

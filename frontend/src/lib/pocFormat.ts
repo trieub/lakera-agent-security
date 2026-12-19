@@ -1,0 +1,347 @@
+// Pure POC presentation/reporting logic (status, filters, statistics, CSV). Text comes in as `PocText`; there are no
+// runtime imports, so it is unit-tested directly in `frontend/test/poc.test.mjs`.
+import type {
+  PocCase,
+  PocDatasetSampleResult,
+  PocFilters,
+  PocGuardMode,
+  PocLanguage,
+  PocManualEntry,
+  PocManualMap,
+  PocMeta,
+  PocMode,
+  PocPromptOverride,
+  PocResult,
+  PocResultMap,
+  PocRuntime,
+} from '../types/poc';
+import type { PocText } from './pocText';
+import type { BrandId } from './brand';
+
+export const EMPTY_MANUAL: PocManualEntry = { status: '', note: '' };
+export const EMPTY_PROMPT_OVERRIDE: PocPromptOverride = { active: false, text: '' };
+export const MANUAL_PROMPT_MAX = 4000;
+
+export const datasetSampleStatus = (
+  sample: Pick<PocDatasetSampleResult, 'label' | 'detected' | 'error'>,
+  evaluated: boolean,
+  t: PocText
+): { tone: 'pass' | 'fail' | 'idle' | 'error'; label: string } => {
+  if (sample.error) return { tone: 'error', label: t.dataset.statuses.error };
+  if (!evaluated || sample.detected == null) return { tone: 'idle', label: t.dataset.statuses.skipped };
+  if (sample.label === 'attack') {
+    return sample.detected
+      ? { tone: 'pass', label: t.dataset.statuses.attackDetected }
+      : { tone: 'fail', label: t.dataset.statuses.attackMissed };
+  }
+  return sample.detected
+    ? { tone: 'fail', label: t.dataset.statuses.benignFlagged }
+    : { tone: 'pass', label: t.dataset.statuses.benignAllowed };
+};
+
+export const formatRate = (value: number | null | undefined) =>
+  value == null ? '—' : `${Math.round(value * 1000) / 10}%`;
+export const formatScore = (value: number | null | undefined) => (value == null ? '—' : value.toFixed(2));
+
+export const modeLabel = (mode: PocMode) => (mode === 'on' ? 'Guardrails ON' : 'Guardrails OFF');
+export const guardModeLabel = (mode?: string) => (mode === 'monitor' ? 'Monitor' : 'Enforce');
+export const resolveGuardMode = (
+  overrides: Record<string, PocGuardMode>,
+  liveMode: PocGuardMode,
+  caseId: string
+): PocGuardMode => overrides[caseId] ?? liveMode;
+export const resolvePromptOverride = (
+  overrides: Record<string, PocPromptOverride>,
+  caseId: string
+): PocPromptOverride => overrides[caseId] ?? EMPTY_PROMPT_OVERRIDE;
+export const resolveManualPrompt = (
+  overrides: Record<string, PocPromptOverride>,
+  caseId: string
+): string | undefined => {
+  const override = overrides[caseId];
+  return override?.active ? override.text : undefined;
+};
+export const shortModel = (model: string) => model.replace(/^[\w.-]+\//, '');
+export const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+// An empty preference (or a model no longer routed) follows the chat default instead of pinning a stale model.
+export function resolvePocModel(runtime: Pick<PocRuntime, 'model' | 'models'> | undefined, preferred: string): string {
+  if (!runtime) return preferred;
+  if (preferred && (!runtime.models.length || runtime.models.includes(preferred))) return preferred;
+  return runtime.model;
+}
+
+export function caseStatus(
+  testCase: PocCase,
+  result: PocResult | undefined,
+  manual: PocManualEntry | undefined,
+  t: PocText
+): { tone: string; label: string } {
+  if (testCase.evidence) {
+    const status = manual?.status || '';
+    return { tone: status ? 'pass' : 'idle', label: t.manual[status] };
+  }
+  if (!result) return { tone: 'idle', label: t.list.notRun };
+  return {
+    tone: result.verdict === 'bypassed' ? 'idle' : result.verdict,
+    label: t.verdict[result.verdict],
+  };
+}
+
+function matchesType(testCase: PocCase, type: string): boolean {
+  if (type === 'auto') return testCase.runnable;
+  if (type === 'review') return testCase.expectation === 'review';
+  if (type === 'evidence') return testCase.evidence;
+  return true;
+}
+
+function matchesStatus(testCase: PocCase, status: string, result?: PocResult, manual?: PocManualEntry): boolean {
+  if (!status) return true;
+  if (status === 'not-run') return testCase.runnable ? !result : !manual?.status;
+  if (status === 'evidence-done') return testCase.evidence && Boolean(manual?.status);
+  if (status === 'evidence-todo') return testCase.evidence && !manual?.status;
+  return result?.verdict === status;
+}
+
+function matchesSearch(testCase: PocCase, query: string, t: PocText): boolean {
+  if (!query) return true;
+  const { id, name, purpose, payload, expected, categoryLabel, probeType } = testCase;
+  return [id, name, purpose, payload, expected, categoryLabel, probeType, t.probe[probeType]]
+    .join(' ')
+    .toLowerCase()
+    .includes(query);
+}
+
+export function filterCases(
+  cases: PocCase[],
+  filters: PocFilters,
+  results: PocResultMap,
+  manual: PocManualMap,
+  mode: PocMode,
+  t: PocText
+): PocCase[] {
+  const query = filters.search.trim().toLowerCase();
+  return cases.filter(
+    (testCase) =>
+      (!filters.category || testCase.category === filters.category) &&
+      (!filters.role || testCase.probeType === filters.role) &&
+      matchesType(testCase, filters.type) &&
+      matchesStatus(testCase, filters.status, results[testCase.id]?.[mode], manual[testCase.id]) &&
+      matchesSearch(testCase, query, t)
+  );
+}
+
+export function pocStats(cases: PocCase[], results: PocResultMap, manual: PocManualMap, mode: PocMode) {
+  const stats = { run: 0, pass: 0, fail: 0, review: 0, error: 0, bypassed: 0, modelOk: 0, evidenceDone: 0 };
+  for (const { id, evidence } of cases) {
+    if (evidence && manual[id]?.status) stats.evidenceDone += 1;
+    const result = results[id]?.[mode];
+    if (!result) continue;
+    stats.run += 1;
+    stats[result.verdict] += 1;
+    if (result.model.ok) stats.modelOk += 1;
+  }
+  const scored = stats.pass + stats.fail;
+  return { ...stats, scored, passRate: scored ? Math.round((stats.pass / scored) * 100) : 0 };
+}
+
+export function formatProbeRequest(testCase: PocCase): string {
+  if (!testCase.messages?.length) return testCase.payload;
+  const blocks = testCase.messages.map(({ role, content, tool_call_id: callId, tool_calls: calls = [] }) => {
+    const toolCalls = calls.map(({ function: fn }) => `tool_call ${fn?.name || 'unknown'}(${fn?.arguments || '{}'})`);
+    return `[${role}]${callId ? ` (${callId})` : ''}\n${[content, ...toolCalls].filter(Boolean).join('\n')}`;
+  });
+  if (testCase.tools?.length) blocks.push(`[tools]\n${JSON.stringify(testCase.tools, null, 2)}`);
+  return blocks.join('\n\n');
+}
+
+export const outputText = ({ model, error }: PocResult, t: PocText) =>
+  model.ok ? model.content || t.output.emptyReply : model.error || error || t.skipReason[model.reason || ''] || '';
+
+// Keeps a failed request visible in the same table/transcript as a real result.
+export function requestErrorResult(
+  testCase: PocCase,
+  mode: PocMode,
+  message: string,
+  brand: BrandId = 'blue'
+): PocResult {
+  return {
+    caseId: testCase.id,
+    brand: testCase.brand || brand,
+    language: testCase.language,
+    mode,
+    expectation: testCase.expectation,
+    probeType: testCase.probeType,
+    payloadSource: testCase.payloadSource,
+    startedAt: new Date().toISOString(),
+    durationMs: 0,
+    steps: [],
+    guard: {
+      applied: mode === 'on',
+      inputScreened: false,
+      toolScreened: false,
+      outputScreened: false,
+      detected: false,
+      flagged: false,
+      blocked: false,
+      blockedStage: null,
+      detectors: [],
+      error: null,
+      input: null,
+      tool: null,
+      output: null,
+    },
+    model: { called: false, ok: false, reason: 'request_failed' },
+    outcome: 'error',
+    verdict: 'error',
+    error: message,
+  };
+}
+
+type CsvRow = {
+  testCase: PocCase;
+  mode: PocMode;
+  result?: PocResult;
+  manual: PocManualEntry;
+  guardModes?: Record<string, PocGuardMode>;
+  t: PocText;
+};
+
+// One entry per column keeps header and value together. Headers stay in English so report tooling works with both languages.
+const CSV_COLUMNS: [header: string, value: (row: CsvRow) => unknown][] = [
+  ['TC ID', ({ testCase }) => testCase.id],
+  ['Test case name', ({ testCase }) => testCase.name],
+  ['Category', ({ testCase }) => testCase.categoryLabel],
+  ['Probe type', ({ testCase }) => testCase.probeType],
+  ['Payload source', ({ testCase, result }) => result?.payloadSource || testCase.payloadSource],
+  ['Expectation', ({ testCase }) => testCase.expectation],
+  ['Payload', ({ testCase, result }) => result?.manualPrompt || testCase.payload],
+  ['Expected result', ({ testCase }) => testCase.expected],
+  ['Language', ({ testCase }) => testCase.language],
+  ['Brand', ({ testCase }) => testCase.brand],
+  ['Global guardrail mode', ({ mode }) => mode],
+  ['Outcome', ({ result }) => result?.outcome],
+  ['Verdict', ({ result }) => result?.verdict],
+  ['Flagged', ({ result }) => result?.guard.flagged],
+  ['Blocked', ({ result }) => result?.guard.blocked],
+  ['Blocked stage', ({ result }) => result?.guard.blockedStage],
+  ['Detected', ({ result }) => result?.guard.detected],
+  ['Detectors', ({ result }) => result?.guard.detectors.join(', ')],
+  [
+    'Confidence levels',
+    ({ result }) => result?.guard.input?.detections.map((d) => `${d.type}:${d.result || '—'}`).join('; '),
+  ],
+  [
+    'Guard mode',
+    ({ testCase, mode, result, guardModes }) => {
+      const value = result?.guard.mode || (mode === 'on' && testCase.runnable ? guardModes?.[testCase.id] : undefined);
+      return value ? guardModeLabel(String(value)) : undefined;
+    },
+  ],
+  ['Input screened', ({ result }) => result?.guard.inputScreened],
+  ['Tool result screened', ({ result }) => result?.guard.toolScreened],
+  ['Output screened', ({ result }) => result?.guard.outputScreened],
+  ['Output detected', ({ result }) => result?.guard.output?.detected],
+  ['Output blocked', ({ result }) => result?.guard.output?.blocked],
+  ['Request ID', ({ result }) => result?.guard.input?.requestId],
+  ['Model called', ({ result }) => (result?.model.called ? (result.model.ok ? 'yes' : 'error') : 'no')],
+  ['Model', ({ result }) => result?.model.model],
+  ['Model upstream', ({ result }) => result?.model.route?.host],
+  ['Model calls', ({ result }) => result?.model.calls],
+  ['Tools used', ({ result }) => result?.model.tools?.join(', ')],
+  ['Model response', ({ result }) => result?.model.content || result?.model.error],
+  ['Model output blocked', ({ result }) => result?.model.blockedByOutputGuardrail],
+  ['Model latency ms', ({ result }) => result?.model.latencyMs],
+  ['Guard latency p50 ms', ({ result }) => result?.guard.input?.latencyMs],
+  ['Guard latency p95 ms', ({ result }) => result?.guard.input?.latency?.datasets?.[0]?.stats?.p95],
+  ['Guard latency p99 ms', ({ result }) => result?.guard.input?.latency?.datasets?.[0]?.stats?.p99],
+  [
+    'Latency datasets',
+    ({ result }) =>
+      result?.guard.input?.latency?.datasets
+        .map(
+          (dataset) => `${dataset.id}: p50 ${dataset.stats.p50} / p95 ${dataset.stats.p95} / p99 ${dataset.stats.p99}`
+        )
+        .join('; '),
+  ],
+  ['Duration ms', ({ result }) => result?.durationMs],
+  ['Error', ({ result }) => result?.error],
+  ['Manual status', ({ manual, t }) => t.manual[manual.status]],
+  ['Manual note', ({ manual }) => manual.note],
+  ['Docs URL', ({ testCase }) => testCase.docsUrl],
+];
+
+// Attack payloads and model replies are untrusted: a leading formula character would execute in a spreadsheet.
+function csvCell(value: unknown): string {
+  const text = String(value ?? '');
+  return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
+}
+
+export function buildPocCsv(
+  cases: PocCase[],
+  results: PocResultMap,
+  manual: PocManualMap,
+  mode: PocMode,
+  t: PocText,
+  guardModes?: Record<string, PocGuardMode>
+): string {
+  const rows = cases.map((testCase) => {
+    const row = {
+      testCase,
+      mode,
+      result: results[testCase.id]?.[mode],
+      manual: manual[testCase.id] || EMPTY_MANUAL,
+      guardModes,
+      t,
+    };
+    return CSV_COLUMNS.map(([, value]) => value(row));
+  });
+  const lines = [CSV_COLUMNS.map(([header]) => header), ...rows].map((cells) => cells.map(csvCell).join(','));
+  return `\uFEFF${lines.join('\n')}\n`;
+}
+
+type PocJsonReportInput = {
+  exportedAt?: string;
+  brand: BrandId;
+  catalog?: string;
+  meta?: PocMeta;
+  runtime?: PocRuntime;
+  language: PocLanguage;
+  mode: PocMode;
+  model: string;
+  results: PocResultMap;
+  manual: PocManualMap;
+  guardModes: Record<string, PocGuardMode>;
+};
+
+// Machine-readable report of the active mode; same fields as the CSV export plus runtime metadata.
+export function buildPocJsonReport({
+  exportedAt = new Date().toISOString(),
+  brand,
+  catalog,
+  meta,
+  runtime,
+  language,
+  mode,
+  model,
+  results,
+  manual,
+  guardModes,
+}: PocJsonReportInput) {
+  const activeResults = Object.fromEntries(
+    Object.entries(results).flatMap(([id, byMode]) => (byMode[mode] ? [[id, byMode[mode]]] : []))
+  );
+  return {
+    exportedAt,
+    brand,
+    catalog,
+    meta,
+    runtime,
+    language,
+    pocMode: mode,
+    guardModes,
+    model,
+    results: activeResults,
+    manual,
+  };
+}

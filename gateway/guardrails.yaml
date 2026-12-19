@@ -1,0 +1,42 @@
+# Guardrails LiteLLM: kiểm tra pre_call (đầu vào) + post_call (đầu ra), monitor-only.
+# Được entrypoint ghép vào config khi có LAKERA_API_KEY + LAKERA_PROJECT_ID.
+#
+# Mỗi nội dung chỉ được gửi lên Lakera bởi MỘT lớp:
+# - Policy dưới đây áp cho các model công khai `ollama/*` (bank-agent A2A, client dùng virtual key/master key).
+# - Chatbot dùng model nội bộ `bank-chat/*` (chỉ cấp cho key bank-backend) và đã được backend kiểm duyệt riêng
+#   từng lượt → không nằm trong điều kiện policy. Nếu áp cả cho chatbot, LiteLLM gửi lại prompt ở pre_call
+#   + post_call của MỌI vòng tool (kèm toàn bộ lịch sử) → trùng log trên Lakera.
+# - Dùng policy có điều kiện model (không dùng default_on): default_on còn chạy trên endpoint /a2a và
+#   gửi payload rỗng tới Lakera (HTTP 400) làm hỏng Agent Gateway.
+guardrails:
+  - guardrail_name: "bank-lakera-guard"
+    litellm_params:
+      guardrail: lakera_v2
+      mode: ["pre_call", "post_call"]
+      on_flagged: "monitor"
+      api_key: os.environ/LAKERA_API_KEY
+      api_base: os.environ/LAKERA_API_BASE
+      project_id: os.environ/LAKERA_PROJECT_ID
+      # LiteLLM 1.114 có bug .pop("payload") nếu Lakera không trả field này → giữ payload: true.
+      payload: true
+      # Tắt breakdown để LiteLLM monitor không tự mask PII (vd. pii/name false-positive tiếng Việt);
+      # backend/Guardrail Console vẫn enforce chi tiết với ignoredDetectors.
+      breakdown: false
+      skip_system_message_in_guardrail: true
+      skip_tool_message_in_guardrail: true
+
+policies:
+  bank-ollama-guard-policy:
+    description: "Lakera Guard cho model công khai ollama/* (Agent Gateway + client trực tiếp); chatbot bank-chat/* do backend kiểm duyệt"
+    guardrails:
+      add:
+        - bank-lakera-guard
+    condition:
+      model:
+        - "ollama/gpt-oss:20b"
+        - "ollama/qwen3.8:27b"
+        - "ollama/bge-m3"
+
+policy_attachments:
+  - policy: bank-ollama-guard-policy
+    scope: "*"

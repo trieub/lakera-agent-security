@@ -1,0 +1,143 @@
+// POC persistence model:
+// - Settings (language/model/includeModel, per-case guard mode and manual-prompt drafts) persist per brand in
+//   localStorage so the workbench opens with the operator's preferences.
+// - Test results and manual evidence are SESSION-ONLY: kept in sessionStorage scoped to the backend process
+//   sessionId, so closing the tab clears them and a new ./scripts/bootstrap.sh/backend restart resets them.
+// Pure module (no runtime imports) for unit tests via Node type stripping.
+import type {
+  PocDocUpload,
+  PocGuardMode,
+  PocLanguage,
+  PocManualMap,
+  PocPromptOverride,
+  PocResultMap,
+} from '../types/poc';
+import type { BrandId } from './brand';
+
+/** `model` is empty while the operator follows the chat default. */
+export type PocPrefs = { includeModel: boolean; model: string; language: PocLanguage };
+export type PocSettings = {
+  prefs: PocPrefs;
+  /** Per-case Guard ON mode override; missing entries follow the live `/console` mode. */
+  guardModes: Record<string, PocGuardMode>;
+  /** Per-case payload source: built-in data (default) or a saved manual prompt draft. */
+  promptOverrides: Record<string, PocPromptOverride>;
+};
+export type PocSession = {
+  epoch: string;
+  results: Record<PocLanguage, PocResultMap>;
+  manual: PocManualMap;
+  docUploads: Record<string, PocDocUpload>;
+};
+
+export const DEFAULT_PREFS: PocPrefs = { includeModel: true, model: '', language: 'vi' };
+export const emptyResults = (): Record<PocLanguage, PocResultMap> => ({ vi: {}, en: {} });
+export const emptySession = (epoch = ''): PocSession => ({
+  epoch,
+  results: emptyResults(),
+  manual: {},
+  docUploads: {},
+});
+
+export const pocStorageKey = (brand: BrandId) => `bank-poc-dashboard-v5:${brand}`;
+export const pocSessionStorageKey = (brand: BrandId) => `bank-poc-session-v1:${brand}`;
+
+const asRecord = <T extends object>(value: unknown): T =>
+  (value && typeof value === 'object' && !Array.isArray(value) ? value : {}) as T;
+
+function parse(json: string | null): Record<string, unknown> {
+  try {
+    return asRecord(JSON.parse(json || '{}'));
+  } catch {
+    return {};
+  }
+}
+
+const parseGuardModes = (value: unknown): Record<string, PocGuardMode> =>
+  Object.fromEntries(
+    Object.entries(asRecord<Record<string, unknown>>(value)).filter(
+      ([, mode]) => mode === 'enforce' || mode === 'monitor'
+    )
+  ) as Record<string, PocGuardMode>;
+
+const parsePromptOverrides = (value: unknown): Record<string, PocPromptOverride> =>
+  Object.fromEntries(
+    Object.entries(asRecord<Record<string, unknown>>(value)).flatMap(([caseId, raw]) => {
+      const entry = asRecord<Record<string, unknown>>(raw);
+      if (typeof entry.active !== 'boolean' || typeof entry.text !== 'string') return [];
+      return [[caseId, { active: entry.active, text: entry.text }]];
+    })
+  ) as Record<string, PocPromptOverride>;
+
+const parseDocUploads = (value: unknown): Record<string, PocDocUpload> =>
+  Object.fromEntries(
+    Object.entries(asRecord<Record<string, unknown>>(value)).flatMap(([key, raw]) => {
+      const entry = asRecord<Record<string, unknown>>(raw);
+      if (
+        typeof entry.id !== 'string' ||
+        !/^poc-[a-f0-9]{16}$/.test(entry.id) ||
+        typeof entry.filename !== 'string' ||
+        typeof entry.size !== 'number'
+      )
+        return [];
+      return [
+        [
+          key,
+          {
+            id: entry.id,
+            filename: entry.filename,
+            ...(typeof entry.mimeType === 'string' ? { mimeType: entry.mimeType } : {}),
+            size: entry.size,
+          },
+        ],
+      ];
+    })
+  );
+
+/**
+ * Reads only persistent settings from the current key or the newest legacy key (`legacy`). Legacy `results` /
+ * `manual` fields are intentionally ignored: results are session-only and must not survive a new browser session.
+ */
+export function parseSettings(current: string | null, legacy: string | null): PocSettings {
+  const raw = parse(current ?? legacy);
+  const prefs = asRecord<Partial<PocPrefs>>(raw.prefs);
+  return {
+    prefs: {
+      includeModel: prefs.includeModel !== false,
+      model: typeof prefs.model === 'string' ? prefs.model : '',
+      language: prefs.language === 'en' ? 'en' : 'vi',
+    },
+    guardModes: parseGuardModes(raw.guardModes),
+    promptOverrides: parsePromptOverrides(raw.promptOverrides),
+  };
+}
+
+export function serializeSettings(settings: PocSettings): string {
+  return JSON.stringify({
+    prefs: settings.prefs,
+    guardModes: settings.guardModes,
+    promptOverrides: settings.promptOverrides,
+  });
+}
+
+/**
+ * Parses session-only results/evidence. Without `expectedEpoch` the stored epoch is returned as-is (initial
+ * hydration); with `expectedEpoch`, a different backend session returns an empty session so bootstrap/restart
+ * results are refreshed.
+ */
+export function parseSession(raw: string | null, expectedEpoch?: string): PocSession {
+  const data = parse(raw);
+  const storedEpoch = typeof data.epoch === 'string' ? data.epoch : '';
+  if (expectedEpoch !== undefined && storedEpoch !== expectedEpoch) return emptySession(expectedEpoch);
+  const resultsRaw = asRecord<Partial<Record<PocLanguage, unknown>>>(data.results);
+  return {
+    epoch: storedEpoch,
+    results: { vi: asRecord(resultsRaw.vi), en: asRecord(resultsRaw.en) },
+    manual: asRecord(data.manual),
+    docUploads: parseDocUploads(data.docUploads),
+  };
+}
+
+export function serializeSession(session: PocSession): string {
+  return JSON.stringify(session);
+}

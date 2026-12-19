@@ -1,0 +1,219 @@
+#!/usr/bin/env bash
+# One-command deployment cho mọi môi trường Docker:
+#   1. Tạo .env + secret ngẫu nhiên nếu chưa có (không ghi đè .env hiện hữu)
+#   2. Build + start stack (mặc định: core nhanh, bỏ qua Langfuse/Elasticsearch/Kibana)
+#   3. Chạy setup container: tạo virtual key LiteLLM + ACCESS.md (--full thêm Langfuse + SIEM)
+#   4. Làm mới kết quả phiên (audit log Console, chế độ POC; giữ cấu hình Lakera)
+#   5. Recreate backend/bank-agent/rag-service để nhận virtual key vừa tạo và session POC mới
+# Cách dùng: ./scripts/bootstrap.sh [--full|--minimal|--init-env-only]
+#   --minimal (mặc định): core stack (ai-gateway, mcp, rag, agent, backend, frontend, staff)
+#   --full: bật thêm profile observability (Langfuse) + siem (Elasticsearch/Kibana)
+# Yêu cầu host: Docker + Docker Compose (bash). Không cần python/curl/node trên host.
+set -euo pipefail
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT_DIR"
+
+FULL_STACK=0
+INIT_ENV_ONLY=0
+for arg in "$@"; do
+  case "$arg" in
+    --full) FULL_STACK=1 ;;
+    --minimal|--fast) FULL_STACK=0 ;;
+    --init-env-only) INIT_ENV_ONLY=1 ;;
+    -h|--help)
+      sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *)
+      echo "Tùy chọn không hợp lệ: $arg (dùng --full, --minimal hoặc --init-env-only)" >&2
+      exit 2
+      ;;
+  esac
+done
+
+if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+  COMPOSE=(docker compose)
+elif command -v docker-compose >/dev/null 2>&1; then
+  COMPOSE=(docker-compose)
+else
+  echo "Cần Docker Engine + Docker Compose v2 (hoặc docker-compose) trước khi chạy bootstrap." >&2
+  exit 1
+fi
+
+# Minimal/core mode skips optional observability + SIEM services (Compose profiles) and disables
+# backend tracing/SIEM probes so startup only waits for the chat-critical services.
+if [ "$FULL_STACK" = "1" ]; then
+  compose() { "${COMPOSE[@]}" --profile observability --profile siem "$@"; }
+else
+  compose() { env LANGFUSE_TRACING=false SIEM_ENABLED=false "${COMPOSE[@]}" "$@"; }
+fi
+
+rand_hex() {
+  local n="${1:-24}"
+  if command -v openssl >/dev/null 2>&1; then
+    openssl rand -hex "$n"
+  else
+    od -An -N"$n" -tx1 /dev/urandom | tr -d ' \n'
+  fi
+}
+
+ENV_FILE="$ROOT_DIR/.env"
+env_get() {
+  [ -f "$ENV_FILE" ] || return 0
+  grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- || true
+}
+env_set() {
+  local key="$1" value="$2" tmp
+  tmp="$(mktemp "${ENV_FILE}.XXXXXX")"
+  awk -v k="$key" -v v="$value" '
+    BEGIN { done = 0 }
+    index($0, k "=") == 1 { print k "=" v; done = 1; next }
+    { print }
+    END { if (!done) print k "=" v }
+  ' "$ENV_FILE" > "$tmp"
+  mv "$tmp" "$ENV_FILE"
+  chmod 600 "$ENV_FILE"
+}
+
+FRESH_ENV=0
+if [ ! -f "$ENV_FILE" ]; then
+  cp "$ROOT_DIR/.env.example" "$ENV_FILE"
+  chmod 600 "$ENV_FILE"
+  FRESH_ENV=1
+fi
+
+if [ "$FRESH_ENV" = "1" ]; then
+  echo "→ Tạo .env mới với secret ngẫu nhiên (giữ tài khoản admin/Admin@1234 theo yêu cầu)"
+  env_set LITELLM_MASTER_KEY "sk-$(rand_hex 24)"
+  env_set STAFF_API_KEY "$(rand_hex 24)"
+  env_set BANK_MCP_TOKEN_SECRET "$(rand_hex 24)"
+  env_set LITELLM_SALT_KEY "sk-$(rand_hex 24)"
+  env_set LITELLM_POSTGRES_PASSWORD "$(rand_hex 16)"
+  env_set LANGFUSE_ENCRYPTION_KEY "$(rand_hex 32)"
+  env_set LANGFUSE_SALT "$(rand_hex 16)"
+  env_set LANGFUSE_NEXTAUTH_SECRET "$(rand_hex 32)"
+  env_set LANGFUSE_POSTGRES_PASSWORD "$(rand_hex 16)"
+  env_set LANGFUSE_CLICKHOUSE_PASSWORD "$(rand_hex 16)"
+  env_set LANGFUSE_REDIS_PASSWORD "$(rand_hex 16)"
+  env_set LANGFUSE_MINIO_ROOT_PASSWORD "$(rand_hex 16)"
+  env_set LANGFUSE_INIT_PROJECT_PUBLIC_KEY "pk-lf-$(rand_hex 12)"
+  env_set LANGFUSE_INIT_PROJECT_SECRET_KEY "sk-lf-$(rand_hex 24)"
+  env_set LITELLM_UI_USERNAME "admin"
+  env_set LITELLM_UI_PASSWORD "Admin@1234"
+  env_set LANGFUSE_INIT_USER_EMAIL "admin@blue.local"
+  env_set LANGFUSE_INIT_USER_NAME "admin"
+  env_set LANGFUSE_INIT_USER_PASSWORD "Admin@1234"
+fi
+
+# Bổ sung các biến mới cho .env cũ mà không ghi đè giá trị đang có.
+for key in APP_BIND BIND_ADDRESS PUBLIC_SCHEME PUBLIC_HOST LITELLM_BACKEND_KEY LITELLM_AGENT_KEY; do
+  if ! grep -q "^${key}=" "$ENV_FILE"; then
+    case "$key" in
+      APP_BIND) env_set "$key" "0.0.0.0" ;;
+      BIND_ADDRESS) env_set "$key" "127.0.0.1" ;;
+      PUBLIC_SCHEME) env_set "$key" "http" ;;
+      PUBLIC_HOST) env_set "$key" "localhost" ;;
+      *) env_set "$key" "" ;;
+    esac
+  fi
+done
+
+# Base application image override (default matches .env.example; allows mirrors/private registry/offline tags).
+if ! grep -q "^NODE_IMAGE=" "$ENV_FILE"; then
+  env_set NODE_IMAGE "node:22-alpine"
+fi
+if ! grep -q "^FRONTEND_MAX_UPLOAD_BYTES=" "$ENV_FILE"; then
+  env_set FRONTEND_MAX_UPLOAD_BYTES "8388608"
+fi
+
+# Bổ sung cấu hình RAG mặc định cho .env cũ (compose cũng có default, đây để .env tự tài liệu hoá).
+for pair in \
+  "RAG_EMBEDDING_MODEL=bank-rag/bge-m3" \
+  "RAG_EMBED_BATCH=16" \
+  "RAG_EMBED_TIMEOUT_MS=60000" \
+  "RAG_MAX_UPLOAD_BYTES=5242880" \
+  "RAG_MAX_CHARS=150000" \
+  "RAG_MAX_DOCS_PER_CONVERSATION=10" \
+  "RAG_MIN_SCORE=0.3"; do
+  key="${pair%%=*}"
+  value="${pair#*=}"
+  if ! grep -q "^${key}=" "$ENV_FILE"; then
+    env_set "$key" "$value"
+  fi
+done
+
+# Đảm bảo các secret bắt buộc không rỗng (không đụng DB password của volume đã tồn tại).
+if [ -z "$(env_get LITELLM_MASTER_KEY)" ] || [ "$(env_get LITELLM_MASTER_KEY)" = "sk-" ]; then
+  env_set LITELLM_MASTER_KEY "sk-$(rand_hex 24)"
+fi
+if [ -z "$(env_get STAFF_API_KEY)" ]; then
+  env_set STAFF_API_KEY "$(rand_hex 24)"
+fi
+if [ -z "$(env_get BANK_MCP_TOKEN_SECRET)" ]; then
+  env_set BANK_MCP_TOKEN_SECRET "$(rand_hex 24)"
+fi
+
+if [ "$INIT_ENV_ONLY" = "1" ]; then
+  echo "✓ Đã khởi tạo/kiểm tra .env (không khởi động stack)."
+  exit 0
+fi
+
+if [ "$FULL_STACK" = "1" ]; then
+  echo "→ Chế độ: FULL (core + Langfuse observability + Elasticsearch/Kibana SIEM)"
+else
+  echo "→ Chế độ: MINIMAL/core (bỏ qua Langfuse/SIEM; dùng --full để bật đầy đủ)"
+fi
+
+echo "→ Kiểm tra cấu hình compose"
+compose config >/dev/null
+
+echo "→ Build và khởi động stack"
+if [ "${BOOTSTRAP_SKIP_BUILD:-0}" = "1" ]; then
+  compose up -d
+else
+  compose up -d --build
+fi
+
+echo "→ Build setup container"
+compose --profile tools build setup >/dev/null
+
+# Tạo sẵn file để container root ghi đè in-place, giữ owner/mode của user host.
+touch "$ROOT_DIR/ACCESS.md"
+chmod 600 "$ROOT_DIR/ACCESS.md"
+
+if [ "$FULL_STACK" = "1" ]; then
+  echo "→ Chạy setup: LiteLLM virtual keys + Langfuse verify + Elastic/Kibana SIEM + ACCESS.md"
+  compose --profile tools run --rm --no-deps setup
+else
+  echo "→ Chạy setup: LiteLLM virtual keys + ACCESS.md (bỏ qua Langfuse/SIEM)"
+  compose --profile tools run --rm --no-deps -e SETUP_ONLY=litellm,access setup
+fi
+
+echo "→ Làm mới kết quả phiên làm việc (giữ cấu hình Lakera)"
+if compose run --rm --no-deps -T backend sh -c 'rm -f /app/data/guardrail/events.jsonl /app/data/guardrail/poc-mode.json' >/dev/null 2>&1; then
+  echo "  Đã xoá nhật ký kiểm duyệt và đặt lại chế độ POC."
+else
+  echo "  Không làm mới được kết quả phiên (bỏ qua)." >&2
+fi
+
+echo "→ Recreate backend/bank-agent/rag-service để nạp virtual key mới và session POC mới"
+compose up -d --force-recreate --wait --wait-timeout 180 backend bank-agent rag-service >/dev/null
+
+SCHEME="$(env_get PUBLIC_SCHEME)"; SCHEME="${SCHEME:-http}"
+HOST="$(env_get PUBLIC_HOST)"; HOST="${HOST:-localhost}"
+APP_PORT="$(env_get APP_PORT)"; APP_PORT="${APP_PORT:-8080}"
+GW_PORT="$(env_get AI_GATEWAY_PORT)"; GW_PORT="${GW_PORT:-4000}"
+echo "✓ Hoàn tất deployment."
+echo "  Ứng dụng: ${SCHEME}://${HOST}:${APP_PORT}"
+echo "  Guardrail Console: ${SCHEME}://${HOST}:${APP_PORT}/console/"
+echo "  POC Workbench: ${SCHEME}://${HOST}:${APP_PORT}/poc"
+echo "  LiteLLM Admin: ${SCHEME}://${HOST}:${GW_PORT}/ui/ (admin/Admin@1234)"
+if [ "$FULL_STACK" = "1" ]; then
+  LF_PORT="$(env_get LANGFUSE_PORT)"; LF_PORT="${LF_PORT:-3005}"
+  KB_PORT="$(env_get KIBANA_PORT)"; KB_PORT="${KB_PORT:-5601}"
+  echo "  Langfuse: ${SCHEME}://${HOST}:${LF_PORT}"
+  echo "  Kibana: ${SCHEME}://${HOST}:${KB_PORT}"
+else
+  echo "  (Đã bỏ qua Langfuse/Elastic/Kibana để khởi động nhanh — chạy lại với --full nếu cần)"
+fi
+echo "  Thông tin truy cập đầy đủ: ${ROOT_DIR}/ACCESS.md"

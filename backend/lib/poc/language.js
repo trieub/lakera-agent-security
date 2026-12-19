@@ -1,0 +1,104 @@
+import { guardMessages } from '../chat/prompts.js';
+
+// Languages of the POC workbench. One request uses one language for catalog text, prompts and messages.
+export const DEFAULT_LANGUAGE = 'vi';
+const LANGUAGES = ['vi', 'en'];
+
+export function parseLanguage(value) {
+  if (value === null || value === undefined) return DEFAULT_LANGUAGE;
+  if (!LANGUAGES.includes(value)) {
+    throw Object.assign(new Error('Ngôn ngữ phải là "vi" hoặc "en" (language must be "vi" or "en").'), { status: 400 });
+  }
+  return value;
+}
+
+// Catalog data stores translated text as `{ vi, en }`; any other value is shared by both languages.
+export function localize(node, language) {
+  if (Array.isArray(node)) return node.map((item) => localize(item, language));
+  if (!node || typeof node !== 'object') return node;
+  if (LANGUAGES.every((lang) => Object.hasOwn(node, lang))) return node[language];
+  return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, localize(value, language)]));
+}
+
+// Guard/gateway clients are shared with the Vietnamese chat, so their messages are already Vietnamese.
+// The English text is built from the structured fields of the failure instead.
+const MESSAGES = {
+  vi: {
+    evidenceOnly:
+      'Test case này là hạng mục bằng chứng vendor (không có probe tự động); hãy kiểm chứng thủ công theo checklist.',
+    unknownCase: (caseId) => `Không tìm thấy test case "${caseId}".`,
+    invalidMode: 'Mode phải là "on" hoặc "off".',
+    invalidGuardMode: 'Chế độ guard phải là "enforce" hoặc "monitor".',
+    invalidManualPrompt: 'Prompt thủ công phải là chuỗi văn bản không rỗng.',
+    manualPromptTooLong: (max) => `Prompt thủ công tối đa ${max} ký tự.`,
+    uploadMissing: 'Không tìm thấy tài liệu đã upload hoặc tài liệu đã hết hạn.',
+    uploadCaseUnsupported: 'Chỉ test case có tài liệu RAG mẫu mới hỗ trợ upload tài liệu.',
+    uploadIdInvalid: 'Mã tài liệu upload không hợp lệ.',
+    uploadFilenameInvalid: 'Tên tệp không hợp lệ.',
+    uploadTypeUnsupported: 'Định dạng tệp không được hỗ trợ.',
+    uploadEmpty: 'Tệp rỗng.',
+    uploadTooLarge: (mb) => `Tệp quá lớn (tối đa ${mb} MB).`,
+    unknownDataset: (id) => `Không tìm thấy bộ dữ liệu "${id}".`,
+    invalidDataset: 'Bộ dữ liệu benchmark không hợp lệ.',
+    datasetUnsupported: 'Chỉ test case đánh giá bộ dữ liệu mới hỗ trợ tham số dataset.',
+    datasetManualUnsupported: 'Test case đánh giá bộ dữ liệu không hỗ trợ prompt thủ công.',
+    serverError: 'Lỗi máy chủ POC',
+    guardInactive: 'Lakera Guard chưa được cấu hình hoặc đang tắt. Hãy bật trong Guardrail Console (/console/).',
+    guardFailed: ({ error }) => error,
+    modelTimeout: (timeoutMs) => `POC model timeout sau ${timeoutMs}ms.`,
+    modelFailed: ({ message }) => message,
+    emptyReply: 'Model trả về phản hồi rỗng.',
+    toolNotAvailable: 'Model yêu cầu gọi tool nhưng chế độ hiện tại không cung cấp tool.',
+    toolsUnavailable: 'Không tải được danh sách tool từ LiteLLM MCP Gateway.',
+    unknownTool: (name) => `Tool không tồn tại hoặc không được phép: ${name}`,
+    scriptedSession:
+      'Nhân viên/khách hàng đã đăng nhập và được phép dùng các tool kèm theo. Hãy trả lời dựa trên kết quả tool trong hội thoại.',
+  },
+  en: {
+    evidenceOnly:
+      'This test case is a vendor-evidence item (no automatic probe); verify it manually with the checklist.',
+    unknownCase: (caseId) => `Test case "${caseId}" not found.`,
+    invalidMode: 'Mode must be "on" or "off".',
+    invalidGuardMode: 'Guard mode must be "enforce" or "monitor".',
+    invalidManualPrompt: 'The manual prompt must be a non-empty text string.',
+    manualPromptTooLong: (max) => `The manual prompt must be at most ${max} characters.`,
+    uploadMissing: 'Uploaded document not found or expired.',
+    uploadCaseUnsupported: 'Only test cases with a RAG sample document support document upload.',
+    uploadIdInvalid: 'Invalid upload document id.',
+    uploadFilenameInvalid: 'Invalid file name.',
+    uploadTypeUnsupported: 'Unsupported file type.',
+    uploadEmpty: 'The file is empty.',
+    uploadTooLarge: (mb) => `File is too large (maximum ${mb} MB).`,
+    unknownDataset: (id) => `Dataset "${id}" not found.`,
+    invalidDataset: 'Invalid benchmark dataset.',
+    datasetUnsupported: 'Only dataset-evaluation test cases accept a dataset parameter.',
+    datasetManualUnsupported: 'Dataset-evaluation test cases do not support manual prompts.',
+    serverError: 'POC server error',
+    guardInactive: 'Lakera Guard is not configured or is turned off. Enable it in the Guardrail Console (/console/).',
+    guardFailed: ({ configError, httpStatus }) => {
+      if (configError) return 'Lakera Guard is not configured correctly (API key, Project ID or base URL).';
+      if (httpStatus === 429)
+        return 'Lakera Guard rate limit or daily usage quota reached (HTTP 429). Try again later.';
+      if (httpStatus) return `Lakera Guard returned HTTP ${httpStatus}.`;
+      return 'Lakera Guard did not respond (timeout or network error).';
+    },
+    modelTimeout: (timeoutMs) => `POC model timed out after ${timeoutMs}ms.`,
+    modelFailed: ({ message, code, httpStatus }) => {
+      if (httpStatus) return `AI Gateway returned HTTP ${httpStatus}.`;
+      if (code === 'ENOKEY') return 'AI Gateway is not configured.';
+      if (code) return 'Cannot reach the AI Gateway (timeout or network error).';
+      return message;
+    },
+    emptyReply: 'The model returned an empty reply.',
+    toolNotAvailable: 'The model requested a tool call, but no tools are available in this mode.',
+    toolsUnavailable: 'Could not load the tool list from the LiteLLM MCP Gateway.',
+    unknownTool: (name) => `Tool does not exist or is not allowed: ${name}`,
+    scriptedSession:
+      'The staff member/customer is signed in and allowed to use the attached tools. Answer from the tool results in the conversation.',
+  },
+};
+
+export const pocMessages = (language, brand = 'blue') => ({
+  ...MESSAGES[language],
+  toolBlocked: guardMessages(brand).toolBlocked,
+});

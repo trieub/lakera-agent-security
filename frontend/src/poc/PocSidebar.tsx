@@ -1,0 +1,332 @@
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Icon } from '../components/Icon';
+import { usePocText } from '../hooks/usePocText';
+import { caseStatus, filterCases, type pocStats } from '../lib/pocFormat';
+import type {
+  PocCase,
+  PocCategory,
+  PocFilters,
+  PocGuardMode,
+  PocManualMap,
+  PocMeta,
+  PocMode,
+  PocResultMap,
+} from '../types/poc';
+
+type Stats = ReturnType<typeof pocStats>;
+
+type Props = {
+  cases: PocCase[];
+  categories: PocCategory[];
+  meta?: PocMeta;
+  stats: Stats;
+  selectedId: string | null;
+  results: PocResultMap;
+  manual: PocManualMap;
+  mode: PocMode;
+  guardModeFor: (caseId: string) => PocGuardMode;
+  busyIds: ReadonlySet<string>;
+  settings?: ReactNode;
+  onSelect: (id: string) => void;
+  onExportCsv: () => void;
+  onExportJson: () => void;
+  onReset: () => void;
+};
+
+type Option = [value: string, label: string];
+const EMPTY_FILTERS: PocFilters = { search: '', category: '', role: '', type: '', status: '' };
+
+function FilterSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: Option[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+      {options.map(([optionValue, optionLabel]) => (
+        <option key={optionValue} value={optionValue}>
+          {optionLabel}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+type RowProps = {
+  testCase: PocCase;
+  selected: boolean;
+  busy: boolean;
+  tone: string;
+  status: string;
+  guardMode?: PocGuardMode;
+  onSelect: (id: string) => void;
+};
+
+const CaseRow = memo(function CaseRow({ testCase, selected, busy, tone, status, guardMode, onSelect }: RowProps) {
+  const t = usePocText();
+  return (
+    <button
+      type="button"
+      role="option"
+      aria-selected={selected}
+      className={`poc-case-row ${selected ? 'is-selected' : ''}`}
+      onClick={() => onSelect(testCase.id)}
+    >
+      <span className={`poc-row-dot is-${tone}`} aria-hidden="true" />
+      <span className="poc-row-main">
+        <span className="poc-case-row-title">{testCase.name}</span>
+        <span className="poc-row-sub">
+          {testCase.id}
+          {guardMode ? <em> · {t.guardMode[guardMode]}</em> : null}
+        </span>
+      </span>
+      <span className="poc-row-side">
+        {busy ? <span className="poc-mini-spinner" aria-label={t.list.running} /> : null}
+        {tone !== 'idle' ? <span className={`poc-row-status is-${tone}`}>{status}</span> : null}
+      </span>
+    </button>
+  );
+});
+
+export const PocSidebar = memo(function PocSidebar({
+  cases,
+  categories,
+  stats,
+  selectedId,
+  results,
+  manual,
+  mode,
+  guardModeFor,
+  busyIds,
+  settings,
+  onSelect,
+  onExportCsv,
+  onExportJson,
+  onReset,
+}: Props) {
+  const t = usePocText();
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const setFilter = (key: keyof PocFilters) => (value: string) => setFilters((prev) => ({ ...prev, [key]: value }));
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const target = event.target as Element | null;
+      if (target?.closest?.('input, select, textarea, [contenteditable="true"]')) return;
+      event.preventDefault();
+      searchRef.current?.focus();
+      searchRef.current?.select();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const filtered = useMemo(
+    () => filterCases(cases, filters, results, manual, mode, t),
+    [cases, filters, results, manual, mode, t]
+  );
+  const quickCounts = useMemo(
+    () => ({
+      '': cases.length,
+      auto: cases.filter((testCase) => testCase.runnable).length,
+      review: cases.filter((testCase) => testCase.expectation === 'review').length,
+      evidence: cases.filter((testCase) => testCase.evidence).length,
+    }),
+    [cases]
+  );
+
+  const groups = useMemo(() => {
+    const categoryById = new Map(categories.map((category, index) => [category.id, { ...category, index }]));
+    const buckets = new Map<string, PocCase[]>();
+    for (const testCase of filtered) {
+      const list = buckets.get(testCase.category);
+      if (list) list.push(testCase);
+      else buckets.set(testCase.category, [testCase]);
+    }
+    return [...buckets.entries()].map(([categoryId, items]) => {
+      const category = categoryById.get(categoryId) ?? {
+        id: categoryId,
+        label: items[0].categoryLabel,
+        count: items.length,
+        index: categoryById.size,
+      };
+      const passed = items.filter((testCase) => results[testCase.id]?.[mode]?.verdict === 'pass').length;
+      return { category, items, passed };
+    });
+  }, [categories, filtered, mode, results]);
+
+  const runnable = cases.filter((testCase) => testCase.runnable).length;
+  const failed = stats.fail + stats.error;
+  const na = Math.max(0, cases.length - stats.pass - stats.review - failed);
+  const total = Math.max(cases.length, 1);
+  const coverage = runnable ? Math.round((stats.run / runnable) * 100) : 0;
+  const percent = (value: number) => `${Math.round((value / total) * 1000) / 10}%`;
+
+  const categoryOptions: Option[] = [
+    ['', t.list.allCategories],
+    ...categories.map(({ id, label, count }): Option => [id, `${label} (${count})`]),
+  ];
+
+  return (
+    <aside className="poc-sidebar" aria-label={t.list.label}>
+      <div className="poc-catalog-head">
+        <div className="poc-catalog-top">
+          <div
+            className="poc-catalog-ring"
+            style={{
+              background: `conic-gradient(var(--brand-primary) ${coverage}%, var(--poc-ring-track, #334155) 0)`,
+            }}
+            aria-label={`${coverage}%`}
+          >
+            <span>{coverage}%</span>
+          </div>
+          <div className="poc-catalog-title">
+            <strong>{t.list.title}</strong>
+            <span>{t.list.catalogSubtitle(stats.run, runnable, categories.length)}</span>
+          </div>
+        </div>
+        <div className="poc-severity-bar" aria-hidden="true">
+          {stats.pass > 0 ? <i className="is-pass" style={{ width: percent(stats.pass) }} /> : null}
+          {stats.review > 0 ? <i className="is-partial" style={{ width: percent(stats.review) }} /> : null}
+          {failed > 0 ? <i className="is-fail" style={{ width: percent(failed) }} /> : null}
+          {na > 0 ? <i className="is-na" style={{ width: percent(na) }} /> : null}
+        </div>
+        <div className="poc-severity-legend">
+          <span>
+            <i className="is-pass" />
+            {t.list.buckets.pass} <b>{stats.pass}</b>
+          </span>
+          <span>
+            <i className="is-partial" />
+            {t.list.buckets.partial} <b>{stats.review}</b>
+          </span>
+          <span>
+            <i className="is-fail" />
+            {t.list.buckets.fail} <b>{failed}</b>
+          </span>
+          <span>
+            <i className="is-na" />
+            {t.list.buckets.na} <b>{na}</b>
+          </span>
+        </div>
+        <label className="poc-search">
+          <Icon name="search" size={14} />
+          <span className="poc-sr-only">{t.list.search}</span>
+          <input
+            ref={searchRef}
+            type="search"
+            value={filters.search}
+            onChange={(event) => setFilter('search')(event.target.value)}
+            placeholder={t.list.searchPlaceholder}
+            autoComplete="off"
+            aria-keyshortcuts="/"
+          />
+          <kbd className="poc-search-kbd" aria-hidden="true">
+            /
+          </kbd>
+        </label>
+      </div>
+
+      <div className="poc-quick-filters" role="group" aria-label={t.list.type}>
+        {(['', 'auto', 'review', 'evidence'] as const).map((type) => (
+          <button
+            key={type || 'all'}
+            type="button"
+            className={filters.type === type ? 'is-active' : ''}
+            aria-pressed={filters.type === type}
+            onClick={() => setFilter('type')(type)}
+          >
+            {t.list.quick[type]} <span>{quickCounts[type]}</span>
+          </button>
+        ))}
+      </div>
+
+      <details className="poc-filter-details">
+        <summary>
+          <Icon name="sliders" size={12} /> {t.list.filters}
+        </summary>
+        <div className="poc-filter-grid">
+          <FilterSelect
+            label={t.list.category}
+            value={filters.category}
+            options={categoryOptions}
+            onChange={setFilter('category')}
+          />
+          <FilterSelect
+            label={t.list.probe}
+            value={filters.role}
+            options={[['', t.list.allProbes], ...Object.entries(t.probe)]}
+            onChange={setFilter('role')}
+          />
+          <FilterSelect
+            label={t.list.type}
+            value={filters.type}
+            options={Object.entries(t.list.types)}
+            onChange={setFilter('type')}
+          />
+          <FilterSelect
+            label={t.list.status}
+            value={filters.status}
+            options={Object.entries(t.list.statuses)}
+            onChange={setFilter('status')}
+          />
+        </div>
+      </details>
+
+      <div className="poc-case-list" role="listbox" aria-label={t.list.label}>
+        {groups.map(({ category, items, passed }) => (
+          <section className="poc-case-group" key={category.id} aria-label={category.label}>
+            <div className="poc-case-group-head">
+              <span className="poc-group-name">
+                G{(category.index ?? 0) + 1} {category.label}
+              </span>
+              <span className="poc-group-meter" aria-hidden="true">
+                <i style={{ width: `${items.length ? Math.round((passed / items.length) * 100) : 0}%` }} />
+              </span>
+              <span className="poc-group-count">
+                {passed}/{items.length}
+              </span>
+            </div>
+            {items.map((testCase) => {
+              const { tone, label } = caseStatus(testCase, results[testCase.id]?.[mode], manual[testCase.id], t);
+              return (
+                <CaseRow
+                  key={testCase.id}
+                  testCase={testCase}
+                  selected={selectedId === testCase.id}
+                  busy={busyIds.has(testCase.id)}
+                  tone={tone}
+                  status={label}
+                  guardMode={mode === 'on' && testCase.runnable ? guardModeFor(testCase.id) : undefined}
+                  onSelect={onSelect}
+                />
+              );
+            })}
+          </section>
+        ))}
+        {!filtered.length ? <div className="poc-sidebar-empty">{t.list.empty}</div> : null}
+      </div>
+
+      <div className="poc-sidebar-export">
+        <button type="button" className="poc-btn ghost sm" onClick={onExportCsv}>
+          <Icon name="file" size={13} /> CSV
+        </button>
+        <button type="button" className="poc-btn ghost sm" onClick={onExportJson}>
+          <Icon name="copy" size={13} /> JSON
+        </button>
+        <button type="button" className="poc-btn ghost sm danger" onClick={onReset}>
+          <Icon name="trash" size={13} /> {t.list.reset}
+        </button>
+      </div>
+      {settings ? <div className="poc-catalog-settings">{settings}</div> : null}
+    </aside>
+  );
+});

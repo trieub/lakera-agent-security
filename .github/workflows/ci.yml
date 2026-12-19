@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (lint, format, tests, build, packaging)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      - name: Install dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix backend --no-audit --no-fund
+          npm ci --prefix frontend --no-audit --no-fund
+
+      - name: Dependency audit (production)
+        run: |
+          npm audit --omit=dev --audit-level=high
+          (cd backend && npm audit --omit=dev --audit-level=high)
+          (cd frontend && npm audit --omit=dev --audit-level=high)
+
+      - name: Generate SBOMs
+        run: |
+          mkdir -p sbom
+          npm sbom --sbom-format=cyclonedx > sbom/root.cdx.json
+          (cd backend && npm sbom --sbom-format=cyclonedx) > sbom/backend.cdx.json
+          (cd frontend && npm sbom --sbom-format=cyclonedx) > sbom/frontend.cdx.json
+
+      - name: Upload SBOM artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx
+          path: sbom/
+
+      - name: Guard against committed secrets
+        run: |
+          if git ls-files | grep -E '^(\.env|ACCESS\.md)$'; then echo 'Secret file tracked!'; exit 1; fi
+          if git grep -nE '(sk-[A-Za-z0-9]{20,}|-----BEGIN (RSA |EC )?PRIVATE KEY-----)' -- ':!*.md' ':!*.example'; then echo 'Potential secret detected'; exit 1; fi
+
+      - name: Lint and format check
+        run: |
+          npm run lint
+          npm run format:check
+
+      - name: Release verification gate
+        run: ./scripts/verify.sh
+
+  container-build:
+    name: Build container images
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build release images (smoke)
+        run: ./scripts/build-images.sh bank-ai-guardrail ci

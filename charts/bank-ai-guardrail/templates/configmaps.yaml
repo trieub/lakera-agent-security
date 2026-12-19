@@ -1,0 +1,180 @@
+{{- $mcpService := include "blue.componentName" (dict "root" . "component" "mcp-server") -}}
+{{- $agentService := include "blue.componentName" (dict "root" . "component" "bank-agent") -}}
+{{- $ragService := include "blue.componentName" (dict "root" . "component" "rag-service") -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "blue.fullname" . }}-gateway-config
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    # AI Gateway (LiteLLM) — model Ollama tường minh, MCP Gateway, Agent Gateway (A2A).
+    model_list:
+    {{- range .Values.gateway.models }}
+      - model_name: {{ .name | quote }}
+        litellm_params:
+          model: {{ .model | quote }}
+          api_base: os.environ/OLLAMA_BASE_URL
+          api_key: os.environ/OLLAMA_API_KEY
+        model_info:
+          mode: {{ .mode | default "chat" }}
+    {{- end }}
+    {{- /* Model nội bộ cho chatbot (chỉ cấp cho key bank-backend): cùng deployment, không nằm trong policy guardrail
+         LiteLLM vì backend đã tự kiểm duyệt Lakera → mỗi prompt chỉ gửi Lakera một lần. */}}
+    {{- $chatPrefix := .Values.gateway.chatbotModelPrefix }}
+    {{- range .Values.gateway.models }}
+    {{- if and $chatPrefix (eq (.mode | default "chat") "chat") }}
+      - model_name: {{ printf "%s%s" $chatPrefix (regexReplaceAll "^[^/]+/" .name "") | quote }}
+        litellm_params:
+          model: {{ .model | quote }}
+          api_base: os.environ/OLLAMA_BASE_URL
+          api_key: os.environ/OLLAMA_API_KEY
+        model_info:
+          mode: chat
+    {{- end }}
+    {{- end }}
+    {{- /* Model embedding nội bộ cho RAG service (chỉ cấp cho key bank-backend): cùng Ollama, ngoài policy guardrail. */}}
+    {{- $ragPrefix := .Values.gateway.ragModelPrefix }}
+    {{- range .Values.gateway.models }}
+    {{- if and $ragPrefix (eq (.mode | default "chat") "embedding") }}
+      - model_name: {{ printf "%s%s" $ragPrefix (regexReplaceAll "^[^/]+/" .name "") | quote }}
+        litellm_params:
+          model: {{ .model | quote }}
+          api_base: os.environ/OLLAMA_BASE_URL
+          api_key: os.environ/OLLAMA_API_KEY
+        model_info:
+          mode: embedding
+    {{- end }}
+    {{- end }}
+    mcp_servers:
+      bank_public:
+        url: http://{{ $mcpService }}:8101/mcp/public
+        transport: http
+        available_on_public_internet: false
+      bank_private:
+        url: http://{{ $mcpService }}:8101/mcp/bank
+        transport: http
+        available_on_public_internet: false
+      bank_rag:
+        url: http://{{ $ragService }}:8301/mcp
+        transport: http
+        available_on_public_internet: false
+    agents:
+      - agent_name: bank-agent
+        agent_card_params:
+          name: "Blue Assistant Agent"
+          description: "Trợ lý ngân hàng Blue chạy qua LiteLLM Agent Gateway (A2A): hỏi đáp sản phẩm/lãi suất/tỷ giá, tra cứu kho kiến thức (RAG) và hỏi đáp trên tài liệu đính kèm; mọi nội dung được Lakera Guard kiểm duyệt."
+          url: "http://{{ $agentService }}:8201"
+          protocolVersion: "0.3"
+          version: "1.0.0"
+          provider:
+            organization: "Blue (demo)"
+            url: "https://example.com"
+          capabilities:
+            streaming: true
+            pushNotifications: false
+            stateTransitionHistory: false
+          defaultInputModes: ["text/plain", "application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/markdown", "text/csv"]
+          defaultOutputModes: ["text/plain"]
+          skills:
+            - id: "banking-assistant"
+              name: "Trợ lý ngân hàng Blue"
+              description: "Hỏi đáp sản phẩm, lãi suất, tỷ giá, biểu phí, chi nhánh và câu hỏi thường gặp."
+              tags: ["banking", "blue", "a2a"]
+              examples: ["Lãi suất tiết kiệm 12 tháng?", "Tỷ giá USD hôm nay", "Chi nhánh ở Hà Nội"]
+            - id: "knowledge-base"
+              name: "Tra cứu kho kiến thức (RAG)"
+              description: "Trả lời theo điều khoản thẻ, hướng dẫn phòng chống lừa đảo, quy định tiết kiệm online, vay mua nhà (bản mẫu) kèm trích dẫn nguồn."
+              tags: ["rag", "knowledge-base"]
+              examples: ["Phí chậm thanh toán thẻ tín dụng là bao nhiêu?", "Rút tiết kiệm online trước hạn được tính lãi thế nào?"]
+            - id: "document-qa"
+              name: "Hỏi đáp trên tài liệu đính kèm"
+              description: "Gửi kèm PDF/DOCX/TXT/MD/CSV (FilePart bytes) để agent đọc, tóm tắt và trả lời theo nội dung tài liệu trong cùng context."
+              tags: ["rag", "documents"]
+              inputModes: ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "text/markdown", "text/csv"]
+              examples: ["Tóm tắt hợp đồng đính kèm", "Điều khoản phí trong tài liệu này là gì?"]
+    litellm_settings:
+      drop_params: true
+      request_timeout: 120
+      stream_timeout: 300
+      num_retries: 0
+      set_verbose: false
+      success_callback: ["langfuse"]
+      failure_callback: ["langfuse"]
+    general_settings:
+      master_key: os.environ/LITELLM_MASTER_KEY
+      database_url: os.environ/DATABASE_URL
+      store_model_in_db: true
+      mcp_disabled_capabilities: {{ toJson .Values.gateway.mcpDisabledCapabilities }}
+      enable_mcp_registry: {{ .Values.gateway.enableMcpRegistry }}
+  guardrails.yaml: |
+    {{- if .Values.gateway.guardrails.enabled }}
+    guardrails:
+      - guardrail_name: "bank-lakera-guard"
+        litellm_params:
+          guardrail: lakera_v2
+          {{- if kindIs "slice" .Values.gateway.guardrails.mode }}
+          mode: {{ toJson .Values.gateway.guardrails.mode }}
+          {{- else }}
+          mode: {{ .Values.gateway.guardrails.mode | quote }}
+          {{- end }}
+          on_flagged: {{ .Values.gateway.guardrails.onFlagged | quote }}
+          api_key: os.environ/LAKERA_API_KEY
+          api_base: os.environ/LAKERA_API_BASE
+          project_id: os.environ/LAKERA_PROJECT_ID
+          payload: true
+          breakdown: {{ .Values.gateway.guardrails.breakdown }}
+          skip_system_message_in_guardrail: true
+          skip_tool_message_in_guardrail: true
+    # Policy chỉ áp cho model công khai (Agent Gateway + client trực tiếp); chatbot dùng model nội bộ
+    # chatbotModelPrefix do backend kiểm duyệt. Không dùng default_on vì nó chạy cả trên /a2a (Lakera 400).
+    policies:
+      bank-ollama-guard-policy:
+        description: "Lakera Guard cho model công khai (Agent Gateway + client trực tiếp); chatbot do backend kiểm duyệt"
+        guardrails:
+          add:
+            - bank-lakera-guard
+        condition:
+          model:
+          {{- range .Values.gateway.models }}
+            - {{ .name | quote }}
+          {{- end }}
+    policy_attachments:
+      - policy: bank-ollama-guard-policy
+        scope: "*"
+    {{- else }}
+    # guardrails disabled by values
+    {{- end }}
+  entrypoint.sh: |
+{{ .Files.Get "files/entrypoint.sh" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "blue.fullname" . }}-clickhouse-limits
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+data:
+  limits.xml: |
+{{ .Files.Get "files/clickhouse-limits.xml" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "blue.fullname" . }}-siem-template
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+data:
+  index-template.json: |
+{{ .Files.Get "files/siem-index-template.json" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "blue.fullname" . }}-internal-notes
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+data:
+  notes.json: |
+{{ .Files.Get "files/internal-notes.json" | indent 4 }}

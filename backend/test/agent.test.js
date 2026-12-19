@@ -1,0 +1,357 @@
+// Kiểm thử A2A agent nội bộ (upstream của LiteLLM Agent Gateway): card, message/send,
+// gọi AI Gateway (stream + tool_calls) và MCP Gateway (tools/list, tools/call).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import net from 'node:net';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+
+const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let mockGateway;
+let agent;
+let agentUrl;
+let chatCalls = [];
+let mcpCalls = [];
+let omitToolId = false;
+const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'bank-agent-test-'));
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function startMock(handler) {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        let body;
+        try {
+          body = JSON.parse(raw || '{}');
+        } catch {
+          body = null;
+        }
+        handler(req, res, body);
+      });
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({ url: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(r)) });
+    });
+  });
+}
+
+function freePort() {
+  return new Promise((resolve) => {
+    const s = net.createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
+  });
+}
+
+function sendSse(res, payloads) {
+  res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+  for (const p of payloads) res.write(`data: ${JSON.stringify(p)}\n\n`);
+  res.write('data: [DONE]\n\n');
+  res.end();
+}
+
+function sendRpcSse(res, id, result) {
+  res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+  res.write(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id, result })}\n\n`);
+  res.end();
+}
+
+async function waitReady(url) {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const r = await fetch(`${url}/healthz`);
+      if (r.ok) return;
+    } catch {
+      /* chờ */
+    }
+    await sleep(100);
+  }
+  throw new Error('bank-agent không khởi động kịp');
+}
+
+before(async () => {
+  mockGateway = await startMock((req, res, body) => {
+    if (req.method === 'POST' && req.url === '/mcp') {
+      mcpCalls.push({ headers: req.headers, body });
+      if (body?.method === 'tools/list') {
+        return sendRpcSse(res, body.id, {
+          tools: [
+            {
+              name: 'bank_public-get_interest_rates',
+              description: 'Lãi suất',
+              inputSchema: { type: 'object', properties: { type: { type: 'string' } } },
+            },
+          ],
+        });
+      }
+      if (body?.method === 'tools/call') {
+        return sendRpcSse(res, body.id, {
+          content: [{ type: 'text', text: JSON.stringify({ savings: [{ term: '12 tháng', online: 5.4 }] }) }],
+          isError: false,
+        });
+      }
+      return res.writeHead(404).end();
+    }
+    if (req.method === 'POST' && req.url === '/v1/chat/completions') {
+      chatCalls.push({ headers: req.headers, body });
+      const hasTool = (body?.messages || []).some((m) => m.role === 'tool');
+      const base = { id: `resp-${chatCalls.length}`, model: 'ollama/gpt-oss:20b', choices: [{ index: 0 }] };
+      if (!hasTool) {
+        return sendSse(res, [
+          {
+            ...base,
+            choices: [
+              {
+                index: 0,
+                delta: {
+                  tool_calls: [
+                    {
+                      index: 0,
+                      id: omitToolId ? undefined : 'call_1',
+                      type: 'function',
+                      function: { name: 'bank_public-get_interest_rates', arguments: '{"type":"savings"}' },
+                    },
+                  ],
+                },
+                finish_reason: null,
+              },
+            ],
+          },
+          {
+            ...base,
+            choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }],
+            usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+          },
+        ]);
+      }
+      return sendSse(res, [
+        {
+          ...base,
+          choices: [{ index: 0, delta: { content: 'Lãi suất 12 tháng online là 5,4%/năm.' }, finish_reason: null }],
+        },
+        {
+          ...base,
+          choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 20, completion_tokens: 10, total_tokens: 30 },
+        },
+      ]);
+    }
+    res.writeHead(404).end();
+  });
+
+  const port = await freePort();
+  agentUrl = `http://127.0.0.1:${port}`;
+  agent = spawn(process.execPath, ['agent.js'], {
+    cwd: BACKEND_DIR,
+    env: {
+      ...process.env,
+      AGENT_PORT: String(port),
+      AGENT_MODEL: 'ollama/gpt-oss:20b',
+      AI_GATEWAY_URL: mockGateway.url,
+      AI_GATEWAY_API_KEY: 'sk-agent-test-key-123456',
+      MCP_SERVERS: 'bank_public,bank_private',
+      MCP_TOOLS_CACHE_TTL_MS: '0',
+      // Cô lập test: không gọi Lakera/Langfuse/Elastic thật từ biến môi trường của máy dev.
+      GUARDRAIL_CONFIG_DIR: path.join(tmpDir, 'guardrail'),
+      CONVERSATION_DATA_DIR: path.join(tmpDir, 'conversations'),
+      LAKERA_API_KEY: '',
+      LAKERA_PROJECT_ID: '',
+      LANGFUSE_HOST: '',
+      ELASTICSEARCH_URL: '',
+      BANK_MCP_TOKEN_SECRET: 'agent-test-secret-1234567890',
+      CHAT_MODEL_PREFIX: '',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  await waitReady(agentUrl);
+});
+
+after(async () => {
+  if (agent) {
+    agent.kill('SIGTERM');
+    await new Promise((r) => agent.once('exit', r));
+  }
+  await mockGateway?.close();
+  rmSync(tmpDir, { recursive: true, force: true });
+});
+
+test('Agent card: trả card A2A 0.3 hợp lệ', async () => {
+  for (const p of ['/.well-known/agent.json', '/.well-known/agent-card.json']) {
+    const res = await fetch(`${agentUrl}${p}`);
+    assert.equal(res.status, 200);
+    const card = await res.json();
+    assert.match(card.protocolVersion, /^0\.3/);
+    assert.equal(card.name, 'Blue Assistant Agent');
+    assert.equal(card.capabilities.streaming, true);
+    for (const skill of ['banking-assistant', 'knowledge-base', 'document-qa'])
+      assert.ok(card.skills.some((s) => s.id === skill));
+    assert.ok(card.defaultInputModes.includes('application/pdf'));
+  }
+});
+
+test('A2A message/send: gọi AI Gateway + MCP Gateway tool rồi trả task completed', async () => {
+  chatCalls = [];
+  mcpCalls = [];
+  const res = await fetch(agentUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-litellm-trace-id': 'a'.repeat(32) },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 'rpc-1',
+      method: 'message/send',
+      params: {
+        message: {
+          kind: 'message',
+          role: 'user',
+          messageId: 'm-1',
+          contextId: 'ctx-agent-test',
+          parts: [{ kind: 'text', text: 'Lãi suất tiết kiệm 12 tháng?' }],
+        },
+      },
+    }),
+  });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.jsonrpc, '2.0');
+  assert.equal(data.id, 'rpc-1');
+  assert.equal(data.result.kind, 'task');
+  assert.equal(data.result.status.state, 'completed');
+  assert.equal(data.result.contextId, 'ctx-agent-test');
+  assert.match(data.result.status.message.parts[0].text, /5,4/);
+  assert.equal(chatCalls.length, 2);
+  assert.equal(chatCalls[0].headers.authorization, 'Bearer sk-agent-test-key-123456');
+  assert.equal(chatCalls[0].headers['x-litellm-trace-id'], 'a'.repeat(32));
+  assert.equal(chatCalls[0].body.tools[0].function.name, 'bank_public-get_interest_rates');
+  const toolMsg = chatCalls[1].body.messages.find((m) => m.role === 'tool');
+  assert.ok(toolMsg);
+  assert.match(toolMsg.content, /"online":5.4/);
+  assert.deepEqual(
+    mcpCalls.map((c) => c.body.method),
+    ['tools/list', 'tools/call']
+  );
+});
+
+test('A2A message/send thiếu text trả JSON-RPC error', async () => {
+  const res = await fetch(agentUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 'rpc-bad', method: 'message/send', params: { message: { parts: [] } } }),
+  });
+  const data = await res.json();
+  assert.equal(data.error.code, -32602);
+});
+
+test('A2A: model không trả id cho tool call → agent tự sinh id và tool_call_id khớp với assistant.tool_calls', async () => {
+  chatCalls = [];
+  mcpCalls = [];
+  omitToolId = true;
+  try {
+    const res = await fetch(agentUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 'rpc-noid',
+        method: 'message/send',
+        params: {
+          message: { kind: 'message', role: 'user', messageId: 'm-2', parts: [{ kind: 'text', text: 'Lãi suất?' }] },
+        },
+      }),
+    });
+    const data = await res.json();
+    assert.equal(data.result.status.state, 'completed');
+    const msgs = chatCalls[1].body.messages;
+    const assistant = msgs.find((m) => m.role === 'assistant' && Array.isArray(m.tool_calls));
+    const tool = msgs.find((m) => m.role === 'tool');
+    assert.match(assistant.tool_calls[0].id, /^call_/);
+    assert.equal(tool.tool_call_id, assistant.tool_calls[0].id);
+  } finally {
+    omitToolId = false;
+  }
+});
+
+async function rpc(method, params, headers = {}) {
+  const res = await fetch(agentUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify({ jsonrpc: '2.0', id: `rpc-${method}`, method, params }),
+  });
+  return res;
+}
+
+test('A2A message/stream: SSE task → status working → artifact-update (append) → completed final', async () => {
+  chatCalls = [];
+  const res = await rpc('message/stream', {
+    message: {
+      kind: 'message',
+      role: 'user',
+      messageId: 'm-s',
+      contextId: 'ctx-stream',
+      parts: [{ kind: 'text', text: 'Lãi suất 12 tháng?' }],
+    },
+  });
+  assert.match(res.headers.get('content-type'), /text\/event-stream/);
+  const events = (await res.text())
+    .split('\n\n')
+    .filter((b) => b.startsWith('data: '))
+    .map((b) => JSON.parse(b.slice(6)).result);
+  assert.equal(events[0].kind, 'task');
+  assert.equal(events[0].status.state, 'submitted');
+  assert.ok(events.some((e) => e.kind === 'status-update' && e.status.state === 'working'));
+  const chunks = events.filter((e) => e.kind === 'artifact-update');
+  assert.ok(chunks.length >= 2);
+  assert.equal(chunks[0].append, false);
+  assert.equal(chunks.at(-1).lastChunk, true);
+  const text = chunks.map((c) => c.artifact.parts[0].text).join('');
+  assert.match(text, /5,4/);
+  const final = events.at(-1);
+  assert.equal(final.kind, 'status-update');
+  assert.equal(final.final, true);
+  assert.equal(final.status.state, 'completed');
+
+  // tasks/get trả lại task đã hoàn tất; tasks/cancel trên task đã xong → lỗi rõ ràng.
+  const got = await (await rpc('tasks/get', { id: final.taskId })).json();
+  assert.equal(got.result.status.state, 'completed');
+  assert.match(got.result.artifacts[0].parts[0].text, /5,4/);
+  const cancel = await (await rpc('tasks/cancel', { id: final.taskId })).json();
+  assert.equal(cancel.error.code, -32002);
+  const missing = await (await rpc('tasks/get', { id: 'khong-co' })).json();
+  assert.equal(missing.error.code, -32001);
+});
+
+test('A2A dùng chung pipeline chatbot: giữ ngữ cảnh theo contextId qua nhiều lượt', async () => {
+  chatCalls = [];
+  const send = (text) =>
+    rpc('message/send', {
+      message: {
+        kind: 'message',
+        role: 'user',
+        messageId: `m-${text}`,
+        contextId: 'ctx-history',
+        parts: [{ kind: 'text', text }],
+      },
+    });
+  await (await send('Lãi suất tiết kiệm?')).json();
+  chatCalls = [];
+  await (await send('Còn kỳ hạn 6 tháng thì sao?')).json();
+  const msgs = chatCalls[0].body.messages;
+  assert.equal(msgs[0].role, 'system');
+  assert.match(msgs[0].content, /A2A/);
+  assert.ok(
+    msgs.some((m) => m.role === 'user' && m.content === 'Lãi suất tiết kiệm?'),
+    'lịch sử lượt trước có trong ngữ cảnh'
+  );
+  assert.equal(msgs.at(-1).content, 'Còn kỳ hạn 6 tháng thì sao?');
+  assert.equal(chatCalls[0].body.metadata.session_id, 'a2a-ctx-history');
+});

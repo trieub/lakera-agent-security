@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+ACCESS.md
+.DS_Store
+backend/data/guardrail/
+backend/data/rag/
+.buildx/
+*.log
+coverage/

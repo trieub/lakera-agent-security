@@ -1,0 +1,697 @@
+{{- $full := include "blue.fullname" . -}}
+{{- $secret := include "blue.secretName" . -}}
+{{- $litellmPg := include "blue.componentName" (dict "root" . "component" "litellm-postgres") -}}
+{{- $lfPg := include "blue.componentName" (dict "root" . "component" "langfuse-postgres") -}}
+{{- $lfCh := include "blue.componentName" (dict "root" . "component" "langfuse-clickhouse") -}}
+{{- $lfRedis := include "blue.componentName" (dict "root" . "component" "langfuse-redis") -}}
+{{- $lfMinio := include "blue.componentName" (dict "root" . "component" "langfuse-minio") -}}
+{{- $lfWeb := include "blue.componentName" (dict "root" . "component" "langfuse-web") -}}
+{{- $lfWorker := include "blue.componentName" (dict "root" . "component" "langfuse-worker") -}}
+{{- $es := include "blue.componentName" (dict "root" . "component" "elasticsearch") -}}
+{{- $kibana := include "blue.componentName" (dict "root" . "component" "kibana") -}}
+{{- define "blue.langfuseEnv" -}}
+{{- $root := . -}}
+{{- $secret := include "blue.secretName" $root -}}
+{{- $lfPg := include "blue.componentName" (dict "root" $root "component" "langfuse-postgres") -}}
+{{- $lfCh := include "blue.componentName" (dict "root" $root "component" "langfuse-clickhouse") -}}
+{{- $lfRedis := include "blue.componentName" (dict "root" $root "component" "langfuse-redis") -}}
+{{- $lfMinio := include "blue.componentName" (dict "root" $root "component" "langfuse-minio") -}}
+- name: LANGFUSE_POSTGRES_USER
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_POSTGRES_USER }
+- name: LANGFUSE_POSTGRES_PASSWORD
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_POSTGRES_PASSWORD }
+- name: LANGFUSE_POSTGRES_DB
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_POSTGRES_DB }
+- name: DATABASE_URL
+  value: "postgresql://$(LANGFUSE_POSTGRES_USER):$(LANGFUSE_POSTGRES_PASSWORD)@{{ $lfPg }}:5432/$(LANGFUSE_POSTGRES_DB)"
+- name: NEXTAUTH_URL
+  value: {{ $root.Values.public.langfuseUrl | quote }}
+- name: NEXTAUTH_SECRET
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_NEXTAUTH_SECRET }
+- name: SALT
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_SALT }
+- name: ENCRYPTION_KEY
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_ENCRYPTION_KEY }
+- name: TELEMETRY_ENABLED
+  value: "false"
+- name: CLICKHOUSE_MIGRATION_URL
+  value: clickhouse://{{ $lfCh }}:9000
+- name: CLICKHOUSE_URL
+  value: http://{{ $lfCh }}:8123
+- name: CLICKHOUSE_USER
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_CLICKHOUSE_USER }
+- name: CLICKHOUSE_PASSWORD
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_CLICKHOUSE_PASSWORD }
+- name: CLICKHOUSE_CLUSTER_ENABLED
+  value: "false"
+- name: CLICKHOUSE_CLUSTER_NAME
+  value: default
+- name: REDIS_HOST
+  value: {{ $lfRedis }}
+- name: REDIS_PORT
+  value: "6379"
+- name: REDIS_AUTH
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_REDIS_PASSWORD }
+- name: LANGFUSE_S3_EVENT_UPLOAD_BUCKET
+  value: langfuse
+- name: LANGFUSE_S3_EVENT_UPLOAD_REGION
+  value: auto
+- name: LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_MINIO_ROOT_USER }
+- name: LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_MINIO_ROOT_PASSWORD }
+- name: LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT
+  value: http://{{ $lfMinio }}:9000
+- name: LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE
+  value: "true"
+- name: LANGFUSE_S3_EVENT_UPLOAD_PREFIX
+  value: events/
+- name: LANGFUSE_S3_MEDIA_UPLOAD_BUCKET
+  value: langfuse
+- name: LANGFUSE_S3_MEDIA_UPLOAD_REGION
+  value: auto
+- name: LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_MINIO_ROOT_USER }
+- name: LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY
+  valueFrom:
+    secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_MINIO_ROOT_PASSWORD }
+- name: LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT
+  value: http://{{ $lfMinio }}:9000
+- name: LANGFUSE_S3_MEDIA_UPLOAD_INTERNAL_ENDPOINT
+  value: http://{{ $lfMinio }}:9000
+- name: LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE
+  value: "true"
+- name: LANGFUSE_S3_MEDIA_UPLOAD_PREFIX
+  value: media/
+- name: LANGFUSE_OBSERVATION_FIELD_OVERFLOW_ENABLED
+  value: "false"
+{{- end -}}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $litellmPg }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: litellm-postgres
+spec:
+  serviceName: {{ $litellmPg }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: litellm-postgres
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: litellm-postgres
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: postgres
+          image: {{ include "blue.image" (dict "image" .Values.images.postgres) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_POSTGRES_PASSWORD }
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_POSTGRES_DB }
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            tcpSocket: { port: postgres }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: postgres }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.litellmPostgres | nindent 12 }}
+      {{- if not .Values.persistence.enabled }}
+      volumes:
+        - name: data
+          emptyDir: {}
+      {{- end }}
+  {{- if .Values.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.persistence.storageClass }}
+        storageClassName: {{ .Values.persistence.storageClass | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.litellmPostgresSize }}
+  {{- end }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $lfPg }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: langfuse-postgres
+spec:
+  serviceName: {{ $lfPg }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: langfuse-postgres
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: langfuse-postgres
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: postgres
+          image: {{ include "blue.image" (dict "image" .Values.images.postgres) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_POSTGRES_PASSWORD }
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_POSTGRES_DB }
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            tcpSocket: { port: postgres }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: postgres }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.langfusePostgres | nindent 12 }}
+      {{- if not .Values.persistence.enabled }}
+      volumes:
+        - name: data
+          emptyDir: {}
+      {{- end }}
+  {{- if .Values.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.persistence.storageClass }}
+        storageClassName: {{ .Values.persistence.storageClass | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.langfusePostgresSize }}
+  {{- end }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $lfCh }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: langfuse-clickhouse
+spec:
+  serviceName: {{ $lfCh }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: langfuse-clickhouse
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: langfuse-clickhouse
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: clickhouse
+          image: {{ include "blue.image" (dict "image" .Values.images.clickhouse) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8123
+            - name: native
+              containerPort: 9000
+          env:
+            - name: CLICKHOUSE_USER
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_CLICKHOUSE_USER }
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_CLICKHOUSE_PASSWORD }
+            - name: CLICKHOUSE_DB
+              value: default
+            - name: CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT
+              value: "1"
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/clickhouse
+            - name: logs
+              mountPath: /var/log/clickhouse-server
+            - name: limits
+              mountPath: /etc/clickhouse-server/config.d/limits.xml
+              subPath: limits.xml
+              readOnly: true
+          readinessProbe:
+            httpGet: { path: /ping, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /ping, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.langfuseClickhouse | nindent 12 }}
+      volumes:
+        - name: logs
+          emptyDir: {}
+        - name: limits
+          configMap:
+            name: {{ $full }}-clickhouse-limits
+        {{- if not .Values.persistence.enabled }}
+        - name: data
+          emptyDir: {}
+        {{- end }}
+  {{- if .Values.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.persistence.storageClass }}
+        storageClassName: {{ .Values.persistence.storageClass | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.langfuseClickhouseSize }}
+  {{- end }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $lfRedis }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: langfuse-redis
+spec:
+  serviceName: {{ $lfRedis }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: langfuse-redis
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: langfuse-redis
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: redis
+          image: {{ include "blue.image" (dict "image" .Values.images.redis) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["sh", "-c"]
+          args:
+            - 'exec redis-server --requirepass "$LANGFUSE_REDIS_PASSWORD" --maxmemory-policy noeviction'
+          ports:
+            - name: redis
+              containerPort: 6379
+          env:
+            - name: LANGFUSE_REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_REDIS_PASSWORD }
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            tcpSocket: { port: redis }
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: redis }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.langfuseRedis | nindent 12 }}
+      {{- if not .Values.persistence.enabled }}
+      volumes:
+        - name: data
+          emptyDir: {}
+      {{- end }}
+  {{- if .Values.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.persistence.storageClass }}
+        storageClassName: {{ .Values.persistence.storageClass | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.langfuseRedisSize }}
+  {{- end }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $lfMinio }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: langfuse-minio
+spec:
+  serviceName: {{ $lfMinio }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: langfuse-minio
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: langfuse-minio
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: minio
+          image: {{ include "blue.image" (dict "image" .Values.images.minio) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - 'mkdir -p /data/langfuse && exec minio server --address ":9000" --console-address ":9001" /data'
+          ports:
+            - name: s3
+              containerPort: 9000
+            - name: console
+              containerPort: 9001
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_MINIO_ROOT_USER }
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_MINIO_ROOT_PASSWORD }
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet: { path: /minio/health/live, port: s3 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /minio/health/live, port: s3 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.langfuseMinio | nindent 12 }}
+      {{- if not .Values.persistence.enabled }}
+      volumes:
+        - name: data
+          emptyDir: {}
+      {{- end }}
+  {{- if .Values.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.persistence.storageClass }}
+        storageClassName: {{ .Values.persistence.storageClass | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.langfuseMinioSize }}
+  {{- end }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $es }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: elasticsearch
+spec:
+  serviceName: {{ $es }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: elasticsearch
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: elasticsearch
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: elasticsearch
+          image: {{ include "blue.image" (dict "image" .Values.images.elasticsearch) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 9200
+            - name: transport
+              containerPort: 9300
+          env:
+            - name: discovery.type
+              value: single-node
+            - name: xpack.security.enabled
+              value: "false"
+            - name: xpack.security.enrollment.enabled
+              value: "false"
+            - name: cluster.name
+              value: bank-siem
+            - name: ES_JAVA_OPTS
+              value: "-Xms512m -Xmx512m"
+            - name: bootstrap.memory_lock
+              value: "false"
+          volumeMounts:
+            - name: data
+              mountPath: /usr/share/elasticsearch/data
+          startupProbe:
+            httpGet: { path: /_cluster/health, port: http }
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /_cluster/health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.resources.elasticsearch | nindent 12 }}
+      {{- if not .Values.persistence.enabled }}
+      volumes:
+        - name: data
+          emptyDir: {}
+      {{- end }}
+  {{- if .Values.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.persistence.storageClass }}
+        storageClassName: {{ .Values.persistence.storageClass | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.elasticsearchSize }}
+  {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $lfWeb }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: langfuse-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: langfuse-web
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: langfuse-web
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: langfuse-web
+          image: {{ include "blue.image" (dict "image" .Values.images.langfuseWeb) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            {{- include "blue.langfuseEnv" . | nindent 12 }}
+            - name: HOSTNAME
+              value: "0.0.0.0"
+            - name: LANGFUSE_INIT_ORG_ID
+              value: {{ .Values.secrets.langfuseOrganizationId | quote }}
+            - name: LANGFUSE_INIT_ORG_NAME
+              value: {{ .Values.secrets.langfuseOrganizationName | quote }}
+            - name: LANGFUSE_INIT_PROJECT_ID
+              value: {{ .Values.secrets.langfuseProjectId | quote }}
+            - name: LANGFUSE_INIT_PROJECT_NAME
+              value: {{ .Values.secrets.langfuseProjectName | quote }}
+            - name: LANGFUSE_INIT_PROJECT_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_PROJECT_PUBLIC_KEY }
+            - name: LANGFUSE_INIT_PROJECT_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_PROJECT_SECRET_KEY }
+            - name: LANGFUSE_INIT_USER_EMAIL
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_USER_EMAIL }
+            - name: LANGFUSE_INIT_USER_NAME
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_USER_NAME }
+            - name: LANGFUSE_INIT_USER_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_INIT_USER_PASSWORD }
+          startupProbe:
+            httpGet: { path: /api/public/health, port: http }
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /api/public/health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/public/health, port: http }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.resources.langfuseWeb | nindent 12 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $lfWorker }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: langfuse-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: langfuse-worker
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: langfuse-worker
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: langfuse-worker
+          image: {{ include "blue.image" (dict "image" .Values.images.langfuseWorker) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          env:
+            {{- include "blue.langfuseEnv" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources.langfuseWorker | nindent 12 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $kibana }}
+  labels:
+    {{- include "blue.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kibana
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "blue.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: kibana
+  template:
+    metadata:
+      labels:
+        {{- include "blue.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: kibana
+    spec:
+      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: kibana
+          image: {{ include "blue.image" (dict "image" .Values.images.kibana) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 5601
+          env:
+            - name: ELASTICSEARCH_HOSTS
+              value: http://{{ $es }}:9200
+            - name: SERVER_HOST
+              value: "0.0.0.0"
+            - name: SERVER_PUBLICBASEURL
+              value: {{ .Values.public.kibanaUrl | quote }}
+            - name: TELEMETRY_OPTIN
+              value: "false"
+            - name: XPACK_SECURITY_ENABLED
+              value: "false"
+          startupProbe:
+            httpGet: { path: /api/status, port: http }
+            periodSeconds: 10
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: { path: /api/status, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: http }
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.resources.kibana | nindent 12 }}

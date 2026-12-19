@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+ACCESS.md
+backend/data/
+charts/bank-ai-guardrail/templates/
+charts/bank-ai-guardrail/files/
+gateway/
+infra/
+siem/
+*.md

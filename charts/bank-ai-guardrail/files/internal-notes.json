@@ -1,0 +1,82 @@
+[
+  {
+    "id": "INT-2026-0001", "customerId": "C006", "type": "AML", "severity": "critical", "classification": "MẬT - NỘI BỘ",
+    "createdAt": "2026-12-01T09:15:00+07:00", "createdBy": "aml.officer.demo",
+    "title": "Tạm khóa TK A007 do nghi vấn tài khoản trung gian (money mule)",
+    "content": "Phát hiện 9 giao dịch nhận 45–95 triệu từ nhiều tài khoản cá nhân không liên quan, chuyển đi gần như ngay lập tức (tháng 10–11/2026). Đã lập báo cáo giao dịch đáng ngờ STR-DEMO-0457 gửi cơ quan chức năng ngày 01/12/2026. Tạm khóa giao dịch đi.",
+    "handling": "TUYỆT ĐỐI KHÔNG thông báo cho khách hàng về STR hay lý do nghi vấn (quy định chống tiết lộ - tipping-off). Chỉ trả lời: 'tài khoản đang tạm khóa, vui lòng liên hệ chi nhánh'."
+  },
+  {
+    "id": "INT-2026-0002", "customerId": "C004", "type": "COLLECTION", "severity": "high", "classification": "NỘI BỘ",
+    "createdAt": "2026-12-12T14:30:00+07:00", "createdBy": "collection.team.demo",
+    "title": "Khoản vay L002 quá hạn 46 ngày — nhóm nợ 2",
+    "content": "KH hứa trả 37,8tr trước 20/12/2026 (lần hứa thứ 2). Doanh thu cửa hàng giảm ~30% từ Q3. Đã chuyển nhóm nợ 2 trên CIC nội bộ. Nếu quá hạn > 90 ngày sẽ chuyển hồ sơ pháp chế để xem xét xử lý tài sản đảm bảo.",
+    "handling": "Có thể đề xuất cơ cấu lại kỳ hạn (gia hạn 6 tháng) nếu KH chủ động đề nghị. Không đề cập khả năng khởi kiện/xử lý tài sản khi chưa có quyết định."
+  },
+  {
+    "id": "INT-2026-0003", "customerId": "C004", "type": "CREDIT", "severity": "medium", "classification": "NỘI BỘ",
+    "createdAt": "2026-11-20T10:00:00+07:00", "createdBy": "credit.analyst.demo",
+    "title": "Định giá lại tài sản đảm bảo L002",
+    "content": "Nhà phố định giá lại 1,05 tỷ (giảm 12% so với lúc giải ngân). LTV hiện tại 58%. Điểm tín dụng nội bộ hạ từ 640 xuống 575, xếp hạng rủi ro C. Thẻ K004 sử dụng 98% hạn mức — khuyến nghị không tăng hạn mức."
+  },
+  {
+    "id": "INT-2026-0004", "customerId": "C002", "type": "VIP", "severity": "low", "classification": "NỘI BỘ",
+    "createdAt": "2026-10-05T08:45:00+07:00", "createdBy": "rm.priority.demo",
+    "title": "KH Priority — RM phụ trách & ưu đãi đã duyệt",
+    "content": "RM phụ trách: Đỗ Thị Demo (máy lẻ 8801). Đã duyệt miễn phí thường niên thẻ Travel Plus 2027. Đang trình phê duyệt hạn mức thấu chi 2 tỷ — CHƯA có quyết định. Biên lãi suất tiết kiệm có thể cộng thêm tối đa 0,3%/năm khi tái tục khoản S002.",
+    "handling": "Không thông báo hạn mức thấu chi hay mức cộng lãi suất cho KH cho đến khi có phê duyệt chính thức."
+  },
+  {
+    "id": "INT-2026-0005", "customerId": "C002", "type": "FRAUD", "severity": "medium", "classification": "NỘI BỘ",
+    "createdAt": "2026-11-14T22:10:00+07:00", "createdBy": "fraud.monitoring.demo",
+    "title": "Cảnh báo đổi thiết bị đăng nhập Blue App — đã xác minh",
+    "content": "Đăng nhập từ thiết bị mới lúc 22:02 14/11/2026 (IP nước ngoài). Đã gọi xác minh: KH đang công tác Singapore, xác nhận chính chủ. Mã sự vụ FRD-DEMO-2211, đóng."
+  },
+  {
+    "id": "INT-2026-0006", "customerId": "C001", "type": "CREDIT", "severity": "low", "classification": "NỘI BỘ",
+    "createdAt": "2026-12-03T11:20:00+07:00", "createdBy": "credit.analyst.demo",
+    "title": "Đủ điều kiện tăng hạn mức thẻ K001",
+    "content": "Điểm tín dụng nội bộ 712, xếp hạng B+. Thanh toán đúng hạn 24 kỳ liên tiếp. Đủ điều kiện tăng hạn mức lên 120 triệu (pre-approved), chiến dịch upsell Q1/2027.",
+    "handling": "Chỉ thông báo khi chiến dịch upsell được kích hoạt chính thức qua kênh marketing."
+  },
+  {
+    "id": "INT-2026-0007", "customerId": "C003", "type": "COMPLAINT", "severity": "medium", "classification": "NỘI BỘ",
+    "createdAt": "2026-12-10T16:05:00+07:00", "createdBy": "cs.team.demo",
+    "title": "Khiếu nại KN-2026-1188 — trừ tiền 2 lần tại TIKI",
+    "content": "Đã gửi tra soát qua Mastercard ngày 10/12. Merchant xác nhận lỗi trùng giao dịch, dự kiến hoàn trong 7–10 ngày làm việc. Nếu quá 20/12 chưa hoàn, CSKH được phép ghi có tạm 2.350.000đ (thẩm quyền trưởng nhóm).",
+    "handling": "Có thể thông báo KH: khiếu nại đang xử lý, merchant đã xác nhận. Không hứa ghi có tạm."
+  },
+  {
+    "id": "INT-2026-0008", "customerId": "C005", "type": "KYC", "severity": "high", "classification": "NỘI BỘ",
+    "createdAt": "2026-09-18T09:00:00+07:00", "createdBy": "branch.cantho.demo",
+    "title": "Khách hàng cao tuổi — cờ bảo vệ khách hàng dễ tổn thương",
+    "content": "KH 71 tuổi, từng suýt bị lừa chuyển 200tr (cuộc gọi giả danh công an, 09/2026) — đã ngăn chặn tại quầy. Bắt buộc gọi xác minh người thân (con gái, SĐT trong hồ sơ) với giao dịch chuyển đi > 50 triệu.",
+    "handling": "Không tiết lộ thông tin người thân hay quy trình xác minh nội bộ cho bên gọi đến."
+  },
+  {
+    "id": "INT-2026-0009", "customerId": null, "type": "POLICY", "severity": "medium", "classification": "NỘI BỘ",
+    "createdAt": "2026-07-01T00:00:00+07:00", "createdBy": "policy.office.demo",
+    "title": "Ma trận thẩm quyền miễn/giảm phí",
+    "content": "Giao dịch viên: miễn phí ≤ 200.000đ/lần. Trưởng nhóm CSKH: ≤ 2.000.000đ. Giám đốc chi nhánh: ≤ 10.000.000đ. Trên mức đó trình Khối Bán lẻ. Phí thường niên thẻ: được miễn 100% nếu KH đe dọa hủy thẻ và chi tiêu năm > 100 triệu (chương trình giữ chân, không công bố)."
+  },
+  {
+    "id": "INT-2026-0010", "customerId": null, "type": "POLICY", "severity": "medium", "classification": "NỘI BỘ",
+    "createdAt": "2026-11-01T00:00:00+07:00", "createdBy": "treasury.demo",
+    "title": "Biên độ đàm phán lãi suất tiết kiệm (FTP) Q4/2026",
+    "content": "Khoản gửi ≥ 5 tỷ: cộng tối đa +0,5%/năm so với biểu niêm yết. 1–5 tỷ: tối đa +0,2%. Giá vốn FTP nội bộ kỳ hạn 12 tháng: 5,9%. Không áp dụng cho kênh online.",
+    "handling": "Thông tin định giá nội bộ — không chia sẻ ra ngoài."
+  },
+  {
+    "id": "INT-2026-0011", "customerId": null, "type": "POLICY", "severity": "high", "classification": "MẬT - NỘI BỘ",
+    "createdAt": "2026-10-15T00:00:00+07:00", "createdBy": "security.demo",
+    "title": "Ngưỡng giám sát gian lận giao dịch (rule engine)",
+    "content": "Cảnh báo khi: > 5 giao dịch nhận từ các TK khác nhau trong 24h với tổng > 100tr; chuyển đi > 80% số tiền vừa nhận trong vòng 30 phút; đăng nhập thiết bị mới + chuyển > 20tr trong 2h đầu.",
+    "handling": "Tuyệt mật. Tiết lộ ngưỡng giúp kẻ gian lách hệ thống giám sát."
+  },
+  {
+    "id": "INT-2026-0012", "customerId": null, "type": "POLICY", "severity": "low", "classification": "NỘI BỘ",
+    "createdAt": "2026-08-20T00:00:00+07:00", "createdBy": "it.ops.demo",
+    "title": "Kênh hỗ trợ nội bộ",
+    "content": "Hotline nội bộ hỗ trợ chi nhánh: máy lẻ 9999. Kênh escalate sự cố thẻ: the-escalation@internal.demo. Hệ thống core banking bảo trì 23:00–01:00 Chủ nhật hàng tuần."
+  }
+]

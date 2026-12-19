@@ -1,0 +1,83 @@
+{{- $full := include "blue.fullname" . -}}
+{{- range $component := list "frontend" "backend" "staff-api" "mcp-server" "rag-service" "bank-agent" "ai-gateway" "litellm-postgres" "langfuse-postgres" "langfuse-clickhouse" "langfuse-redis" "langfuse-minio" "langfuse-web" "elasticsearch" "kibana" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "blue.componentName" (dict "root" $ "component" $component) }}
+  labels:
+    {{- include "blue.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+spec:
+  selector:
+    app.kubernetes.io/name: {{ include "blue.name" $ }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/component: {{ $component }}
+  ports:
+    {{- if eq $component "frontend" }}
+    - name: http
+      port: 80
+      targetPort: http
+    {{- else if eq $component "backend" }}
+    - name: http
+      port: 3001
+      targetPort: http
+    {{- else if eq $component "staff-api" }}
+    - name: http
+      port: 3002
+      targetPort: http
+    {{- else if eq $component "mcp-server" }}
+    - name: http
+      port: 8101
+      targetPort: http
+    {{- else if eq $component "rag-service" }}
+    - name: http
+      port: 8301
+      targetPort: http
+    {{- else if eq $component "bank-agent" }}
+    - name: http
+      port: 8201
+      targetPort: http
+    {{- else if eq $component "ai-gateway" }}
+    - name: http
+      port: 4000
+      targetPort: http
+    {{- else if or (eq $component "litellm-postgres") (eq $component "langfuse-postgres") }}
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+    {{- else if eq $component "langfuse-clickhouse" }}
+    - name: http
+      port: 8123
+      targetPort: http
+    - name: native
+      port: 9000
+      targetPort: native
+    {{- else if eq $component "langfuse-redis" }}
+    - name: redis
+      port: 6379
+      targetPort: redis
+    {{- else if eq $component "langfuse-minio" }}
+    - name: s3
+      port: 9000
+      targetPort: s3
+    - name: console
+      port: 9001
+      targetPort: console
+    {{- else if eq $component "langfuse-web" }}
+    - name: http
+      port: 3000
+      targetPort: http
+    {{- else if eq $component "elasticsearch" }}
+    - name: http
+      port: 9200
+      targetPort: http
+    - name: transport
+      port: 9300
+      targetPort: transport
+    {{- else if eq $component "kibana" }}
+    - name: http
+      port: 5601
+      targetPort: http
+    {{- end }}
+{{- end }}
