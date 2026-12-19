@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LANGUAGE_STORAGE_KEY, normalizeLanguage, readStoredLanguage, saveLanguage } from '../lib/language';
 import { EMPTY_MANUAL } from '../lib/pocFormat';
 import {
   DEFAULT_PREFS,
@@ -21,20 +22,34 @@ const LEGACY_STORAGE_KEYS = ['bank-poc-dashboard-v3', 'bank-poc-dashboard-v2'];
 const SESSION_SAVE_DELAY_MS = 300;
 
 function readSettings(brand: BrandId): PocSettings {
+  let settings: PocSettings;
   try {
     const current = localStorage.getItem(pocStorageKey(brand));
-    if (current !== null) return parseSettings(current, null);
-    if (brand === 'blue') {
+    if (current !== null) {
+      settings = parseSettings(current, null);
+    } else if (brand === 'blue') {
       const v4 = localStorage.getItem(V4_STORAGE_KEY);
-      if (v4 !== null) return parseSettings(null, v4);
-      const legacy =
-        LEGACY_STORAGE_KEYS.map((key) => localStorage.getItem(key)).find((value) => value !== null) ?? null;
-      return parseSettings(null, legacy);
+      if (v4 !== null) {
+        settings = parseSettings(null, v4);
+      } else {
+        const legacy =
+          LEGACY_STORAGE_KEYS.map((key) => localStorage.getItem(key)).find((value) => value !== null) ?? null;
+        settings = parseSettings(null, legacy);
+      }
+    } else {
+      settings = parseSettings(null, null);
     }
-    return parseSettings(null, null);
   } catch {
-    return { prefs: { ...DEFAULT_PREFS }, guardModes: {}, promptOverrides: {} };
+    settings = { prefs: { ...DEFAULT_PREFS }, guardModes: {}, promptOverrides: {} };
   }
+  // One shared language key keeps /poc (both brands) and /console on the same language.
+  const shared = readStoredLanguage();
+  if (shared) {
+    settings = { ...settings, prefs: { ...settings.prefs, language: shared } };
+  } else {
+    saveLanguage(settings.prefs.language);
+  }
+  return settings;
 }
 
 function readSession(brand: BrandId): PocSession {
@@ -104,6 +119,24 @@ export function usePocStorage(brand: BrandId) {
 
   useEffect(() => {
     sanitizeLocalStorage();
+  }, []);
+
+  // Keep the shared language key in sync whenever the POC language changes (settings menu or brand switch).
+  useEffect(() => {
+    saveLanguage(settings.prefs.language);
+  }, [settings.prefs.language]);
+
+  // Follow language changes made by the Guardrail Console or another tab without a reload.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== LANGUAGE_STORAGE_KEY) return;
+      const next = normalizeLanguage(event.newValue);
+      setSettings((prev) =>
+        prev.prefs.language === next ? prev : { ...prev, prefs: { ...prev.prefs, language: next } }
+      );
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   // Results can hold long model replies: debounce sessionStorage writes, flush when the page is hidden.

@@ -40,6 +40,13 @@ export function Hero() {
               aria-roledescription="slide"
               aria-label={`${index + 1}/${slides.length}`}
             >
+              <div className="hero-ambient" aria-hidden="true">
+                <span className="hero-orb hero-orb-a" />
+                <span className="hero-orb hero-orb-b" />
+                <span className="hero-orb hero-orb-c" />
+                <span className="hero-grid" />
+                <span className="hero-sheen" />
+              </div>
               <div className="container hero-inner">
                 <div className="hero-text">
                   <span className="hero-tag">{s.tag}</span>
@@ -74,7 +81,24 @@ export function Hero() {
                     </div>
                   ) : null}
                 </div>
-                <div className="hero-art" aria-hidden="true">
+                <div
+                  className="hero-art hero-card-stage"
+                  aria-hidden="true"
+                  onPointerMove={(event) => {
+                    if (!window.matchMedia?.('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches)
+                      return;
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    const x = (event.clientX - rect.left) / rect.width - 0.5;
+                    const y = (event.clientY - rect.top) / rect.height - 0.5;
+                    event.currentTarget.style.setProperty('--tilt-x', `${(y * -8).toFixed(2)}deg`);
+                    event.currentTarget.style.setProperty('--tilt-y', `${(x * 12).toFixed(2)}deg`);
+                  }}
+                  onPointerLeave={(event) => {
+                    event.currentTarget.style.setProperty('--tilt-x', '0deg');
+                    event.currentTarget.style.setProperty('--tilt-y', '0deg');
+                  }}
+                >
+                  <div className="hero-art-glow" />
                   <div className="art-circle" />
                   <div className="art-card art-card-1">
                     <span className="chip" />
@@ -85,6 +109,13 @@ export function Hero() {
                     <span className="chip" />
                     <span className="brand">{data.name}</span>
                     <span className="num">{data.cardNumbers[1]}</span>
+                  </div>
+                  <div className="hero-ai-badge">
+                    <span className="hero-ai-pulse" />
+                    <div>
+                      <b>Trợ lý AI {data.name}</b>
+                      <small>Được bảo vệ bởi Lakera Guard</small>
+                    </div>
                   </div>
                 </div>
               </div>

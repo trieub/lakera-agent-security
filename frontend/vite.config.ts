@@ -4,6 +4,10 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   server: {
-    proxy: { '/api': 'http://localhost:3001', '/poc/api': 'http://localhost:3001' },
+    proxy: {
+      '/api': 'http://localhost:3001',
+      '/poc/api': 'http://localhost:3001',
+      '/console': 'http://localhost:3001',
+    },
   },
 });

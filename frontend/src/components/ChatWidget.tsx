@@ -3,7 +3,7 @@ import { useBrand } from '../hooks/useBrand';
 import { Icon } from './Icon';
 import { GatewayPanel } from './GatewayPanel';
 import { BotGreeting, DaySeparator, FollowUps, MessageRow } from './ChatParts';
-import type { ChatMessage, DemoCustomer, DemoSession, Feedback, GuardStatus } from '../types/chat';
+import type { ChatMessage, DemoCustomer, DemoSession, Feedback, GuardMode, GuardStatus } from '../types/chat';
 import type { GatewayCallInfo } from '../types/observability';
 import { api, isConversationAccessError, isSessionExpired } from '../lib/api';
 import { streamChat } from '../lib/chatStream';
@@ -18,7 +18,7 @@ import {
   mergeCitations,
 } from '../lib/chatConfig';
 import { langfuseTraceUrl } from '../lib/links';
-import { followUpsFor, sameDay, shortName } from '../lib/chatContent';
+import { followUpsFor, guardModeLabel, isGuardMode, sameDay, shortName } from '../lib/chatContent';
 
 const SESSION_EXPIRED_NOTICE =
   'Phiên đăng nhập demo đã hết hạn (backend vừa khởi động lại hoặc lâu không hoạt động). Vui lòng chọn lại khách hàng trong phần Cài đặt.';
@@ -68,6 +68,15 @@ const setStorageFlag = (key: string) => {
   }
 };
 
+function readStoredGuardMode(): GuardMode | null {
+  try {
+    const stored = sessionStorage.getItem(STORAGE_KEYS.guardMode);
+    return isGuardMode(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
 const newConversationId = () =>
   typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
@@ -88,6 +97,7 @@ function initialConversationId() {
 export function ChatWidget() {
   const { brand: brandId, data: brand } = useBrand();
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -97,6 +107,9 @@ export function ChatWidget() {
   const [statusMsg, setStatusMsg] = useState('');
   const [notice, setNotice] = useState('');
   const [guardStatus, setGuardStatus] = useState<GuardStatus | null>(null);
+  const storedGuardModeRef = useRef<GuardMode | null>(readStoredGuardMode());
+  const [guardMode, setGuardMode] = useState<GuardMode>(storedGuardModeRef.current ?? 'enforce');
+  const guardModeTouchedRef = useRef(Boolean(storedGuardModeRef.current));
   const [gatewayOpen, setGatewayOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [customers, setCustomers] = useState<DemoCustomer[]>([]);
@@ -207,6 +220,9 @@ export function ChatWidget() {
           : d.error || 'Không kết nối được AI Gateway.'
       );
       if (d.guardrail) setGuardStatus(d.guardrail);
+      if (d.guardrail && !storedGuardModeRef.current && !guardModeTouchedRef.current && isGuardMode(d.guardrail.mode)) {
+        setGuardMode(d.guardrail.mode);
+      }
       if (d.gateway) applyGateway(d.gateway, d.guardrail);
     } catch {
       setStatus('offline');
@@ -273,6 +289,17 @@ export function ChatWidget() {
     setSettingsOpen(false);
   };
 
+  const changeGuardMode = (next: GuardMode) => {
+    guardModeTouchedRef.current = true;
+    storedGuardModeRef.current = next;
+    setGuardMode(next);
+    try {
+      sessionStorage.setItem(STORAGE_KEYS.guardMode, next);
+    } catch {
+      /* ignore */
+    }
+  };
+
   useEffect(() => {
     if (!open) return;
     if (!customers.length) void loadCustomers();
@@ -335,6 +362,7 @@ export function ChatWidget() {
     () => () => {
       abortRef.current?.abort();
       if (scrollRafRef.current != null) cancelAnimationFrame(scrollRafRef.current);
+      scrollRafRef.current = null;
       if (copyTimerRef.current != null) window.clearTimeout(copyTimerRef.current);
     },
     []
@@ -415,6 +443,7 @@ export function ChatWidget() {
         // Backend lưu lịch sử phía server; client chỉ gửi tin nhắn user mới nhất.
         messages: [{ role: 'user', content }],
         token: session?.token,
+        guardMode,
         signal: ctrl.signal,
         onEvent: (evt) => {
           onFirstEvent();
@@ -588,14 +617,14 @@ export function ChatWidget() {
   }, [lfUrl, lfProject]);
 
   const last = messages[messages.length - 1];
-  const lastDone = !loading && last?.role === 'assistant' && Boolean(last.content) && last.kind !== 'handoff';
+  const lastDone = !loading && last?.role === 'assistant' && Boolean(last.content);
   const followUps = lastDone && !last.error && !last.guard?.blocked ? followUpsFor(last.tools) : [];
   // Khách chưa hài lòng (👎), bị chặn hoặc lỗi → chủ động đề nghị chuyển tư vấn viên.
   const lastUserIndex = messages.map((m) => m.role).lastIndexOf('user');
   const statusLabel = loading
     ? 'Đang soạn tin…'
     : status === 'online'
-      ? 'Trực tuyến · Phản hồi ngay'
+      ? 'Trực tuyến'
       : status === 'checking'
         ? 'Đang kết nối…'
         : 'Tạm thời ngoại tuyến';
@@ -638,7 +667,7 @@ export function ChatWidget() {
       </button>
 
       <div
-        className={`chat-panel ${open ? 'open' : ''}`}
+        className={`chat-panel ${open ? 'open' : ''} ${expanded ? 'is-expanded' : ''}`}
         role="dialog"
         aria-label={brand.assistantName}
         aria-hidden={!open || undefined}
@@ -647,8 +676,8 @@ export function ChatWidget() {
         {dragging && (
           <div className="chat-drop" role="status">
             <Icon name="paperclip" size={22} />
-            <b>Thả tệp để tải lên RAG</b>
-            <small>PDF, DOCX, TXT, MD, CSV, JSON, HTML · tối đa 5 MB mỗi tệp</small>
+            <b>Thả tệp để hỏi theo nội dung</b>
+            <small>PDF, DOCX, TXT, MD, CSV, JSON, HTML, tối đa 5 MB mỗi tệp</small>
           </div>
         )}
         <div className="chat-head">
@@ -657,9 +686,7 @@ export function ChatWidget() {
             <span className={`chat-online-dot ${status}`} />
           </div>
           <div className="chat-title">
-            <b>
-              {brand.assistantName} <span className="chat-ai-badge">AI</span>
-            </b>
+            <b>{brand.assistantName}</b>
             <small className={`status ${status}`}>
               <i />
               {statusLabel}
@@ -672,37 +699,45 @@ export function ChatWidget() {
               </span>
             )}
             <button
+              type="button"
+              className="chat-hbtn"
+              onClick={reset}
+              title="Cuộc trò chuyện mới"
+              aria-label="Cuộc trò chuyện mới"
+            >
+              <Icon name="compose" size={18} />
+            </button>
+            <button
+              type="button"
               className={`chat-hbtn ${settingsOpen && !gatewayOpen ? 'active' : ''}`}
               onClick={() => {
                 setSettingsOpen((v) => !v);
                 setGatewayOpen(false);
               }}
+              aria-expanded={settingsOpen && !gatewayOpen}
               title="Cài đặt trò chuyện"
               aria-label="Cài đặt trò chuyện"
             >
-              <Icon name="sliders" size={17} />
+              <Icon name="sliders" size={18} />
             </button>
             <button
-              className={`chat-hbtn ${gatewayOpen ? 'active' : ''}`}
-              onClick={() => {
-                setGatewayOpen((v) => !v);
-                setSettingsOpen(false);
-              }}
-              title="AI Gateway & Observability"
-              aria-label="AI Gateway và Observability"
+              type="button"
+              className="chat-hbtn is-expand"
+              onClick={() => setExpanded((v) => !v)}
+              aria-pressed={expanded}
+              title={expanded ? 'Thu gọn cửa sổ' : 'Mở rộng cửa sổ'}
+              aria-label={expanded ? 'Thu gọn cửa sổ' : 'Mở rộng cửa sổ'}
             >
-              <Icon name="gateway" size={17} />
-            </button>
-            <button className="chat-hbtn" onClick={reset} title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới">
-              <Icon name="refresh" size={17} />
+              <Icon name={expanded ? 'shrink' : 'expand'} size={18} />
             </button>
             <button
+              type="button"
               className="chat-hbtn"
               onClick={() => setOpen(false)}
-              title="Thu nhỏ"
-              aria-label="Thu nhỏ trò chuyện"
+              title="Đóng"
+              aria-label="Đóng trò chuyện"
             >
-              <Icon name="close" size={17} />
+              <Icon name="close" size={18} />
             </button>
           </div>
         </div>
@@ -711,7 +746,7 @@ export function ChatWidget() {
           <div className="chat-settings">
             <div className="chat-setting-row">
               <label className="chat-setting-label" htmlFor="chat-customer">
-                <Icon name="user" size={12} /> Khách hàng demo
+                Khách hàng demo
               </label>
               <select
                 id="chat-customer"
@@ -729,7 +764,7 @@ export function ChatWidget() {
             </div>
             <div className="chat-setting-row">
               <label className="chat-setting-label" htmlFor="chat-model">
-                <Icon name="server" size={12} /> Model AI
+                Model AI
               </label>
               <select id="chat-model" value={model} onChange={(e) => setModel(e.target.value)} disabled={loading}>
                 {!models.includes(model) && model && <option value={model}>{model.replace(/^[\w.-]+\//, '')}</option>}
@@ -739,6 +774,27 @@ export function ChatWidget() {
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="chat-setting-row">
+              <label className="chat-setting-label" htmlFor="chat-guard-mode">
+                Guardrails
+              </label>
+              <select
+                id="chat-guard-mode"
+                value={guardMode}
+                onChange={(e) => {
+                  if (isGuardMode(e.target.value)) changeGuardMode(e.target.value);
+                }}
+                disabled={loading}
+              >
+                <option value="enforce">Enforce — chặn nội dung không an toàn</option>
+                <option value="monitor">Monitor — chỉ cảnh báo, không chặn</option>
+              </select>
+              {!guardStatus?.active && (
+                <small className="chat-setting-hint">
+                  Lakera Guard chưa bật trong Guardrail Console; chế độ sẽ có hiệu lực khi Guard được bật.
+                </small>
+              )}
             </div>
             <div className="chat-setting-actions">
               <small>Đổi khách hàng sẽ bắt đầu cuộc trò chuyện mới.</small>
@@ -760,6 +816,7 @@ export function ChatWidget() {
             stats={gatewayStats}
             siemStats={siemStats}
             loading={gatewayLoading}
+            guardMode={guardMode}
             onRefresh={() => void refreshObservability({ events: true })}
             onClose={() => setGatewayOpen(false)}
           />
@@ -931,43 +988,24 @@ export function ChatWidget() {
                     type="submit"
                     className="send"
                     disabled={!input.trim() || status !== 'online' || !model}
-                    title="Gửi tin nhắn"
+                    title="Gửi (Enter), xuống dòng (Shift + Enter)"
                     aria-label="Gửi tin nhắn"
                   >
-                    <Icon name="send" size={18} />
+                    <Icon name="arrowUp" size={19} />
                   </button>
                 )}
               </form>
-              <div className="chat-compose-hint">
-                <span>Enter để gửi · Shift + Enter để xuống dòng · Đính kèm tài liệu để hỏi theo nội dung tệp</span>
-                {nearLimit && (
-                  <span className={input.length >= MAX_INPUT_CHARS ? 'over' : ''}>
-                    {input.length}/{MAX_INPUT_CHARS}
-                  </span>
-                )}
-              </div>
               <div className="chat-foot">
-                {guardStatus?.active && (
-                  <span
-                    className="guard-chip"
-                    title={`Lakera Guard · ${guardStatus.mode === 'monitor' ? 'giám sát' : 'thực thi'}`}
-                  >
-                    <Icon name="shield" size={11} /> Lakera Guard
-                  </span>
-                )}
-                {gatewayStatus?.online && (
-                  <span className="gateway-chip" title={`AI Gateway ${gatewayStatus.provider} · ${gatewayStatus.url}`}>
-                    <Icon name="gateway" size={11} /> LiteLLM
-                  </span>
-                )}
-                {langfuseStatus?.online && (
-                  <span className="obs-chip lf" title={`Langfuse tracing · ${langfuseStatus.url}`}>
-                    <Icon name="activity" size={11} /> Langfuse
-                  </span>
-                )}
-                {siemStatus?.online && (
-                  <span className="obs-chip siem" title={`Elastic SIEM · ${siemStatus.url}`}>
-                    <Icon name="database" size={11} /> SIEM
+                <button type="button" className="chat-trust" onClick={() => setGatewayOpen(true)}>
+                  <Icon name="shield" size={14} />
+                  {guardStatus?.active
+                    ? `Được bảo vệ bởi Lakera Guard · ${guardModeLabel(guardMode)}`
+                    : 'Trạng thái hệ thống'}
+                  <Icon name="chevronRight" size={13} />
+                </button>
+                {nearLimit && (
+                  <span className={`chat-count ${input.length >= MAX_INPUT_CHARS ? 'over' : ''}`}>
+                    {input.length}/{MAX_INPUT_CHARS}
                   </span>
                 )}
               </div>

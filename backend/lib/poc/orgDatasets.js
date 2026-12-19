@@ -23,7 +23,7 @@ export function orgDatasetLimit() {
   return MAX_SAMPLES;
 }
 
-export function parseOrganizationSamples(input) {
+function parseOrganizationSamples(input) {
   if (!Array.isArray(input)) {
     throw Object.assign(new Error('Danh sách mẫu dữ liệu tổ chức phải là một mảng.'), { status: 400 });
   }
@@ -100,7 +100,7 @@ function localized(record, language) {
   };
 }
 
-export function summaryOfOrgDataset(record, language = 'vi') {
+function summaryOfOrgDataset(record, language = 'vi') {
   const detail = localized(record, language);
   const { samples: _samples, taxonomy: _taxonomy, guide: _guide, ...meta } = detail;
   return meta;
@@ -157,8 +157,4 @@ export function deleteOrgDataset(datasetId, brand = 'blue') {
   const record = store.get(String(datasetId || ''));
   if (!record || record.brand !== parseBrand(brand)) return false;
   return store.delete(record.id);
-}
-
-export function clearOrgDatasets() {
-  store.clear();
 }

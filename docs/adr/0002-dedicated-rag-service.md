@@ -13,9 +13,9 @@ RAG needs document extraction/chunking/embedding/vector storage, ingestion progr
 
 Implement an internal **`rag-service`** container:
 
-- **MCP interface** `POST /mcp` (registered in LiteLLM as `bank_rag`) exposes `search_knowledge_base`, `list_documents`, `read_document` to models.
+- **MCP interface** `POST /mcp` (registered in LiteLLM as `rag`) exposes `search_knowledge_base`, `list_documents`, `read_document` to models.
 - **Internal REST interface** `POST/GET/DELETE /documents` receives uploads from backend/A2A agent and streams NDJSON progress; auth uses short-lived HS256 `blue:rag:write` tokens scoped by owner + `conversationId`.
-- **MCP read auth** uses `blue:rag:read` token forwarded by LiteLLM via `x-mcp-bank_rag-x-bank-token` → `x-bank-token`.
+- **MCP read auth** uses `blue:rag:read` token forwarded by LiteLLM via `x-mcp-rag-x-bank-token` → `x-bank-token`.
 - **Storage** is a file-based vector store on the `rag-data` volume (`index.json` + per-document chunk JSON, atomic writes, `0700/0600` permissions) with hybrid cosine + lexical scoring.
 - **Shared backend image** includes `rag.js`, `lib/rag`, `pdfjs-dist`, and `data/knowledge`; knowledge base seed is trusted, uploads are untrusted and screened.
 - **Scale:** brute-force retrieval is accepted for demo corpora; production should migrate to pgvector/ANN index.

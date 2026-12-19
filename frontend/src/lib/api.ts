@@ -11,7 +11,7 @@ import type { ChatCitation, ChatDocument, DemoCustomer, DemoSession, Feedback, G
 import type { BrandId } from './brand';
 import { STORAGE_KEYS } from './chatConfig';
 
-export type ModelsResponse = {
+type ModelsResponse = {
   online: boolean;
   default: string;
   models: string[];
@@ -20,7 +20,7 @@ export type ModelsResponse = {
   gateway?: GatewayStatus;
 };
 
-export type ConversationHistoryResponse = {
+type ConversationHistoryResponse = {
   conversationId: string;
   customerId?: string | null;
   messages: {
@@ -37,7 +37,7 @@ export type ConversationHistoryResponse = {
 
 export type UploadProgress = { stage: string; done?: number; total?: number };
 
-export type UploadResult = {
+type UploadResult = {
   document: ChatDocument;
   duplicate: boolean;
   documents: ChatDocument[];
@@ -45,7 +45,7 @@ export type UploadResult = {
 };
 
 // Lỗi HTTP có mã trạng thái + mã nghiệp vụ (vd 401 `session_expired`) để UI xử lý đúng ngữ cảnh.
-export class ApiError extends Error {
+class ApiError extends Error {
   status: number;
   code?: string;
   constructor(message: string, status: number, code?: string) {

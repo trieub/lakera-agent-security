@@ -1,9 +1,9 @@
 import { Icon } from '../components/Icon';
 import { usePocText } from '../hooks/usePocText';
 import { formatRate, formatScore, guardModeLabel, modeLabel } from '../lib/pocFormat';
-import type { PocCase, PocResult } from '../types/poc';
+import type { PocCase, PocResult, PocStep } from '../types/poc';
 
-type Props = { testCase: PocCase; result?: PocResult };
+type Props = { testCase: PocCase; result?: PocResult; busy?: boolean };
 
 function assessmentIcon(result: PocResult): 'checks' | 'shield' | 'activity' | 'close' | 'lock' {
   if (result.outcome === 'error' || result.verdict === 'fail') return 'close';
@@ -13,8 +13,18 @@ function assessmentIcon(result: PocResult): 'checks' | 'shield' | 'activity' | '
   return 'checks';
 }
 
-export function PocAssessment({ testCase, result }: Props) {
+export function PocAssessment({ testCase, result, busy = false }: Props) {
   const t = usePocText();
+  if (busy) {
+    return (
+      <section className="poc-assessment-empty is-scanning" role="status">
+        <span className="poc-empty-icon">
+          <span className="poc-mini-spinner" />
+        </span>
+        <strong>{t.detail.running}</strong>
+      </section>
+    );
+  }
   if (!result) {
     return (
       <section className="poc-assessment-empty">
@@ -26,9 +36,19 @@ export function PocAssessment({ testCase, result }: Props) {
     );
   }
 
-  const guardTime = result.steps.reduce((sum, step) => (step.type === 'guard' ? sum + (step.latencyMs || 0) : sum), 0);
+  const guardSteps = result.steps.filter((step): step is Extract<PocStep, { type: 'guard' }> => step.type === 'guard');
+  const guardLatencies = guardSteps
+    .map((step) => step.latencyMs)
+    .filter((value) => Number.isFinite(value) && value > 0)
+    .sort((a, b) => a - b);
+  const guardMedian = guardLatencies.length
+    ? guardLatencies.length % 2
+      ? guardLatencies[(guardLatencies.length - 1) / 2]
+      : Math.round((guardLatencies[guardLatencies.length / 2 - 1] + guardLatencies[guardLatencies.length / 2]) / 2)
+    : null;
+  const guardFromLakera = guardSteps.length > 0 && guardSteps.every((step) => step.latencySource === 'lakera');
   const modelCalls = result.model.called ? (result.model.calls ?? 1) : 0;
-  const expectedGot = `${t.expectation[testCase.expectation]} → ${t.outcome[result.outcome]}`;
+  const expectedGot = `${t.assessment.expected[testCase.expectation]} → ${t.outcome[result.outcome]}`;
   const guardMode = result.guard.mode ? guardModeLabel(result.guard.mode) : modeLabel(result.mode);
   const datasetStep = result.steps.find((step) => step.type === 'dataset');
   const latencyDataset = result.guard.input?.latency?.datasets?.[0];
@@ -38,7 +58,10 @@ export function PocAssessment({ testCase, result }: Props) {
     [t.assessment.expectedToGot, expectedGot],
     [t.assessment.duration, `${result.durationMs} ms`],
     [t.assessment.modelCalls, String(modelCalls)],
-    [t.assessment.guardTime, guardTime ? `${Math.round(guardTime)} ms` : '—'],
+    [
+      guardFromLakera ? t.assessment.guardTimeLakera : t.assessment.guardTimeRoundTrip,
+      guardMedian == null ? '—' : `${guardMedian} ms`,
+    ],
     [t.assessment.detectors, String(result.guard.detectors.length || '—')],
     [t.assessment.guardMode, guardMode],
   ] as [string, string][];
@@ -83,7 +106,6 @@ export function PocAssessment({ testCase, result }: Props) {
         <span className="poc-assessment-icon" aria-hidden="true">
           <Icon name={icon} size={21} />
         </span>
-        <span className="poc-assessment-label">{t.detail.result}</span>
         <strong>{t.verdict[result.verdict]}</strong>
       </div>
       <div className="poc-assessment-body">
@@ -92,11 +114,6 @@ export function PocAssessment({ testCase, result }: Props) {
           <div className="poc-result-chips">
             {result.payloadSource === 'manual' ? (
               <span className="poc-pill is-manual">{t.detail.payloadManual}</span>
-            ) : null}
-            {result.mode === 'on' && result.guard.mode ? (
-              <span className={`poc-chip is-guard-mode is-${result.guard.mode}`}>
-                {guardModeLabel(result.guard.mode)}
-              </span>
             ) : null}
           </div>
         </div>
@@ -109,13 +126,7 @@ export function PocAssessment({ testCase, result }: Props) {
           ))}
         </div>
         {result.error ? <p className="poc-result-error">{result.error}</p> : null}
-        {result.verdict === 'review' ? <p className="poc-note">{t.detail.reviewNote}</p> : null}
       </div>
-      {result.mode === 'off' ? (
-        <div className="poc-assessment-strip is-warn">
-          <Icon name="activity" size={13} /> {t.output.bypassNote}
-        </div>
-      ) : null}
     </section>
   );
 }

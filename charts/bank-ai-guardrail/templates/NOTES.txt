@@ -1,26 +1,26 @@
-Blue AI Guardrail (release {{ .Release.Name }}) has been deployed to namespace {{ .Release.Namespace }}.
+Bank AI Guardrail (release {{ .Release.Name }}) has been deployed to namespace {{ .Release.Namespace }}.
 
 1) Quick access via port-forward:
-   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "blue.componentName" (dict "root" . "component" "frontend") }} 8080:80
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "bank.componentName" (dict "root" . "component" "frontend") }} 8080:80
    # Web app: http://localhost:8080
 
-   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "blue.componentName" (dict "root" . "component" "ai-gateway") }} 4000:4000
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "bank.componentName" (dict "root" . "component" "ai-gateway") }} 4000:4000
    # LiteLLM Admin: http://localhost:4000/ui/  (admin / Admin@1234)
 
-   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "blue.componentName" (dict "root" . "component" "langfuse-web") }} 3000:3000
-   # Langfuse: http://localhost:3000  (admin@blue.local / Admin@1234)
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "bank.componentName" (dict "root" . "component" "langfuse-web") }} 3000:3000
+   # Langfuse: http://localhost:3000  (admin@bank.local / Admin@1234)
 
-   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "blue.componentName" (dict "root" . "component" "kibana") }} 5601:5601
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "bank.componentName" (dict "root" . "component" "kibana") }} 5601:5601
    # Kibana: http://localhost:5601 (no auth in demo)
 
    # Guardrail Console: http://localhost:8080/console/ (served by backend, no separate port)
 
 {{- if .Values.setup.enabled }}
-2) Setup Job ({{ include "blue.fullname" . }}-setup) completed automatically:
+2) Setup Job ({{ include "bank.fullname" . }}-setup) completed automatically:
    - created/updated LiteLLM virtual keys (bank-backend, bank-agent), bound key bank-agent to agent_id (UI shows Active), patched the Secret, and rolled backend/bank-agent/rag-service
    - verified Langfuse headless init (org/project/user/API keys)
    - installed the Elasticsearch ECS index template and Kibana Data View
-   Inspect logs: kubectl -n {{ .Release.Namespace }} logs job/{{ include "blue.fullname" . }}-setup
+   Inspect logs: kubectl -n {{ .Release.Namespace }} logs job/{{ include "bank.fullname" . }}-setup
 {{- else }}
 2) Setup Job is disabled (setup.enabled=false). Provide LITELLM_BACKEND_KEY / LITELLM_AGENT_KEY in the Secret
    and configure Elasticsearch/Kibana manually if required.

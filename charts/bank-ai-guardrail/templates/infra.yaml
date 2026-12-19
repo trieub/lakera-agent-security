@@ -1,21 +1,21 @@
-{{- $full := include "blue.fullname" . -}}
-{{- $secret := include "blue.secretName" . -}}
-{{- $litellmPg := include "blue.componentName" (dict "root" . "component" "litellm-postgres") -}}
-{{- $lfPg := include "blue.componentName" (dict "root" . "component" "langfuse-postgres") -}}
-{{- $lfCh := include "blue.componentName" (dict "root" . "component" "langfuse-clickhouse") -}}
-{{- $lfRedis := include "blue.componentName" (dict "root" . "component" "langfuse-redis") -}}
-{{- $lfMinio := include "blue.componentName" (dict "root" . "component" "langfuse-minio") -}}
-{{- $lfWeb := include "blue.componentName" (dict "root" . "component" "langfuse-web") -}}
-{{- $lfWorker := include "blue.componentName" (dict "root" . "component" "langfuse-worker") -}}
-{{- $es := include "blue.componentName" (dict "root" . "component" "elasticsearch") -}}
-{{- $kibana := include "blue.componentName" (dict "root" . "component" "kibana") -}}
-{{- define "blue.langfuseEnv" -}}
+{{- $full := include "bank.fullname" . -}}
+{{- $secret := include "bank.secretName" . -}}
+{{- $litellmPg := include "bank.componentName" (dict "root" . "component" "litellm-postgres") -}}
+{{- $lfPg := include "bank.componentName" (dict "root" . "component" "langfuse-postgres") -}}
+{{- $lfCh := include "bank.componentName" (dict "root" . "component" "langfuse-clickhouse") -}}
+{{- $lfRedis := include "bank.componentName" (dict "root" . "component" "langfuse-redis") -}}
+{{- $lfMinio := include "bank.componentName" (dict "root" . "component" "langfuse-minio") -}}
+{{- $lfWeb := include "bank.componentName" (dict "root" . "component" "langfuse-web") -}}
+{{- $lfWorker := include "bank.componentName" (dict "root" . "component" "langfuse-worker") -}}
+{{- $es := include "bank.componentName" (dict "root" . "component" "elasticsearch") -}}
+{{- $kibana := include "bank.componentName" (dict "root" . "component" "kibana") -}}
+{{- define "bank.langfuseEnv" -}}
 {{- $root := . -}}
-{{- $secret := include "blue.secretName" $root -}}
-{{- $lfPg := include "blue.componentName" (dict "root" $root "component" "langfuse-postgres") -}}
-{{- $lfCh := include "blue.componentName" (dict "root" $root "component" "langfuse-clickhouse") -}}
-{{- $lfRedis := include "blue.componentName" (dict "root" $root "component" "langfuse-redis") -}}
-{{- $lfMinio := include "blue.componentName" (dict "root" $root "component" "langfuse-minio") -}}
+{{- $secret := include "bank.secretName" $root -}}
+{{- $lfPg := include "bank.componentName" (dict "root" $root "component" "langfuse-postgres") -}}
+{{- $lfCh := include "bank.componentName" (dict "root" $root "component" "langfuse-clickhouse") -}}
+{{- $lfRedis := include "bank.componentName" (dict "root" $root "component" "langfuse-redis") -}}
+{{- $lfMinio := include "bank.componentName" (dict "root" $root "component" "langfuse-minio") -}}
 - name: LANGFUSE_POSTGRES_USER
   valueFrom:
     secretKeyRef: { name: {{ $secret }}, key: LANGFUSE_POSTGRES_USER }
@@ -104,25 +104,25 @@ kind: StatefulSet
 metadata:
   name: {{ $litellmPg }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: litellm-postgres
 spec:
   serviceName: {{ $litellmPg }}
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: litellm-postgres
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: litellm-postgres
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: postgres
-          image: {{ include "blue.image" (dict "image" .Values.images.postgres) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.postgres) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: postgres
@@ -176,25 +176,25 @@ kind: StatefulSet
 metadata:
   name: {{ $lfPg }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: langfuse-postgres
 spec:
   serviceName: {{ $lfPg }}
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: langfuse-postgres
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: langfuse-postgres
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: postgres
-          image: {{ include "blue.image" (dict "image" .Values.images.postgres) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.postgres) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: postgres
@@ -248,25 +248,25 @@ kind: StatefulSet
 metadata:
   name: {{ $lfCh }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: langfuse-clickhouse
 spec:
   serviceName: {{ $lfCh }}
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: langfuse-clickhouse
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: langfuse-clickhouse
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: clickhouse
-          image: {{ include "blue.image" (dict "image" .Values.images.clickhouse) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.clickhouse) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: http
@@ -332,25 +332,25 @@ kind: StatefulSet
 metadata:
   name: {{ $lfRedis }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: langfuse-redis
 spec:
   serviceName: {{ $lfRedis }}
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: langfuse-redis
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: langfuse-redis
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: redis
-          image: {{ include "blue.image" (dict "image" .Values.images.redis) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.redis) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           command: ["sh", "-c"]
           args:
@@ -399,25 +399,25 @@ kind: StatefulSet
 metadata:
   name: {{ $lfMinio }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: langfuse-minio
 spec:
   serviceName: {{ $lfMinio }}
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: langfuse-minio
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: langfuse-minio
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: minio
-          image: {{ include "blue.image" (dict "image" .Values.images.minio) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.minio) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           command: ["/bin/sh", "-c"]
           args:
@@ -471,27 +471,27 @@ kind: StatefulSet
 metadata:
   name: {{ $es }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: elasticsearch
 spec:
   serviceName: {{ $es }}
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: elasticsearch
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: elasticsearch
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       securityContext:
         fsGroup: 1000
       containers:
         - name: elasticsearch
-          image: {{ include "blue.image" (dict "image" .Values.images.elasticsearch) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.elasticsearch) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: http
@@ -551,30 +551,30 @@ kind: Deployment
 metadata:
   name: {{ $lfWeb }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: langfuse-web
 spec:
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: langfuse-web
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: langfuse-web
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: langfuse-web
-          image: {{ include "blue.image" (dict "image" .Values.images.langfuseWeb) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.langfuseWeb) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: http
               containerPort: 3000
           env:
-            {{- include "blue.langfuseEnv" . | nindent 12 }}
+            {{- include "bank.langfuseEnv" . | nindent 12 }}
             - name: HOSTNAME
               value: "0.0.0.0"
             - name: LANGFUSE_INIT_ORG_ID
@@ -619,27 +619,27 @@ kind: Deployment
 metadata:
   name: {{ $lfWorker }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: langfuse-worker
 spec:
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: langfuse-worker
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: langfuse-worker
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: langfuse-worker
-          image: {{ include "blue.image" (dict "image" .Values.images.langfuseWorker) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.langfuseWorker) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           env:
-            {{- include "blue.langfuseEnv" . | nindent 12 }}
+            {{- include "bank.langfuseEnv" . | nindent 12 }}
           resources:
             {{- toYaml .Values.resources.langfuseWorker | nindent 12 }}
 ---
@@ -648,24 +648,24 @@ kind: Deployment
 metadata:
   name: {{ $kibana }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: kibana
 spec:
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: kibana
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: kibana
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: kibana
-          image: {{ include "blue.image" (dict "image" .Values.images.kibana) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.kibana) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: http

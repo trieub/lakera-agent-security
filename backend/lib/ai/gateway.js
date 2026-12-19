@@ -9,8 +9,8 @@ export const GATEWAY_URL = trimSlash(process.env.AI_GATEWAY_URL || 'http://ai-ga
 // Đọc key theo thời điểm gọi để test/đổi env runtime dễ dàng; production key cố định trong compose.
 export const gatewayKey = () => process.env.AI_GATEWAY_API_KEY || process.env.LITELLM_MASTER_KEY || '';
 export const DEFAULT_MODEL = process.env.OLLAMA_MODEL || 'gpt-oss:20b';
-export const GATEWAY_PROVIDER = 'LiteLLM';
-export const GATEWAY_TIMEOUT_MS = Number(process.env.AI_GATEWAY_TIMEOUT_MS) || 5000;
+const GATEWAY_PROVIDER = 'LiteLLM';
+const GATEWAY_TIMEOUT_MS = Number(process.env.AI_GATEWAY_TIMEOUT_MS) || 5000;
 
 // Nhóm model nội bộ dành riêng cho chatbot (đọc theo thời điểm gọi để test đổi env được).
 const chatModelPrefix = () => String(process.env.CHAT_MODEL_PREFIX || '').trim();
@@ -18,7 +18,7 @@ const chatModelPrefix = () => String(process.env.CHAT_MODEL_PREFIX || '').trim()
 // Bỏ model không dùng cho chat (embedding/rerank/audio) khỏi danh sách chọn model.
 const NON_CHAT_MODEL_RE = /(?:^|[/:_-])(embed|embedding|bge|rerank|whisper|tts|speech|vision-embed)(?:$|[/:_-])/i;
 
-export function isConfigured() {
+function isConfigured() {
   return Boolean(gatewayKey());
 }
 
@@ -87,7 +87,7 @@ function gatewayTransportError(err, signal, link, timeoutMs) {
 }
 
 // Fetch + body read share one timeout (gatewayFetch only bounds headers so streaming callers can read SSE).
-export async function gatewayFetchJson(
+async function gatewayFetchJson(
   path,
   { method = 'GET', headers = {}, body, signal, timeoutMs = GATEWAY_TIMEOUT_MS } = {}
 ) {
@@ -314,10 +314,6 @@ export async function probeGatewayCached({ key = 'default', ttlMs = 3000, ...opt
     });
   probeCache.set(key, { at: hit?.at ?? 0, value: hit?.value ?? null, promise });
   return promise;
-}
-
-export function resetGatewayProbeCache() {
-  probeCache.clear();
 }
 
 export function gatewayPublicInfo() {

@@ -9,6 +9,7 @@ import { createConsoleHandler } from '../lib/consoleServer.js';
 import { recentEvents } from '../lib/guardrailStore.js';
 
 const API_KEY = 'sk_console_secret_key_987654';
+const PLATFORM_KEY = 'sk_platform_secret_key_765432';
 const configDir = mkdtempSync(path.join(os.tmpdir(), 'guardrail-console-test-'));
 process.env.GUARDRAIL_CONFIG_DIR = configDir;
 
@@ -154,6 +155,37 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.equal(missing.status, 404);
 });
 
+test('console UI hỗ trợ VI/EN, dùng chung khóa ngôn ngữ với POC và API lỗi theo ?lang=', async () => {
+  const html = await (await fetch(`${consoleUrl}/console/`)).text();
+  assert.match(html, /id="lang-toggle"/);
+  assert.match(html, /data-i18n="actions\.save"/);
+  assert.match(html, /data-i18n-aria-label="policy\.modeAria"/);
+  const jsText = await (await fetch(`${consoleUrl}/console/app.js`)).text();
+  assert.match(jsText, /guardlab-language/);
+  assert.match(jsText, /Configuration needs attention/);
+  assert.match(jsText, /Switch to English/);
+
+  const invalidVi = await jsonReq('/console/api/config', {
+    method: 'PUT',
+    body: { timeoutMs: 10 },
+  });
+  assert.equal(invalidVi.status, 400);
+  assert.match(invalidVi.data.error, /timeoutMs phải/);
+  const invalidEn = await jsonReq('/console/api/config?lang=en', {
+    method: 'PUT',
+    body: { timeoutMs: 10 },
+  });
+  assert.equal(invalidEn.status, 400);
+  assert.match(invalidEn.data.error, /timeoutMs must be between/);
+
+  const emptyVi = await jsonReq('/console/api/screen', { method: 'POST', body: { content: ' ' } });
+  assert.equal(emptyVi.status, 400);
+  assert.match(emptyVi.data.error, /Nhập nội dung/);
+  const emptyEn = await jsonReq('/console/api/screen?lang=en', { method: 'POST', body: { content: ' ' } });
+  assert.equal(emptyEn.status, 400);
+  assert.match(emptyEn.data.error, /Enter content/);
+});
+
 test('bỏ qua đăng nhập: API console mở không cần cookie/key; UI không có màn hình đăng nhập', async () => {
   const unauth = await jsonReq('/console/api/config');
   assert.equal(unauth.status, 200);
@@ -190,6 +222,7 @@ test('lưu cấu hình: bắt buộc API key + Project ID, không bao giờ tr�
     body: {
       enabled: true,
       apiKey: API_KEY,
+      platformApiKey: PLATFORM_KEY,
       projectId: 'project-console-001',
       baseUrl: mockLakera.url,
       mode: 'enforce',
@@ -204,11 +237,15 @@ test('lưu cấu hình: bắt buộc API key + Project ID, không bao giờ tr�
   assert.equal(saved.data.config.active, true);
   assert.equal(saved.data.config.hasApiKey, true);
   assert.equal(saved.data.config.apiKeyMasked, 'sk_••••7654');
+  assert.equal(saved.data.config.hasPlatformApiKey, true);
+  assert.equal(saved.data.config.platformApiKeyMasked, 'sk_••••5432');
   assert.ok(!JSON.stringify(saved.data).includes(API_KEY));
+  assert.ok(!JSON.stringify(saved.data).includes(PLATFORM_KEY));
 
   const loaded = await jsonReq('/console/api/config', { headers: withKey, useCookie: false });
   assert.equal(loaded.status, 200);
   assert.ok(!JSON.stringify(loaded.data).includes(API_KEY));
+  assert.ok(!JSON.stringify(loaded.data).includes(PLATFORM_KEY));
   assert.equal(loaded.data.config.projectId, 'project-console-001');
   assert.ok(Array.isArray(loaded.data.presets));
   assert.equal(loaded.data.status.active, true);
@@ -223,6 +260,16 @@ test('lưu cấu hình: bắt buộc API key + Project ID, không bao giờ tr�
   assert.equal(changed.status, 200);
   assert.equal(changed.data.config.mode, 'monitor');
   assert.equal(changed.data.config.hasApiKey, true);
+  assert.equal(changed.data.config.hasPlatformApiKey, true);
+  const platformCleared = await jsonReq('/console/api/config', {
+    method: 'PUT',
+    headers: withKey,
+    useCookie: false,
+    body: { platformApiKey: '', clearPlatformApiKey: true },
+  });
+  assert.equal(platformCleared.status, 200);
+  assert.equal(platformCleared.data.config.hasPlatformApiKey, false);
+  assert.equal(platformCleared.data.config.platformApiKeyMasked, '');
 
   // Xóa key khi chưa tắt enabled -> lỗi; tắt rồi thì xóa được.
   const clearButEnabled = await jsonReq('/console/api/config', {

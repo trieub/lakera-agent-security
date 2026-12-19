@@ -8,7 +8,7 @@ import type { BrandId } from '../lib/brand';
 const BATCH_CONCURRENCY = 3;
 const PROGRESS_LINGER_MS = 3000;
 
-export type PocRunOverrides = {
+type PocRunOverrides = {
   guardMode?: PocGuardMode;
   manualPrompt?: string;
   uploadId?: string;

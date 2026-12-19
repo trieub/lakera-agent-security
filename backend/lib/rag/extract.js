@@ -225,7 +225,7 @@ async function pdfToPages(buf, { maxPages = 100, maxChars = Number.MAX_SAFE_INTE
   }
 }
 
-export function normalizeText(s) {
+function normalizeText(s) {
   return stripInvisibleControls(String(s || ''))
     .replace(/\r\n?/g, '\n')
     .replace(/[\t\u00a0 ]+/g, ' ')

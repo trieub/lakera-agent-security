@@ -100,4 +100,4 @@ Incident steps: 1) contain (set guardrails enforce/fail-closed or disable affect
 
 ## 8. Escalation
 
-On-call/security contacts are organization-specific and not embedded in this repository. Assign a Blue Platform Team owner for infrastructure, a Lakera/Check Point contact for Guard policy/quota issues, and a security owner for incidents before production rollout.
+On-call/security contacts are organization-specific and not embedded in this repository. Assign a Bank Platform Team owner for infrastructure, a Lakera/Check Point contact for Guard policy/quota issues, and a security owner for incidents before production rollout.

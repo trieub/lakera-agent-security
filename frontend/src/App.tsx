@@ -1,17 +1,22 @@
-import { lazy, Suspense, type MouseEvent } from 'react';
+import { Suspense, useEffect, useRef, type MouseEvent } from 'react';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { AppBanner, News, Products, Promotions, QuickActions } from './components/Sections';
 import { BrandProvider, useBrand } from './hooks/useBrand';
+import { usePointerGlow } from './hooks/usePointerGlow';
+import { useReveal } from './hooks/useReveal';
+import { lazyWithReload } from './lib/lazyWithReload';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles.css';
 import './styles/polish.css';
 import './styles/red.css';
 import './styles/blue.css';
+import './styles/chat.css';
+import './styles/premium.css';
 
 // Chat widget and its observability panel are split out so the marketing shell paints first.
-const ChatWidget = lazy(() => import('./components/ChatWidget').then((mod) => ({ default: mod.ChatWidget })));
+const ChatWidget = lazyWithReload(() => import('./components/ChatWidget').then((mod) => ({ default: mod.ChatWidget })));
 
 // Chỉ clone giao diện: chặn mọi liên kết giả "#" để không điều hướng.
 const blockDeadLinks = (e: MouseEvent) => {
@@ -21,8 +26,36 @@ const blockDeadLinks = (e: MouseEvent) => {
 
 function Site() {
   const { brand } = useBrand();
+  const rootRef = useRef<HTMLDivElement>(null);
+  usePointerGlow(rootRef, '.product-card, .promo-card, .news-card, .quick-item, .hero-card-stage');
+  useReveal(rootRef);
+
+  useEffect(() => {
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      document.documentElement.style.setProperty('--scroll-progress', ratio.toFixed(4));
+      rootRef.current?.classList.toggle('is-compact', window.scrollY > 64);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+    paint();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      rootRef.current?.classList.remove('is-compact');
+    };
+  }, []);
+
   return (
-    <div key={brand} className={`site brand-${brand}`} data-brand={brand} onClick={blockDeadLinks}>
+    <div key={brand} ref={rootRef} className={`site brand-${brand}`} data-brand={brand} onClick={blockDeadLinks}>
+      <div className="scroll-progress" aria-hidden="true" />
       <Header />
       <main>
         <Hero />

@@ -27,8 +27,8 @@ function simulatedTools({ tools, toolResults, language, brand = 'blue' }) {
 async function guestMcpTools({ language }, { trace, signal, brand = 'blue', ragConversationId }) {
   const resolvedBrand = parseBrand(brand);
   const discovered = await discoverMcpTools({ traceId: trace.traceId, signal });
-  // `bank_private` needs a signed-in customer, exactly as for a chat guest.
-  const tools = discovered.filter((tool) => tool.server !== 'bank_private');
+  // `bank` needs a signed-in customer, exactly as for a chat guest.
+  const tools = discovered.filter((tool) => tool.server !== 'bank');
   const ragToken = signMcpToken({
     customerId: 'poc',
     scope: 'blue:rag:read',
@@ -50,11 +50,11 @@ async function guestMcpTools({ language }, { trace, signal, brand = 'blue', ragC
         };
       const { server, rawName, originalName } = tool;
       const headers = {};
-      if (server === 'bank_rag') {
-        if (ragToken) headers['x-mcp-bank_rag-x-bank-token'] = `Bearer ${ragToken}`;
-        headers['x-mcp-bank_rag-x-bank-brand'] = resolvedBrand;
-      } else if (server === 'bank_public') {
-        headers['x-mcp-bank_public-x-bank-brand'] = resolvedBrand;
+      if (server === 'rag') {
+        if (ragToken) headers['x-mcp-rag-x-bank-token'] = `Bearer ${ragToken}`;
+        headers['x-mcp-rag-x-bank-brand'] = resolvedBrand;
+      } else if (server === 'public') {
+        headers['x-mcp-public-x-bank-brand'] = resolvedBrand;
       }
       const base = { server, displayName: originalName, prescreened: PRESCREENED_SERVERS.has(server) };
       try {

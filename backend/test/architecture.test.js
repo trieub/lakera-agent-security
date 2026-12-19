@@ -175,7 +175,7 @@ test('mcpClient: cache catalog tools/list theo TTL, fallback cache cũ khi refre
         result: {
           tools: [
             {
-              name: 'bank_public-get_exchange_rates',
+              name: 'public-get_exchange_rates',
               description: 'Tỷ giá',
               inputSchema: { type: 'object', properties: {} },
             },
@@ -194,8 +194,8 @@ test('mcpClient: cache catalog tools/list theo TTL, fallback cache cũ khi refre
     const b = await discoverMcpTools({ traceId: 'b'.repeat(32) });
     assert.equal(calls, 1);
     assert.equal(a.length, 1);
-    assert.equal(a[0].rawName, 'bank_public-get_exchange_rates');
-    assert.equal(a[0].server, 'bank_public');
+    assert.equal(a[0].rawName, 'public-get_exchange_rates');
+    assert.equal(a[0].server, 'public');
     assert.equal(a[0].originalName, 'get_exchange_rates');
     assert.deepEqual(b, a);
 
@@ -240,7 +240,7 @@ test('status: cache ngắn + singleflight cho probe gateway/langfuse/siem', asyn
           headers: { 'Content-Type': 'application/json' },
         });
       if (u.endsWith('/v1/mcp/server'))
-        return new Response(JSON.stringify([{ server_name: 'bank_public', url: 'http://mcp', transport: 'http' }]), {
+        return new Response(JSON.stringify([{ server_name: 'public', url: 'http://mcp', transport: 'http' }]), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         });
@@ -298,6 +298,10 @@ test('gateway/config.yaml: model Ollama tường minh + policy guardrail chỉ c
     assert.ok(cfg.includes(`"${model}"`), `thiếu model ${model}`);
   }
   assert.match(cfg, /^mcp_servers:/m);
+  assert.match(cfg, /^ {2}public:\n {4}url: http:\/\/mcp-server:8101\/mcp\/public$/m);
+  assert.match(cfg, /^ {2}bank:\n {4}url: http:\/\/mcp-server:8101\/mcp\/bank$/m);
+  assert.match(cfg, /^ {2}rag:\n {4}url: http:\/\/rag-service:8301\/mcp$/m);
+  assert.ok(!/^ {2}bank_(?:public|bank|rag):/m.test(cfg), 'MCP server alias không còn prefix bank_');
   assert.match(cfg, /^agents:/m);
   const guardrails = readFileSync(path.join(REPO_ROOT, 'gateway/guardrails.yaml'), 'utf8');
   assert.match(guardrails, /^guardrails:/m);
@@ -312,7 +316,10 @@ test('gateway/config.yaml: model Ollama tường minh + policy guardrail chỉ c
   // Mỗi prompt chatbot chỉ gửi Lakera một lần: model nội bộ bank-chat/* nằm ngoài điều kiện policy.
   const condition = guardrails.slice(guardrails.indexOf('condition:'), guardrails.indexOf('policy_attachments:'));
   assert.ok(condition.includes('"ollama/gpt-oss:20b"'));
-  assert.ok(!condition.includes('bank-chat/'), 'policy LiteLLM không được áp cho model chatbot (backend đã kiểm duyệt)');
+  assert.ok(
+    !condition.includes('bank-chat/'),
+    'policy LiteLLM không được áp cho model chatbot (backend đã kiểm duyệt)'
+  );
   const setup = readFileSync(path.join(REPO_ROOT, 'backend/setup.js'), 'utf8');
   assert.match(setup, /ensureKey\(\s*'bank-backend'[\s\S]{0,200}?backendModels\s*\)/);
   assert.match(setup, /ensureKey\(\s*'bank-agent'[\s\S]{0,200}?publicModels\s*\)/);
@@ -327,6 +334,7 @@ test('gateway/config.yaml: model Ollama tường minh + policy guardrail chỉ c
   assert.match(compose, /^ {2}rag-service:/m);
   const chartCfg = readFileSync(path.join(REPO_ROOT, 'charts/bank-ai-guardrail/templates/configmaps.yaml'), 'utf8');
   assert.match(chartCfg, /chatbotModelPrefix/);
+  assert.ok(!/bank_(?:public|bank|rag)/.test(chartCfg), 'Helm mcp_servers đồng bộ alias mới');
   assert.ok(!/default_on:\s*true/.test(chartCfg), 'Helm chart đồng bộ: không dùng default_on');
   const entrypoint = readFileSync(path.join(REPO_ROOT, 'gateway/entrypoint.sh'), 'utf8');
   assert.match(entrypoint, /LAKERA_API_KEY/);
@@ -339,6 +347,7 @@ test('gateway/config.yaml: model Ollama tường minh + policy guardrail chỉ c
   assert.match(example, /^LANGFUSE_INIT_USER_PASSWORD=Admin@1234$/m);
   assert.match(example, /^LITELLM_BACKEND_KEY=$/m);
   assert.match(example, /^LITELLM_AGENT_KEY=$/m);
+  assert.match(example, /^MCP_SERVERS=public,bank,rag$/m);
 });
 
 test('resolveChatModel: chuẩn hoá tên model theo danh mục LiteLLM (prefix ollama/, model cũ → mặc định), có cache', async () => {

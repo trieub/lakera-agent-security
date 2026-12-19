@@ -1,4 +1,4 @@
-# Blue AI Guardrail Helm Chart
+# Bank AI Guardrail Helm Chart
 
 | Field | Value |
 |---|---|
@@ -6,7 +6,7 @@
 | Type | Application (Deployments, Services, ConfigMaps, Secret, PVCs, Ingress, setup Job) |
 | Status | Release-candidate reference stack — apply [`../../docs/SECURITY.md`](../../docs/SECURITY.md) hardening before production |
 
-Resource names use `{{ include "blue.fullname" . }}` + `-<component>` (e.g. release `blue` without `fullnameOverride` → `bank-bank-ai-guardrail-backend`, `bank-bank-ai-guardrail-frontend`, `bank-bank-ai-guardrail-rag-service`, `bank-bank-ai-guardrail-bank-agent`, `bank-bank-ai-guardrail-ai-gateway`, `bank-bank-ai-guardrail-mcp-server`, `bank-bank-ai-guardrail-staff-api`, `bank-bank-ai-guardrail-setup`; secret `bank-bank-ai-guardrail-secrets`). Set `fullnameOverride: blue` for short names `bank-backend`, etc.
+Resource names use `{{ include "bank.fullname" . }}` + `-<component>` (e.g. release `bank` without `fullnameOverride` → `bank-bank-ai-guardrail-backend`, `bank-bank-ai-guardrail-frontend`, `bank-bank-ai-guardrail-rag-service`, `bank-bank-ai-guardrail-bank-agent`, `bank-bank-ai-guardrail-ai-gateway`, `bank-bank-ai-guardrail-mcp-server`, `bank-bank-ai-guardrail-staff-api`, `bank-bank-ai-guardrail-setup`; secret `bank-bank-ai-guardrail-secrets`). Set `fullnameOverride: bank` for short names `bank-backend`, etc.
 
 ## Prerequisites
 
@@ -16,18 +16,18 @@ Resource names use `{{ include "blue.fullname" . }}` + `-<component>` (e.g. rele
 ## Install / Upgrade
 
 ```bash
-helm upgrade --install blue charts/bank-ai-guardrail \
+helm upgrade --install bank charts/bank-ai-guardrail \
   --namespace bank-ai-guardrail --create-namespace \
-  --set images.backend.repository=registry.example.com/blue/backend --set images.backend.tag=1.4.0 \
-  --set images.frontend.repository=registry.example.com/blue/frontend --set images.frontend.tag=1.4.0 \
-  --set images.mcpServer.repository=registry.example.com/blue/mcp-server --set images.mcpServer.tag=1.4.0 \
+  --set images.backend.repository=registry.example.com/bank/backend --set images.backend.tag=1.4.0 \
+  --set images.frontend.repository=registry.example.com/bank/frontend --set images.frontend.tag=1.4.0 \
+  --set images.mcpServer.repository=registry.example.com/bank/mcp-server --set images.mcpServer.tag=1.4.0 \
   --set public.ollamaBaseUrl=http://ollama.example.internal:11434 \
-  --set public.scheme=https --set public.host=blue.example.com \
+  --set public.scheme=https --set public.host=bank.example.com \
   --set frontendProxy.basicAuth=ops:change-me
 # optional: --set secrets.existingSecret=bank-secrets  (keys must match templates/secret.yaml)
 ```
 
-`helm lint charts/bank-ai-guardrail` and `helm template blue charts/bank-ai-guardrail` verify rendering. Check `kubectl -n bank-ai-guardrail get pods,jobs`.
+`helm lint charts/bank-ai-guardrail` and `helm template bank charts/bank-ai-guardrail` verify rendering. Check `kubectl -n bank-ai-guardrail get pods,jobs`.
 
 ## Key Values
 
@@ -52,7 +52,7 @@ Pods mount `guardrail` PVC (shared config/events), backend `conversations`, agen
 ## Operations, Upgrade and Rollback
 
 - Post-install: check `/healthz`, configure Lakera at `https://<host>/console/` (protected by `frontendProxy.basicAuth` if set), verify `/api/guardrail/status` active, run a chat + upload.
-- Upgrade: change image tags/chart version, `helm upgrade`, watch setup Job; rollback with `helm rollback blue <revision> -n bank-ai-guardrail`.
+- Upgrade: change image tags/chart version, `helm upgrade`, watch setup Job; rollback with `helm rollback bank <revision> -n bank-ai-guardrail`.
 - Admin hosts: restrict `adminIngress.hosts` to internal networks/VPN; do not expose LiteLLM/Langfuse/Kibana/Staff publicly.
 - Monitoring/backup/secret rotation/troubleshooting: [`../../docs/OPERATIONS.md`](../../docs/OPERATIONS.md). Deployment details: [`../../docs/DEPLOYMENT.md`](../../docs/DEPLOYMENT.md).
 
@@ -60,6 +60,6 @@ Pods mount `guardrail` PVC (shared config/events), backend `conversations`, agen
 
 ```bash
 helm lint charts/bank-ai-guardrail
-helm template blue charts/bank-ai-guardrail >/dev/null
-# optional: helm template blue charts/bank-ai-guardrail | kubectl apply --dry-run=server -f -
+helm template bank charts/bank-ai-guardrail >/dev/null
+# optional: helm template bank charts/bank-ai-guardrail | kubectl apply --dry-run=server -f -
 ```

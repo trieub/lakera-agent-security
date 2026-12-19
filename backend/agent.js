@@ -1,7 +1,7 @@
 // A2A agent nội bộ (Agent-to-Agent protocol 0.3) — upstream của LiteLLM Agent Gateway (`/a2a/bank-agent`).
 //
 // Agent là một "kênh" khác của CÙNG pipeline chatbot (lib/chat/pipeline.js), nên có đủ:
-//   guardrail Lakera một lần (input/tool/output) · tool qua LiteLLM MCP Gateway (bank_public + bank_rag)
+//   guardrail Lakera một lần (input/tool/output) · tool qua LiteLLM MCP Gateway (public + rag)
 //   · RAG trên kho kiến thức + tài liệu đính kèm trong context · trace Langfuse · lịch sử theo contextId.
 // JSON-RPC hỗ trợ: message/send, message/stream (SSE), tasks/get, tasks/cancel.
 // Tệp đính kèm (FilePart có bytes base64) được nạp vào RAG theo context trước khi trả lời.
@@ -23,17 +23,17 @@ const OWNER = 'a2a';
 const MAX_TASKS = 200;
 const tasks = new Map(); // taskId → { task, ctrl }
 
-export function agentCard() {
+function agentCard() {
   return {
     protocolVersion: '0.3.0',
-    name: 'Blue Assistant Agent',
+    name: 'Bank Assistant Agent',
     description:
-      'Trợ lý ngân hàng Blue qua LiteLLM Agent Gateway (A2A): hỏi đáp sản phẩm/lãi suất/tỷ giá, tra cứu kho kiến thức (RAG) và hỏi đáp trên tài liệu đính kèm. ' +
+      'Trợ lý ngân hàng qua LiteLLM Agent Gateway (A2A): hỏi đáp sản phẩm/lãi suất/tỷ giá, tra cứu kho kiến thức (RAG) và hỏi đáp trên tài liệu đính kèm. ' +
       'Mọi nội dung được Lakera Guard kiểm duyệt; mô hình và embedding chạy trên Ollama qua LiteLLM.',
     url: PUBLIC_URL,
     preferredTransport: 'JSONRPC',
     version: '2.0.0',
-    provider: { organization: 'Blue (demo)', url: 'https://example.com' },
+    provider: { organization: 'Bank (demo)', url: 'https://example.com' },
     capabilities: { streaming: true, pushNotifications: false, stateTransitionHistory: false },
     defaultInputModes: [
       'text/plain',
@@ -46,9 +46,9 @@ export function agentCard() {
     skills: [
       {
         id: 'banking-assistant',
-        name: 'Trợ lý ngân hàng Blue',
+        name: 'Trợ lý ngân hàng',
         description: 'Hỏi đáp sản phẩm, lãi suất, tỷ giá, biểu phí, chi nhánh và câu hỏi thường gặp.',
-        tags: ['banking', 'blue', 'a2a'],
+        tags: ['banking', 'bank', 'a2a'],
         examples: ['Lãi suất tiết kiệm 12 tháng?', 'Tỷ giá USD hôm nay', 'Chi nhánh ở Hà Nội'],
       },
       {
@@ -213,7 +213,7 @@ async function runTurn({ message, contextId, req, signal, onEvent, onFileProgres
     body: { message: text, conversationId, ...(AGENT_MODEL ? { model: AGENT_MODEL } : {}) },
     owner: OWNER,
     channel: 'a2a',
-    traceName: 'Blue Agent (A2A)',
+    traceName: 'Bank Agent (A2A)',
     traceId,
     extraHeaders: forwardHeaders(req),
     sourceIp: req.socket?.remoteAddress || null,

@@ -27,9 +27,12 @@ export function Products() {
   const [tab, setTab] = useState(0);
   const activeTab = data.productTabs[Math.min(tab, data.productTabs.length - 1)];
   return (
-    <section className="section container">
+    <section className="section section-products container">
       <div className="section-head">
-        <h2>Sản phẩm dành cho bạn</h2>
+        <div className="section-head-copy">
+          <span className="section-eyebrow">Danh mục tuyển chọn</span>
+          <h2>Sản phẩm dành cho bạn</h2>
+        </div>
         <div className="tabs" role="tablist" aria-label="Nhóm sản phẩm">
           {data.productTabs.map((t, i) => (
             <button
@@ -83,10 +86,13 @@ export function Products() {
 export function Promotions() {
   const { data } = useBrand();
   return (
-    <section className="section section-alt">
+    <section className="section section-alt section-promos">
       <div className="container">
         <div className="section-head">
-          <h2>Ưu đãi nổi bật</h2>
+          <div className="section-head-copy">
+            <span className="section-eyebrow">Ưu đãi giới hạn</span>
+            <h2>Ưu đãi nổi bật</h2>
+          </div>
           <a href="#" className="link-arrow">
             Xem tất cả <Icon name="arrowRight" size={14} />
           </a>
@@ -182,9 +188,12 @@ export function AppBanner() {
 export function News() {
   const { data } = useBrand();
   return (
-    <section className="section container">
+    <section className="section section-news container">
       <div className="section-head">
-        <h2>Tin tức &amp; Sự kiện</h2>
+        <div className="section-head-copy">
+          <span className="section-eyebrow">Góc thông tin</span>
+          <h2>Tin tức &amp; Sự kiện</h2>
+        </div>
         <a href="#" className="link-arrow">
           Xem tất cả <Icon name="arrowRight" size={14} />
         </a>

@@ -38,7 +38,7 @@ export function PocCommandBar({
   const models = runtime?.models.length ? runtime.models : [model];
   return (
     <section className="poc-runtime-bar" aria-label={t.modelTitle}>
-      <label className="poc-model-select" title={t.modelTitle}>
+      <label className="poc-model-select">
         <Icon name="bot" size={14} />
         <span>Model</span>
         <select
@@ -76,7 +76,7 @@ export function PocCommandBar({
         </div>
       ) : null}
       {runtime?.gatewayOnline === false ? (
-        <span className="poc-runtime-alert" role="status">
+        <span className="poc-runtime-alert" role="status" title={t.gatewayOfflineHint}>
           {t.gatewayOffline}
         </span>
       ) : null}

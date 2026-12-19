@@ -95,10 +95,8 @@ export function PocPlatformCard({ language, onPolicyLevel }: Props) {
       <div className="poc-platform-head">
         <div>
           <strong id="poc-platform-title">{t.title}</strong>
-          <p className="poc-note">{t.subtitle}</p>
         </div>
         <div className="poc-platform-head-actions">
-          <span className="poc-chip is-warn">{t.betaChip}</span>
           <button type="button" className="poc-btn ghost sm" onClick={() => void load()} disabled={loading || creating}>
             <Icon name="refresh" size={12} /> {loading ? t.loadingShort : t.refresh}
           </button>
@@ -163,60 +161,58 @@ export function PocPlatformCard({ language, onPolicyLevel }: Props) {
               </small>
             </div>
           </div>
-          <p className="poc-platform-compare" role="note">
-            {currentLevel ? t.compareLive(currentLevel) : t.compareUnknown}
-          </p>
         </>
       ) : null}
 
-      <fieldset className="poc-platform-form" disabled={creating || loading}>
-        <legend>{t.createTitle}</legend>
-        <div className="poc-platform-form-grid">
-          <label>
-            {t.levelLabel}
-            <select value={level} onChange={(event) => setLevel(Number(event.target.value) as 1 | 2 | 3 | 4)}>
-              {([1, 2, 3, 4] as const).map((value) => (
-                <option key={value} value={value}>
-                  {t.levelOption(value, LEVEL_THRESHOLDS[value])}
-                </option>
-              ))}
-            </select>
+      {snapshot?.available ? (
+        <fieldset className="poc-platform-form" disabled={creating || loading}>
+          <legend>{t.createTitle}</legend>
+          <div className="poc-platform-form-grid">
+            <label>
+              {t.levelLabel}
+              <select value={level} onChange={(event) => setLevel(Number(event.target.value) as 1 | 2 | 3 | 4)}>
+                {([1, 2, 3, 4] as const).map((value) => (
+                  <option key={value} value={value}>
+                    {t.levelOption(value, LEVEL_THRESHOLDS[value])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t.nameLabel}
+              <input
+                type="text"
+                value={name}
+                maxLength={120}
+                placeholder={t.namePlaceholder}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+          </div>
+          <label className="poc-platform-apply">
+            <input type="checkbox" checked={apply} onChange={(event) => setApply(event.target.checked)} />
+            <span>{t.applyLabel}</span>
           </label>
-          <label>
-            {t.nameLabel}
-            <input
-              type="text"
-              value={name}
-              maxLength={120}
-              placeholder={t.namePlaceholder}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </label>
-        </div>
-        <label className="poc-platform-apply">
-          <input type="checkbox" checked={apply} onChange={(event) => setApply(event.target.checked)} />
-          <span>{t.applyLabel}</span>
-        </label>
-        <p className="poc-note">{t.applyHint}</p>
-        <div className="poc-platform-form-actions">
-          <button type="button" className="poc-btn primary sm" onClick={() => void submit()} disabled={creating}>
-            {creating ? <span className="poc-mini-spinner light" /> : <Icon name="sliders" size={12} />}
-            {creating ? t.creating : apply ? t.createApply : t.createOnly}
-          </button>
-        </div>
-        {actionError ? (
-          <p className="poc-result-error" role="alert">
-            {actionError}
-          </p>
-        ) : null}
-        {result ? (
-          <p className="poc-platform-success" role="status">
-            {result.applied
-              ? t.successApplied(result.policyId, result.level)
-              : t.successCreated(result.policyId, result.level)}
-          </p>
-        ) : null}
-      </fieldset>
+          <div className="poc-platform-form-actions">
+            <button type="button" className="poc-btn primary sm" onClick={() => void submit()} disabled={creating}>
+              {creating ? <span className="poc-mini-spinner light" /> : <Icon name="sliders" size={12} />}
+              {creating ? t.creating : apply ? t.createApply : t.createOnly}
+            </button>
+          </div>
+          {actionError ? (
+            <p className="poc-result-error" role="alert">
+              {actionError}
+            </p>
+          ) : null}
+          {result ? (
+            <p className="poc-platform-success" role="status">
+              {result.applied
+                ? t.successApplied(result.policyId, result.level)
+                : t.successCreated(result.policyId, result.level)}
+            </p>
+          ) : null}
+        </fieldset>
+      ) : null}
     </section>
   );
 }

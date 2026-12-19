@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADR)
 
-This directory records architecturally significant decisions for **Blue AI Guardrail** using the Nygard/MADR format:
+This directory records architecturally significant decisions for **Bank AI Guardrail** using the Nygard/MADR format:
 
 - **Status:** Proposed / Accepted / Superseded / Deprecated
 - **Context:** forces, constraints, and problem statement

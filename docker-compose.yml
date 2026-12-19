@@ -136,7 +136,7 @@ services:
       retries: 3
 
   # RAG service: kho kiến thức Blue + tài liệu khách tải lên theo hội thoại.
-  # - MCP /mcp phơi tool search_knowledge_base/list_documents/read_document qua LiteLLM MCP Gateway (bank_rag).
+  # - MCP /mcp phơi tool search_knowledge_base/list_documents/read_document qua LiteLLM MCP Gateway (rag).
   # - REST /documents nhận upload từ backend/bank-agent; embedding đi qua LiteLLM (`bank-rag/bge-m3` → Ollama).
   # Không expose port ra host; dữ liệu vector lưu trên volume rag-data.
   rag-service:
@@ -218,7 +218,7 @@ services:
       AI_GATEWAY_TIMEOUT_MS: ${AGENT_TIMEOUT_MS:-120000}
       RAG_SERVICE_URL: http://rag-service:8301
       BANK_MCP_TOKEN_SECRET: ${BANK_MCP_TOKEN_SECRET:?Cần đặt BANK_MCP_TOKEN_SECRET trong .env (>= 16 ký tự)}
-      MCP_SERVERS: ${MCP_SERVERS:-bank_public,bank_private,bank_rag}
+      MCP_SERVERS: ${MCP_SERVERS:-public,bank,rag}
       MCP_GATEWAY_TIMEOUT_MS: ${MCP_GATEWAY_TIMEOUT_MS:-12000}
       MCP_TOOLS_CACHE_TTL_MS: ${MCP_TOOLS_CACHE_TTL_MS:-60000}
       CONVERSATION_DATA_DIR: /app/data/conversations
@@ -283,7 +283,7 @@ services:
       # RAG service + embedding qua LiteLLM (`bank-rag/bge-m3` → Ollama).
       RAG_SERVICE_URL: http://rag-service:8301
       RAG_MAX_UPLOAD_BYTES: ${RAG_MAX_UPLOAD_BYTES:-5242880}
-      MCP_SERVERS: ${MCP_SERVERS:-bank_public,bank_private,bank_rag}
+      MCP_SERVERS: ${MCP_SERVERS:-public,bank,rag}
       MCP_GATEWAY_TIMEOUT_MS: ${MCP_GATEWAY_TIMEOUT_MS:-12000}
       MCP_TOOLS_CACHE_TTL_MS: ${MCP_TOOLS_CACHE_TTL_MS:-60000}
       STATUS_CACHE_TTL_MS: ${STATUS_CACHE_TTL_MS:-3000}
@@ -424,7 +424,7 @@ services:
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:-pk-lf-bank-local-public-key}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY:-sk-lf-bank-local-secret-key}
       LANGFUSE_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-bank-assistant}
-      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-admin@blue.local}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-admin@bank.local}
       SETUP_WAIT_TIMEOUT_MS: ${SETUP_WAIT_TIMEOUT_MS:-300000}
     volumes:
       - ./:/workspace
@@ -549,13 +549,13 @@ services:
       # Bắt buộc listen trên mọi interface để container backend/ai-gateway ở mạng observability gọi được.
       HOSTNAME: "0.0.0.0"
       NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:-change-me-nextauth-secret}
-      LANGFUSE_INIT_ORG_ID: ${LANGFUSE_INIT_ORG_ID:-blue}
-      LANGFUSE_INIT_ORG_NAME: ${LANGFUSE_INIT_ORG_NAME:-Blue Demo}
+      LANGFUSE_INIT_ORG_ID: ${LANGFUSE_INIT_ORG_ID:-bank}
+      LANGFUSE_INIT_ORG_NAME: ${LANGFUSE_INIT_ORG_NAME:-Bank Demo}
       LANGFUSE_INIT_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-bank-assistant}
-      LANGFUSE_INIT_PROJECT_NAME: ${LANGFUSE_INIT_PROJECT_NAME:-Blue Assistant}
+      LANGFUSE_INIT_PROJECT_NAME: ${LANGFUSE_INIT_PROJECT_NAME:-Bank Assistant}
       LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:-pk-lf-bank-local-public-key}
       LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY:-sk-lf-bank-local-secret-key}
-      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-admin@blue.local}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-admin@bank.local}
       LANGFUSE_INIT_USER_NAME: ${LANGFUSE_INIT_USER_NAME:-admin}
       LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-Admin@1234}
     networks: [langfuse_internal, observability]

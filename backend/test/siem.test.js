@@ -130,8 +130,8 @@ test('SIEM gửi bulk NDJSON tới Elasticsearch, tạo ECS event và loại b�
     assert.equal(doc.user.id, 'C006');
     assert.equal(doc.session.id, 'conv-123');
     assert.equal(doc.trace.id, 'req-123');
-    assert.equal(doc.blue.guardrail.blocked, true);
-    assert.equal(doc.blue.safe, 'ok');
+    assert.equal(doc.bank.guardrail.blocked, true);
+    assert.equal(doc.bank.safe, 'ok');
     assert.ok(!calls[0].body.includes('SECRET MESSAGE'));
     assert.ok(!calls[0].body.includes('sk-secret-key'));
     assert.ok(!calls[0].body.includes('"messages"'));

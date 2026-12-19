@@ -4,7 +4,7 @@
 // Async generator yield các event NDJSON để HTTP layer chỉ việc ghi ra response.
 import { createHash, randomUUID } from 'node:crypto';
 import { TOOL_LABELS } from '../tools.js';
-import { loadConfig, isActive, appendEvent } from '../guardrailStore.js';
+import { MODES, loadConfig, isActive, appendEvent } from '../guardrailStore.js';
 import { screenWithLakera } from '../guardrail.js';
 import { evaluateGuardResult } from '../guardrailRuntime.js';
 import { openGatewayChat, resolveChatModel } from '../ai/gateway.js';
@@ -26,7 +26,7 @@ import { analyzeScope } from './scopeGuard.js';
 import { appendConversationTurn, ConversationAccessError, getConversationContext } from './conversationStore.js';
 import { THINK, guardMessages, systemPrompt } from './prompts.js';
 
-export class ChatHttpError extends Error {
+class ChatHttpError extends Error {
   constructor(message, status = 400) {
     super(message);
     this.name = 'ChatHttpError';
@@ -50,7 +50,7 @@ const settle = (promise) =>
 
 // MCP server có nội dung đã được kiểm duyệt khi nạp (RAG ingest quét Lakera một lần; kho kiến thức là nội dung
 // nội bộ tin cậy) → không quét lại kết quả tool mỗi lần truy hồi (mỗi nội dung chỉ gửi Lakera một lần).
-export const PRESCREENED_SERVERS = new Set(['bank_rag']);
+export const PRESCREENED_SERVERS = new Set(['rag']);
 
 // Trích dẫn từ kết quả tool RAG (search_knowledge_base / read_document) để UI hiển thị nguồn.
 function citationsFrom(result) {
@@ -74,7 +74,7 @@ function citationsFrom(result) {
 
 /**
  * @param {object} opts
- * @param {string|null} opts.customerId  khách đã đăng nhập (quyết định tool bank_private + system prompt)
+ * @param {string|null} opts.customerId  khách đã đăng nhập (quyết định tool bank + system prompt)
  * @param {string|null} opts.owner       chủ sở hữu lịch sử/tài liệu khi không có customerId (vd 'a2a' cho Agent Gateway)
  * @param {'chat'|'a2a'} opts.channel    kênh gọi pipeline (web chat hay A2A agent)
  */
@@ -97,6 +97,10 @@ export async function* runChatPipeline({
   // Chỉ lấy tin nhắn user mới nhất từ client; lịch sử hội thoại do server quản lý.
   const userMessage = extractUserMessage(body);
   if (!userMessage) throw new ChatHttpError('Thiếu tin nhắn của người dùng', 400);
+  const requestedGuardMode = body?.guardMode;
+  if (requestedGuardMode != null && requestedGuardMode !== '' && !MODES.includes(requestedGuardMode)) {
+    throw new ChatHttpError('guardMode phải là "enforce" hoặc "monitor".', 400);
+  }
   const conversationId = resolveConversationId(body?.conversationId);
   // Chủ sở hữu lịch sử hội thoại/tài liệu: khách đăng nhập, hoặc kênh (a2a), hoặc khách vãng lai (null).
   const storeOwner = customerId || owner || null;
@@ -177,18 +181,18 @@ export async function* runChatPipeline({
     // Token RAG: chỉ đọc kho kiến thức công khai + tài liệu của chính hội thoại này.
     const ragToken = signMcpToken({ customerId: ragOwner, scope: 'blue:rag:read', conversationId, brand });
     const serverHeaders = (server, spanId) => {
-      if (server === 'bank_private') {
+      if (server === 'bank') {
         return {
-          ...(mcpToken ? { 'x-mcp-bank_private-x-bank-token': `Bearer ${mcpToken}` } : {}),
-          'x-mcp-bank_private-x-bank-brand': brand,
+          ...(mcpToken ? { 'x-mcp-bank-x-bank-token': `Bearer ${mcpToken}` } : {}),
+          'x-mcp-bank-x-bank-brand': brand,
         };
       }
-      if (server === 'bank_public') return { 'x-mcp-bank_public-x-bank-brand': brand };
-      if (server === 'bank_rag') {
+      if (server === 'public') return { 'x-mcp-public-x-bank-brand': brand };
+      if (server === 'rag') {
         return {
-          ...(ragToken ? { 'x-mcp-bank_rag-x-bank-token': `Bearer ${ragToken}` } : {}),
-          'x-mcp-bank_rag-x-bank-brand': brand,
-          ...(spanId ? { 'x-mcp-bank_rag-x-bank-trace': `${ctx.traceId}:${spanId}` } : {}),
+          ...(ragToken ? { 'x-mcp-rag-x-bank-token': `Bearer ${ragToken}` } : {}),
+          'x-mcp-rag-x-bank-brand': brand,
+          ...(spanId ? { 'x-mcp-rag-x-bank-trace': `${ctx.traceId}:${spanId}` } : {}),
         };
       }
       return {};
@@ -196,7 +200,9 @@ export async function* runChatPipeline({
     const discovery = settle(discoverMcpTools({ token: mcpToken, traceId: ctx.traceId, signal }));
 
     // Guardrail config đọc lại mỗi request (cache theo stat file) để thay đổi từ console có hiệu lực ngay.
-    const guardCfg = loadConfig();
+    const baseGuardCfg = loadConfig();
+    // Chat có thể chọn enforce/monitor cho riêng lượt này; không ghi đè cấu hình toàn cục của Console.
+    const guardCfg = requestedGuardMode ? { ...baseGuardCfg, mode: requestedGuardMode } : baseGuardCfg;
     const guardActive = isActive(guardCfg);
     if (!guardActive && process.env.GUARDRAIL_REQUIRE_ACTIVE === 'true') {
       throw new ChatHttpError(
@@ -301,11 +307,20 @@ export async function* runChatPipeline({
                 degraded: true,
                 flagged: false,
                 error: true,
+                mode: guardCfg.mode,
                 ...toolFields,
                 traceId: ctx.traceId,
                 message: UNAVAILABLE_MESSAGE[stage],
               }
-            : { stage, blocked: false, degraded: true, flagged: false, ...toolFields, traceId: ctx.traceId },
+            : {
+                stage,
+                blocked: false,
+                degraded: true,
+                flagged: false,
+                mode: guardCfg.mode,
+                ...toolFields,
+                traceId: ctx.traceId,
+              },
         });
       }
 
@@ -421,7 +436,7 @@ export async function* runChatPipeline({
       throw new ChatHttpError(`Không tải được danh sách tool từ LiteLLM MCP Gateway: ${discovered.error.message}`, 502);
     }
     // Không phơi tool get_my_* cho khách vãng lai; MCP server /mcp/bank vẫn kiểm tra token scoped.
-    const availableMcpTools = discovered.value.filter((t) => t.server !== 'bank_private' || Boolean(ctx.customerId));
+    const availableMcpTools = discovered.value.filter((t) => t.server !== 'bank' || Boolean(ctx.customerId));
     const mcpByRaw = new Map(availableMcpTools.map((t) => [t.rawName, t]));
     const mcpByOriginal = new Map(availableMcpTools.map((t) => [t.originalName, t]));
     const tools = availableMcpTools.map((t) => ({
@@ -500,7 +515,7 @@ export async function* runChatPipeline({
         resultForModel,
         toolError,
         guardrail,
-        citations: toolServer === 'bank_rag' && !toolError ? citationsFrom(result) : [],
+        citations: toolServer === 'rag' && !toolError ? citationsFrom(result) : [],
       };
     };
 

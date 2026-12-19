@@ -15,8 +15,8 @@
 //
 // Gửi bằng OTLP/HTTP JSON tới Langfuse v4 (`/api/public/otel/v1/traces`, chế độ events_only): mỗi lượt chat
 // gom thành một request khi kết thúc; best-effort (lỗi Langfuse không ảnh hưởng chat).
-import { randomBytes } from 'node:crypto';
 import { langfuseConfig } from './langfuse.js';
+import { newSpanId } from './context.js';
 
 const MAX_FIELD_CHARS = 8000;
 const MAX_QUEUE = 50;
@@ -25,10 +25,9 @@ const stats = { exported: 0, failed: 0, lastError: null };
 let flushing = null;
 let failuresInRow = 0;
 
-export const newSpanId = () => randomBytes(8).toString('hex');
 const nowNs = () => BigInt(Date.now()) * 1_000_000n;
 
-export function tracerEnabled() {
+function tracerEnabled() {
   const cfg = langfuseConfig();
   return cfg.configured && process.env.LANGFUSE_TRACING !== 'false';
 }
@@ -261,14 +260,6 @@ export function flushLangfuseTraces() {
     flushing = null;
   });
   return flushing;
-}
-
-export const langfuseTracerStats = () => ({ ...stats, queued: queue.length });
-
-export function resetLangfuseTracer() {
-  queue.length = 0;
-  Object.assign(stats, { exported: 0, failed: 0, lastError: null });
-  failuresInRow = 0;
 }
 
 // Ghi điểm (score) vào Langfuse — vd phản hồi 👍/👎 của khách cho một câu trả lời.

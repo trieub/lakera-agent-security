@@ -175,6 +175,9 @@ export async function runDatasetEvaluation({
       confidence: step.confidence,
       requestId: step.requestId || null,
       latencyMs: step.latencyMs ?? null,
+      measuredLatencyMs: step.measuredLatencyMs ?? step.latencyMs ?? null,
+      lakeraLatencyMs: step.lakeraLatencyMs ?? null,
+      latencySource: step.latencySource || 'measured',
       error: step.error || null,
     });
     if (step.error) {

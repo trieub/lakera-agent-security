@@ -263,12 +263,14 @@ async function setupLiteLLM(env) {
           const keyModels = keyInfo.models || [];
           // So khớp đúng tập model (thừa cũng phải cập nhật, vd key cũ còn quyền ollama/* gây quét trùng).
           const needsModels = !sameSet(keyModels, models);
-          const needsMcp = mcpServers.some((s) => !servers.includes(s));
-          const needsAgents = agentIds.some((a) => !agents.includes(a));
+          const needsMcp = !sameSet(servers, mcpServers);
+          const needsAgents = agentIds.length > 0 && !sameSet(agents, agentIds);
+          // Đổi tên alias key (bank-backend/bank-agent → bank-backend/bank-agent) khi nâng cấp deployment cũ.
+          const needsAlias = (keyInfo.key_alias || null) !== alias;
           // LiteLLM UI hiển thị agent là "Needs Setup" khi agent chưa có virtual key gắn agent_id.
           // Gắn key bank-agent vào đúng agent_id để trạng thái chuyển "Active" (không cần bấm setup thủ công trên UI).
           const needsAgentLink = Boolean(agentId) && (keyInfo.agent_id || null) !== agentId;
-          state = needsModels || needsMcp || needsAgents || needsAgentLink ? 'update' : 'ok';
+          state = needsModels || needsMcp || needsAgents || needsAgentLink || needsAlias ? 'update' : 'ok';
         }
       }
     }
@@ -282,7 +284,9 @@ async function setupLiteLLM(env) {
         headers: auth,
         body: {
           key: current,
+          key_alias: alias,
           models,
+          metadata: { service, tags: ['bank', service] },
           object_permission: { mcp_servers: mcpServers, agents: agentIds },
           ...(agentId ? { agent_id: agentId } : {}),
         },
@@ -292,7 +296,7 @@ async function setupLiteLLM(env) {
           `Không cập nhật được quyền key ${alias}: HTTP ${upd.status} ${JSON.stringify(upd.data).slice(0, 200)}`
         );
       console.log(
-        `[setup] ${alias}: cập nhật quyền models (${models.join(', ')})/MCP/agent${agentId ? ' + gắn agent_id' : ''} cho key ${mask(current)}`
+        `[setup] ${alias}: cập nhật alias/quyền models (${models.join(', ')})/MCP/agent${agentId ? ' + gắn agent_id' : ''} cho key ${mask(current)}`
       );
       return;
     }
@@ -305,7 +309,7 @@ async function setupLiteLLM(env) {
       body: {
         key_alias: alias,
         models,
-        metadata: { service, tags: ['blue', service] },
+        metadata: { service, tags: ['bank', service] },
         object_permission: { mcp_servers: mcpServers, agents: agentIds },
         rpm_limit: 120,
         tpm_limit: 200000,
@@ -322,14 +326,8 @@ async function setupLiteLLM(env) {
     console.log(`[setup] ${alias}: đã tạo virtual key ${mask(key)} → ${envVar}`);
   }
 
-  await ensureKey(
-    'bank-backend',
-    'LITELLM_BACKEND_KEY',
-    'bank-backend',
-    ['bank_public', 'bank_private', 'bank_rag'],
-    backendModels
-  );
-  await ensureKey('bank-agent', 'LITELLM_AGENT_KEY', 'bank-agent', ['bank_public', 'bank_rag'], publicModels);
+  await ensureKey('bank-backend', 'LITELLM_BACKEND_KEY', 'bank-backend', ['public', 'bank', 'rag'], backendModels);
+  await ensureKey('bank-agent', 'LITELLM_AGENT_KEY', 'bank-agent', ['public', 'rag'], publicModels);
 
   if (Object.keys(updates).length) {
     if (process.env.K8S_SECRET_NAME) {

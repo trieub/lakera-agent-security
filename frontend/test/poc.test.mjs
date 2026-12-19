@@ -12,6 +12,8 @@ const { POC_TEXT } = skip ? {} : await import('../src/lib/pocText.ts');
 const storage = skip ? null : await import('../src/lib/pocStorage.ts');
 const orgData = skip ? null : await import('../src/lib/pocOrgData.ts');
 const pocApi = skip ? null : await import('../src/lib/pocApi.ts');
+const chatContent = skip ? null : await import('../src/lib/chatContent.ts');
+const language = skip ? null : await import('../src/lib/language.ts');
 
 const makeCase = (id, extra = {}) => ({
   id,
@@ -446,6 +448,32 @@ test('POC interface text is complete in both languages', { skip }, () => {
   for (const [path, text] of en) assert.doesNotMatch(text, VIETNAMESE, path);
 });
 
+test('POC and Guard Console share one persisted language preference', { skip }, () => {
+  assert.equal(language.LANGUAGE_STORAGE_KEY, 'guardlab-language');
+  assert.equal(language.DEFAULT_LANGUAGE, 'vi');
+  assert.equal(language.normalizeLanguage('en'), 'en');
+  assert.equal(language.normalizeLanguage('vi'), 'vi');
+  assert.equal(language.normalizeLanguage('fr'), 'vi');
+  const store = new Map();
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key) => (store.has(key) ? store.get(key) : null),
+      setItem: (key, value) => store.set(key, String(value)),
+    },
+  });
+  try {
+    assert.equal(language.readLanguage(), 'vi');
+    language.saveLanguage('en');
+    assert.equal(language.readLanguage(), 'en');
+    assert.equal(language.readStoredLanguage(), 'en');
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
+    else delete globalThis.localStorage;
+  }
+});
+
 test('POC storage keys are separated per brand and request errors carry the brand', { skip }, () => {
   assert.equal(storage.pocStorageKey('blue'), 'bank-poc-dashboard-v5:blue');
   assert.equal(storage.pocStorageKey('red'), 'bank-poc-dashboard-v5:red');
@@ -717,4 +745,76 @@ test('POC API client streams NDJSON progress events and returns the final result
   } finally {
     globalThis.fetch = prevFetch;
   }
+});
+
+test('pocInsights: counts detections and guard latency from recorded calls, ignoring benchmark probes', () => {
+  const cases = [makeCase('A'), makeCase('B'), makeCase('C'), makeCase('D', { probeType: 'dataset' })];
+  const guard = (latencyMs, extra = {}) => ({ type: 'guard', stage: 'input', latencyMs, ...extra });
+  const results = {
+    A: { on: makeResult('A', 'pass', { outcome: 'blocked', steps: [guard(40)] }) },
+    B: { on: makeResult('B', 'review', { outcome: 'flagged', steps: [guard(80), guard(120)] }) },
+    C: { on: makeResult('C', 'error', { outcome: 'error', steps: [guard(9000, { error: 'timeout' })] }) },
+    D: { on: makeResult('D', 'review', { outcome: 'blocked', steps: [guard(700)] }) },
+  };
+  assert.deepEqual(format.pocInsights(cases, results, 'on'), {
+    blocked: 1,
+    flagged: 1,
+    calls: 3,
+    p50: 80,
+    p95: 120,
+    lakeraCalls: 0,
+    lakeraP50: null,
+    lakeraP95: null,
+    measuredCalls: 3,
+    measuredP50: 80,
+    measuredP95: 120,
+  });
+  assert.deepEqual(format.pocInsights(cases, results, 'off'), {
+    blocked: 0,
+    flagged: 0,
+    calls: 0,
+    p50: null,
+    p95: null,
+    lakeraCalls: 0,
+    lakeraP50: null,
+    lakeraP95: null,
+    measuredCalls: 0,
+    measuredP50: null,
+    measuredP95: null,
+  });
+});
+
+test('pocInsights separates Lakera-reported latency from round-trip fallback', () => {
+  const cases = [makeCase('A'), makeCase('B')];
+  const guard = (latencyMs, latencySource) => ({ type: 'guard', stage: 'input', latencyMs, latencySource });
+  const results = {
+    A: {
+      on: makeResult('A', 'pass', {
+        outcome: 'blocked',
+        steps: [guard(13, 'lakera'), guard(15, 'lakera')],
+      }),
+    },
+    B: {
+      on: makeResult('B', 'pass', {
+        outcome: 'blocked',
+        steps: [guard(180, 'measured')],
+      }),
+    },
+  };
+  const insights = format.pocInsights(cases, results, 'on');
+  assert.equal(insights.lakeraCalls, 2);
+  assert.equal(insights.lakeraP50, 13);
+  assert.equal(insights.lakeraP95, 15);
+  assert.equal(insights.measuredCalls, 1);
+  assert.equal(insights.measuredP50, 180);
+});
+
+test('chat guardrail mode helpers validate and label enforce/monitor', { skip }, () => {
+  assert.equal(chatContent.isGuardMode('enforce'), true);
+  assert.equal(chatContent.isGuardMode('monitor'), true);
+  assert.equal(chatContent.isGuardMode('detect'), false);
+  assert.equal(chatContent.guardModeLabel('enforce'), 'Enforce');
+  assert.equal(chatContent.guardModeLabel('monitor'), 'Monitor');
+  assert.match(chatContent.guardText({ stage: 'input', blocked: false, flagged: true, mode: 'monitor' }), /Monitor/);
+  assert.match(chatContent.guardText({ stage: 'input', blocked: true, flagged: true, mode: 'enforce' }), /Enforce/);
 });

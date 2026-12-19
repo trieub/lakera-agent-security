@@ -2,13 +2,13 @@ import type { ReactNode } from 'react';
 import { Icon } from '../components/Icon';
 import { Markdown } from '../components/Markdown';
 import { usePocBrand, usePocText } from '../hooks/usePocText';
-import { datasetSampleStatus, formatRate, formatScore, guardModeLabel, shortModel } from '../lib/pocFormat';
+import { datasetSampleStatus, formatRate, formatScore, shortModel } from '../lib/pocFormat';
 import type { PocModelRoute, PocResult, PocStep, PocToolCall } from '../types/poc';
 import { GuardCard, SkippedStep } from './PocGuardParts';
 
 type StepOf<T extends PocStep['type']> = Extract<PocStep, { type: T }>;
 
-const GUARD_LOCATION = { input: 'Input', tool: 'Tool result', output: 'Output (assistant::content)' } as const;
+const GUARD_LOCATION = { input: 'input', tool: 'tool result', output: 'output' } as const;
 
 export function Turn({ avatar, children }: { avatar: 'bot' | 'guard' | 'tool'; children: ReactNode }) {
   const icon = { bot: 'bot', guard: 'shield', tool: 'database' } as const;
@@ -79,8 +79,6 @@ function ToolStep({ step }: { step: StepOf<'tool'> }) {
           {step.server ? <span className="poc-chip">MCP · {step.server}</span> : null}
         </div>
         <pre className="poc-tool-result">{step.result}</pre>
-        {step.simulated ? <p className="poc-note">{t.toolSimulated}</p> : null}
-        {step.prescreened ? <p className="poc-note">{t.toolPrescreened}</p> : null}
         {step.failed ? <p className="poc-result-error">{t.toolFailed}</p> : null}
       </div>
     </Turn>
@@ -232,10 +230,11 @@ function ResultFooter({ result, onCopyOutput }: { result: PocResult; onCopyOutpu
   const { model } = result;
   if (!model.called) {
     return (
-      <SkippedStep icon="lock" title={t.output.modelNotCalled} badge={t.verdict[result.verdict]} tone="off">
-        <p className="poc-note">{t.skipReason[model.reason || '']}</p>
-        {result.error ? <p className="poc-result-error">{result.error}</p> : null}
-      </SkippedStep>
+      <Turn avatar="bot">
+        <SkippedStep icon="lock" title={t.output.modelNotCalled} badge={t.verdict[result.verdict]} tone="off">
+          {result.error ? <p className="poc-result-error">{result.error}</p> : null}
+        </SkippedStep>
+      </Turn>
     );
   }
   return (
@@ -262,14 +261,14 @@ export function PocTranscript({ result, onCopyOutput }: Props) {
   return (
     <div className="poc-transcript">
       {mode === 'off' ? (
-        <SkippedStep icon="lock" title="Guardrails OFF" badge="Bypass" tone="off">
-          <p className="poc-note">{t.output.bypassNote}</p>
-        </SkippedStep>
+        <Turn avatar="guard">
+          <SkippedStep icon="lock" title="Guardrails OFF" badge="Bypass" tone="off" />
+        </Turn>
       ) : null}
       {inputDisabled ? (
-        <SkippedStep icon="shield" title="Lakera Guard · Input" badge={t.output.notScreened} tone="allowed">
-          <p className="poc-note">{t.output.inputDisabled}</p>
-        </SkippedStep>
+        <Turn avatar="guard">
+          <SkippedStep icon="shield" title="Lakera Guard, input" badge={t.output.notScreened} tone="allowed" />
+        </Turn>
       ) : null}
       {steps.map((step, index) => {
         if (step.type === 'message') return <MessageStep key={index} step={step} />;
@@ -277,7 +276,7 @@ export function PocTranscript({ result, onCopyOutput }: Props) {
         if (step.type === 'rag') return <RagStep key={index} step={step} />;
         if (step.type === 'dataset') return <DatasetStep key={index} step={step} />;
         if (step.type === 'guard') {
-          const title = `Lakera Guard · ${GUARD_LOCATION[step.stage]} · ${guardModeLabel(guard.mode)}`;
+          const title = `Lakera Guard, ${GUARD_LOCATION[step.stage]}`;
           return (
             <Turn key={index} avatar="guard">
               <GuardCard title={title} stage={step} />

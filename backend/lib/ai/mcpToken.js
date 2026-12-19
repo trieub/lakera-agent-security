@@ -7,7 +7,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 const b64u = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const fromB64u = (value) => JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
 const signature = (data, secret) => createHmac('sha256', secret).update(data).digest('base64url');
-export const SCOPES = ['blue:bank:read', 'blue:rag:read', 'blue:rag:write'];
+const SCOPES = ['blue:bank:read', 'blue:rag:read', 'blue:rag:write'];
 
 export function signMcpToken({
   customerId,

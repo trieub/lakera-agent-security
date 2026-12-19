@@ -7,6 +7,8 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY server.js staff.js agent.js rag.js setup.js access.js ./
 COPY lib ./lib
 COPY console-ui ./console-ui
+# Some build contexts preserve restrictive file modes on newly added files; the node user must be able to read them.
+RUN chmod -R a+rX /app/lib /app/console-ui && chmod a+r /app/*.js
 # Chỉ đóng gói dữ liệu khách hàng + công khai. data/internal KHÔNG nằm trong image:
 # nó chỉ được mount (read-only) vào container staff-api.
 COPY data/bank ./data/bank

@@ -2,7 +2,7 @@
 // phát hiện prompt injection gián tiếp, yêu cầu tiết lộ prompt/ghi chú nội bộ, ký tự ẩn điều khiển hướng.
 // Không thay thế Lakera Guard — là lớp phòng thủ theo chiều sâu, xác định và nhẹ.
 
-export function foldForScan(input) {
+function foldForScan(input) {
   return String(input ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

@@ -1,6 +1,7 @@
 // POC persistence model:
 // - Settings (language/model/includeModel, per-case guard mode and manual-prompt drafts) persist per brand in
-//   localStorage so the workbench opens with the operator's preferences.
+//   localStorage so the workbench opens with the operator's preferences; the interface language is also mirrored to
+//   the shared `guardlab-language` key so /poc and /console stay in sync.
 // - Test results and manual evidence are SESSION-ONLY: kept in sessionStorage scoped to the backend process
 //   sessionId, so closing the tab clears them and a new ./scripts/bootstrap.sh/backend restart resets them.
 // Pure module (no runtime imports) for unit tests via Node type stripping.

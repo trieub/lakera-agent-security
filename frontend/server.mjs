@@ -352,7 +352,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (isAdminPath(url.pathname) && !adminAuthorized(req)) {
-    sendJson(res, 401, { error: 'Unauthorized' }, { 'WWW-Authenticate': 'Basic realm="Blue Admin"' });
+    sendJson(res, 401, { error: 'Unauthorized' }, { 'WWW-Authenticate': 'Basic realm="Bank Admin"' });
     return;
   }
   if (rateLimited(req, url.pathname)) {

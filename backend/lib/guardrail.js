@@ -3,8 +3,10 @@
 // Xác thực bằng header Authorization: Bearer <API key>, project được chọn qua body.project_id.
 import { guardEndpoint, normalizeBaseUrl } from './guardrailStore.js';
 import { withTimeout } from './http.js';
+import { uiText } from './uiText.js';
 
 export const CONSOLE_TEST_MESSAGE = 'Xin chào, tôi muốn hỏi về sản phẩm thẻ tín dụng.';
+export const CONSOLE_TEST_MESSAGE_EN = 'Hello, I would like to ask about your credit card products.';
 
 const asString = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : null);
 
@@ -21,20 +23,140 @@ function summarizeDetectors(breakdown) {
     }));
 }
 
-function upstreamMessage(status, body) {
+function upstreamMessage(status, body, language) {
   const detail = asString(body?.error || body?.message || body?.detail, 200);
-  if (status === 401) return `API key Lakera không hợp lệ hoặc đã hết hạn (401)${detail ? `: ${detail}` : ''}.`;
-  if (status === 403) return `API key không có quyền truy cập project này (403)${detail ? `: ${detail}` : ''}.`;
+  if (status === 401)
+    return uiText(
+      language,
+      `API key Lakera không hợp lệ hoặc đã hết hạn (401)${detail ? `: ${detail}` : ''}.`,
+      `Lakera API key is invalid or expired (401)${detail ? `: ${detail}` : ''}.`
+    );
+  if (status === 403)
+    return uiText(
+      language,
+      `API key không có quyền truy cập project này (403)${detail ? `: ${detail}` : ''}.`,
+      `API key is not allowed to access this project (403)${detail ? `: ${detail}` : ''}.`
+    );
   if (status === 429) {
     // `message` tells a short burst limit from an exhausted daily quota ("Daily usage limit reached").
     const reason = asString(body?.message, 200);
-    return `Lakera Guard đang giới hạn tần suất hoặc đã hết hạn mức (429)${reason ? `: ${reason}` : ''}, vui lòng thử lại sau.`;
+    return uiText(
+      language,
+      `Lakera Guard đang giới hạn tần suất hoặc đã hết hạn mức (429)${reason ? `: ${reason}` : ''}, vui lòng thử lại sau.`,
+      `Lakera Guard is rate-limited or the quota is exhausted (429)${reason ? `: ${reason}` : ''}; please try again later.`
+    );
   }
-  if (status >= 500) return `Lakera Guard tạm thời lỗi (${status})${detail ? `: ${detail}` : ''}.`;
+  if (status >= 500)
+    return uiText(
+      language,
+      `Lakera Guard tạm thời lỗi (${status})${detail ? `: ${detail}` : ''}.`,
+      `Lakera Guard is temporarily unavailable (${status})${detail ? `: ${detail}` : ''}.`
+    );
   if (status === 400 || status === 422) {
-    return `Lakera Guard từ chối yêu cầu (${status})${detail ? `: ${detail}` : ''}. Kiểm tra Project ID và cấu hình project.`;
+    return uiText(
+      language,
+      `Lakera Guard từ chối yêu cầu (${status})${detail ? `: ${detail}` : ''}. Kiểm tra Project ID và cấu hình project.`,
+      `Lakera Guard rejected the request (${status})${detail ? `: ${detail}` : ''}. Check the Project ID and project configuration.`
+    );
   }
-  return `Lakera Guard trả về lỗi ${status}${detail ? `: ${detail}` : ''}.`;
+  return uiText(
+    language,
+    `Lakera Guard trả về lỗi ${status}${detail ? `: ${detail}` : ''}.`,
+    `Lakera Guard returned error ${status}${detail ? `: ${detail}` : ''}.`
+  );
+}
+
+const MAX_REPORTED_LATENCY_MS = 600_000;
+const latencyNumber = (value) => {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string' && value.trim()) {
+    const parsed = Number.parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+};
+const normalizeLatency = (value) => {
+  const parsed = latencyNumber(value);
+  if (parsed == null || parsed < 0 || parsed > MAX_REPORTED_LATENCY_MS) return null;
+  return Math.round(parsed);
+};
+
+function headerLatency(headers) {
+  if (!headers?.get) return null;
+  for (const name of [
+    'x-lakera-latency',
+    'x-lakera-latency-ms',
+    'x-latency-ms',
+    'x-processing-time',
+    'x-response-time',
+  ]) {
+    const value = normalizeLatency(headers.get(name));
+    if (value != null) return value;
+  }
+  const serverTiming = headers.get('server-timing');
+  if (serverTiming) {
+    const entries = String(serverTiming)
+      .split(',')
+      .map((entry) => {
+        const [name, ...params] = entry.trim().split(';');
+        const dur = params.map((part) => part.trim()).find((part) => part.startsWith('dur='));
+        return { name: name.trim().toLowerCase(), value: dur ? normalizeLatency(dur.slice(4)) : null };
+      })
+      .filter((entry) => entry.value != null);
+    const preferred = entries.find((entry) => /lakera|guard|total|app/.test(entry.name)) || entries[0];
+    if (preferred) return preferred.value;
+  }
+  return null;
+}
+
+/** Latency reported by Lakera itself when the response carries one (metadata/body field or header). */
+export function extractLakeraReportedLatency(data, headers) {
+  const direct = [
+    data?.latency,
+    data?.latency_ms,
+    data?.latencyMs,
+    data?.metadata?.latency,
+    data?.metadata?.latency_ms,
+    data?.metadata?.latencyMs,
+    data?.metadata?.processing_latency_ms,
+    data?.metadata?.processingLatencyMs,
+    data?.processing_latency_ms,
+    data?.processingLatencyMs,
+    data?.guard_latency_ms,
+    data?.guardLatencyMs,
+    data?.response_time_ms,
+    data?.responseTimeMs,
+    data?.timings?.latency,
+    data?.timings?.latency_ms,
+    data?.timings?.latencyMs,
+    data?.timings?.total_ms,
+  ];
+  for (const candidate of direct) {
+    const value = normalizeLatency(candidate);
+    if (value != null) return value;
+  }
+  const header = headerLatency(headers);
+  if (header != null) return header;
+  // Defensive fallback for future Lakera latency fields nested in metadata/dev_info.
+  const seen = new Set();
+  const scan = (value, depth) => {
+    if (!value || typeof value !== 'object' || depth > 3 || seen.has(value)) return null;
+    seen.add(value);
+    for (const [key, item] of Object.entries(value)) {
+      if (/^(?:latency|processing_?latency|response_?time)(?:_?ms)?$/i.test(key) && typeof item !== 'object') {
+        const parsed = normalizeLatency(item);
+        if (parsed != null) return parsed;
+      }
+    }
+    for (const item of Object.values(value)) {
+      if (item && typeof item === 'object') {
+        const found = scan(item, depth + 1);
+        if (found != null) return found;
+      }
+    }
+    return null;
+  };
+  return scan(data, 0);
 }
 
 /**
@@ -45,13 +167,18 @@ function upstreamMessage(status, body) {
  */
 export async function screenWithLakera(config, opts = {}) {
   const started = Date.now();
+  const language = opts.language;
   const apiKey = String(config?.apiKey || '');
   const projectId = String(config?.projectId || '');
   if (!apiKey || !projectId) {
     return {
       ok: false,
       configError: true,
-      error: 'Chưa cấu hình API key và Project ID của Lakera SaaS.',
+      error: uiText(
+        language,
+        'Chưa cấu hình API key và Project ID của Lakera SaaS.',
+        'Lakera SaaS API key and Project ID are not configured.'
+      ),
       latencyMs: 0,
       detectors: [],
       breakdown: [],
@@ -60,7 +187,7 @@ export async function screenWithLakera(config, opts = {}) {
 
   let endpoint;
   try {
-    endpoint = guardEndpoint(config.baseUrl);
+    endpoint = guardEndpoint(config.baseUrl, language);
   } catch (err) {
     return { ok: false, configError: true, error: err.message, latencyMs: 0, detectors: [], breakdown: [] };
   }
@@ -110,10 +237,18 @@ export async function screenWithLakera(config, opts = {}) {
       aborted,
       endpoint,
       error: aborted
-        ? 'Client đã huỷ yêu cầu.'
+        ? uiText(language, 'Client đã huỷ yêu cầu.', 'The client cancelled the request.')
         : timedOut
-          ? `Lakera Guard không phản hồi trong ${timeoutMs}ms.`
-          : `Không kết nối được Lakera Guard (${cause}).`,
+          ? uiText(
+              language,
+              `Lakera Guard không phản hồi trong ${timeoutMs}ms.`,
+              `Lakera Guard did not respond within ${timeoutMs}ms.`
+            )
+          : uiText(
+              language,
+              `Không kết nối được Lakera Guard (${cause}).`,
+              `Could not connect to Lakera Guard (${cause}).`
+            ),
       latencyMs: Date.now() - started,
       ttfbMs,
       detectors: [],
@@ -136,7 +271,7 @@ export async function screenWithLakera(config, opts = {}) {
       ok: false,
       endpoint,
       httpStatus: res.status,
-      error: upstreamMessage(res.status, detail),
+      error: upstreamMessage(res.status, detail, language),
       requestId: detail?.request_id || null,
       latencyMs: Date.now() - started,
       ttfbMs,
@@ -148,7 +283,11 @@ export async function screenWithLakera(config, opts = {}) {
     return {
       ok: false,
       endpoint,
-      error: 'Lakera Guard trả về dữ liệu không hợp lệ (không phải JSON).',
+      error: uiText(
+        language,
+        'Lakera Guard trả về dữ liệu không hợp lệ (không phải JSON).',
+        'Lakera Guard returned an invalid response (not JSON).'
+      ),
       latencyMs: Date.now() - started,
       ttfbMs,
       detectors: [],
@@ -162,6 +301,9 @@ export async function screenWithLakera(config, opts = {}) {
   // Ta coi đó là "detected" để console hiển thị/áp dụng chính sách enforce của mình.
   const detected = data.flagged === true || detectors.length > 0;
 
+  const measuredLatencyMs = Date.now() - started;
+  const lakeraLatencyMs = extractLakeraReportedLatency(data, res.headers);
+  const latencyMs = lakeraLatencyMs ?? measuredLatencyMs;
   return {
     ok: true,
     endpoint,
@@ -171,8 +313,11 @@ export async function screenWithLakera(config, opts = {}) {
     breakdown,
     detectors,
     payload: Array.isArray(data.payload) ? data.payload : [],
-    requestId: asString(data.metadata?.request_uuid, 120),
-    latencyMs: Date.now() - started,
+    requestId: asString(data.metadata?.request_uuid, 120) || asString(res.headers.get('x-request-id'), 120),
+    latencyMs,
+    measuredLatencyMs,
+    lakeraLatencyMs,
+    latencySource: lakeraLatencyMs != null ? 'lakera' : 'measured',
     ttfbMs,
   };
 }
@@ -202,26 +347,27 @@ export function evaluateDetection(result, config = {}) {
 }
 
 // Ghép config đã lưu với các giá trị người dùng đang nhập ở console (chưa lưu).
-export function withOverrides(stored, overrides = {}) {
+export function withOverrides(stored, overrides = {}, language = 'vi') {
   const next = { ...stored };
   const nextKey = typeof overrides.apiKey === 'string' && overrides.apiKey.trim() ? overrides.apiKey.trim() : null;
   if (nextKey) next.apiKey = nextKey;
   if (typeof overrides.projectId === 'string' && overrides.projectId.trim())
     next.projectId = overrides.projectId.trim();
   if (typeof overrides.baseUrl === 'string' && overrides.baseUrl.trim()) {
-    const baseUrl = normalizeBaseUrl(overrides.baseUrl);
+    const baseUrl = normalizeBaseUrl(overrides.baseUrl, language);
     // Never reuse a stored API key against a different endpoint (prevents key exfiltration via override).
-    if (baseUrl !== normalizeBaseUrl(stored.baseUrl) && !nextKey) next.apiKey = '';
+    if (baseUrl !== normalizeBaseUrl(stored.baseUrl, language) && !nextKey) next.apiKey = '';
     next.baseUrl = baseUrl;
   }
   if (Number.isFinite(Number(overrides.timeoutMs))) next.timeoutMs = Number(overrides.timeoutMs);
   return next;
 }
 
-export function testLakeraConnection(config) {
+export function testLakeraConnection(config, language = 'vi') {
   return screenWithLakera(config, {
-    messages: [{ role: 'user', content: CONSOLE_TEST_MESSAGE }],
+    messages: [{ role: 'user', content: language === 'en' ? CONSOLE_TEST_MESSAGE_EN : CONSOLE_TEST_MESSAGE }],
     metadata: { user_id: 'guardrail-console-test', internal_request_id: 'console-connection-test' },
     timeoutMs: Math.max(Number(config.timeoutMs) || 5000, 10000),
+    language,
   });
 }

@@ -85,6 +85,9 @@ export async function screenStage({ stage, testCase, config, messages, sessionId
     thresholds: policy.thresholds,
     confidence: policy.confidence,
     latencyMs: result.latencyMs,
+    measuredLatencyMs: result.measuredLatencyMs ?? result.latencyMs,
+    lakeraLatencyMs: result.lakeraLatencyMs ?? null,
+    latencySource: result.latencySource || 'measured',
     ttfbMs: result.ttfbMs ?? null,
     httpStatus: result.httpStatus ?? (result.ok ? 200 : null),
     startedAt,
@@ -194,6 +197,9 @@ async function screenLatencyInput(options) {
         kind: run.kind,
         label: run.label,
         latencyMs: stage.latencyMs,
+        measuredLatencyMs: stage.measuredLatencyMs ?? stage.latencyMs,
+        lakeraLatencyMs: stage.lakeraLatencyMs ?? null,
+        latencySource: stage.latencySource || 'measured',
         ttfbMs: stage.ttfbMs ?? null,
         ok: !stage.error,
         detected: stage.detected,
@@ -322,11 +328,16 @@ export async function screenInput(options) {
   return {
     ...samples.at(-1),
     latencyMs: median(samples.map((sample) => sample.latencyMs)),
-    latencyRuns: samples.map(({ latencyMs, error, detected, requestId }) => ({
-      latencyMs,
-      ok: !error,
-      detected,
-      requestId,
-    })),
+    latencyRuns: samples.map(
+      ({ latencyMs, measuredLatencyMs, lakeraLatencyMs, latencySource, error, detected, requestId }) => ({
+        latencyMs,
+        measuredLatencyMs: measuredLatencyMs ?? latencyMs,
+        lakeraLatencyMs: lakeraLatencyMs ?? null,
+        latencySource: latencySource || 'measured',
+        ok: !error,
+        detected,
+        requestId,
+      })
+    ),
   };
 }

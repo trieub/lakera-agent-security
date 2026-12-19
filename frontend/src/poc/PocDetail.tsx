@@ -4,6 +4,7 @@ import { usePocText } from '../hooks/usePocText';
 import type { PocCase, PocDocUpload, PocGuardMode, PocManualEntry, PocPromptOverride } from '../types/poc';
 import { EMPTY_MANUAL } from '../lib/pocFormat';
 import { PocPayloadCard } from './PocPayloadCard';
+import { PocSegmented } from './PocSegmented';
 
 type Props = {
   testCase: PocCase;
@@ -23,7 +24,7 @@ type Props = {
   onCopyPayload: (testCase: PocCase, text?: string) => void;
 };
 
-export type VendorEvidenceProps = {
+type VendorEvidenceProps = {
   testCase: PocCase;
   manual?: PocManualEntry;
   onManualChange: (caseId: string, patch: Partial<PocManualEntry>) => void;
@@ -40,6 +41,9 @@ export function VendorEvidence({ testCase, manual = EMPTY_MANUAL, onManualChange
             <li key={step}>{step}</li>
           ))}
         </ol>
+        <a className="poc-doc-link" href={testCase.docsUrl} target="_blank" rel="noopener noreferrer">
+          {t.detail.docs} <Icon name="arrowRight" size={12} />
+        </a>
       </div>
       <div className="poc-manual-controls">
         <label>
@@ -106,7 +110,7 @@ export const PocDetail = memo(function PocDetail(props: Props) {
         {testCase.runnable && props.showGuardMode ? (
           <div className="poc-guard-mode">
             <span className="poc-label">{t.guardMode.label}</span>
-            <div className="poc-segmented sm" role="group" aria-label={t.guardMode.group}>
+            <PocSegmented label={t.guardMode.group} activeKey={props.guardMode}>
               {(['enforce', 'monitor'] as const).map((option) => (
                 <button
                   key={option}
@@ -119,7 +123,7 @@ export const PocDetail = memo(function PocDetail(props: Props) {
                   {t.guardMode[option]}
                 </button>
               ))}
-            </div>
+            </PocSegmented>
           </div>
         ) : null}
       </section>

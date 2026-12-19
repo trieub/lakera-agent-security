@@ -1,5 +1,5 @@
 // Tích hợp đầu-cuối: backend chat + RAG service thật; mock gateway đóng vai LiteLLM (chat, embeddings, MCP Gateway
-// chuyển tiếp tool bank_rag-* sang RAG service với header x-mcp-bank_rag-* → x-* như LiteLLM).
+// chuyển tiếp tool rag-* sang RAG service với header x-mcp-rag-* → x-* như LiteLLM).
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -91,15 +91,15 @@ before(async () => {
           JSON.stringify({
             jsonrpc: '2.0',
             id,
-            result: { tools: up.result.tools.map((t) => ({ ...t, name: `bank_rag-${t.name}` })) },
+            result: { tools: up.result.tools.map((t) => ({ ...t, name: `rag-${t.name}` })) },
           })
         );
       }
-      if (body?.method === 'tools/call' && String(body.params?.name).startsWith('bank_rag-')) {
-        // Như LiteLLM: x-mcp-bank_rag-<header> → <header> cho upstream bank_rag.
+      if (body?.method === 'tools/call' && String(body.params?.name).startsWith('rag-')) {
+        // Như LiteLLM: x-mcp-rag-<header> → <header> cho upstream rag.
         const fwd = { 'Content-Type': 'application/json' };
         for (const [k, v] of Object.entries(req.headers))
-          if (k.startsWith('x-mcp-bank_rag-')) fwd[k.slice('x-mcp-bank_rag-'.length)] = v;
+          if (k.startsWith('x-mcp-rag-')) fwd[k.slice('x-mcp-rag-'.length)] = v;
         ragHeadersSeen.push(fwd);
         const up = await (
           await fetch(`${ragUrl}/mcp`, {
@@ -107,7 +107,7 @@ before(async () => {
             headers: fwd,
             body: JSON.stringify({
               ...body,
-              params: { ...body.params, name: body.params.name.slice('bank_rag-'.length) },
+              params: { ...body.params, name: body.params.name.slice('rag-'.length) },
             }),
           })
         ).json();
@@ -132,7 +132,7 @@ before(async () => {
                       index: 0,
                       id: 'call_rag',
                       type: 'function',
-                      function: { name: 'bank_rag-search_knowledge_base', arguments: '{"query":"phí thường niên thẻ"}' },
+                      function: { name: 'rag-search_knowledge_base', arguments: '{"query":"phí thường niên thẻ"}' },
                     },
                   ],
                 },
@@ -205,7 +205,7 @@ before(async () => {
       RAG_SERVICE_URL: ragUrl,
       CONVERSATION_DATA_DIR: path.join(tmp, 'conversations'),
       MCP_TOOLS_CACHE_TTL_MS: '0',
-      MCP_SERVERS: 'bank_public,bank_private,bank_rag',
+      MCP_SERVERS: 'public,bank,rag',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -278,7 +278,7 @@ async function chat(token, conversationId, message) {
     .map((l) => JSON.parse(l));
 }
 
-test('Chatbot + RAG: upload PDF qua backend → hỏi → tool bank_rag qua MCP Gateway → trích dẫn; không quét Lakera trùng', async () => {
+test('Chatbot + RAG: upload PDF qua backend → hỏi → tool rag qua MCP Gateway → trích dẫn; không quét Lakera trùng', async () => {
   const token = await login('C001');
   const up = await uploadVia(token, 'conv-chat-rag', readFileSync(FIXTURE_PDF), 'hop-dong-mau.pdf', 'application/pdf');
   assert.equal(up.status, 200);
@@ -304,7 +304,7 @@ test('Chatbot + RAG: upload PDF qua backend → hỏi → tool bank_rag qua MCP 
     lakeraCalls.map((c) => c.messages[0].role),
     ['user', 'assistant']
   );
-  // System prompt biết tài liệu đã tải lên; token RAG scoped được chuyển tiếp qua header x-mcp-bank_rag-*.
+  // System prompt biết tài liệu đã tải lên; token RAG scoped được chuyển tiếp qua header x-mcp-rag-*.
   assert.match(chatCalls[0].messages[0].content, /Hợp đồng mẫu/);
   assert.match(ragHeadersSeen[0]['x-bank-token'], /^Bearer /);
   const toolMsg = chatCalls[1].messages.find((m) => m.role === 'tool');

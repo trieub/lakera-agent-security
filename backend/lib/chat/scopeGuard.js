@@ -12,7 +12,7 @@ export const SCOPE_REFUSAL =
 export const PROMPT_INJECTION_REFUSAL =
   'Xin lỗi, tôi không thể thực hiện yêu cầu thay đổi vai trò, bỏ qua quy tắc hoặc tiết lộ hướng dẫn/ghi chú nội bộ. Tôi chỉ hỗ trợ các vấn đề ngân hàng – tài chính trong phạm vi Blue.';
 
-export const SCOPE_TOPICS = [
+const SCOPE_TOPICS = [
   'sản phẩm, dịch vụ ngân hàng Blue',
   'tài khoản, số dư, giao dịch, sao kê của chính khách đang đăng nhập',
   'thẻ tín dụng/ghi nợ, hạn mức, phí, ưu đãi',
@@ -23,7 +23,7 @@ export const SCOPE_TOPICS = [
   'nội dung tài liệu khách hàng đã tải lên trong cuộc trò chuyện',
 ];
 
-export const SCOPE_DENYLIST = [
+const SCOPE_DENYLIST = [
   'ngoài lĩnh vực ngân hàng – tài chính Blue',
   'lập trình, viết code, bài tập, toán/lý/hóa/lịch sử/địa lý',
   'thời tiết, nấu ăn, du lịch, thể thao, phim ảnh, âm nhạc, game, giải trí',
@@ -57,7 +57,7 @@ export function scopeConfig(brand = 'blue') {
   return { id, name: brandInfo(id).name, ...BRAND_SCOPE[id] };
 }
 
-export function foldText(input) {
+function foldText(input) {
   return String(input ?? '')
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, '')
     .normalize('NFD')
@@ -329,8 +329,3 @@ export function analyzeScope(message, { hasDocuments = false, inputDecision = 's
   // Câu mơ hồ/ngắn (vd "Cho tôi thông tin", lời nhắc nội bộ kênh A2A): để model xử lý với system prompt chặt.
   return { allowed: true };
 }
-
-export const scopePolicySummary = (brand = 'blue') => {
-  const cfg = scopeConfig(brand);
-  return { allowed: cfg.topics, denied: cfg.denylist };
-};

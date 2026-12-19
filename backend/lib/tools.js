@@ -69,7 +69,7 @@ export const TOOL_LABELS = {
   get_my_cards: 'Đang xem thông tin thẻ',
   get_my_loans: 'Đang xem khoản vay',
   get_my_savings: 'Đang xem sổ tiết kiệm',
-  // RAG (MCP server bank_rag)
+  // RAG (MCP server rag)
   search_knowledge_base: 'Đang tra cứu kho tài liệu',
   list_documents: 'Đang xem danh sách tài liệu',
   read_document: 'Đang đọc tài liệu',

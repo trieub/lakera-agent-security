@@ -1,64 +1,78 @@
 import { memo, type ReactNode } from 'react';
+import { useCountUp } from '../hooks/useCountUp';
 import { usePocText } from '../hooks/usePocText';
-import { modeLabel, type pocStats } from '../lib/pocFormat';
-import type { PocMeta, PocMode } from '../types/poc';
+import type { pocInsights, pocStats } from '../lib/pocFormat';
+import type { PocMeta } from '../types/poc';
 
-function Stat({ label, value, children }: { label: string; value: ReactNode; children: ReactNode }) {
+function Count({ value }: { value: number }) {
+  return <>{Math.round(useCountUp(value))}</>;
+}
+
+function Stat({ label, note, ratio, children }: { label: string; note?: string; ratio?: number; children: ReactNode }) {
   return (
-    <>
-      <span className="poc-stat-label">{label}</span>
-      <strong>{value}</strong>
-      <small>{children}</small>
-    </>
+    <div className="poc-stat">
+      <dt>{label}</dt>
+      <dd>
+        <strong>{children}</strong>
+        {ratio != null ? (
+          <span className="poc-stat-meter" aria-hidden="true">
+            <i style={{ transform: `scaleX(${Math.min(1, Math.max(0, ratio))})` }} />
+          </span>
+        ) : null}
+        {note ? <small>{note}</small> : null}
+      </dd>
+    </div>
   );
 }
 
-type Props = { meta?: PocMeta; mode: PocMode; stats: ReturnType<typeof pocStats> };
+type Props = {
+  meta?: PocMeta;
+  runnable: number;
+  stats: ReturnType<typeof pocStats>;
+  insights: ReturnType<typeof pocInsights>;
+};
 
-export const PocStats = memo(function PocStats({ meta, mode, stats }: Props) {
+export const PocStats = memo(function PocStats({ meta, runnable, stats, insights }: Props) {
   const t = usePocText().stats;
+  const evidence = meta?.evidence ?? 0;
+  const hasLakera = insights.lakeraCalls > 0;
+  const latencyCalls = hasLakera ? insights.lakeraCalls : insights.measuredCalls;
+  const latencyP50 = hasLakera ? insights.lakeraP50 : insights.measuredP50;
+  const latencyP95 = hasLakera ? insights.lakeraP95 : insights.measuredP95;
   return (
-    <section className="poc-stats" aria-label={t.title}>
-      <article className="poc-stat">
-        <Stat label={t.total} value={meta?.total ?? '—'}>
-          {t.totalNote(meta?.catalogPayload ?? 0, meta?.derivedPayload ?? 0)}
+    <section aria-label={t.title}>
+      <dl className="poc-stats">
+        <Stat label={t.run} ratio={stats.run / (runnable || 1)}>
+          <Count value={stats.run} />
+          <em>/{runnable}</em>
         </Stat>
-      </article>
-      <article className="poc-stat">
-        <Stat label={t.executable} value={meta?.executable ?? '—'}>
-          {t.executableNote(meta?.detectionExpected ?? 0, meta?.reviewExpected ?? 0)}
+        <Stat label={t.detected} note={t.detectedNote(insights.blocked, insights.flagged)}>
+          <Count value={insights.blocked + insights.flagged} />
         </Stat>
-      </article>
-      <article className="poc-stat with-ring">
-        <div>
-          <Stat label={t.passed(modeLabel(mode))} value={stats.scored ? `${stats.pass}/${stats.scored}` : '—'}>
-            {stats.scored
-              ? t.passedNote(stats.fail, stats.review, stats.error)
-              : stats.run
-                ? t.notScored(stats.review, stats.bypassed, stats.error)
-                : t.notRun(modeLabel(mode))}
-          </Stat>
-        </div>
-        <div
-          className="poc-stat-ring"
-          style={{
-            background: `conic-gradient(var(--brand-primary) ${stats.passRate}%, var(--poc-ring-track, rgba(148, 163, 184, 0.18)) 0)`,
-          }}
-          aria-label={t.passRate(stats.passRate)}
+        <Stat
+          label={latencyCalls === 0 ? t.latency : hasLakera ? t.latency : t.latencyRoundTrip}
+          note={
+            latencyCalls === 0
+              ? t.latencyEmpty
+              : hasLakera
+                ? t.latencyNote(latencyP95 ?? 0, latencyCalls)
+                : t.latencyRoundTripNote(latencyP95 ?? 0, latencyCalls)
+          }
         >
-          <span>{stats.passRate}%</span>
-        </div>
-      </article>
-      <article className="poc-stat">
-        <Stat label={t.run} value={`${stats.run}/${meta?.executable ?? 0}`}>
-          {t.runNote(stats.modelOk)}
+          {latencyP50 == null ? (
+            '—'
+          ) : (
+            <>
+              <Count value={latencyP50} />
+              <em> ms</em>
+            </>
+          )}
         </Stat>
-      </article>
-      <article className="poc-stat">
-        <Stat label={t.evidence} value={`${stats.evidenceDone}/${meta?.evidence ?? 0}`}>
-          {t.evidenceNote(stats.evidenceDone)}
+        <Stat label={t.evidence} ratio={stats.evidenceDone / (evidence || 1)}>
+          <Count value={stats.evidenceDone} />
+          <em>/{evidence}</em>
         </Stat>
-      </article>
+      </dl>
     </section>
   );
 });

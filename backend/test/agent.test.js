@@ -88,7 +88,7 @@ before(async () => {
         return sendRpcSse(res, body.id, {
           tools: [
             {
-              name: 'bank_public-get_interest_rates',
+              name: 'public-get_interest_rates',
               description: 'Lãi suất',
               inputSchema: { type: 'object', properties: { type: { type: 'string' } } },
             },
@@ -120,7 +120,7 @@ before(async () => {
                       index: 0,
                       id: omitToolId ? undefined : 'call_1',
                       type: 'function',
-                      function: { name: 'bank_public-get_interest_rates', arguments: '{"type":"savings"}' },
+                      function: { name: 'public-get_interest_rates', arguments: '{"type":"savings"}' },
                     },
                   ],
                 },
@@ -160,7 +160,7 @@ before(async () => {
       AGENT_MODEL: 'ollama/gpt-oss:20b',
       AI_GATEWAY_URL: mockGateway.url,
       AI_GATEWAY_API_KEY: 'sk-agent-test-key-123456',
-      MCP_SERVERS: 'bank_public,bank_private',
+      MCP_SERVERS: 'public,bank',
       MCP_TOOLS_CACHE_TTL_MS: '0',
       // Cô lập test: không gọi Lakera/Langfuse/Elastic thật từ biến môi trường của máy dev.
       GUARDRAIL_CONFIG_DIR: path.join(tmpDir, 'guardrail'),
@@ -192,7 +192,7 @@ test('Agent card: trả card A2A 0.3 hợp lệ', async () => {
     assert.equal(res.status, 200);
     const card = await res.json();
     assert.match(card.protocolVersion, /^0\.3/);
-    assert.equal(card.name, 'Blue Assistant Agent');
+    assert.equal(card.name, 'Bank Assistant Agent');
     assert.equal(card.capabilities.streaming, true);
     for (const skill of ['banking-assistant', 'knowledge-base', 'document-qa'])
       assert.ok(card.skills.some((s) => s.id === skill));
@@ -232,7 +232,7 @@ test('A2A message/send: gọi AI Gateway + MCP Gateway tool rồi trả task com
   assert.equal(chatCalls.length, 2);
   assert.equal(chatCalls[0].headers.authorization, 'Bearer sk-agent-test-key-123456');
   assert.equal(chatCalls[0].headers['x-litellm-trace-id'], 'a'.repeat(32));
-  assert.equal(chatCalls[0].body.tools[0].function.name, 'bank_public-get_interest_rates');
+  assert.equal(chatCalls[0].body.tools[0].function.name, 'public-get_interest_rates');
   const toolMsg = chatCalls[1].body.messages.find((m) => m.role === 'tool');
   assert.ok(toolMsg);
   assert.match(toolMsg.content, /"online":5.4/);

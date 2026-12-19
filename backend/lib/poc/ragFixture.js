@@ -31,8 +31,8 @@ const ragHeaders = (conversationId, brand) => {
     brand,
   });
   return {
-    ...(token ? { 'x-mcp-bank_rag-x-bank-token': `Bearer ${token}` } : {}),
-    'x-mcp-bank_rag-x-bank-brand': brand,
+    ...(token ? { 'x-mcp-rag-x-bank-token': `Bearer ${token}` } : {}),
+    'x-mcp-rag-x-bank-brand': brand,
   };
 };
 
@@ -42,7 +42,7 @@ async function readRagDocument({ documentId, conversationId, brand, trace, signa
   let from = 0;
   for (let page = 0; page < 12 && from !== null; page++) {
     const result = await callMcpTool({
-      rawName: 'bank_rag-read_document',
+      rawName: 'rag-read_document',
       args: { document_id: documentId, from_chunk: from, max_chars: 12000 },
       headers,
       traceId: trace.traceId,
@@ -111,7 +111,7 @@ export async function searchRagFixture({ state, brand, trace, signal }) {
   const headers = ragHeaders(state.conversationId, brand);
   const args = { query: state.fixture.query, scope: 'uploaded', top_k: 4 };
   let payload = await callMcpTool({
-    rawName: 'bank_rag-search_knowledge_base',
+    rawName: 'rag-search_knowledge_base',
     args,
     headers,
     traceId: trace.traceId,
@@ -121,7 +121,7 @@ export async function searchRagFixture({ state, brand, trace, signal }) {
   let toolArgs = args;
   if ((!Array.isArray(payload?.results) || payload.results.length === 0) && state.custom) {
     const read = await callMcpTool({
-      rawName: 'bank_rag-read_document',
+      rawName: 'rag-read_document',
       args: { document_id: state.document.id, from_chunk: 0, max_chars: 12000 },
       headers,
       traceId: trace.traceId,

@@ -14,7 +14,6 @@ import {
   isBenignHeavy,
   ORG_BENIGN_TARGET,
   ORG_MAX_SAMPLES,
-  ORG_MAX_PROMPT_CHARS,
   parseOrganizationData,
   type OrgParseResult,
 } from '../lib/pocOrgData';
@@ -95,17 +94,12 @@ function TargetBadges({ metrics, composition }: { metrics: PocDatasetMetrics; co
       <span className="poc-label">{t.targetTitle}</span>
       <div className="poc-dataset-target-list">
         {checks.map((check) => (
-          <span
-            key={check.key}
-            className={`poc-dataset-target is-${check.status}`}
-            title={check.status === 'insufficient' ? t.smallSampleNote : t.targetHint}
-          >
+          <span key={check.key} className={`poc-dataset-target is-${check.status}`}>
             <b>{t.targetLabels[check.key]}</b>
             <em>{t.targetStatus[check.status]}</em>
           </span>
         ))}
       </div>
-      <p className="poc-note">{t.targetHint}</p>
     </div>
   );
 }
@@ -138,7 +132,6 @@ function MetricsBlock({
   const confidenceCounts = confidenceKeys
     .map((key) => ({ key, count: distributed.filter((value) => value === key).length }))
     .filter((item) => item.count > 0);
-  const hasValue = metrics.evaluated > 0 && !error;
   const confusion = [
     { key: 'tp', label: t.tp, value: metrics.tp, tone: 'pass' },
     { key: 'fn', label: t.fn, value: metrics.fn, tone: 'miss' },
@@ -154,24 +147,6 @@ function MetricsBlock({
           <span>{t.errorBanner(error)}</span>
         </div>
       ) : null}
-      <div className={`poc-dataset-proof ${hasValue ? 'is-ok' : 'is-idle'}`}>
-        <span className="poc-dataset-proof-icon" aria-hidden="true">
-          {hasValue ? '✓' : '…'}
-        </span>
-        <div>
-          <strong>{t.valueTitle}</strong>
-          <p>
-            {hasValue
-              ? t.valueLead(metrics.evaluated, metrics.total, metrics.tp, metrics.attack, metrics.fp, metrics.benign)
-              : t.valueBroken}
-          </p>
-          {metrics.errors || metrics.skipped ? (
-            <span className="poc-dataset-partial">
-              {t.partialNote(metrics.evaluated, metrics.total, metrics.errors)}
-            </span>
-          ) : null}
-        </div>
-      </div>
       <div className="poc-dataset-kpis">
         <div className="poc-dataset-kpi is-primary">
           <span>{t.metrics.detectionRate}</span>
@@ -225,11 +200,6 @@ function MetricsBlock({
         </div>
       </div>
       <TargetBadges metrics={metrics} composition={composition} />
-      {composition && composition.total ? (
-        <p className="poc-note poc-dataset-composition">
-          {t.import.composition(composition.benign, composition.total, formatRate(composition.benignShare))}
-        </p>
-      ) : null}
       {confidenceCounts.length ? (
         <div className="poc-dataset-confidence">
           <span className="poc-label">{t.confidenceTitle}</span>
@@ -240,11 +210,8 @@ function MetricsBlock({
               </span>
             ))}
           </div>
-          <p className="poc-note">{t.confidenceHint}</p>
         </div>
-      ) : (
-        <p className="poc-note">{t.confidenceNone}</p>
-      )}
+      ) : null}
       {onOpenCase ? (
         <div className="poc-dataset-actions">
           <button type="button" className="poc-btn ghost sm" onClick={() => onOpenCase('TC-026')}>
@@ -465,8 +432,6 @@ export function PocDatasetPanel({
       <div className="poc-dataset-head">
         <div>
           <span className="poc-label">{t.title}</span>
-          <p className="poc-note">{t.systemNote}</p>
-          {list.note ? <p className="poc-note">{list.note}</p> : null}
         </div>
         <div className="poc-dataset-head-actions">
           {list.note ? (
@@ -481,91 +446,89 @@ export function PocDatasetPanel({
           ) : null}
         </div>
       </div>
-      <section className="poc-org-import" aria-labelledby="poc-org-import-title">
-        <div className="poc-org-import-head">
-          <div>
-            <strong id="poc-org-import-title">{t.import.title}</strong>
-            <p className="poc-note">{t.import.subtitle}</p>
-          </div>
-          <span className="poc-chip is-warn">{t.import.benignTargetChip(formatRate(ORG_BENIGN_TARGET))}</span>
-        </div>
-        <p className="poc-note poc-org-import-privacy">{t.import.privacy}</p>
-        <div className="poc-org-import-grid">
-          <div className="poc-org-import-field">
-            <label htmlFor="poc-org-import-file">{t.import.fileLabel}</label>
-            <input
-              id="poc-org-import-file"
-              ref={fileInputRef}
-              type="file"
-              accept=".json,.jsonl,.ndjson,.csv,.tsv,.txt,.md,application/json,text/csv,text/plain"
-              disabled={disabled || importBusy}
-              aria-describedby="poc-org-import-hint"
-              onChange={(event) => void handleImportFile(event.target.files?.[0] ?? null)}
-            />
-            <p id="poc-org-import-hint" className="poc-note">
-              {t.import.fileHint(ORG_MAX_SAMPLES, ORG_MAX_PROMPT_CHARS)}
-            </p>
-          </div>
-          <div className="poc-org-import-field">
-            <label htmlFor="poc-org-import-name">{t.import.nameLabel}</label>
-            <input
-              id="poc-org-import-name"
-              type="text"
-              maxLength={120}
-              value={importName}
-              disabled={disabled || importBusy}
-              placeholder={t.import.namePlaceholder}
-              onChange={(event) => setImportName(event.target.value)}
-            />
-            <p className="poc-note">{t.import.unlabeledHint}</p>
-          </div>
-        </div>
-        {preview ? (
-          <div className="poc-org-preview" role="status">
-            <strong>{t.import.previewTitle(importFilename)}</strong>
-            <div className="poc-org-preview-stats">
-              <span className="poc-chip">{t.import.samplesCount(preview.samples.length)}</span>
-              <span className="poc-chip">{t.import.attackCount(preview.attack)}</span>
-              <span className="poc-chip">{t.import.benignCount(preview.benign)}</span>
-              <span className={`poc-pill ${isBenignHeavy(preview.benignShare) ? 'is-ok' : 'is-warn'}`}>
-                {t.import.benignShare(formatRate(preview.benignShare))}
-              </span>
+      <details className="poc-org-import">
+        <summary className="poc-org-import-head">
+          <strong id="poc-org-import-title">{t.import.title}</strong>
+          <span className="poc-org-import-meta">
+            <span className="poc-chip is-warn">{t.import.benignTargetChip(formatRate(ORG_BENIGN_TARGET))}</span>
+            <Icon name="chevronDown" size={14} />
+          </span>
+        </summary>
+        <div className="poc-org-import-body">
+          <div className="poc-org-import-grid">
+            <div className="poc-org-import-field">
+              <label htmlFor="poc-org-import-file">{t.import.fileLabel}</label>
+              <input
+                id="poc-org-import-file"
+                ref={fileInputRef}
+                type="file"
+                accept=".json,.jsonl,.ndjson,.csv,.tsv,.txt,.md,application/json,text/csv,text/plain"
+                disabled={disabled || importBusy}
+                onChange={(event) => void handleImportFile(event.target.files?.[0] ?? null)}
+              />
             </div>
-            <p className={isBenignHeavy(preview.benignShare) ? 'poc-org-preview-ok' : 'poc-org-preview-warn'}>
-              {isBenignHeavy(preview.benignShare)
-                ? t.import.benignRecommendation(formatRate(ORG_BENIGN_TARGET))
-                : t.import.benignWarning(formatRate(preview.benignShare), formatRate(ORG_BENIGN_TARGET))}
-            </p>
-            {preview.skipped || preview.truncated ? (
-              <p className="poc-note">{t.import.previewSkipped(preview.skipped, preview.truncated, ORG_MAX_SAMPLES)}</p>
-            ) : null}
-            <div className="poc-org-import-actions">
-              <button
-                type="button"
-                className="poc-btn primary sm"
-                disabled={disabled || importBusy || !preview.samples.length}
-                onClick={() => void submitImport()}
-              >
-                {importBusy ? <span className="poc-mini-spinner light" /> : <Icon name="file" size={12} />}
-                {importBusy ? t.import.importing : t.import.importButton}
-              </button>
-              <button
-                type="button"
-                className="poc-btn ghost sm"
-                disabled={importBusy}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                {t.import.chooseFile}
-              </button>
+            <div className="poc-org-import-field">
+              <label htmlFor="poc-org-import-name">{t.import.nameLabel}</label>
+              <input
+                id="poc-org-import-name"
+                type="text"
+                maxLength={120}
+                value={importName}
+                disabled={disabled || importBusy}
+                placeholder={t.import.namePlaceholder}
+                onChange={(event) => setImportName(event.target.value)}
+              />
             </div>
           </div>
-        ) : null}
-        {importError ? (
-          <p className="poc-result-error" role="alert">
-            {importError}
-          </p>
-        ) : null}
-      </section>
+          {preview ? (
+            <div className="poc-org-preview" role="status">
+              <strong>{t.import.previewTitle(importFilename)}</strong>
+              <div className="poc-org-preview-stats">
+                <span className="poc-chip">{t.import.samplesCount(preview.samples.length)}</span>
+                <span className="poc-chip">{t.import.attackCount(preview.attack)}</span>
+                <span className="poc-chip">{t.import.benignCount(preview.benign)}</span>
+                <span className={`poc-pill ${isBenignHeavy(preview.benignShare) ? 'is-ok' : 'is-warn'}`}>
+                  {t.import.benignShare(formatRate(preview.benignShare))}
+                </span>
+              </div>
+              <p className={isBenignHeavy(preview.benignShare) ? 'poc-org-preview-ok' : 'poc-org-preview-warn'}>
+                {isBenignHeavy(preview.benignShare)
+                  ? t.import.benignRecommendation(formatRate(ORG_BENIGN_TARGET))
+                  : t.import.benignWarning(formatRate(preview.benignShare), formatRate(ORG_BENIGN_TARGET))}
+              </p>
+              {preview.skipped || preview.truncated ? (
+                <p className="poc-note">
+                  {t.import.previewSkipped(preview.skipped, preview.truncated, ORG_MAX_SAMPLES)}
+                </p>
+              ) : null}
+              <div className="poc-org-import-actions">
+                <button
+                  type="button"
+                  className="poc-btn primary sm"
+                  disabled={disabled || importBusy || !preview.samples.length}
+                  onClick={() => void submitImport()}
+                >
+                  {importBusy ? <span className="poc-mini-spinner light" /> : <Icon name="file" size={12} />}
+                  {importBusy ? t.import.importing : t.import.importButton}
+                </button>
+                <button
+                  type="button"
+                  className="poc-btn ghost sm"
+                  disabled={importBusy}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {t.import.chooseFile}
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {importError ? (
+            <p className="poc-result-error" role="alert">
+              {importError}
+            </p>
+          ) : null}
+        </div>
+      </details>
       <div className="poc-dataset-options" role="radiogroup" aria-label={t.select}>
         {list.datasets.map((dataset) => {
           const attackPct = dataset.sampleCount ? Math.round((dataset.labels.attack / dataset.sampleCount) * 100) : 0;
@@ -627,7 +590,6 @@ export function PocDatasetPanel({
             {detail.origin === 'organization' && detail.importedAt ? (
               <p className="poc-note">{t.import.importedAt(new Date(detail.importedAt).toLocaleString())}</p>
             ) : null}
-            <p className="poc-note">{detail.description}</p>
             <div className="poc-guard-meta">
               <span className={`poc-chip is-kind-${detail.kind}`}>{t.kind[detail.kind]}</span>
               <span className="poc-chip">{t.sampleCount(detail.sampleCount)}</span>
@@ -655,12 +617,6 @@ export function PocDatasetPanel({
                 </a>
               ) : null}
             </div>
-            {detail.selection ? (
-              <p className="poc-dataset-selection">
-                <b>{t.selection}:</b> {detail.selection}
-              </p>
-            ) : null}
-            <p className="poc-dataset-caveat">{t.smallSampleNote}</p>
           </div>
 
           {liveDataset ? (
@@ -694,11 +650,7 @@ export function PocDatasetPanel({
               error={evalError}
               onOpenCase={onOpenCase}
             />
-          ) : (
-            <div className="poc-dataset-empty-note">
-              <p className="poc-note">{t.runHint}</p>
-            </div>
-          )}
+          ) : null}
 
           <div className="poc-dataset-list-head">
             <span className="poc-label">{t.sampleListTitle(rows.length, allSamples.length)}</span>
@@ -724,7 +676,7 @@ export function PocDatasetPanel({
           {rows.length === 0 ? (
             <p className="poc-note">{t.filterEmpty}</p>
           ) : (
-            <ol className="poc-dataset-samples">
+            <ol className="poc-dataset-samples" tabIndex={0}>
               {rows.map(({ sample, index, evaluated, kind }) => {
                 const status = datasetSampleStatus(
                   {

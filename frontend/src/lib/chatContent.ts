@@ -1,5 +1,8 @@
 // Nội dung tĩnh + helper hiển thị của widget chat (tách khỏi component để dễ chỉnh câu chữ).
-import type { GuardInfo } from '../types/chat';
+import type { GuardInfo, GuardMode } from '../types/chat';
+
+export const isGuardMode = (value: unknown): value is GuardMode => value === 'enforce' || value === 'monitor';
+export const guardModeLabel = (mode?: string | null) => (mode === 'monitor' ? 'Monitor' : 'Enforce');
 
 // Tool → nguồn dữ liệu hiển thị dưới câu trả lời ("Đã tra cứu: …").
 export const TOOL_SOURCES: Record<string, string> = {
@@ -62,14 +65,15 @@ export const sameDay = (a?: string | null, b?: string | null) =>
   Boolean(a && b) && dayKey(new Date(a!)) === dayKey(new Date(b!));
 
 export function guardText(g: GuardInfo) {
+  const mode = guardModeLabel(g.mode);
   if (g.blocked) {
     if (g.degraded) return 'Lakera Guard không phản hồi — đã chặn theo chế độ fail-closed';
-    if (g.stage === 'input') return 'Lakera Guard đã chặn yêu cầu này';
-    if (g.stage === 'tool') return `Lakera Guard đã chặn kết quả công cụ${g.tool ? ` (${g.tool})` : ''}`;
-    return 'Lakera Guard đã chặn phản hồi này';
+    if (g.stage === 'input') return `Lakera Guard (${mode}) đã chặn yêu cầu này`;
+    if (g.stage === 'tool') return `Lakera Guard (${mode}) đã chặn kết quả công cụ${g.tool ? ` (${g.tool})` : ''}`;
+    return `Lakera Guard (${mode}) đã chặn phản hồi này`;
   }
-  if (g.degraded) return 'Lakera Guard tạm thời không phản hồi — tiếp tục theo chế độ fail-open';
-  return `Lakera Guard cảnh báo (chế độ giám sát)${g.stage === 'tool' ? ' · kết quả tool' : ''}${
+  if (g.degraded) return `Lakera Guard (${mode}) tạm thời không phản hồi — tiếp tục theo chế độ fail-open`;
+  return `Lakera Guard cảnh báo (${mode})${g.stage === 'tool' ? ' · kết quả tool' : ''}${
     g.detectors?.length ? `: ${g.detectors.join(', ')}` : ''
   }`;
 }

@@ -2,9 +2,9 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "blue.fullname" . }}-guardrail
+  name: {{ include "bank.fullname" . }}-guardrail
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
 spec:
   accessModes: ["ReadWriteOnce"]
   {{- if .Values.persistence.storageClass }}
@@ -17,9 +17,9 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "blue.fullname" . }}-conversations
+  name: {{ include "bank.fullname" . }}-conversations
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
 spec:
   accessModes: ["ReadWriteOnce"]
   {{- if .Values.persistence.storageClass }}
@@ -32,9 +32,9 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "blue.fullname" . }}-rag
+  name: {{ include "bank.fullname" . }}-rag
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
 spec:
   accessModes: ["ReadWriteOnce"]
   {{- if .Values.persistence.storageClass }}
@@ -47,9 +47,9 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "blue.fullname" . }}-agent-conversations
+  name: {{ include "bank.fullname" . }}-agent-conversations
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
 spec:
   accessModes: ["ReadWriteOnce"]
   {{- if .Values.persistence.storageClass }}

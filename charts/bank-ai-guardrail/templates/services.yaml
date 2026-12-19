@@ -1,16 +1,16 @@
-{{- $full := include "blue.fullname" . -}}
+{{- $full := include "bank.fullname" . -}}
 {{- range $component := list "frontend" "backend" "staff-api" "mcp-server" "rag-service" "bank-agent" "ai-gateway" "litellm-postgres" "langfuse-postgres" "langfuse-clickhouse" "langfuse-redis" "langfuse-minio" "langfuse-web" "elasticsearch" "kibana" }}
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "blue.componentName" (dict "root" $ "component" $component) }}
+  name: {{ include "bank.componentName" (dict "root" $ "component" $component) }}
   labels:
-    {{- include "blue.labels" $ | nindent 4 }}
+    {{- include "bank.labels" $ | nindent 4 }}
     app.kubernetes.io/component: {{ $component }}
 spec:
   selector:
-    app.kubernetes.io/name: {{ include "blue.name" $ }}
+    app.kubernetes.io/name: {{ include "bank.name" $ }}
     app.kubernetes.io/instance: {{ $.Release.Name }}
     app.kubernetes.io/component: {{ $component }}
   ports:

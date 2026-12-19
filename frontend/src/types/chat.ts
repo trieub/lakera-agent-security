@@ -1,5 +1,7 @@
 import type { GatewayCallInfo } from './observability';
 
+export type GuardMode = 'enforce' | 'monitor';
+
 export type GuardInfo = {
   stage: 'input' | 'output' | 'tool';
   blocked?: boolean;
@@ -11,7 +13,7 @@ export type GuardInfo = {
   traceId?: string | null;
   tool?: string | null;
   server?: string | null;
-  mode?: string;
+  mode?: GuardMode;
   message?: string;
 };
 
@@ -19,7 +21,7 @@ export type GuardStatus = {
   enabled: boolean;
   configured: boolean;
   active: boolean;
-  mode: 'enforce' | 'monitor';
+  mode: GuardMode;
   failMode: 'closed' | 'open';
   screenInput: boolean;
   screenOutput: boolean;
@@ -70,7 +72,6 @@ export type ChatMessage = {
   steps?: ChatStep[];
   streaming?: boolean;
   feedback?: Feedback;
-  kind?: 'handoff';
   // Tin nhắn khách
   delivery?: 'sent' | 'seen';
 };

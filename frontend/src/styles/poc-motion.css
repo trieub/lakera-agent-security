@@ -1,0 +1,744 @@
+/* Light, depth and motion for the POC workbench, layered on poc-shell.css (which owns layout and colour).
+   One rhythm: --beat is the gap between neighbours in a sequence, --ease-glide settles, --ease-lift overshoots
+   slightly for things that arrive. Everything here is decoration: removing this file leaves a working page. */
+
+html[data-theme] body.poc-mode {
+  --beat: 45ms;
+
+  /* ── Surfaces ── */
+  .poc-app {
+    --edge: rgba(255, 255, 255, 0.9);
+    --lift: 0 1px 2px rgba(12, 28, 58, 0.05), 0 14px 34px -18px rgba(12, 28, 58, 0.22);
+    --sheen: linear-gradient(180deg, #ffffff, #fbfcfe);
+  }
+  .poc-main {
+    position: relative;
+    isolation: isolate;
+  }
+  .poc-main::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 620px;
+    background:
+      radial-gradient(58% 78% at 16% -12%, color-mix(in srgb, var(--brand-primary) 20%, transparent), transparent 72%),
+      radial-gradient(46% 66% at 88% -8%, color-mix(in srgb, var(--brand-accent) 17%, transparent), transparent 70%);
+    pointer-events: none;
+  }
+  .poc-panel,
+  .poc-info-card,
+  .poc-output-panel,
+  .poc-path-card,
+  .poc-evidence-panel,
+  .poc-assessment-card {
+    position: relative;
+    border-radius: 14px;
+    background: var(--sheen);
+    box-shadow:
+      inset 0 1px 0 var(--edge),
+      var(--lift);
+  }
+  /* The edge nearest the pointer catches the light. */
+  .poc-panel::after,
+  .poc-info-card::after,
+  .poc-output-panel::after,
+  .poc-path-card::after,
+  .poc-assessment-card::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: 3;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 0),
+      color-mix(in srgb, var(--brand-primary) 85%, white),
+      transparent 70%
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  :is(.poc-panel, .poc-info-card, .poc-output-panel, .poc-path-card, .poc-assessment-card):hover::after {
+    opacity: 0.75;
+  }
+  .poc-topbar {
+    background: transparent;
+    backdrop-filter: none;
+    transition:
+      background-color 0.3s ease,
+      border-color 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+  .poc-topbar.is-scrolled {
+    background: color-mix(in srgb, var(--poc-canvas) 78%, transparent);
+    backdrop-filter: blur(20px) saturate(1.6);
+    box-shadow: 0 12px 30px -24px rgba(8, 20, 44, 0.6);
+  }
+  .poc-nav {
+    background:
+      radial-gradient(130% 34% at 0% 0%, color-mix(in srgb, var(--nav-mark) 48%, transparent), transparent 74%),
+      radial-gradient(120% 28% at 100% 100%, color-mix(in srgb, var(--nav-mark) 24%, transparent), transparent 76%),
+      var(--nav-bg);
+    box-shadow: inset -1px 0 0 var(--nav-line);
+  }
+  .poc-nav-mark {
+    background: linear-gradient(150deg, color-mix(in srgb, var(--nav-mark) 74%, white), var(--nav-mark) 58%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      0 8px 20px -8px var(--nav-mark);
+  }
+  .poc-nav-pill {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 8px 20px -12px rgba(0, 0, 0, 0.7);
+  }
+  .poc-nav-pill[data-ready='true'] {
+    transition:
+      top 0.5s var(--ease-lift),
+      left 0.5s var(--ease-lift);
+  }
+  .poc-nav-item svg {
+    transition: transform 0.35s var(--ease-lift);
+  }
+  .poc-nav-item:hover svg {
+    transform: scale(1.14);
+  }
+  .poc-nav-status.is-ok i {
+    position: relative;
+  }
+  .poc-nav-status.is-ok i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: inherit;
+    animation: poc-ping 2.8s ease-out infinite;
+  }
+
+  /* ── Controls ── */
+  .poc-btn {
+    box-shadow: 0 1px 2px rgba(12, 28, 58, 0.06);
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.25s ease,
+      transform 0.25s var(--ease-lift);
+  }
+  .poc-sidebar-export .poc-btn {
+    box-shadow: none;
+  }
+  .poc-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .poc-btn.primary {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--brand-solid) 84%, white), var(--brand-solid) 62%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      0 10px 22px -10px var(--brand-solid);
+  }
+  .poc-btn.primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--brand-solid) 78%, white), var(--brand-solid) 70%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.42),
+      0 16px 28px -12px var(--brand-solid);
+    transform: translateY(-1px);
+  }
+  .poc-btn.primary:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .poc-btn.primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.42) 50%, transparent 65%);
+    transform: translateX(-100%);
+    pointer-events: none;
+  }
+  .poc-btn.primary:hover:not(:disabled)::after {
+    transform: translateX(100%);
+    transition: transform 0.75s var(--ease-glide);
+  }
+  .poc-segmented,
+  .poc-live-pills {
+    position: relative;
+    isolation: isolate;
+    box-shadow: inset 0 1px 2px rgba(12, 28, 58, 0.08);
+  }
+  .poc-thumb {
+    position: absolute;
+    left: 0;
+    z-index: -1;
+    border-radius: 7px;
+    background: var(--poc-raised);
+    box-shadow:
+      inset 0 1px 0 var(--edge),
+      0 2px 6px rgba(12, 28, 58, 0.18);
+  }
+  .poc-thumb[data-ready='true'] {
+    transition:
+      transform 0.42s var(--ease-lift),
+      width 0.42s var(--ease-glide);
+  }
+  .poc-live-pill i {
+    transition:
+      background-color 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+  .poc-live-pill.is-on.is-active i {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone-pass) 22%, transparent);
+  }
+  .poc-live-pill.is-on.is-active.is-warn i {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone-review) 22%, transparent);
+  }
+  .poc-live-pill.is-off.is-active i {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone-fail) 22%, transparent);
+  }
+
+  /* ── Case list ── */
+  .poc-case-list {
+    position: relative;
+  }
+  .poc-list-pill {
+    position: absolute;
+    top: 0;
+    border-radius: 9px;
+    background: linear-gradient(
+      90deg,
+      var(--gl-accent-soft),
+      color-mix(in srgb, var(--gl-accent-soft) 55%, transparent)
+    );
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-primary) 24%, transparent);
+    pointer-events: none;
+  }
+  .poc-list-pill[data-ready='true'] {
+    transition:
+      transform 0.4s var(--ease-glide),
+      height 0.4s var(--ease-glide);
+  }
+  .poc-case-row {
+    position: relative;
+  }
+  .poc-case-row.is-selected:hover {
+    background: transparent;
+  }
+
+  /* ── Overview: evidence flows in from the left, the ring fills, outcomes land on the right ── */
+  .poc-page-head,
+  .poc-overview > .poc-panel,
+  .poc-overview-cols > .poc-panel {
+    animation: poc-rise 0.7s var(--ease-glide) both;
+  }
+  .poc-overview > .poc-panel {
+    animation-delay: 60ms;
+  }
+  .poc-overview-cols > :nth-child(1) {
+    animation-delay: 160ms;
+  }
+  .poc-overview-cols > :nth-child(2) {
+    animation-delay: 220ms;
+  }
+  .poc-sources li {
+    animation: poc-from-left 0.6s var(--ease-glide) both;
+    animation-delay: calc(140ms + var(--i, 0) * var(--beat) * 1.4);
+  }
+  .poc-outcomes li {
+    animation: poc-from-right 0.6s var(--ease-glide) both;
+    animation-delay: calc(560ms + var(--i, 0) * var(--beat) * 1.4);
+  }
+  .poc-source-icon {
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--gl-accent-soft) 60%, var(--poc-raised)),
+      var(--gl-accent-soft)
+    );
+    box-shadow:
+      inset 0 1px 0 var(--edge),
+      inset 0 0 0 1px color-mix(in srgb, var(--brand-primary) 13%, transparent),
+      0 6px 14px -8px color-mix(in srgb, var(--brand-primary) 70%, transparent);
+  }
+  .poc-flow-lines {
+    animation: poc-sweep 1.1s var(--ease-glide) 0.2s both;
+  }
+  .poc-stop-brand {
+    stop-color: var(--brand-primary);
+  }
+  .poc-stop-tone {
+    stop-color: var(--tone);
+  }
+  .poc-core {
+    position: absolute;
+    width: 188px;
+    height: 188px;
+    border-radius: 50%;
+  }
+  .poc-core::before {
+    content: '';
+    position: absolute;
+    inset: -54px;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--tone) 42%, transparent),
+      color-mix(in srgb, var(--tone) 12%, transparent) 72%,
+      transparent
+    );
+    opacity: 0.6;
+    animation: poc-glow 5s ease-in-out infinite;
+  }
+  .poc-core.is-idle::before {
+    --tone: var(--brand-primary);
+    opacity: 0.4;
+  }
+  .poc-core::after {
+    content: '';
+    position: absolute;
+    inset: -13px;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    opacity: 0;
+  }
+  .poc-core.is-running::after {
+    border-top-color: var(--brand-primary);
+    border-right-color: color-mix(in srgb, var(--brand-primary) 35%, transparent);
+    opacity: 1;
+    animation: poc-spin 1.1s linear infinite;
+  }
+  .poc-core.is-done::after {
+    border-color: var(--tone);
+    animation: poc-shockwave 1.1s var(--ease-glide) both;
+  }
+  .poc-donut {
+    background: radial-gradient(circle at 34% 22%, var(--poc-raised), var(--gl-panel) 62%);
+    box-shadow:
+      0 0 0 9px var(--gl-panel),
+      0 22px 44px -18px rgba(12, 28, 58, 0.4);
+    animation: poc-arrive 0.8s var(--ease-lift) 0.32s both;
+  }
+  .poc-donut-track {
+    stroke: color-mix(in srgb, var(--gl-panel-3) 88%, var(--gl-line-strong));
+  }
+  .poc-donut-arc {
+    transition:
+      stroke-dasharray 1.1s var(--ease-glide) 0.35s,
+      stroke-dashoffset 1.1s var(--ease-glide) 0.35s;
+  }
+  .poc-stats {
+    background: color-mix(in srgb, var(--gl-panel-2) 60%, transparent);
+    border-radius: 0 0 13px 13px;
+  }
+  .poc-stat {
+    animation: poc-rise 0.6s var(--ease-glide) both;
+  }
+  .poc-stat:nth-child(1) {
+    animation-delay: 300ms;
+  }
+  .poc-stat:nth-child(2) {
+    animation-delay: 360ms;
+  }
+  .poc-stat:nth-child(3) {
+    animation-delay: 420ms;
+  }
+  .poc-stat:nth-child(4) {
+    animation-delay: 480ms;
+  }
+  .poc-stat-meter i,
+  .poc-progress-fill {
+    background: linear-gradient(90deg, var(--brand-primary), var(--brand-accent));
+  }
+  /* The map fills in a diagonal wave. */
+  .poc-cell {
+    animation: poc-arrive 0.5s var(--ease-lift) both;
+    animation-delay: calc(260ms + var(--i, 0) * 26ms);
+  }
+  .poc-cell:not(.is-idle)::before {
+    background: linear-gradient(170deg, color-mix(in srgb, var(--tone) 78%, white), var(--tone) 58%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      0 4px 8px -4px var(--tone);
+  }
+  .poc-cell:hover {
+    z-index: 1;
+  }
+  .poc-cell:hover::before {
+    transform: translateY(-2px) scale(1.16);
+  }
+  .poc-latest-row {
+    animation: poc-rise 0.5s var(--ease-glide) both;
+    animation-delay: calc(280ms + var(--i, 0) * var(--beat));
+  }
+
+  /* ── Case view ── */
+  .poc-case-heading > *,
+  .poc-case-actions {
+    animation: poc-rise 0.5s var(--ease-glide) both;
+  }
+  .poc-case-heading > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .poc-case-heading > :nth-child(3),
+  .poc-case-actions {
+    animation-delay: 80ms;
+  }
+  .poc-case-heading > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .poc-assessment-card,
+  .poc-assessment-empty {
+    animation: poc-rise 0.55s var(--ease-glide) 80ms both;
+  }
+  .poc-assessment-verdict {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.26), transparent 60%),
+      linear-gradient(
+        150deg,
+        color-mix(in srgb, var(--tone) 82%, #07142b),
+        color-mix(in srgb, var(--tone) 52%, #07142b)
+      );
+  }
+  .poc-assessment-verdict::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.34) 50%, transparent 62%);
+    transform: translateX(-100%);
+    animation: poc-glint 1.1s var(--ease-glide) 0.35s forwards;
+  }
+  .poc-assessment-icon {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    animation: poc-arrive 0.6s var(--ease-lift) 0.22s both;
+  }
+  .poc-assessment-metric {
+    animation: poc-rise 0.5s var(--ease-glide) both;
+  }
+  .poc-assessment-metric:nth-child(1) {
+    animation-delay: 200ms;
+  }
+  .poc-assessment-metric:nth-child(2) {
+    animation-delay: 245ms;
+  }
+  .poc-assessment-metric:nth-child(3) {
+    animation-delay: 290ms;
+  }
+  .poc-assessment-metric:nth-child(4) {
+    animation-delay: 335ms;
+  }
+  .poc-assessment-metric:nth-child(5) {
+    animation-delay: 380ms;
+  }
+  .poc-assessment-metric:nth-child(6) {
+    animation-delay: 425ms;
+  }
+  .poc-assessment-empty.is-scanning {
+    position: relative;
+    overflow: hidden;
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--brand-primary) 45%, transparent);
+  }
+  .poc-assessment-empty.is-scanning::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--brand-primary) 18%, transparent),
+      transparent
+    );
+    animation: poc-scan 1.6s ease-in-out infinite;
+  }
+  .poc-tab-indicator {
+    border-bottom-width: 3px;
+    border-image: linear-gradient(90deg, var(--brand-primary), var(--brand-accent)) 1;
+  }
+  .poc-tab-body > * {
+    animation: poc-tab-in 0.45s var(--ease-glide) both;
+  }
+
+  /* ── Execution path: replayed hop by hop ── */
+  .poc-path-flow > * {
+    --step: 0;
+    --at: calc(160ms + var(--step) * 105ms);
+  }
+  .poc-path-flow > :nth-child(2) {
+    --step: 1;
+  }
+  .poc-path-flow > :nth-child(3) {
+    --step: 2;
+  }
+  .poc-path-flow > :nth-child(4) {
+    --step: 3;
+  }
+  .poc-path-flow > :nth-child(5) {
+    --step: 4;
+  }
+  .poc-path-flow > :nth-child(6) {
+    --step: 5;
+  }
+  .poc-path-flow > :nth-child(7) {
+    --step: 6;
+  }
+  .poc-path-flow > :nth-child(8) {
+    --step: 7;
+  }
+  .poc-path-flow > :nth-child(9) {
+    --step: 8;
+  }
+  .poc-path-flow > :nth-child(n + 10) {
+    --step: 9;
+  }
+  .poc-path-node {
+    position: relative;
+    animation: poc-fade 0.35s ease var(--at) both;
+  }
+  .poc-path-nodem {
+    position: relative;
+    animation: poc-arrive 0.5s var(--ease-lift) var(--at) both;
+  }
+  .poc-path-node:is(.is-accent, .is-blocked) .poc-path-nodem {
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.34), transparent 58%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      0 10px 20px -10px rgba(12, 28, 58, 0.7);
+  }
+  .poc-path-lane.is-guarded .poc-path-node.is-blocked .poc-path-nodem::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border: 2px solid var(--tone-pass);
+    border-radius: 50%;
+    animation: poc-shockwave 1.3s var(--ease-glide) calc(var(--at) + 260ms) both;
+  }
+  .poc-path-link {
+    position: relative;
+    overflow: hidden;
+    transform-origin: 0 50%;
+    animation: poc-draw 0.34s var(--ease-glide) var(--at) both;
+  }
+  .poc-path-link:not(.is-stopped, .is-dashed)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 20%, rgba(255, 255, 255, 0.95) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: poc-packet 3s cubic-bezier(0.45, 0, 0.4, 1) calc(1.3s + var(--step) * 0.16s) infinite;
+  }
+  .poc-turn {
+    animation: poc-rise 0.5s var(--ease-glide) both;
+  }
+  .poc-turn:nth-child(2) {
+    animation-delay: 70ms;
+  }
+  .poc-turn:nth-child(3) {
+    animation-delay: 140ms;
+  }
+  .poc-turn:nth-child(n + 4) {
+    animation-delay: 210ms;
+  }
+
+  /* ── Overlays ── */
+  .poc-menu-panel {
+    background: color-mix(in srgb, var(--gl-panel) 84%, transparent);
+    backdrop-filter: blur(24px) saturate(1.6);
+    animation: poc-menu-in 0.32s var(--ease-lift);
+  }
+  .poc-toast {
+    background: color-mix(in srgb, var(--nav-tip) 88%, transparent);
+    backdrop-filter: blur(16px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      var(--shadow-lg);
+    transform: translateY(18px) scale(0.96);
+    transition:
+      opacity 0.25s ease,
+      transform 0.45s var(--ease-lift);
+  }
+  .poc-toast:empty {
+    backdrop-filter: none;
+  }
+  .poc-toast.is-visible {
+    transform: none;
+  }
+
+  /* View Transition layers: the rail and list are lifted out so only they travel. */
+  .poc-nav {
+    view-transition-name: poc-nav;
+  }
+  .poc-app.is-detail-open .poc-sidebar {
+    view-transition-name: poc-list;
+  }
+  .poc-main {
+    view-transition-name: poc-main;
+  }
+}
+
+html[data-theme='dark'] body.poc-mode {
+  .poc-app {
+    --edge: rgba(255, 255, 255, 0.07);
+    --lift: 0 1px 2px rgba(0, 0, 0, 0.4), 0 22px 44px -24px rgba(0, 0, 0, 0.85);
+    --sheen: linear-gradient(180deg, #182133, #121926 56%);
+  }
+  .poc-donut-arc {
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tone) 55%, transparent));
+  }
+}
+
+@keyframes poc-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes poc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes poc-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+@keyframes poc-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+@keyframes poc-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+}
+@keyframes poc-sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes poc-glow {
+  50% {
+    transform: scale(1.07);
+    opacity: 0.85;
+  }
+}
+@keyframes poc-shockwave {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+@keyframes poc-ping {
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  55%,
+  100% {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+@keyframes poc-glint {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes poc-scan {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes poc-tab-in {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--shift, 0) * 28px), calc((1 - var(--shift, 0) * var(--shift, 0)) * 10px));
+  }
+}
+@keyframes poc-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes poc-packet {
+  45%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Overview <-> case: the navigation folds, the list slides out from behind it, the page glides across. */
+:is(.vt-open, .vt-close)::view-transition-group(*) {
+  animation-duration: 0.46s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:is(.vt-open, .vt-close)::view-transition-group(poc-nav) {
+  z-index: 3;
+  overflow: hidden;
+}
+:is(.vt-open, .vt-close)::view-transition-group(poc-list) {
+  z-index: 2;
+}
+:is(.vt-open, .vt-close)::view-transition-old(poc-nav),
+:is(.vt-open, .vt-close)::view-transition-new(poc-nav) {
+  width: auto;
+  height: 100%;
+  animation: none;
+}
+/* The wide navigation stays opaque and is clipped to the rail; only the rail's own labels cross-fade. */
+.vt-open::view-transition-new(poc-nav) {
+  animation: 0.28s ease both poc-vt-in;
+}
+:is(.vt-open, .vt-close)::view-transition-old(poc-main),
+:is(.vt-open, .vt-close)::view-transition-new(poc-main) {
+  width: auto;
+  height: auto;
+}
+:is(.vt-open, .vt-close)::view-transition-old(poc-main) {
+  animation: 0.1s ease both poc-vt-out;
+}
+:is(.vt-open, .vt-close)::view-transition-new(poc-main) {
+  animation: 0.34s ease 0.1s both poc-vt-in;
+}
+.vt-open::view-transition-new(poc-list) {
+  animation: 0.46s cubic-bezier(0.22, 1, 0.36, 1) both poc-vt-list;
+}
+.vt-close::view-transition-old(poc-list) {
+  animation: 0.3s cubic-bezier(0.4, 0, 1, 1) both reverse poc-vt-list;
+}
+@keyframes poc-vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes poc-vt-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes poc-vt-list {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+}

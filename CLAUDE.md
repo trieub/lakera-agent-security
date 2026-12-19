@@ -1,6 +1,6 @@
 # CLAUDE.md — Engineering Guide
 
-Blue AI Guardrail: guarded banking assistant reference stack (LiteLLM AI/Agent/MCP Gateway, RAG, A2A agent, Lakera Guard + deterministic controls, Langfuse/Elastic SIEM, `/poc` workbench, Compose + Helm). Release candidate status and demo-auth caveats: `README.md` / `docs/SECURITY.md`.
+Bank AI Guardrail: guarded banking assistant reference stack (LiteLLM AI/Agent/MCP Gateway, RAG, A2A agent, Lakera Guard + deterministic controls, Langfuse/Elastic SIEM, `/poc` workbench, Compose + Helm). Release candidate status and demo-auth caveats: `README.md` / `docs/SECURITY.md`.
 
 ## Start Here
 

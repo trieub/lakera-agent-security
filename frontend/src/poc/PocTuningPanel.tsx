@@ -252,44 +252,11 @@ export function PocTuningPanel({
 
   return (
     <div className="poc-tuning-panel">
-      <section className="poc-tuning-head">
-        <div>
-          <span className="poc-eyebrow">{t.title}</span>
-          <p>{t.subtitle}</p>
-        </div>
-        <a className="poc-doc-link" href={t.simulatorUrl} target="_blank" rel="noopener noreferrer">
-          {t.simulatorLink} <Icon name="arrowRight" size={12} />
-        </a>
-      </section>
-
-      <section className="poc-tuning-pillars" aria-label={t.pillarsTitle}>
-        <span className="poc-label">{t.pillarsTitle}</span>
-        <div className="poc-tuning-pillar-grid">
-          {t.pillars.map((pillar, index) => (
-            <a
-              key={pillar.title}
-              className="poc-tuning-pillar"
-              href={pillar.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span className="poc-tuning-pillar-index">{String(index + 1).padStart(2, '0')}</span>
-              <strong>{pillar.title}</strong>
-              <p>{pillar.body}</p>
-              <span className="poc-doc-link">
-                {pillar.linkLabel} <Icon name="arrowRight" size={11} />
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-
       {composition.total ? (
         <section className="poc-tuning-card poc-tuning-composition" aria-label={t.compositionTitle}>
           <div className="poc-tuning-card-head">
             <div>
               <strong>{t.compositionTitle}</strong>
-              <p className="poc-note">{t.compositionSubtitle}</p>
             </div>
             {compositionCheck ? (
               <span className={`poc-pill is-${compositionCheck.status === 'met' ? 'ok' : 'warn'}`}>
@@ -309,14 +276,6 @@ export function PocTuningPanel({
               {t.compositionBenignShare}: {formatRate(composition.benignShare)}
             </span>
           </div>
-          <p className="poc-note">
-            {datasetStep?.origin === 'organization' ? t.compositionOrgHint : t.compositionRecommendation}
-          </p>
-          {datasetInfo.name ? (
-            <p className="poc-note">
-              {t.datasetLabel}: {datasetInfo.name}
-            </p>
-          ) : null}
         </section>
       ) : null}
 
@@ -324,24 +283,21 @@ export function PocTuningPanel({
         <div className="poc-tuning-card-head">
           <div>
             <strong>{t.thresholdsTitle}</strong>
-            <p className="poc-note">{t.thresholdsSubtitle}</p>
           </div>
-          {datasetStep?.evaluated && datasetStep.metrics ? (
-            <span className="poc-chip is-ok">{datasetStep.name}</span>
-          ) : null}
-        </div>
-        {!evaluated ? (
-          <div className="poc-tuning-empty">
-            <p className="poc-note">{t.thresholdsNeedDataset}</p>
-            {onOpenCase ? (
+          <div className="poc-tuning-card-actions">
+            <a className="poc-doc-link" href={t.simulatorUrl} target="_blank" rel="noopener noreferrer">
+              {t.simulatorLink} <Icon name="arrowRight" size={11} />
+            </a>
+            {datasetStep?.evaluated && datasetStep.metrics ? (
+              <span className="poc-chip is-ok">{datasetStep.name}</span>
+            ) : !evaluated && onOpenCase ? (
               <button type="button" className="poc-btn sm" onClick={() => onOpenCase('TC-025')}>
                 {t.thresholdsOpenCase} <Icon name="arrowRight" size={12} />
               </button>
             ) : null}
           </div>
-        ) : !thresholdReady ? (
-          <p className="poc-note">{t.thresholdsLegacy}</p>
-        ) : (
+        </div>
+        {evaluated && thresholdReady ? (
           <ThresholdTable
             samples={samples}
             currentMetrics={datasetStep?.metrics || null}
@@ -349,7 +305,7 @@ export function PocTuningPanel({
             ready={thresholdReady}
             activePolicyLevel={platformLevel}
           />
-        )}
+        ) : null}
       </section>
 
       <PocPlatformCard language={testCase.language} onPolicyLevel={setPlatformLevel} />
@@ -358,7 +314,6 @@ export function PocTuningPanel({
         <div className="poc-tuning-card-head">
           <div>
             <strong>{t.feedbackTitle}</strong>
-            <p className="poc-note">{t.feedbackSubtitle}</p>
           </div>
           {samples.length ? (
             <span className="poc-chip">
@@ -422,7 +377,6 @@ export function PocTuningPanel({
                   ) : null}
                 </div>
                 <pre className="poc-dataset-prompt">{pickedSample.prompt}</pre>
-                {!pickedIsMisclassified ? <p className="poc-note">{t.pickCorrectNote}</p> : null}
               </div>
             ) : (
               <div className="poc-tuning-custom">
@@ -488,7 +442,10 @@ export function PocTuningPanel({
               <span className={`poc-chip ${hasReport ? 'is-ok' : ''}`}>{t.reportCount(reportItems.length)}</span>
             </div>
             {!hasReport ? (
-              <p className="poc-note">{t.noItems}</p>
+              <div className="poc-tuning-preview-empty">
+                <Icon name="file" size={20} />
+                <p className="poc-note">{t.previewEmpty}</p>
+              </div>
             ) : (
               <>
                 <p className="poc-tuning-subject">{t.subjectLine}</p>
@@ -534,13 +491,18 @@ export function PocTuningPanel({
       </section>
 
       <section className="poc-tuning-card">
-        <span className="poc-label">{t.checklistTitle}</span>
-        <ol className="poc-tuning-checklist">
-          {testCase.checklist.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-        <p className="poc-note">{t.tempNote}</p>
+        <details className="poc-evidence-details">
+          <summary>
+            <span className="poc-label">{t.checklistTitle}</span>
+            <span className="poc-chip">{testCase.checklist.length}</span>
+            <Icon name="chevronDown" size={13} />
+          </summary>
+          <ol className="poc-tuning-checklist">
+            {testCase.checklist.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </details>
         <div className="poc-manual-controls poc-tuning-manual">
           <label>
             {t.statusTitle}

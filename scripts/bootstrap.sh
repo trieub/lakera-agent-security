@@ -100,7 +100,7 @@ if [ "$FRESH_ENV" = "1" ]; then
   env_set LANGFUSE_INIT_PROJECT_SECRET_KEY "sk-lf-$(rand_hex 24)"
   env_set LITELLM_UI_USERNAME "admin"
   env_set LITELLM_UI_PASSWORD "Admin@1234"
-  env_set LANGFUSE_INIT_USER_EMAIL "admin@blue.local"
+  env_set LANGFUSE_INIT_USER_EMAIL "admin@bank.local"
   env_set LANGFUSE_INIT_USER_NAME "admin"
   env_set LANGFUSE_INIT_USER_PASSWORD "Admin@1234"
 fi
@@ -157,6 +157,16 @@ if [ "$INIT_ENV_ONLY" = "1" ]; then
   echo "✓ Đã khởi tạo/kiểm tra .env (không khởi động stack)."
   exit 0
 fi
+
+# Nạp giá trị từ .env vào shell để biến cũ còn sót trong terminal cha không ghi đè tên mới
+# (docker compose ưu tiên biến môi trường shell hơn file .env).
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in ''|\#*) continue ;; esac
+  key="${line%%=*}"
+  case "$key" in *[!A-Za-z0-9_]*) continue ;; esac
+  [ "$line" = "$key" ] && continue
+  export "$key=${line#*=}"
+done < "$ENV_FILE"
 
 if [ "$FULL_STACK" = "1" ]; then
   echo "→ Chế độ: FULL (core + Langfuse observability + Elasticsearch/Kibana SIEM)"

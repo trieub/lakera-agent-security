@@ -2,13 +2,13 @@
 import { randomUUID } from 'node:crypto';
 import { DEFAULT_MODEL } from '../ai/gateway.js';
 
-export const MAX_MESSAGES = 20;
-export const MAX_CHARS = 4000;
+const MAX_MESSAGES = 20;
+const MAX_CHARS = 4000;
 export const MAX_TOOL_ROUNDS = 4;
-export const MODEL_RE = /^[\w.\-:/]{1,100}$/;
+const MODEL_RE = /^[\w.\-:/]{1,100}$/;
 export const CONVERSATION_RE = /^[A-Za-z0-9._:@;=-]{1,512}$/;
 
-export function sanitizeMessages(input) {
+function sanitizeMessages(input) {
   if (!Array.isArray(input)) return [];
   return input
     .filter(

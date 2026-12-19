@@ -4,8 +4,8 @@
 import { appendEvent, loadConfig } from '../guardrailStore.js';
 import { withTimeout } from '../http.js';
 
-export const PLATFORM_DOCS_URL = 'https://docs.lakera.ai/docs/policies';
-export const PLATFORM_THRESHOLDS = {
+const PLATFORM_DOCS_URL = 'https://docs.lakera.ai/docs/policies';
+const PLATFORM_THRESHOLDS = {
   1: 'l1_confident',
   2: 'l2_very_likely',
   3: 'l3_likely',
@@ -32,7 +32,7 @@ const DEFAULT_POLICY_DETECTORS = [
   { type: 'unknown_links', location: 'assistant::content' },
 ];
 
-export class PlatformPolicyError extends Error {
+class PlatformPolicyError extends Error {
   constructor(message, { status = 502, code = 'platform_error', details = null } = {}) {
     super(message);
     this.name = 'PlatformPolicyError';
@@ -82,9 +82,9 @@ export function platformBaseUrl() {
   return url.origin;
 }
 
-export function platformConfig() {
+function platformConfig() {
   const guard = loadConfig();
-  const apiKey = String(process.env.LAKERA_PLATFORM_API_KEY || guard.apiKey || '').trim();
+  const apiKey = String(guard.platformApiKey || process.env.LAKERA_PLATFORM_API_KEY || guard.apiKey || '').trim();
   const projectId = String(process.env.LAKERA_PLATFORM_PROJECT_ID || guard.projectId || '').trim();
   return {
     apiKey,
@@ -192,11 +192,11 @@ async function platformRequest(path, { method = 'GET', body, signal, apiKey } = 
   return data;
 }
 
-export function levelFromThreshold(threshold) {
+function levelFromThreshold(threshold) {
   return LEVEL_BY_THRESHOLD[threshold] || null;
 }
 
-export function thresholdForLevel(level) {
+function thresholdForLevel(level) {
   return PLATFORM_THRESHOLDS[Number(level)] || null;
 }
 
@@ -391,7 +391,7 @@ export async function createPlatformPolicy({ level, name, apply = false, signal 
   let cleanName = typeof name === 'string' ? name.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
   if (!cleanName) {
     const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
-    cleanName = `Blue AI Guardrail POC L${numericLevel} ${stamp}`;
+    cleanName = `Bank AI Guardrail POC L${numericLevel} ${stamp}`;
   }
   if (cleanName.length < 2) {
     throw new PlatformPolicyError('Tên policy quá ngắn.', { status: 400, code: 'invalid_name' });

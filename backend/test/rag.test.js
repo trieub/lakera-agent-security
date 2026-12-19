@@ -251,6 +251,7 @@ before(async () => {
       RAG_DATA_DIR: path.join(tmp, 'data'),
       RAG_KNOWLEDGE_DIR: kbDir,
       RAG_MIN_SCORE: '0.05',
+      RAG_EMBEDDING_MODEL: 'bank-rag/bge-m3',
       AI_GATEWAY_URL: mockGateway.url,
       AI_GATEWAY_API_KEY: 'sk-rag-test-key',
       BANK_MCP_TOKEN_SECRET: SECRET,

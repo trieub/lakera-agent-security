@@ -11,7 +11,6 @@ import {
   LAKERA_REQUESTS_URL,
   latencyContentTier,
   latencyPolicy,
-  plannedLatencyCalls,
   summarizeLatencySamples,
   TYPICAL_LATENCY_TARGET_MS,
 } from '../lib/pocLatency';
@@ -52,6 +51,9 @@ function legacyReport(result: PocResult, legacyName: string): PocLatencyReport |
     kind: 'sample',
     label: `S${index + 1}`,
     latencyMs: run.latencyMs,
+    measuredLatencyMs: run.measuredLatencyMs ?? run.latencyMs,
+    lakeraLatencyMs: run.lakeraLatencyMs ?? null,
+    latencySource: run.latencySource ?? 'measured',
     ttfbMs: run.ttfbMs ?? null,
     ok: run.ok,
     detected: run.detected,
@@ -129,6 +131,13 @@ function applicableThreshold(dataset: PocLatencyDataset): number | null {
   return configured ?? null;
 }
 
+function latencySourceMode(dataset: PocLatencyDataset): 'none' | 'lakera' | 'measured' | 'mixed' {
+  const sources = new Set(dataset.samples.map((sample) => sample.latencySource || 'measured'));
+  if (!sources.size) return 'none';
+  if (sources.size > 1) return 'mixed';
+  return sources.has('lakera') ? 'lakera' : 'measured';
+}
+
 function DatasetPicker({
   datasets,
   selectedId,
@@ -145,10 +154,11 @@ function DatasetPicker({
     <div className="poc-latency-options" role="radiogroup" aria-label={label}>
       {datasets.map((dataset) => {
         const pending = dataset.samples.length === 0 && !dataset.error && !dataset.skipped;
+        const comparable = latencySourceMode(dataset) === 'lakera';
         const plannedSamples = dataset.samplesPerVariant ?? dataset.stats.count;
         const warmup = dataset.warmup ?? 0;
         const totalRecords = dataset.samples.length || plannedSamples + warmup;
-        const threshold = applicableThreshold(dataset);
+        const threshold = comparable ? applicableThreshold(dataset) : null;
         const over = threshold != null && dataset.stats.p95 != null && dataset.stats.p95 > threshold;
         const chars = dataset.promptChars?.total ?? 0;
         const charsLabel = pending && dataset.includeSystem ? t.charsWithSystem(chars) : t.datasetChars(chars);
@@ -187,6 +197,8 @@ function DatasetPicker({
                 <em className={over ? 'is-over' : 'is-ok'}>
                   {over ? t.overThreshold : t.withinThreshold} · ≤ {threshold} ms
                 </em>
+              ) : !pending && !dataset.error && !dataset.skipped && dataset.samples.length && !comparable ? (
+                <em className="is-idle">{t.refNotCompared}</em>
               ) : dataset.stats.errorCount ? (
                 <em className="is-over">{t.errorSamples(dataset.stats.errorCount)}</em>
               ) : null}
@@ -201,13 +213,14 @@ function DatasetPicker({
 function ValueProof({ dataset }: { dataset: PocLatencyDataset }) {
   const t = usePocText().latency;
   const { stats } = dataset;
+  const comparable = latencySourceMode(dataset) === 'lakera';
   const applicable = applicableLatencyReference(dataset);
-  const threshold = applicableThreshold(dataset);
-  const p50 = stats.p50;
+  const threshold = comparable ? applicableThreshold(dataset) : null;
   const p95 = stats.p95;
-  const targetState: 'ok' | 'over' | 'idle' = p95 == null ? 'idle' : p95 <= TYPICAL_LATENCY_TARGET_MS ? 'ok' : 'over';
+  const targetState: 'ok' | 'over' | 'idle' =
+    p95 == null || !comparable ? 'idle' : p95 <= TYPICAL_LATENCY_TARGET_MS ? 'ok' : 'over';
   const latencyState: 'ok' | 'over' | 'reference' | 'idle' =
-    p95 == null || threshold == null
+    p95 == null || !comparable || threshold == null
       ? 'idle'
       : applicable && !applicable.exact
         ? 'reference'
@@ -218,13 +231,15 @@ function ValueProof({ dataset }: { dataset: PocLatencyDataset }) {
   const headline =
     p95 == null
       ? t.proofUnavailable(null)
-      : threshold == null
-        ? t.proofUnavailable(p95)
-        : latencyState === 'reference'
-          ? t.approximateProof(p95, threshold, tier)
-          : p95 <= threshold
-            ? t.proofPass(p95, threshold)
-            : t.proofFail(p95, threshold);
+      : !comparable
+        ? t.roundTripProof(p95)
+        : threshold == null
+          ? t.proofUnavailable(p95)
+          : latencyState === 'reference'
+            ? t.approximateProof(p95, threshold, tier)
+            : p95 <= threshold
+              ? t.proofPass(p95, threshold)
+              : t.proofFail(p95, threshold);
   return (
     <section className="poc-latency-proof">
       <div className={`poc-latency-proof-headline is-${latencyState}`}>
@@ -233,15 +248,21 @@ function ValueProof({ dataset }: { dataset: PocLatencyDataset }) {
         </span>
         <div>
           <strong>{headline}</strong>
-          <p>{t.proofSub(p50, p95)}</p>
         </div>
         <span className="poc-latency-proof-caption">{t.valueTitle}</span>
       </div>
       <div className={`poc-latency-target-row is-${targetState}`}>
         <span>{t.targetTitle}</span>
         <b>{p95 == null ? t.targetIdle : t.targetValue(p95)}</b>
-        <em>{p95 == null ? t.targetIdle : targetState === 'ok' ? t.targetOk : t.targetOver}</em>
-        <small>{t.targetHint(TYPICAL_LATENCY_TARGET_MS)}</small>
+        <em>
+          {p95 == null
+            ? t.targetIdle
+            : !comparable
+              ? t.targetNotCompared
+              : targetState === 'ok'
+                ? t.targetOk
+                : t.targetOver}
+        </em>
       </div>
       <LatencyKpis dataset={dataset} />
     </section>
@@ -252,7 +273,7 @@ function ReferenceMatrix({ dataset }: { dataset: PocLatencyDataset }) {
   const t = usePocText().latency;
   const content = latencyContentTier(dataset);
   const activeId = content ? `${content}-${latencyPolicy(dataset)}` : null;
-  const observed = dataset.breakdownCount ?? 0;
+  const comparable = latencySourceMode(dataset) === 'lakera';
   const p95 = dataset.stats.p95;
   const rowLabel = (id: string) => (id === '1k' ? t.refContent1k : id === '5k' ? t.refContent5k : id);
   const policyLabel = (id: string) => (id === 'attack' ? t.refAttack : t.refDefault);
@@ -261,7 +282,6 @@ function ReferenceMatrix({ dataset }: { dataset: PocLatencyDataset }) {
       <div className="poc-latency-section-head">
         <div>
           <strong>{t.refTitle}</strong>
-          <span>{t.refSubtitle}</span>
         </div>
       </div>
       <div className="poc-latency-ref-scroll">
@@ -277,7 +297,7 @@ function ReferenceMatrix({ dataset }: { dataset: PocLatencyDataset }) {
           <tbody>
             {LATENCY_REFERENCE_ROWS.map((row) => {
               const active = row.id === activeId;
-              const over = active && p95 != null && p95 > row.p95;
+              const over = active && comparable && p95 != null && p95 > row.p95;
               return (
                 <tr key={row.id} className={active ? 'is-applicable' : ''}>
                   <td>{rowLabel(row.content)}</td>
@@ -290,10 +310,10 @@ function ReferenceMatrix({ dataset }: { dataset: PocLatencyDataset }) {
                       ) : (
                         <span className="poc-latency-ref-measured">
                           <b>{p95} ms</b>
-                          <em className={`poc-latency-status is-${over ? 'over' : 'ok'}`}>
-                            {over ? t.refOver : t.refPass}
+                          <em className={`poc-latency-status is-${comparable ? (over ? 'over' : 'ok') : 'idle'}`}>
+                            {comparable ? (over ? t.refOver : t.refPass) : t.refNotCompared}
                           </em>
-                          <span className="poc-latency-ref-applicable">{t.refApplicable}</span>
+                          {comparable ? <span className="poc-latency-ref-applicable">{t.refApplicable}</span> : null}
                         </span>
                       )
                     ) : (
@@ -306,15 +326,6 @@ function ReferenceMatrix({ dataset }: { dataset: PocLatencyDataset }) {
           </tbody>
         </table>
       </div>
-      <ul className="poc-latency-ref-notes">
-        {dataset.includeSystem ? <li>{t.refChatCaveat}</li> : null}
-        {observed === 0 ? (
-          <li>{t.refUnknownCaveat}</li>
-        ) : observed !== 1 && observed !== 16 ? (
-          <li>{t.refCustomCaveat(observed)}</li>
-        ) : null}
-        <li>{t.refDocsNote}</li>
-      </ul>
     </section>
   );
 }
@@ -322,7 +333,7 @@ function ReferenceMatrix({ dataset }: { dataset: PocLatencyDataset }) {
 function LatencyKpis({ dataset }: { dataset: PocLatencyDataset }) {
   const t = usePocText().latency;
   const { stats } = dataset;
-  const threshold = applicableThreshold(dataset);
+  const threshold = latencySourceMode(dataset) === 'lakera' ? applicableThreshold(dataset) : null;
   const planned = dataset.samplesPerVariant ?? stats.okCount + stats.errorCount;
   const items = [
     { key: 'p50', label: t.p50, value: fmtInt(stats.p50), unit: stats.p50 == null ? '' : 'ms', hint: t.p50Hint },
@@ -368,8 +379,11 @@ function LatencyKpis({ dataset }: { dataset: PocLatencyDataset }) {
 function LatencyChart({ dataset }: { dataset: PocLatencyDataset }) {
   const t = usePocText().latency;
   const { samples } = dataset;
-  const { attack: thresholdAttack, all: thresholdAll } = chartThresholdsMs(dataset);
-  const threshold = applicableThreshold(dataset);
+  const comparable = latencySourceMode(dataset) === 'lakera';
+  const { attack: thresholdAttack, all: thresholdAll } = comparable
+    ? chartThresholdsMs(dataset)
+    : { attack: null, all: null };
+  const threshold = comparable ? applicableThreshold(dataset) : null;
   const maxValue = Math.max(...samples.map((sample) => sample.latencyMs), thresholdAll ?? 0, thresholdAttack ?? 0, 1);
   const labelStep = Math.max(1, Math.ceil(samples.length / 8));
   const scaleMax = Math.max(10, Math.ceil((maxValue * 1.12) / 10) * 10);
@@ -384,7 +398,6 @@ function LatencyChart({ dataset }: { dataset: PocLatencyDataset }) {
         <strong>{t.chartTitle}</strong>
         <span>{t.chartScale(scaleMax)}</span>
       </div>
-      <p className="poc-note">{t.chartHint}</p>
       <div className="poc-latency-chart-wrap">
         <span className="poc-latency-yaxis">
           {ticks.map((tick) => (
@@ -449,12 +462,20 @@ function LatencyChart({ dataset }: { dataset: PocLatencyDataset }) {
         </div>
       </div>
       <div className="poc-latency-legend">
-        <span>
-          <i className="is-normal" /> {t.chartWithin}
-        </span>
-        <span>
-          <i className="is-over" /> {t.chartOver}
-        </span>
+        {comparable ? (
+          <>
+            <span>
+              <i className="is-normal" /> {t.chartWithin}
+            </span>
+            <span>
+              <i className="is-over" /> {t.chartOver}
+            </span>
+          </>
+        ) : (
+          <span>
+            <i className="is-normal" /> {t.metaSourceMeasured}
+          </span>
+        )}
         <span>
           <i className="is-warmup" /> {t.chartWarmup}
         </span>
@@ -472,7 +493,7 @@ function LatencyTable({ dataset, endpoint }: { dataset: PocLatencyDataset; endpo
   const [sort, setSort] = useState<TableSort>('run');
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [expandAll, setExpandAll] = useState(false);
-  const thresholdAll = applicableThreshold(dataset);
+  const thresholdAll = latencySourceMode(dataset) === 'lakera' ? applicableThreshold(dataset) : null;
   const all = dataset.samples;
   const counts: Record<TableFilter, number> = {
     all: all.length,
@@ -506,7 +527,7 @@ function LatencyTable({ dataset, endpoint }: { dataset: PocLatencyDataset; endpo
     ['all', t.filterAll, counts.all],
     ['sample', t.filterSamples, counts.sample],
     ['warmup', t.filterWarmup, counts.warmup],
-    ['over', t.filterOver, counts.over],
+    ...(thresholdAll != null ? ([['over', t.filterOver, counts.over]] as [TableFilter, string, number][]) : []),
   ];
   const toggleRow = (order: number) => {
     if (expandAll) setExpandAll(false);
@@ -803,10 +824,18 @@ function exportPayload(dataset: PocLatencyDataset, report: PocLatencyReport) {
   };
 }
 
-function Conditions({ dataset, endpoint }: { dataset: PocLatencyDataset; endpoint: string }) {
+function Conditions({ dataset }: { dataset: PocLatencyDataset }) {
   const t = usePocText().latency;
   const observed = dataset.breakdownCount ?? 0;
-  const startedAt = dataset.startedAt ? new Date(dataset.startedAt).toLocaleString() : '—';
+  const sourceMode = latencySourceMode(dataset);
+  const sourceLabel =
+    sourceMode === 'none'
+      ? null
+      : sourceMode === 'lakera'
+        ? t.metaSourceLakera
+        : sourceMode === 'mixed'
+          ? t.metaSourceMixed
+          : t.metaSourceMeasured;
   const total = dataset.promptChars?.total ?? 0;
   const chars =
     dataset.includeSystem && dataset.promptChars?.system
@@ -815,18 +844,15 @@ function Conditions({ dataset, endpoint }: { dataset: PocLatencyDataset; endpoin
   return (
     <div className="poc-latency-meta">
       <div className="poc-latency-meta-line">
-        <span className="poc-chip">
-          {t.metaEndpoint}: {endpoint || '—'}
-        </span>
         <span className={`poc-chip ${observed === 1 || observed === 16 ? 'is-ok' : 'is-warn'}`}>
           {t.metaDetectors}: {observed > 0 ? observed : '—'}
         </span>
+        {sourceLabel ? (
+          <span className={`poc-chip ${sourceMode === 'lakera' ? 'is-ok' : 'is-warn'}`}>{sourceLabel}</span>
+        ) : null}
         <span className="poc-chip">{chars}</span>
         <span className="poc-chip">
           {t.metaWarmup}: {dataset.warmup ?? 0} + {dataset.samplesPerVariant ?? dataset.stats.count}
-        </span>
-        <span className="poc-chip">
-          {t.metaStartedAt}: {startedAt}
         </span>
         {dataset.skipped ? <span className="poc-chip is-error">{t.skippedVariant}</span> : null}
         {dataset.stats.errorCount ? (
@@ -837,29 +863,20 @@ function Conditions({ dataset, endpoint }: { dataset: PocLatencyDataset; endpoin
   );
 }
 
-function LatencyNotes() {
+function LatencyDetailBody({ dataset }: { dataset: PocLatencyDataset }) {
+  const sourceMode = latencySourceMode(dataset);
   const t = usePocText().latency;
   return (
-    <section className="poc-latency-notes">
-      <span className="poc-label">{t.notesTitle}</span>
-      <ul>
-        {t.notes.map((note) => (
-          <li key={note}>{note}</li>
-        ))}
-        <li>{t.twoStageNote}</li>
-      </ul>
-    </section>
-  );
-}
-
-function LatencyDetailBody({ dataset, endpoint }: { dataset: PocLatencyDataset; endpoint: string }) {
-  return (
     <>
-      <Conditions dataset={dataset} endpoint={endpoint} />
+      <Conditions dataset={dataset} />
+      {dataset.samples.length > 0 && sourceMode !== 'lakera' ? (
+        <p className="poc-latency-method-note" role="note">
+          {t.measuredMethodNote}
+        </p>
+      ) : null}
       <ValueProof dataset={dataset} />
       <ReferenceMatrix dataset={dataset} />
       <LatencyChart dataset={dataset} />
-      <LatencyNotes />
     </>
   );
 }
@@ -972,12 +989,10 @@ function LatencyModal({
             </div>
           ) : null}
           <DatasetPicker datasets={datasets} selectedId={selectedId} onSelect={onSelect} label={t.chooseDataset} />
-          <LatencyDetailBody dataset={dataset} endpoint={endpoint} />
+          <LatencyDetailBody dataset={dataset} />
           <LatencyTable key={dataset.id} dataset={dataset} endpoint={endpoint} />
           <details className="poc-latency-raw">
-            <summary>
-              {t.rawJson} <span>{t.rawJsonHint}</span>
-            </summary>
+            <summary>{t.rawJson}</summary>
             <pre className="poc-latency-json">{JSON.stringify(exportPayload(dataset, report), null, 2)}</pre>
           </details>
         </div>
@@ -1037,15 +1052,8 @@ export function PocLatencyPanel({ testCase, result, stream, mode, busy = false }
   const dataset = datasets.find((item) => item.id === selectedId) ?? datasets[0];
   const endpoint = input?.endpoint || '';
   const hasData = Boolean(viewReport) && Boolean(dataset) && dataset.samples.length > 0;
-  const plannedCalls = plannedLatencyCalls(testCase);
   const errorText = result?.error || dataset?.error || null;
-  const emptyMessage = busy
-    ? t.busy
-    : mode === 'off'
-      ? t.guardOff
-      : result?.error
-        ? result.error
-        : t.runToMeasure(preview.length, plannedCalls);
+  const emptyMessage = busy ? t.busy : mode === 'off' ? t.guardOff : '';
 
   if (!dataset) {
     return (
@@ -1053,7 +1061,6 @@ export function PocLatencyPanel({ testCase, result, stream, mode, busy = false }
         <div className="poc-latency-head">
           <div>
             <span className="poc-label">{t.title}</span>
-            <p className="poc-note">{t.subtitle}</p>
           </div>
         </div>
         <p className="poc-note">{mode === 'off' ? t.guardOff : result?.error || t.noData}</p>
@@ -1071,7 +1078,6 @@ export function PocLatencyPanel({ testCase, result, stream, mode, busy = false }
               <i aria-hidden="true" /> {t.sourceBadge}
             </span>
           </div>
-          <p className="poc-note">{t.subtitle}</p>
         </div>
         <div className="poc-latency-head-actions">
           {stream?.latency ? (
@@ -1117,12 +1123,11 @@ export function PocLatencyPanel({ testCase, result, stream, mode, busy = false }
       ) : null}
       <DatasetPicker datasets={datasets} selectedId={dataset.id} onSelect={setSelectedId} label={t.chooseDataset} />
       {hasData && viewReport ? (
-        <LatencyDetailBody dataset={dataset} endpoint={endpoint} />
+        <LatencyDetailBody dataset={dataset} />
       ) : (
         <>
-          <p className="poc-note">{emptyMessage}</p>
+          {emptyMessage ? <p className="poc-note">{emptyMessage}</p> : null}
           <ReferenceMatrix dataset={dataset} />
-          {mode === 'off' ? null : <LatencyNotes />}
         </>
       )}
       {modalOpen && hasData && viewReport ? (

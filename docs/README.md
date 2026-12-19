@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| System | Blue AI Guardrail (AI/Agent/MCP Gateway + guarded chatbot + RAG) |
+| System | Bank AI Guardrail (AI/Agent/MCP Gateway + guarded chatbot + RAG) |
 | Version | 1.4.0 (release candidate) |
 | Status | Reference implementation — private-network demo; production hardening required |
-| Owner | Blue Platform Team |
+| Owner | Bank Platform Team |
 | Classification | Internal |
 
 ## Reading Paths

@@ -1,13 +1,14 @@
-import { lazy, StrictMode, Suspense } from 'react';
+import { StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ErrorBoundary } from './components/ErrorBoundary';
 import { applyTheme, readTheme } from './lib/theme';
+import { lazyWithReload } from './lib/lazyWithReload';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/fonts.css';
 import './styles/tokens.css';
 
 // Route-level code splitting (JS + CSS): the chat page never downloads the POC workbench and vice versa.
-const App = lazy(() => import('./App'));
-const PocApp = lazy(() => import('./poc/PocApp'));
+const App = lazyWithReload(() => import('./App'));
+const PocApp = lazyWithReload(() => import('./poc/PocApp'));
 
 function BootFallback() {
   return (

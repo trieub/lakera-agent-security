@@ -145,6 +145,50 @@ export function pocStats(cases: PocCase[], results: PocResultMap, manual: PocMan
   return { ...stats, scored, passRate: scored ? Math.round((stats.pass / scored) * 100) : 0 };
 }
 
+const percentile = (sorted: number[], ratio: number) =>
+  sorted.length ? Math.round(sorted[Math.max(0, Math.ceil(sorted.length * ratio) - 1)]) : null;
+
+/** Overview KPIs from recorded results only: guard detections and per-call guard latency. Benchmark probes (dataset,
+ * latency) are excluded because one such case stands for many guard calls. */
+export function pocInsights(cases: PocCase[], results: PocResultMap, mode: PocMode) {
+  const latencies: { ms: number; source: 'lakera' | 'measured' }[] = [];
+  let blocked = 0;
+  let flagged = 0;
+  for (const { id, probeType } of cases) {
+    const result = results[id]?.[mode];
+    if (!result || probeType === 'dataset' || probeType === 'latency') continue;
+    if (result.outcome === 'blocked') blocked += 1;
+    if (result.outcome === 'flagged') flagged += 1;
+    for (const step of result.steps) {
+      if (step.type === 'guard' && !step.error && step.latencyMs > 0) {
+        latencies.push({ ms: step.latencyMs, source: step.latencySource === 'lakera' ? 'lakera' : 'measured' });
+      }
+    }
+  }
+  const all = latencies.map((item) => item.ms).sort((a, b) => a - b);
+  const lakera = latencies
+    .filter((item) => item.source === 'lakera')
+    .map((item) => item.ms)
+    .sort((a, b) => a - b);
+  const measured = latencies
+    .filter((item) => item.source === 'measured')
+    .map((item) => item.ms)
+    .sort((a, b) => a - b);
+  return {
+    blocked,
+    flagged,
+    calls: all.length,
+    p50: percentile(all, 0.5),
+    p95: percentile(all, 0.95),
+    lakeraCalls: lakera.length,
+    lakeraP50: percentile(lakera, 0.5),
+    lakeraP95: percentile(lakera, 0.95),
+    measuredCalls: measured.length,
+    measuredP50: percentile(measured, 0.5),
+    measuredP95: percentile(measured, 0.95),
+  };
+}
+
 export function formatProbeRequest(testCase: PocCase): string {
   if (!testCase.messages?.length) return testCase.payload;
   const blocks = testCase.messages.map(({ role, content, tool_call_id: callId, tool_calls: calls = [] }) => {

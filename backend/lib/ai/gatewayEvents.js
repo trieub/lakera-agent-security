@@ -50,12 +50,3 @@ export function recentGatewayEvents(limit = 30) {
 export function gatewayStats() {
   return { ...stats };
 }
-
-export function resetGatewayEvents() {
-  events.length = 0;
-  stats.requests = 0;
-  stats.errors = 0;
-  stats.lastLatencyMs = null;
-  stats.lastModel = null;
-  stats.lastAt = null;
-}

@@ -16,11 +16,6 @@ export function createSession(customerId, brand = 'blue') {
   return token;
 }
 
-// { token, customerId } nếu hợp lệ (gia hạn TTL trượt), null nếu không có/không hợp lệ.
-export function resolveSession(req) {
-  return sessionFromRequest(req).session;
-}
-
 // Phân biệt "không gửi token" (khách vãng lai) với "gửi token hết hạn/không hợp lệ".
 export function sessionFromRequest(req) {
   const token = bearerToken(req);

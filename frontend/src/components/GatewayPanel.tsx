@@ -10,6 +10,7 @@ import type {
   SiemStatus,
 } from '../types/observability';
 import { langfuseTraceUrl, shortTrace } from '../lib/links';
+import type { GuardMode } from '../types/chat';
 
 type Props = {
   status: GatewayStatus | null;
@@ -21,6 +22,7 @@ type Props = {
   stats: GatewayStats | null;
   siemStats: SiemStats | null;
   loading: boolean;
+  guardMode?: GuardMode;
   onRefresh: () => void;
   onClose: () => void;
 };
@@ -75,11 +77,13 @@ export function GatewayPanel({
   stats,
   siemStats,
   loading,
+  guardMode,
   onRefresh,
   onClose,
 }: Props) {
   const online = Boolean(status?.online);
   const guard = status?.guardrail;
+  const activeGuardMode = guardMode || guard?.mode;
   const s = stats || status?.stats;
   const lfOnline = Boolean(langfuse?.online);
   const siemOnline = Boolean(siem?.online);
@@ -92,11 +96,11 @@ export function GatewayPanel({
         <div className="gw-title">
           <span className={`gw-dot ${online ? 'on' : status ? 'off' : ''}`} />
           <div>
-            <b>AI · Agent · MCP Gateway · {status?.provider || 'LiteLLM'}</b>
+            <b>Trạng thái hệ thống</b>
             <small>
               {status
                 ? online
-                  ? `Trực tuyến · ${fmtLatency(status.latencyMs)}`
+                  ? `AI Gateway trực tuyến, ${fmtLatency(status.latencyMs)}`
                   : status.configured === false
                     ? 'Chưa cấu hình master key'
                     : 'Ngoại tuyến'
@@ -105,10 +109,10 @@ export function GatewayPanel({
           </div>
         </div>
         <div className="gw-actions">
-          <button type="button" onClick={onRefresh} title="Làm mới" disabled={loading}>
+          <button type="button" onClick={onRefresh} title="Làm mới" aria-label="Làm mới" disabled={loading}>
             <Icon name="refresh" size={15} />
           </button>
-          <button type="button" onClick={onClose} title="Đóng bảng gateway">
+          <button type="button" onClick={onClose} title="Quay lại trò chuyện" aria-label="Quay lại trò chuyện">
             <Icon name="close" size={16} />
           </button>
         </div>
@@ -116,7 +120,7 @@ export function GatewayPanel({
 
       {status?.error && <div className="chat-warn">{status.error}</div>}
 
-      <div className="gw-body">
+      <div className="gw-body" tabIndex={0} role="region" aria-label="Trạng thái hệ thống">
         <section className="gw-section">
           <h4>Luồng tích hợp</h4>
           <div className="gw-flow">
@@ -129,19 +133,19 @@ export function GatewayPanel({
             <div className="gw-node">
               <Icon name="globe" size={14} />
               <span>Frontend</span>
-              <small>nginx /api</small>
+              <small>Node edge</small>
             </div>
             <Icon name="chevronRight" size={13} />
             <div className="gw-node">
               <Icon name="bot" size={14} />
               <span>Backend</span>
-              <small>guardrail + tool</small>
+              <small>Guard, tool</small>
             </div>
             <Icon name="chevronRight" size={13} />
             <div className={`gw-node highlight ${online ? 'on' : 'off'}`}>
               <Icon name="gateway" size={14} />
               <span>LiteLLM</span>
-              <small>:4000 · master key</small>
+              <small>AI Gateway</small>
             </div>
             <Icon name="chevronRight" size={13} />
             <div className="gw-node">
@@ -154,7 +158,10 @@ export function GatewayPanel({
             <div className={`gw-branch ${guard?.active ? 'on' : ''}`}>
               <Icon name="shield" size={13} />
               <span>
-                Lakera Guard: {guard?.active ? `bật · ${guard.mode === 'monitor' ? 'giám sát' : 'thực thi'}` : 'tắt'}
+                Lakera Guard:{' '}
+                {guard?.active
+                  ? `bật, ${activeGuardMode === 'monitor' ? 'Monitor (chỉ cảnh báo)' : 'Enforce (chặn)'}`
+                  : 'tắt'}
               </span>
             </div>
             <div className={`gw-branch ${status?.mcp?.online ? 'on' : 'off'}`}>

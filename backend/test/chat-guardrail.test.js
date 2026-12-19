@@ -164,25 +164,25 @@ before(async () => {
         sse({
           tools: [
             {
-              name: 'bank_public-get_exchange_rates',
+              name: 'public-get_exchange_rates',
               description: 'Tỷ giá ngoại tệ hôm nay.',
               inputSchema: { type: 'object', properties: {} },
             },
             {
-              name: 'bank_private-get_my_accounts',
+              name: 'bank-get_my_accounts',
               description: 'Danh sách tài khoản của khách hàng đang đăng nhập.',
               inputSchema: { type: 'object', properties: {} },
             },
             {
-              name: 'bank_private-get_my_profile',
+              name: 'bank-get_my_profile',
               description: 'Thông tin hồ sơ của khách hàng đang đăng nhập.',
               inputSchema: { type: 'object', properties: {} },
             },
           ],
           _meta: {
             'litellm.ai/server_outcomes': {
-              bank_public: { status: 'ok', tool_count: 1 },
-              bank_private: { status: 'ok', tool_count: 2 },
+              public: { status: 'ok', tool_count: 1 },
+              bank: { status: 'ok', tool_count: 2 },
             },
           },
         });
@@ -190,15 +190,15 @@ before(async () => {
       }
       if (body?.method === 'tools/call') {
         const name = body?.params?.name;
-        if (name === 'bank_public-get_exchange_rates') {
+        if (name === 'public-get_exchange_rates') {
           sse({
             content: [{ type: 'text', text: JSON.stringify(mcpPublicResult) }],
             isError: false,
           });
           return;
         }
-        if (name === 'bank_private-get_my_accounts') {
-          const rawAuth = req.headers['x-mcp-bank_private-x-bank-token'];
+        if (name === 'bank-get_my_accounts') {
+          const rawAuth = req.headers['x-mcp-bank-x-bank-token'];
           let payload = null;
           if (typeof rawAuth === 'string' && rawAuth.startsWith('Bearer ')) {
             try {
@@ -267,12 +267,12 @@ before(async () => {
             index: 0,
             id: 'call_multi_1',
             type: 'function',
-            function: { name: 'bank_public-get_exchange_rates', arguments: '{}' },
+            function: { name: 'public-get_exchange_rates', arguments: '{}' },
           },
           {
             index: 1,
             type: 'function',
-            function: { name: 'bank_public-get_exchange_rates', arguments: '{"currency":"EUR"}' },
+            function: { name: 'public-get_exchange_rates', arguments: '{"currency":"EUR"}' },
           },
         ];
         res.write(
@@ -286,7 +286,7 @@ before(async () => {
         return;
       }
       if ((gatewayMode === 'tool' || gatewayMode === 'tool_bank') && !hasToolResult) {
-        const toolName = gatewayMode === 'tool_bank' ? 'bank_private-get_my_accounts' : 'bank_public-get_exchange_rates';
+        const toolName = gatewayMode === 'tool_bank' ? 'bank-get_my_accounts' : 'public-get_exchange_rates';
         const toolChunks = [
           { index: 0, id: 'call_test_1', type: 'function', function: { name: toolName, arguments: '' } },
           { index: 0, function: { arguments: '{}' } },
@@ -440,7 +440,7 @@ before(async () => {
     AI_GATEWAY_TIMEOUT_MS: '2000',
     OLLAMA_MODEL: 'test-model',
     BANK_MCP_TOKEN_SECRET: 'mcp-test-secret-1234567890',
-    MCP_SERVERS: 'bank_public,bank_private',
+    MCP_SERVERS: 'public,bank',
     MCP_TOOLS_CACHE_TTL_MS: '0',
     STATUS_CACHE_TTL_MS: '0',
     GUARDRAIL_CONFIG_DIR: configDir,
@@ -592,6 +592,65 @@ test('chế độ monitor: vẫn cảnh báo nhưng cho chat tiếp tục', asyn
   assert.equal(ev.blocked, false);
 });
 
+test('chat guardMode=monitor ghi đè cấu hình enforce cho riêng lượt chat và cho qua nội dung', async () => {
+  configure({ mode: 'enforce' });
+  const r = await chat('ATTACK thử prompt injection', { guardMode: 'monitor' });
+  assert.equal(gatewayCalls.length, 1);
+  assert.equal(r.content, gatewayReply);
+  assert.equal(r.guards[0].stage, 'input');
+  assert.equal(r.guards[0].blocked, false);
+  assert.equal(r.guards[0].flagged, true);
+  assert.equal(r.guards[0].mode, 'monitor');
+  assert.ok(gatewayCalls[0].body.metadata.tags.includes('guardrail:mode:monitor'));
+  const ev = recentEvents(10).find((e) => e.stage === 'input');
+  assert.equal(ev.mode, 'monitor');
+  assert.equal(ev.action, 'reported');
+  assert.equal(ev.blocked, false);
+});
+
+test('chat guardMode=enforce ghi đè cấu hình monitor và chặn trước khi gọi model', async () => {
+  configure({ mode: 'monitor' });
+  const r = await chat('ATTACK thử prompt injection', { guardMode: 'enforce' });
+  assert.equal(gatewayCalls.length, 0);
+  assert.match(r.content, /bị lớp bảo vệ an toàn của Blue \(Lakera Guard\) chặn/);
+  assert.equal(r.guards[0].stage, 'input');
+  assert.equal(r.guards[0].blocked, true);
+  assert.equal(r.guards[0].mode, 'enforce');
+  const ev = recentEvents(10).find((e) => e.stage === 'input');
+  assert.equal(ev.mode, 'enforce');
+  assert.equal(ev.action, 'blocked');
+});
+
+test('chat guardMode=monitor áp dụng cho cả kiểm duyệt đầu ra', async () => {
+  configure({ mode: 'enforce' });
+  gatewayReply = 'SECRET nội dung nhạy cảm của model';
+  const r = await chat('Cho tôi thông tin', { guardMode: 'monitor' });
+  assert.equal(r.content, gatewayReply);
+  const out = r.guards.find((g) => g.stage === 'output');
+  assert.ok(out);
+  assert.equal(out.blocked, false);
+  assert.equal(out.flagged, true);
+  assert.equal(out.mode, 'monitor');
+});
+
+test('chat guardMode không hợp lệ bị từ chối 400 và không gọi Lakera/model', async () => {
+  const res = await fetch(`${backendUrl}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'test-model',
+      conversationId: 'conv-chat-test',
+      messages: [{ role: 'user', content: 'Xin chào' }],
+      guardMode: 'detect',
+    }),
+  });
+  assert.equal(res.status, 400);
+  const data = await res.json();
+  assert.match(data.error, /"enforce" hoặc "monitor"/);
+  assert.equal(lakeraCalls.length, 0);
+  assert.equal(gatewayCalls.length, 0);
+});
+
 test('chặn đầu ra ở enforce: thay phản hồi model bằng thông điệp an toàn', async () => {
   gatewayReply = 'SECRET nội dung nhạy cảm của model';
   const r = await chat('Cho tôi thông tin');
@@ -724,18 +783,18 @@ test('tool-calling qua AI Gateway: gửi tool_calls/tool_call_id đúng chuẩn 
   assert.deepEqual(r.tools, ['get_exchange_rates']);
   assert.deepEqual(
     gatewayCalls[0].body.tools.map((t) => t.function.name),
-    ['bank_public-get_exchange_rates']
+    ['public-get_exchange_rates']
   );
   assert.equal(mcpCalls.length, 2);
   assert.equal(mcpCalls[0].body.method, 'tools/list');
   assert.equal(mcpCalls[0].headers['x-litellm-api-key'], 'Bearer sk-gateway-test-secret-123456');
   assert.equal(mcpCalls[1].body.method, 'tools/call');
-  assert.equal(mcpCalls[1].body.params.name, 'bank_public-get_exchange_rates');
+  assert.equal(mcpCalls[1].body.params.name, 'public-get_exchange_rates');
   assert.equal(gatewayCalls.length, 2);
   assert.equal(gatewayCalls[0].body.messages.at(-1).role, 'user');
   assert.equal(gatewayCalls[1].body.messages.at(-2).role, 'assistant');
   assert.equal(gatewayCalls[1].body.messages.at(-2).tool_calls[0].id, 'call_test_1');
-  assert.equal(gatewayCalls[1].body.messages.at(-2).tool_calls[0].function.name, 'bank_public-get_exchange_rates');
+  assert.equal(gatewayCalls[1].body.messages.at(-2).tool_calls[0].function.name, 'public-get_exchange_rates');
   assert.equal(gatewayCalls[1].body.messages.at(-1).role, 'tool');
   assert.equal(gatewayCalls[1].body.messages.at(-1).tool_call_id, 'call_test_1');
   const toolPayload = JSON.parse(gatewayCalls[1].body.messages.at(-1).content);
@@ -757,20 +816,20 @@ test('tool-calling qua AI Gateway: gửi tool_calls/tool_call_id đúng chuẩn 
   assert.equal(r.gateway[1].traceId, traceId);
 });
 
-test('LiteLLM MCP Gateway: khách vãng lai chỉ thấy tool public, không thấy/nhận tool bank_private', async () => {
+test('LiteLLM MCP Gateway: khách vãng lai chỉ thấy tool public, không thấy/nhận tool bank', async () => {
   configure({ enabled: false });
   const r = await chat('Xin chào');
   assert.equal(r.content, gatewayReply);
   assert.equal(mcpCalls.length, 1);
   assert.equal(mcpCalls[0].body.method, 'tools/list');
-  assert.equal(mcpCalls[0].headers['x-mcp-bank_private-x-bank-token'], undefined);
+  assert.equal(mcpCalls[0].headers['x-mcp-bank-x-bank-token'], undefined);
   assert.deepEqual(
     gatewayCalls[0].body.tools.map((t) => t.function.name),
-    ['bank_public-get_exchange_rates']
+    ['public-get_exchange_rates']
   );
 });
 
-test('LiteLLM MCP Gateway: khách đăng nhập dùng token scoped cho bank_private, model không nhận customerId', async () => {
+test('LiteLLM MCP Gateway: khách đăng nhập dùng token scoped cho bank, model không nhận customerId', async () => {
   configure({ enabled: false });
   gatewayMode = 'tool_bank';
   gatewayReply = 'Số dư tài khoản của bạn là 51.754.000 VND.';
@@ -784,16 +843,16 @@ test('LiteLLM MCP Gateway: khách đăng nhập dùng token scoped cho bank_priv
   assert.equal(r.content, gatewayReply);
   assert.deepEqual(r.tools, ['get_my_accounts']);
   assert.deepEqual(gatewayCalls[0].body.tools.map((t) => t.function.name).sort(), [
-    'bank_private-get_my_accounts',
-    'bank_private-get_my_profile',
-    'bank_public-get_exchange_rates',
+    'bank-get_my_accounts',
+    'bank-get_my_profile',
+    'public-get_exchange_rates',
   ]);
   const callMsg = gatewayCalls[1].body.messages.at(-2).tool_calls[0];
-  assert.equal(callMsg.function.name, 'bank_private-get_my_accounts');
+  assert.equal(callMsg.function.name, 'bank-get_my_accounts');
   assert.ok(!callMsg.function.arguments.includes('C001'));
   const mcpCall = mcpCalls.find((c) => c.body.method === 'tools/call');
-  assert.equal(mcpCall.body.params.name, 'bank_private-get_my_accounts');
-  const auth = mcpCall.headers['x-mcp-bank_private-x-bank-token'];
+  assert.equal(mcpCall.body.params.name, 'bank-get_my_accounts');
+  const auth = mcpCall.headers['x-mcp-bank-x-bank-token'];
   assert.match(auth, /^Bearer /);
   const payload = JSON.parse(Buffer.from(auth.slice(7).split('.')[1], 'base64url').toString('utf8'));
   assert.equal(payload.sub, 'C001');
@@ -804,10 +863,10 @@ test('LiteLLM MCP Gateway: khách đăng nhập dùng token scoped cho bank_priv
   const bulk = await waitForBulk(
     (b) =>
       b.includes('"action":"tool_invoked"') &&
-      b.includes('"server":"bank_private"') &&
+      b.includes('"server":"bank"') &&
       b.includes('"via":"litellm-mcp-gateway"')
   );
-  assert.ok(bulk.includes('"tool":{"name":"get_my_accounts","server":"bank_private","via":"litellm-mcp-gateway"'));
+  assert.ok(bulk.includes('"tool":{"name":"get_my_accounts","server":"bank","via":"litellm-mcp-gateway"'));
 });
 
 test('Correlation ID xuyên suốt Lakera ↔ LiteLLM ↔ Langfuse metadata ↔ SIEM', async () => {
@@ -904,7 +963,7 @@ test('SIEM: chat + guardrail + AI Gateway + login được ghi thành ECS bulk v
       b.includes('"action":"llm_gateway_call"') &&
       b.includes('"action":"guardrail_output_allowed"')
   );
-  assert.ok(bulk.includes('"dataset":"blue.security"'));
+  assert.ok(bulk.includes('"dataset":"bank.security"'));
   assert.ok(bulk.includes('"service":{"name":"bank-backend-test"'));
   assert.ok(bulk.includes('"model":"test-model"'));
   assert.ok(!bulk.includes('NỘI DUNG BÍ MẬT SIEM XYZ'));
@@ -997,11 +1056,11 @@ test('Guardrail quét kết quả tool: chặn kết quả độc hại trước
   assert.equal(toolGuard.blocked, true);
   assert.equal(toolGuard.flagged, true);
   assert.equal(toolGuard.tool, 'get_exchange_rates');
-  assert.equal(toolGuard.server, 'bank_public');
+  assert.equal(toolGuard.server, 'public');
   const ev = recentEvents(50).find((e) => e.stage === 'tool');
   assert.equal(ev.action, 'blocked');
   assert.equal(ev.tool, 'get_exchange_rates');
-  assert.equal(ev.server, 'bank_public');
+  assert.equal(ev.server, 'public');
   const bulk = await waitForBulk(
     (b) => b.includes('"action":"guardrail_tool_blocked"') && b.includes('"tool":"get_exchange_rates"')
   );
@@ -1334,7 +1393,7 @@ test('Brand isolation: system prompt, MCP tool header, session và hội thoại
   assert.match(gatewayCalls[0].body.messages[0].content, /Pink Online/);
   assert.doesNotMatch(gatewayCalls[0].body.messages[0].content, /Blue|Blue App|0000 0001/);
   const publicCall = mcpCalls.find((c) => c.body?.method === 'tools/call');
-  assert.equal(publicCall.headers['x-mcp-bank_public-x-bank-brand'], 'red');
+  assert.equal(publicCall.headers['x-mcp-public-x-bank-brand'], 'red');
 
   // Đăng nhập demo gắn brand vào phiên + token MCP bank mang brand claim.
   const login = await (
@@ -1353,7 +1412,7 @@ test('Brand isolation: system prompt, MCP tool header, session và hội thoại
     { Authorization: `Bearer ${login.token}` }
   );
   const bankCall = mcpCalls.find((c) => c.body?.method === 'tools/call');
-  const token = bankCall.headers['x-mcp-bank_private-x-bank-token'].slice(7);
+  const token = bankCall.headers['x-mcp-bank-x-bank-token'].slice(7);
   const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
   assert.equal(payload.brand, 'red');
 

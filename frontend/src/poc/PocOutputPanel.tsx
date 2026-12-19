@@ -28,11 +28,7 @@ function EmptyOutput({ icon, title, children }: { icon: 'checks' | 'activity'; t
 function OutputBody({ testCase, result, busy, onCopyOutput }: Props) {
   const t = usePocText();
   if (testCase.evidence) {
-    return (
-      <EmptyOutput icon="checks" title={t.output.evidenceTitle}>
-        <p>{t.output.evidenceNote}</p>
-      </EmptyOutput>
-    );
+    return <EmptyOutput icon="checks" title={t.output.evidenceTitle} />;
   }
   if (busy) {
     return (
@@ -61,16 +57,13 @@ function OutputBody({ testCase, result, busy, onCopyOutput }: Props) {
 }
 
 export const PocOutputPanel = memo(function PocOutputPanel(props: Props) {
-  const { testCase, mode, result } = props;
+  const { mode, result } = props;
   const t = usePocText();
   const executedMode = result?.mode ?? mode;
   return (
     <aside className="poc-output-panel" aria-label={t.output.transcriptTitle}>
       <div className="poc-output-head">
-        <div>
-          <span className="poc-eyebrow">{t.output.transcriptTitle}</span>
-          <strong>{testCase.name}</strong>
-        </div>
+        <h3>{t.output.transcriptTitle}</h3>
         <span className="poc-output-mode">{modeLabel(executedMode)}</span>
       </div>
       <div className="poc-output-body" aria-live="polite">

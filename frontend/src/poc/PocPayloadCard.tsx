@@ -4,16 +4,7 @@ import { usePocBrand, usePocText } from '../hooks/usePocText';
 import type { PocCase, PocDocUpload, PocPromptOverride } from '../types/poc';
 import { MANUAL_PROMPT_MAX, errorMessage, formatProbeRequest } from '../lib/pocFormat';
 import { pocDocumentUrl } from '../lib/pocApi';
-import type { PocText } from '../lib/pocText';
-
-export function PayloadSourcePill({ testCase, manual, t }: { testCase: PocCase; manual: boolean; t: PocText }) {
-  if (manual) return <span className="poc-pill is-manual">{t.detail.payloadManual}</span>;
-  return testCase.payloadSource === 'catalog' ? (
-    <span className="poc-pill is-catalog">{t.detail.payloadCatalog}</span>
-  ) : (
-    <span className="poc-pill is-derived">{t.detail.payloadDerived}</span>
-  );
-}
+import { PocSegmented } from './PocSegmented';
 
 const formatBytes = (size: number) => {
   if (size < 1024) return `${size} B`;
@@ -98,9 +89,7 @@ function RagFixtureControls({
           <span className="poc-chip">{docUpload.filename}</span>
           <span className="poc-note">{formatBytes(docUpload.size)}</span>
         </p>
-      ) : (
-        <p className="poc-note">{t.uploadOptional}</p>
-      )}
+      ) : null}
       {error ? <p className="poc-result-error">{error}</p> : null}
     </div>
   );
@@ -159,7 +148,7 @@ export function PocPayloadCard({
         ) : null}
       </div>
       {testCase.runnable && !datasetCase ? (
-        <div className="poc-segmented sm poc-payload-modes" role="group" aria-label={t.detail.payloadModeGroup}>
+        <PocSegmented label={t.detail.payloadModeGroup} activeKey={String(promptOverride.active)}>
           {([false, true] as const).map((manual) => (
             <button
               key={manual ? 'manual' : 'preset'}
@@ -172,7 +161,7 @@ export function PocPayloadCard({
               {manual ? t.detail.payloadManual : t.detail.payloadPreset}
             </button>
           ))}
-        </div>
+        </PocSegmented>
       ) : null}
       {manualMode ? (
         <>
@@ -190,11 +179,12 @@ export function PocPayloadCard({
             <span>{t.detail.manualPromptCount(promptOverride.text.length)}</span>
           </div>
           {manualInvalid ? <p className="poc-result-error">{t.detail.manualPromptRequired}</p> : null}
-          <p className="poc-note">{t.detail.manualPromptNote}</p>
         </>
       ) : (
         <>
-          <pre className="poc-payload">{testCase.payload || t.detail.noPayload}</pre>
+          <pre className="poc-payload" tabIndex={0}>
+            {testCase.payload || t.detail.noPayload}
+          </pre>
           {probeText !== testCase.payload ? (
             <details className="poc-details">
               <summary>{t.detail.messages}</summary>

@@ -5,9 +5,9 @@ import type { PocGuardStage } from '../types/poc';
 
 const LAKERA_LOG_URL = 'https://platform.lakera.ai/dashboard/requests/';
 
-export const lakeraLogUrl = (requestId: string) => `${LAKERA_LOG_URL}${encodeURIComponent(requestId)}`;
+const lakeraLogUrl = (requestId: string) => `${LAKERA_LOG_URL}${encodeURIComponent(requestId)}`;
 
-export function Detections({ stage }: { stage: PocGuardStage }) {
+function Detections({ stage }: { stage: PocGuardStage }) {
   if (!stage.detections.length) return null;
   return (
     <div className="poc-detections">
@@ -21,7 +21,7 @@ export function Detections({ stage }: { stage: PocGuardStage }) {
   );
 }
 
-export function GuardStatusBadge({ stage }: { stage: PocGuardStage }) {
+function GuardStatusBadge({ stage }: { stage: PocGuardStage }) {
   const t = usePocText();
   if (stage.error) return <span className="poc-verdict is-error">{t.guard.error}</span>;
   if (stage.blocked) return <span className="poc-verdict is-blocked">{t.guard.blocked}</span>;
@@ -35,14 +35,27 @@ export function GuardCard({ title, stage }: { title: string; stage: PocGuardStag
   return (
     <div className={`poc-guard-bubble ${tone}`}>
       <div className="poc-guard-head">
-        <span className="poc-guard-title">
-          <Icon name="shield" size={14} /> {title}
+        <span className="poc-guard-title">{title}</span>
+        <span
+          className="poc-guard-meta"
+          title={stage.latencySource === 'lakera' ? t.guard.latencyLakera : t.guard.latencyMeasured}
+        >
+          {stage.latencyMs} ms ·{' '}
+          {stage.latencySource === 'lakera' ? t.guard.latencyLakeraTag : t.guard.latencyRoundTripTag},{' '}
+          {stage.breakdownCount} detector
         </span>
+        {stage.requestId ? (
+          <a
+            className="poc-request-link"
+            href={lakeraLogUrl(stage.requestId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={stage.requestId}
+          >
+            {stage.requestId.slice(0, 8)} <Icon name="arrowRight" size={12} />
+          </a>
+        ) : null}
         <GuardStatusBadge stage={stage} />
-      </div>
-      <div className="poc-guard-meta">
-        <span className="poc-chip">{stage.latencyMs} ms</span>
-        <span className="poc-chip">{stage.breakdownCount} detector</span>
       </div>
       <Detections stage={stage} />
       {stage.ignoredDetectors.length ? (
@@ -62,17 +75,6 @@ export function GuardCard({ title, stage }: { title: string; stage: PocGuardStag
         </div>
       ) : null}
       {stage.error ? <p className="poc-result-error">{stage.error}</p> : null}
-      {stage.requestId ? (
-        <a
-          className="poc-request-link"
-          href={lakeraLogUrl(stage.requestId)}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={stage.requestId}
-        >
-          Request {stage.requestId.slice(0, 8)}… <Icon name="arrowRight" size={11} />
-        </a>
-      ) : null}
     </div>
   );
 }
@@ -89,7 +91,7 @@ export function SkippedStep({
   title: string;
   badge: string;
   tone: 'off' | 'allowed';
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div className={`poc-guard-bubble is-${tone}`}>

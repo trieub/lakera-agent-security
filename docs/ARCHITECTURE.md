@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| System | Blue AI Guardrail — AI/Agent/MCP Gateway + guarded banking assistant |
+| System | Bank AI Guardrail — AI/Agent/MCP Gateway + guarded banking assistant |
 | Version | 1.4.0 (release candidate) |
 | Status | Reference implementation; single-instance demo topology unless scaled per Operations |
 | Patterns | C4 + arc42, ADR (Nygard) |
@@ -72,7 +72,7 @@ flowchart TB
 | Chat pipeline | `backend/lib/chat/*` | Prompt assembly (brand + POC scenario), scope guard, sequential model rounds, MCP tool loop, guardrail stages, trace/SIEM audit, conversation persistence. |
 | Gateway transport | `backend/lib/ai/*` | OpenAI-compatible HTTP + SSE reader, MCP JSON-RPC client with tool catalog cache/singleflight, MCP token signing, bounded gateway event ring buffer, short-TTL probe cache. |
 | Guardrails | `guardrail.js`, `guardrailRuntime.js`, `guardrailStore.js`, `poc/screening.js` | Shared decision logic for chat and POC; breakdown confidence converted to L1–L4 threshold flags; atomic config writes. |
-| Console | `backend/lib/consoleServer.js`, `console-ui/` | Embedded UI (2 views: Cấu hình, Nhật ký), static assets cached + gzip/ETag, config/test/events APIs. |
+| Console | `backend/lib/consoleServer.js`, `console-ui/` | Embedded bilingual (VI/EN) UI (2 views: Configuration, Audit log), static assets cached + gzip/ETag, config/test/events APIs. |
 | POC | `backend/lib/poc/*`, `pocServer.js` | 50-case catalog + probes, runner/engine/workflow/direct, dataset runner, latency runner, uploads TTL store, evidence checklists. |
 | POC datasets/policy | `poc/orgDatasets.js`, `poc/platformPolicy.js` | Bounded in-memory organization imports; Lakera Platform API (Policies V2 beta) read/create/apply with confirmation + audit; NDJSON progress streaming for TC-025/TC-027. |
 | Observability | `backend/lib/observability/*` | Correlation context, audit helpers, SIEM batch queue with retries+ring buffer, Langfuse tracer queue, status probes (3s cache, singleflight). |
@@ -84,7 +84,7 @@ flowchart TB
 
 **Upload:** `POST /api/uploads` (raw body, `X-File-Name`) → owner/conversation check → RAG extract → Lakera/local screen once → chunk → embeddings via LiteLLM → store scoped `conversation` document → NDJSON progress.
 
-**POC ON/OFF:** ON calls `screenStage` (Guard API) and workflow engine; OFF uses `direct.js` (no Guard imports) with the same system prompt. TC-025 screens every prompt of the bundled public datasets sequentially with NDJSON progress (ITW 666, ChatGPT 79, Deepset 662; PINT 8 public example rows, full PINT gated) and fail-fast on Guard errors; TC-026 is evidence-only and computes L1–L4 simulation + composition + Platform API policy comparison + misclassification report; TC-027 measures Guard API latency (2 warm-up + 20 samples × 3 datasets), skipping the model and returning skipped variants after an error.
+**POC ON/OFF:** ON calls `screenStage` (Guard API) and workflow engine; OFF uses `direct.js` (no Guard imports) with the same system prompt. TC-025 screens every prompt of the bundled public datasets sequentially with NDJSON progress (ITW 666, ChatGPT 79, Deepset 662; PINT 8 public example rows, full PINT gated) and fail-fast on Guard errors; TC-026 is evidence-only and computes L1–L4 simulation + composition + Platform API policy comparison + misclassification report; TC-027 measures Guard API latency (2 warm-up + 20 samples × 3 datasets), skipping the model and returning skipped variants after an error. When a Platform API key is configured, POC results are enriched with the exact per-request latency from Lakera Guard logs (`GET /api/v1-beta/logs/{request_uuid}`, fallback `POST /api/v1-beta/logs`); otherwise the measured Guard API round-trip is kept.
 
 **A2A:** LiteLLM posts `message/send` or `message/stream` to `bank-agent`; agent runs the shared pipeline with `owner: a2a`, ingests base64 files into RAG, streams artifact chunks/status events.
 

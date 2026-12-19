@@ -1,12 +1,12 @@
 // Client gọi LiteLLM MCP Gateway (/mcp, JSON-RPC 2.0 streamable HTTP).
-// LiteLLM tổng hợp tool từ các MCP server upstream (bank_public, bank_private) và trả về tên có prefix
-// dạng `<server_alias>-<tool_name>` (vd bank_public-get_exchange_rates).
+// LiteLLM tổng hợp tool từ các MCP server upstream (public, bank, rag) và trả về tên có prefix
+// dạng `<server_alias>-<tool_name>` (vd public-get_exchange_rates).
 // Backend không gọi trực tiếp MCP server; mọi discovery/execution đi qua LiteLLM.
 import { GATEWAY_URL, gatewayKey } from './gateway.js';
 import { withTimeout } from '../http.js';
 
-export const MCP_GATEWAY_URL = `${GATEWAY_URL}/mcp`;
-export const MCP_SERVERS = (process.env.MCP_SERVERS || 'bank_public,bank_private')
+const MCP_GATEWAY_URL = `${GATEWAY_URL}/mcp`;
+const MCP_SERVERS = (process.env.MCP_SERVERS || 'public,bank,rag')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean);
@@ -52,7 +52,7 @@ function parseRpcMessages(contentType, text) {
   return Array.isArray(parsed) ? parsed : [parsed];
 }
 
-export async function mcpRpc(
+async function mcpRpc(
   method,
   params = {},
   { token, traceId, signal, timeoutMs = MCP_TIMEOUT_MS, langfuseParentId, headers: extraHeaders } = {}
@@ -74,8 +74,8 @@ export async function mcpRpc(
     headers.langfuse_parent_observation_id = langfuseParentId;
     headers.langfuse_generation_name = 'mcp.gateway';
   }
-  // LiteLLM chuyển tiếp `x-mcp-bank_private-x-bank-token` thành `x-bank-token` cho upstream /mcp/bank.
-  if (token) headers['x-mcp-bank_private-x-bank-token'] = `Bearer ${token}`;
+  // LiteLLM chuyển tiếp `x-mcp-bank-x-bank-token` thành `x-bank-token` cho upstream /mcp/bank.
+  if (token) headers['x-mcp-bank-x-bank-token'] = `Bearer ${token}`;
   // Header riêng cho từng MCP server upstream (LiteLLM chuyển `x-mcp-<server>-<name>` thành `<name>`).
   if (extraHeaders) for (const [k, v] of Object.entries(extraHeaders)) if (v) headers[k] = v;
 

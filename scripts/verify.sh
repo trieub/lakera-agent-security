@@ -100,7 +100,7 @@ fi
 step "Kiểm tra Helm chart"
 if command -v helm >/dev/null 2>&1; then
   helm lint charts/bank-ai-guardrail
-  helm template blue charts/bank-ai-guardrail >/dev/null
+  helm template bank charts/bank-ai-guardrail >/dev/null
   echo "  helm lint + template OK"
 else
   echo "  ⚠ bỏ qua: chưa có helm trên máy"

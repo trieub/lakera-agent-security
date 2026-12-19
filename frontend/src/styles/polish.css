@@ -33,196 +33,12 @@ button:active:not(:disabled) {
 }
 
 /* ---------- Chat shell motion ---------- */
-.chat-panel {
-  will-change: transform, opacity;
-  transition:
-    transform var(--motion-slow) var(--ease-emphasized),
-    opacity var(--motion-base) var(--ease-standard),
-    visibility var(--motion-slow) step-end;
-}
-.chat-panel:not(.open) {
-  visibility: hidden;
-}
-.chat-panel.open {
-  transition:
-    transform var(--motion-slow) var(--ease-emphasized),
-    opacity var(--motion-base) var(--ease-standard),
-    visibility 0s step-start;
-}
-.chat-fab {
-  transition:
-    transform var(--motion-base) var(--ease-emphasized),
-    box-shadow var(--motion-base) var(--ease-standard),
-    opacity var(--motion-base) var(--ease-standard),
-    visibility var(--motion-base) step-end;
-}
-.chat-fab.hidden {
-  visibility: hidden;
-}
-.chat-fab:hover {
-  transform: translateY(-3px) scale(1.015);
-  box-shadow: 0 18px 42px rgba(10, 42, 92, 0.42);
-}
-.chat-fab-avatar i {
-  animation: online-pulse 2.4s var(--ease-standard) infinite;
-}
-.chat-ai-badge {
-  position: relative;
-  overflow: hidden;
-}
-.chat-ai-badge::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  transform: translateX(-120%);
-  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.5) 50%, transparent 80%);
-  animation: badge-sheen 6s var(--ease-standard) infinite;
-  pointer-events: none;
-}
-.chat-online-dot.online {
-  animation: online-pulse 2.2s var(--ease-standard) infinite;
-}
-.chat-teaser {
-  animation: teaser-in var(--motion-slow) var(--ease-emphasized) both;
-}
-.chat-settings {
-  animation: panel-slide-down var(--motion-base) var(--ease-out-quart) both;
-}
-.gw-panel {
-  animation: panel-fade-in var(--motion-base) var(--ease-standard) both;
-}
 
 /* ---------- Message choreography ---------- */
-.chat-list {
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-}
-.chat-list .msg {
-  animation: none;
-}
-.chat-list .msg.assistant {
-  animation: message-in-left var(--motion-slow) var(--ease-out-quart) both;
-}
-.chat-list .msg.user {
-  animation: message-in-right var(--motion-slow) var(--ease-out-quart) both;
-}
-.chat-list .follow-ups {
-  animation: panel-fade-in var(--motion-base) var(--ease-standard) both;
-}
-.bubble {
-  transition:
-    background-color var(--motion-fast) var(--ease-standard),
-    border-color var(--motion-base) var(--ease-standard),
-    box-shadow var(--motion-base) var(--ease-standard),
-    transform var(--motion-fast) var(--ease-standard);
-}
-.msg.user .bubble:active {
-  transform: scale(0.995);
-}
-.msg-actions {
-  transition: opacity var(--motion-fast) var(--ease-standard);
-}
-.msg-actions button {
-  transition:
-    background-color var(--motion-fast) var(--ease-standard),
-    color var(--motion-fast) var(--ease-standard),
-    transform var(--motion-instant) var(--ease-standard);
-}
-.msg-actions button:active {
-  transform: scale(0.92);
-}
-.typing {
-  align-items: center;
-}
-.typing i {
-  animation: typing-bounce 1.25s var(--ease-standard) infinite;
-}
-.typing i:nth-child(2) {
-  animation-delay: 0.16s;
-}
-.typing i:nth-child(3) {
-  animation-delay: 0.32s;
-}
-.msg-steps li {
-  transition:
-    color var(--motion-fast) var(--ease-standard),
-    opacity var(--motion-fast) var(--ease-standard);
-}
-.msg-step-dot {
-  transition:
-    background-color var(--motion-fast) var(--ease-standard),
-    border-color var(--motion-fast) var(--ease-standard),
-    transform var(--motion-fast) var(--ease-spring);
-}
-.msg-steps li.done .msg-step-dot {
-  transform: scale(1.05);
-}
-.bubble.streaming .md > :last-child::after {
-  animation: caret 0.9s steps(1) infinite;
-}
 
 /* ---------- Quick replies & citation cards ---------- */
-.quick-replies .quick-reply,
-.follow-ups .quick-reply {
-  animation: chip-in var(--motion-slow) var(--ease-out-quart) both;
-}
-.quick-replies .quick-reply:nth-child(2),
-.follow-ups .quick-reply:nth-child(2) {
-  animation-delay: 45ms;
-}
-.quick-replies .quick-reply:nth-child(3),
-.follow-ups .quick-reply:nth-child(3) {
-  animation-delay: 90ms;
-}
-.quick-replies .quick-reply:nth-child(4),
-.follow-ups .quick-reply:nth-child(4) {
-  animation-delay: 135ms;
-}
-.quick-replies .quick-reply:nth-child(5),
-.follow-ups .quick-reply:nth-child(5) {
-  animation-delay: 180ms;
-}
-.msg-citations {
-  animation: citations-in var(--motion-slow) var(--ease-out-quart) both;
-}
-.msg-citations li {
-  transition:
-    transform var(--motion-fast) var(--ease-standard),
-    border-color var(--motion-fast) var(--ease-standard),
-    background-color var(--motion-fast) var(--ease-standard),
-    box-shadow var(--motion-fast) var(--ease-standard);
-}
-@media (hover: hover) {
-  .msg-citations li:hover {
-    transform: translateY(-1px);
-    border-color: var(--border-strong);
-    background: #ffffff;
-    box-shadow: var(--shadow-sm);
-  }
-}
-.msg-scope {
-  animation: panel-fade-in var(--motion-base) var(--ease-standard) both;
-}
-.msg-guard {
-  animation: panel-fade-in var(--motion-base) var(--ease-standard) both;
-}
 
 /* ---------- Composer, uploads, drag-and-drop ---------- */
-.chat-input {
-  transition:
-    border-color var(--motion-base) var(--ease-standard),
-    box-shadow var(--motion-base) var(--ease-standard),
-    background-color var(--motion-base) var(--ease-standard);
-}
-.chat-input textarea {
-  caret-color: var(--brand-primary);
-}
-.chat-input textarea::placeholder {
-  transition: opacity var(--motion-base) var(--ease-standard);
-}
-.chat-input:focus-within textarea::placeholder {
-  opacity: 0.65;
-}
 .attach,
 .send {
   transition:
@@ -242,104 +58,10 @@ button:active:not(:disabled) {
 .send:active:not(:disabled) {
   transform: scale(0.95);
 }
-.chat-doc-chip {
-  animation: chip-in var(--motion-base) var(--ease-out-quart) both;
-  transition:
-    transform var(--motion-fast) var(--ease-standard),
-    border-color var(--motion-fast) var(--ease-standard),
-    box-shadow var(--motion-fast) var(--ease-standard);
-}
-@media (hover: hover) {
-  .chat-doc-chip:hover {
-    transform: translateY(-1px);
-    border-color: var(--border-strong);
-    box-shadow: var(--shadow-sm);
-  }
-}
-.chat-doc-bar i {
-  background: linear-gradient(90deg, var(--brand-primary), #3b8ee8, var(--brand-primary));
-  background-size: 200% 100%;
-  animation: progress-shimmer 1.4s linear infinite;
-}
-.chat-doc-spin {
-  animation: spin 0.75s linear infinite;
-}
-.chat-drop {
-  animation: drop-overlay-in var(--motion-base) var(--ease-emphasized) both;
-}
-.chat-drop svg {
-  animation: drop-icon-float 2.2s var(--ease-standard) infinite;
-}
-.chat-scroll-btn {
-  transition:
-    transform var(--motion-fast) var(--ease-spring),
-    background-color var(--motion-fast) var(--ease-standard),
-    box-shadow var(--motion-fast) var(--ease-standard);
-  animation: scroll-btn-in var(--motion-base) var(--ease-emphasized) both;
-}
-.chat-scroll-btn:hover {
-  transform: translateX(-50%) translateY(-2px);
-  box-shadow: 0 8px 20px rgba(10, 42, 92, 0.26);
-}
 
 /* ---------- Gateway / observability panel polish ---------- */
-.gw-section,
-.gw-branch,
-.gw-obs-card,
-.gw-event {
-  transition:
-    border-color var(--motion-fast) var(--ease-standard),
-    background-color var(--motion-fast) var(--ease-standard),
-    transform var(--motion-fast) var(--ease-standard),
-    box-shadow var(--motion-fast) var(--ease-standard);
-}
-@media (hover: hover) {
-  .gw-obs-card:hover {
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-sm);
-  }
-}
 
 /* ---------- Keyframes ---------- */
-@keyframes online-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.38);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(61, 220, 132, 0);
-  }
-}
-@keyframes badge-sheen {
-  0%,
-  82%,
-  100% {
-    transform: translateX(-120%);
-  }
-  92% {
-    transform: translateX(120%);
-  }
-}
-@keyframes teaser-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes panel-slide-down {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 @keyframes panel-fade-in {
   from {
     opacity: 0;
@@ -350,126 +72,15 @@ button:active:not(:disabled) {
     transform: none;
   }
 }
-@keyframes message-in-left {
-  from {
-    opacity: 0;
-    transform: translate3d(-10px, 8px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes message-in-right {
-  from {
-    opacity: 0;
-    transform: translate3d(10px, 8px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes chip-in {
-  from {
-    opacity: 0;
-    transform: translateY(5px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes citations-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes typing-bounce {
-  0%,
-  60%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.45;
-  }
-  30% {
-    transform: translateY(-4px);
-    opacity: 1;
-  }
-}
 @keyframes progress-shimmer {
   to {
     background-position: -200% 0;
   }
 }
-@keyframes drop-overlay-in {
-  from {
-    opacity: 0;
-    transform: scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes drop-icon-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-@keyframes scroll-btn-in {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%);
-  }
-}
 
 /* Custom thin scrollbars for chat surfaces */
-.chat-list,
-.gw-body {
-  scrollbar-width: thin;
-  scrollbar-color: #c3d3e8 transparent;
-}
-.chat-list::-webkit-scrollbar,
-.gw-body::-webkit-scrollbar {
-  width: 6px;
-}
-.chat-list::-webkit-scrollbar-thumb,
-.gw-body::-webkit-scrollbar-thumb {
-  background: #c3d3e8;
-  border-radius: 999px;
-}
 
 /* Viewport-safe desktop heights (mobile full-screen layout is handled in styles.css) */
-@media (min-width: 641px) {
-  @supports (height: 100dvh) {
-    .chat-panel {
-      height: min(640px, calc(100dvh - 48px));
-      max-height: calc(100dvh - 24px);
-    }
-  }
-}
-@media (max-width: 520px) {
-  .chat-panel {
-    border-radius: 0;
-  }
-  .chat-list {
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
-  }
-}
 
 /* Respect reduced-motion preferences comprehensively */
 @media (prefers-reduced-motion: reduce) {
@@ -481,11 +92,6 @@ button:active:not(:disabled) {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  .chat-panel {
-    transition: opacity 0.001ms linear !important;
-  }
-  .chat-fab:hover,
-  .chat-scroll-btn:hover,
   .attach:hover:not(:disabled),
   .send:hover:not(:disabled) {
     transform: none;

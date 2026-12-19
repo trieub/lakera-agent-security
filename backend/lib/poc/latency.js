@@ -32,7 +32,7 @@ export function buildLatencyPrompt(base, targetChars) {
   return clipToTarget(text, target);
 }
 
-export function percentileNearestRank(sorted, percentile) {
+function percentileNearestRank(sorted, percentile) {
   if (!sorted.length) return null;
   const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil((percentile / 100) * sorted.length) - 1));
   return sorted[index];

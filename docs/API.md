@@ -25,7 +25,7 @@
 | POST | `/api/demo/login` | `{customerId, brand}` | `{token, brand, customer{id,fullName,segment}}` |
 | POST | `/api/demo/logout` | Bearer token | `{ok:true}` |
 | GET | `/api/demo/session` | Bearer or guest | `{authenticated, customer}` |
-| POST | `/api/chat` | `{model, conversationId, brand, messages:[{role:'user',content}]}` | NDJSON events: `{content}`, `{thinking}`, `{progress}`, `{tool,label}`, `{guardrail}`, `{gateway}`, `{citations}`, `{scope}`, `{traceId}`, `{error}`, `{done:true}`. Server keeps history; client sends the new user message. |
+| POST | `/api/chat` | `{model, conversationId, brand, messages:[{role:'user',content}], guardMode?:"enforce"|"monitor"}` | NDJSON events: `{content}`, `{thinking}`, `{progress}`, `{tool,label}`, `{guardrail}`, `{gateway}`, `{citations}`, `{scope}`, `{traceId}`, `{error}`, `{done:true}`. Server keeps history; client sends the new user message. |
 | POST | `/api/feedback` | `{conversationId, traceId(32 hex), value:"up"|"down", brand, comment?}` | `{ok:true, traceId, feedback}`; writes Langfuse score best-effort |
 | POST | `/api/uploads?conversationId=&brand=` | raw file body + headers `X-File-Name` (URI-encoded), `Content-Type` | NDJSON progress `{stage, done?, total?}` → `{document}` or `{error}` |
 | DELETE | `/api/uploads/:documentId?conversationId=&brand=` | Bearer/guest | `{ok:true, documents[]}` |
@@ -33,6 +33,8 @@
 | GET | `/api/gateway/status`, `/api/gateway/events`, `/api/siem/status`, `/api/siem/events`, `/api/rag/status` | optional `limit` | Component status/events (probes cached 3 s) |
 
 Conversation history is loaded automatically on chat open; ownership is enforced for guests (`X-Guest-Id`), logged-in customers and A2A (`owner=a2a`).
+
+`POST /api/chat` accepts an optional per-turn `guardMode` override: `enforce` blocks detected input/tool/output content before it reaches the model or the client, while `monitor` records the detection, emits the `guardrail` warning event, and lets the turn continue. Omitting `guardMode` (or sending an empty value) uses the Guardrail Console configuration; invalid values return `400`. The override applies only to that request and is never persisted; deterministic scope/RAG controls and fail-open/closed policy still apply. See [`SECURITY.md`](SECURITY.md) for production note.
 
 ## 3. RAG Service (internal only, `backend/rag.js`)
 
@@ -56,6 +58,8 @@ Allowed types: `pdf`, `docx`, `txt`, `md/markdown`, `csv`, `json`, `html/htm`. L
 
 JSON-RPC 2.0 methods: `initialize`, `ping`, `tools/list`, `tools/call`, `prompts/list`, `resources/list`, `resources/templates/list`. Tool results are `{content:[{type:"text",text:JSON}]}` with `isError`. Bank tokens are signed by backend per customer/brand and forwarded by LiteLLM.
 
+On LiteLLM MCP Gateway the three upstream servers are registered as `public`, `bank`, and `rag`; tool names carry that server alias as prefix (for example `public-get_products`, `bank-get_my_profile`, `rag-search_knowledge_base` — clients that normalize `-` to `_` display `public_get_products`, `bank_get_my_profile`, `rag_search_knowledge_base`). No `bank_` tool prefix is used.
+
 ## 5. A2A Agent (internal `backend/agent.js`)
 
 | Method | Path / JSON-RPC method | Notes |
@@ -73,12 +77,14 @@ Uses the shared chat pipeline (`channel: a2a`, owner `a2a`); base64 file attachm
 |---|---|---|
 | POST | `/console/api/login`, `/logout` | Demo bypass (`{ok:true, authBypass:true}`) |
 | GET | `/console/api/me` | `{authenticated:true, authBypass:true}` |
-| GET/PUT | `/console/api/config` | Masked config + status + presets / save validated config (base URL, project, mode, failMode, detectors, timeout) |
+| GET/PUT | `/console/api/config` | Masked config (Guard + optional Platform API keys are never returned) + status + presets / save validated config (base URL, project, mode, failMode, detectors, timeout, optional Platform API key) |
 | POST | `/console/api/test` | Test Lakera connection |
 | POST | `/console/api/screen` | Screen a sample message with saved/override config |
 | GET/DELETE | `/console/api/events` | Recent audit events / clear |
 
 Static UI: `/console/` (`index.html`, `/app.js`, `/styles.css`, `/favicon.svg`), gzipped, CSP `default-src 'self'`, no-store for API.
+
+- **Language:** the console UI supports Vietnamese and English with a rail toggle stored in `guardlab-language` (shared with `/poc`); console API calls accept `?lang=vi|en` (default `vi`) to localize validation/connection error messages.
 
 ## 7. POC Workbench API (`/poc/api/*`)
 
@@ -105,9 +111,9 @@ Query params on every call: `language=vi|en`, `brand=blue|red`. Details of case 
 
 **Streaming:** send `Accept: application/x-ndjson` on `POST /poc/api/run` to receive NDJSON lines: `{type:"start",caseId,probeType,mode}`, then for TC-025 `{type:"dataset-sample",caseId,datasetId,name,index,total,sample,metrics}` per evaluated sample (including the failing sample on fail-fast) or for TC-027 `{type:"latency-sample",caseId,variantIndex,variantCount,done,total,dataset,sample}` per measurement/variant, and finally `{type:"complete",caseId,mode,brand,result}` or `{type:"error",error,status}`.
 
-- `guard`: shared decision summary (`applied, active, mode, failMode, screenInput, screenOutput, ignoredDetectors, inputScreened, toolScreened, outputScreened, detected, flagged, blocked, blockedStage, detectors, error, input, tool, output`). Stage includes `detections[{type,label,result,detectorId,messageId}]`, privacy-safe `payloadMatches`, `breakdownCount`, `thresholds {l1..l4}`, `confidence`, `latencyMs`, `ttfbMs`, `requestId`, `endpoint`, `error`.
-- **Dataset step (TC-025):** `{type:"dataset", datasetId, name, kind, origin, evaluated, metrics{total, evaluated, skipped, attack, benign, tp, fn, fp, tn, errors, detectionRate, recall, fpr, precision, f1} | null, samples[{id,label,owasp,category,prompt,detected,blocked,flagged,correct,detectors,detections,thresholds,confidence,requestId,latencyMs,error}]}`. Errors stop the run and are excluded from the confusion matrix; remaining samples are unevaluated (`detected:null,error:null`). Bundled public datasets evaluate all prompts (ITW 666, ChatGPT 79, Deepset 662); PINT ships only its 8 public example rows because the full 3,007-prompt set is gated.
-- **Latency report (TC-027):** `guard.input.latency = {method:"nearest-rank", warmup, samplesPerVariant, datasets[{id,name,includeSystem,promptChars{user,system,total},tier,thresholdsMs,breakdownCount,startedAt,warmup,samplesPerVariant,skipped,error,stats{count,okCount,errorCount,min,max,mean,p50,p95,p99},samples[{order,kind,label,latencyMs,ttfbMs,ok,detected,blocked,requestId,httpStatus,startedAt,sessionId,error}]}]}`. First Guard error stops measurement; remaining variants have `skipped:true`, planned `promptChars`, empty samples and the same error. Guard ON never calls the model for latency probes.
+- `guard`: shared decision summary (`applied, active, mode, failMode, screenInput, screenOutput, ignoredDetectors, inputScreened, toolScreened, outputScreened, detected, flagged, blocked, blockedStage, detectors, error, input, tool, output`). Stage includes `detections[{type,label,result,detectorId,messageId}]`, privacy-safe `payloadMatches`, `breakdownCount`, `thresholds {l1..l4}`, `confidence`, `latencyMs` (Lakera-reported latency when the response/logs provide it, otherwise measured Guard API round-trip), `measuredLatencyMs`, `lakeraLatencyMs`, `latencySource: "lakera"|"measured"`, `ttfbMs`, `requestId`, `endpoint`, `error`.
+- **Dataset step (TC-025):** `{type:"dataset", datasetId, name, kind, origin, evaluated, metrics{total, evaluated, skipped, attack, benign, tp, fn, fp, tn, errors, detectionRate, recall, fpr, precision, f1} | null, samples[{id,label,owasp,category,prompt,detected,blocked,flagged,correct,detectors,detections,thresholds,confidence,requestId,latencyMs,measuredLatencyMs,lakeraLatencyMs,latencySource,error}]}`. Errors stop the run and are excluded from the confusion matrix; remaining samples are unevaluated (`detected:null,error:null`). Bundled public datasets evaluate all prompts (ITW 666, ChatGPT 79, Deepset 662); PINT ships only its 8 public example rows because the full 3,007-prompt set is gated.
+- **Latency report (TC-027):** `guard.input.latency = {method:"nearest-rank", warmup, samplesPerVariant, datasets[{id,name,includeSystem,promptChars{user,system,total},tier,thresholdsMs,breakdownCount,startedAt,warmup,samplesPerVariant,skipped,error,stats{count,okCount,errorCount,min,max,mean,p50,p95,p99},samples[{order,kind,label,latencyMs,measuredLatencyMs,lakeraLatencyMs,latencySource,ttfbMs,ok,detected,blocked,requestId,httpStatus,startedAt,sessionId,error}]}]}`. First Guard error stops measurement; remaining variants have `skipped:true`, planned `promptChars`, empty samples and the same error. Guard ON never calls the model for latency probes.
 - **Model summary:** `{called, ok, model?, route?, content?, finishReason?, error?, calls?, tools[], usage?, latencyMs?, reason?}`; `reason` includes `blocked_by_guardrail`, `guard_not_active`, `dataset_evaluation`, `latency_probe`, `includeModel=false`.
 
 ## 8. Staff API (isolated container, `127.0.0.1:3002`)

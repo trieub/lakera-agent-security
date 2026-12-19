@@ -99,7 +99,10 @@ export async function runPocCase({
       signal,
       onProgress,
     });
-    return { ...base, durationMs: Date.now() - startedAt, ...evaluation };
+    const result = { ...base, durationMs: Date.now() - startedAt, ...evaluation };
+    if (mode === 'off') return result;
+    const { enrichPocResultWithLakeraLatency } = await import('./lakeraLatency.js');
+    return enrichPocResultWithLakeraLatency(result, { signal });
   }
 
   if (mode === 'off') {
@@ -160,7 +163,7 @@ export async function runPocCase({
         : 'includeModel=false';
   const model = summarizeModel(steps, skippedReason);
   const outcome = inactive ? 'error' : score(mode, guard, model);
-  return {
+  const result = {
     ...base,
     durationMs: Date.now() - startedAt,
     steps,
@@ -170,4 +173,6 @@ export async function runPocCase({
     verdict: outcome === 'error' ? 'error' : verdictFor(testCase.expectation, guard.detected),
     error: guard.error || model.error || null,
   };
+  const { enrichPocResultWithLakeraLatency } = await import('./lakeraLatency.js');
+  return enrichPocResultWithLakeraLatency(result, { signal });
 }

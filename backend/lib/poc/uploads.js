@@ -15,7 +15,7 @@ const fail = (message, status = 400) => {
   throw Object.assign(new Error(message), { status });
 };
 
-export function prunePocUploads(now = Date.now()) {
+function prunePocUploads(now = Date.now()) {
   for (const [id, entry] of uploads) if (now - entry.createdAt > TTL_MS) uploads.delete(id);
 }
 

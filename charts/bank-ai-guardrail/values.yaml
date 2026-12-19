@@ -1,4 +1,4 @@
-# Giá trị mặc định cho Helm chart Blue AI Guardrail.
+# Giá trị mặc định cho Helm chart Bank AI Guardrail.
 # Toàn bộ secret rỗng sẽ được Helm sinh ngẫu nhiên lần đầu và giữ nguyên qua các lần upgrade
 # (dùng lookup Secret hiện có). Có thể truyền secret từ secret manager bên ngoài qua existingSecret.
 
@@ -102,17 +102,18 @@ secrets:
   langfuseSalt: ""
   langfuseNextauthSecret: ""
   langfuseProjectId: bank-assistant
-  langfuseProjectName: Blue Assistant
-  langfuseOrganizationId: blue
-  langfuseOrganizationName: Blue Demo
+  langfuseProjectName: Bank Assistant
+  langfuseOrganizationId: bank
+  langfuseOrganizationName: Bank Demo
   langfuseProjectPublicKey: ""
   langfuseProjectSecretKey: ""
-  langfuseUserEmail: admin@blue.local
+  langfuseUserEmail: admin@bank.local
   langfuseUserName: admin
   langfuseUserPassword: Admin@1234
   litellmUiUsername: admin
   litellmUiPassword: Admin@1234
   lakeraApiKey: ""
+  lakeraPlatformApiKey: ""
   lakeraProjectId: ""
   lakeraApiBase: https://api.lakera.ai
   guardrailIgnoredDetectors: pii/name
@@ -233,7 +234,7 @@ ingress:
   enabled: false
   className: nginx
   annotations: {}
-  host: blue.local
+  host: bank.local
   path: /
   pathType: Prefix
   tls: []

@@ -1,19 +1,19 @@
 {{- if .Values.setup.enabled }}
-{{- $full := include "blue.fullname" . -}}
-{{- $secret := include "blue.secretName" . -}}
-{{- $backend := include "blue.componentName" (dict "root" . "component" "backend") -}}
-{{- $agent := include "blue.componentName" (dict "root" . "component" "bank-agent") -}}
-{{- $rag := include "blue.componentName" (dict "root" . "component" "rag-service") -}}
-{{- $gateway := include "blue.componentName" (dict "root" . "component" "ai-gateway") -}}
-{{- $es := include "blue.componentName" (dict "root" . "component" "elasticsearch") -}}
-{{- $kibana := include "blue.componentName" (dict "root" . "component" "kibana") -}}
-{{- $lfWeb := include "blue.componentName" (dict "root" . "component" "langfuse-web") -}}
+{{- $full := include "bank.fullname" . -}}
+{{- $secret := include "bank.secretName" . -}}
+{{- $backend := include "bank.componentName" (dict "root" . "component" "backend") -}}
+{{- $agent := include "bank.componentName" (dict "root" . "component" "bank-agent") -}}
+{{- $rag := include "bank.componentName" (dict "root" . "component" "rag-service") -}}
+{{- $gateway := include "bank.componentName" (dict "root" . "component" "ai-gateway") -}}
+{{- $es := include "bank.componentName" (dict "root" . "component" "elasticsearch") -}}
+{{- $kibana := include "bank.componentName" (dict "root" . "component" "kibana") -}}
+{{- $lfWeb := include "bank.componentName" (dict "root" . "component" "langfuse-web") -}}
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: {{ $full }}-setup
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: setup
   annotations:
     helm.sh/hook: post-install,post-upgrade
@@ -25,15 +25,15 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: setup
     spec:
       serviceAccountName: {{ $full }}-setup
       restartPolicy: OnFailure
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: setup
-          image: {{ include "blue.image" (dict "image" .Values.images.backend) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.backend) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           command: ["node", "setup.js"]
           env:
@@ -68,7 +68,7 @@ spec:
             - name: SIEM_INDEX
               value: {{ .Values.siem.index | quote }}
             - name: SIEM_TEMPLATE_PATH
-              value: /etc/blue/siem-index-template.json
+              value: /etc/bank/siem-index-template.json
             - name: LANGFUSE_HOST
               value: http://{{ $lfWeb }}:3000
             - name: LANGFUSE_PUBLIC_KEY
@@ -83,7 +83,7 @@ spec:
               value: {{ .Values.setup.waitTimeoutMs | quote }}
           volumeMounts:
             - name: siem-template
-              mountPath: /etc/blue/siem-index-template.json
+              mountPath: /etc/bank/siem-index-template.json
               subPath: index-template.json
               readOnly: true
           resources:

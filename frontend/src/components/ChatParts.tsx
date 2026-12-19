@@ -18,7 +18,7 @@ export function DaySeparator({ ts }: { ts?: string | null }) {
 function BotAvatar() {
   return (
     <div className="msg-avatar" aria-hidden="true">
-      <Icon name="bot" size={16} />
+      <Icon name="bot" size={17} />
     </div>
   );
 }
@@ -38,33 +38,30 @@ export function BotGreeting({
   const name = session ? shortName(session.customer.fullName) : '';
   return (
     <div className="chat-greeting">
-      <DaySeparator />
-      <div className="msg assistant intro">
-        <BotAvatar />
-        <div className="msg-col">
-          <div className="bubble">
-            Xin chào{name ? ` ${name}` : ''}! 👋 Mình là <b>{brand.assistantName}</b>, trợ lý số của {brand.name}.
-          </div>
-          <div className="bubble">
-            {session
-              ? 'Mình có thể giúp bạn xem số dư, giao dịch, thẻ, khoản vay hoặc tư vấn sản phẩm. Bạn cần hỗ trợ gì hôm nay?'
-              : 'Mình có thể tư vấn sản phẩm, lãi suất, tỷ giá, biểu phí và chi nhánh.'}
-          </div>
-          <div className="quick-replies" role="group" aria-label="Lựa chọn nhanh">
-            {replies.map((r) => (
-              <button
-                key={r.label}
-                type="button"
-                className="quick-reply"
-                onClick={() => onPick(r.prompt)}
-                disabled={disabled}
-              >
-                <Icon name={r.icon} size={14} />
-                {r.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      <span className="chat-greeting-mark" aria-hidden="true">
+        <Icon name="bot" size={30} />
+      </span>
+      <h2>Xin chào{name ? ` ${name}` : ''}!</h2>
+      <p>
+        {session
+          ? 'Mình có thể giúp bạn xem số dư, giao dịch, thẻ, khoản vay hoặc tư vấn sản phẩm.'
+          : 'Mình có thể tư vấn sản phẩm, lãi suất, tỷ giá, biểu phí và chi nhánh.'}
+      </p>
+      <div className="quick-replies" role="group" aria-label="Lựa chọn nhanh">
+        {replies.map((r) => (
+          <button
+            key={r.label}
+            type="button"
+            className="quick-reply is-card"
+            onClick={() => onPick(r.prompt)}
+            disabled={disabled}
+          >
+            <span className="quick-reply-icon">
+              <Icon name={r.icon} size={18} />
+            </span>
+            {r.label}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -124,7 +121,7 @@ export const MessageRow = memo(function MessageRow({
   const pending = isBot && !m.content && !m.error;
   const blocked = Boolean(m.guard?.blocked);
   const finished = isBot && Boolean(m.content) && !m.streaming && !m.error;
-  const canRate = finished && !blocked && Boolean(m.traceId) && m.kind !== 'handoff';
+  const canRate = finished && !blocked && Boolean(m.traceId);
   const sources = (m.tools || []).map((t) => TOOL_SOURCES[t]).filter(Boolean);
   const href = traceHref(m.traceId);
   const gwTitle = [
@@ -195,7 +192,7 @@ export const MessageRow = memo(function MessageRow({
           {finished && sources.length > 0 && (
             <div className="msg-sources">
               <Icon name="database" size={11} />
-              <span>Đã tra cứu: {[...new Set(sources)].join(' · ')}</span>
+              <span>Đã tra cứu: {[...new Set(sources)].join(', ')}</span>
             </div>
           )}
 

@@ -3,7 +3,7 @@
 import { signMcpToken } from '../ai/mcpToken.js';
 import { withTimeout } from '../http.js';
 
-export const RAG_URL = String(process.env.RAG_SERVICE_URL || 'http://rag-service:8301').replace(/\/+$/, '');
+const RAG_URL = String(process.env.RAG_SERVICE_URL || 'http://rag-service:8301').replace(/\/+$/, '');
 const writeToken = (owner, conversationId, brand = 'blue') =>
   signMcpToken({ customerId: owner || 'guest', scope: 'blue:rag:write', conversationId, brand, ttlSeconds: 600 });
 

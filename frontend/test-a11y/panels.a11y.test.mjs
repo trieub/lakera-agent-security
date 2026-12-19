@@ -315,7 +315,7 @@ describe('new POC panels accessibility', () => {
           configured: true,
           beta: true,
           docsUrl: 'https://docs.lakera.ai/docs/policies',
-          project: { id: 'project-poc-001', name: 'Blue POC Project', policyId: 'policy-live-1', action: 'enforce' },
+          project: { id: 'project-poc-001', name: 'Bank POC Project', policyId: 'policy-live-1', action: 'enforce' },
           policy: {
             id: 'policy-live-1',
             name: 'Baseline Policy',

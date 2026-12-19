@@ -22,7 +22,7 @@ const trimSlash = (s) => String(s || '').replace(/\/+$/, '');
 const nowIso = () => new Date().toISOString();
 const daySuffix = () => new Date().toISOString().slice(0, 10).replace(/-/g, '.');
 
-export function siemConfig() {
+function siemConfig() {
   const internalUrl = trimSlash(process.env.ELASTICSEARCH_URL || 'http://elasticsearch:9200');
   return {
     // Bắt buộc có URL đích; tránh vô tình gửi log tới host mặc định khi chỉ bật cờ trong test/local.
@@ -101,18 +101,18 @@ export function emitSiemEvent(e = {}) {
       action,
       outcome,
       severity,
-      dataset: 'blue.security',
+      dataset: 'bank.security',
       module: cfg.serviceName,
     },
     log: { level },
     message,
     service: { name: cfg.serviceName, type: 'application' },
-    observer: { product: 'bank-ai-guardrail', vendor: 'blue' },
+    observer: { product: 'bank-ai-guardrail', vendor: 'bank' },
     ...(userId ? { user: { id: userId } } : {}),
     ...(sessionId ? { session: { id: sessionId } } : {}),
     ...(sourceIp ? { source: { ip: sourceIp } } : {}),
     ...(correlationId ? { trace: { id: correlationId } } : {}),
-    blue: fields,
+    bank: fields,
   };
 
   const summary = {

@@ -25,7 +25,7 @@ function writeAtomic(file, content) {
   renameSync(tmp, file);
 }
 
-export const isDocId = (id) => DOC_ID_RE.test(String(id || ''));
+const isDocId = (id) => DOC_ID_RE.test(String(id || ''));
 export const newDocId = () => `doc-${randomBytes(6).toString('hex')}`;
 
 // docId → { meta, chunks: [{ index, page, text, folded, vector }] }
@@ -149,9 +149,4 @@ export function searchChunks({ vector, query, filter, topK = 4, minScore = 0.35 
     if (out.length >= topK) break;
   }
   return out;
-}
-
-export function resetStoreForTests() {
-  docs.clear();
-  loaded = false;
 }

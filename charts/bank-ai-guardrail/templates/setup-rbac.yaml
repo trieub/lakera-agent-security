@@ -1,15 +1,15 @@
 {{- if .Values.setup.enabled }}
-{{- $full := include "blue.fullname" . -}}
-{{- $secret := include "blue.secretName" . -}}
-{{- $backend := include "blue.componentName" (dict "root" . "component" "backend") -}}
-{{- $agent := include "blue.componentName" (dict "root" . "component" "bank-agent") -}}
-{{- $rag := include "blue.componentName" (dict "root" . "component" "rag-service") -}}
+{{- $full := include "bank.fullname" . -}}
+{{- $secret := include "bank.secretName" . -}}
+{{- $backend := include "bank.componentName" (dict "root" . "component" "backend") -}}
+{{- $agent := include "bank.componentName" (dict "root" . "component" "bank-agent") -}}
+{{- $rag := include "bank.componentName" (dict "root" . "component" "rag-service") -}}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: {{ $full }}-setup
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
   annotations:
     helm.sh/hook: post-install,post-upgrade
     helm.sh/hook-weight: "-10"
@@ -20,7 +20,7 @@ kind: Role
 metadata:
   name: {{ $full }}-setup
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
   annotations:
     helm.sh/hook: post-install,post-upgrade
     helm.sh/hook-weight: "-10"
@@ -40,7 +40,7 @@ kind: RoleBinding
 metadata:
   name: {{ $full }}-setup
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
   annotations:
     helm.sh/hook: post-install,post-upgrade
     helm.sh/hook-weight: "-10"

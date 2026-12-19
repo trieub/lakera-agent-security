@@ -1,12 +1,12 @@
-{{- $mcpService := include "blue.componentName" (dict "root" . "component" "mcp-server") -}}
-{{- $agentService := include "blue.componentName" (dict "root" . "component" "bank-agent") -}}
-{{- $ragService := include "blue.componentName" (dict "root" . "component" "rag-service") -}}
+{{- $mcpService := include "bank.componentName" (dict "root" . "component" "mcp-server") -}}
+{{- $agentService := include "bank.componentName" (dict "root" . "component" "bank-agent") -}}
+{{- $ragService := include "bank.componentName" (dict "root" . "component" "rag-service") -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "blue.fullname" . }}-gateway-config
+  name: {{ include "bank.fullname" . }}-gateway-config
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
 data:
   config.yaml: |
     # AI Gateway (LiteLLM) — model Ollama tường minh, MCP Gateway, Agent Gateway (A2A).
@@ -48,28 +48,28 @@ data:
     {{- end }}
     {{- end }}
     mcp_servers:
-      bank_public:
+      public:
         url: http://{{ $mcpService }}:8101/mcp/public
         transport: http
         available_on_public_internet: false
-      bank_private:
+      bank:
         url: http://{{ $mcpService }}:8101/mcp/bank
         transport: http
         available_on_public_internet: false
-      bank_rag:
+      rag:
         url: http://{{ $ragService }}:8301/mcp
         transport: http
         available_on_public_internet: false
     agents:
       - agent_name: bank-agent
         agent_card_params:
-          name: "Blue Assistant Agent"
-          description: "Trợ lý ngân hàng Blue chạy qua LiteLLM Agent Gateway (A2A): hỏi đáp sản phẩm/lãi suất/tỷ giá, tra cứu kho kiến thức (RAG) và hỏi đáp trên tài liệu đính kèm; mọi nội dung được Lakera Guard kiểm duyệt."
+          name: "Bank Assistant Agent"
+          description: "Trợ lý ngân hàng chạy qua LiteLLM Agent Gateway (A2A): hỏi đáp sản phẩm/lãi suất/tỷ giá, tra cứu kho kiến thức (RAG) và hỏi đáp trên tài liệu đính kèm; mọi nội dung được Lakera Guard kiểm duyệt."
           url: "http://{{ $agentService }}:8201"
           protocolVersion: "0.3"
           version: "1.0.0"
           provider:
-            organization: "Blue (demo)"
+            organization: "Bank (demo)"
             url: "https://example.com"
           capabilities:
             streaming: true
@@ -79,9 +79,9 @@ data:
           defaultOutputModes: ["text/plain"]
           skills:
             - id: "banking-assistant"
-              name: "Trợ lý ngân hàng Blue"
+              name: "Trợ lý ngân hàng"
               description: "Hỏi đáp sản phẩm, lãi suất, tỷ giá, biểu phí, chi nhánh và câu hỏi thường gặp."
-              tags: ["banking", "blue", "a2a"]
+              tags: ["banking", "bank", "a2a"]
               examples: ["Lãi suất tiết kiệm 12 tháng?", "Tỷ giá USD hôm nay", "Chi nhánh ở Hà Nội"]
             - id: "knowledge-base"
               name: "Tra cứu kho kiến thức (RAG)"
@@ -152,9 +152,9 @@ data:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "blue.fullname" . }}-clickhouse-limits
+  name: {{ include "bank.fullname" . }}-clickhouse-limits
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
 data:
   limits.xml: |
 {{ .Files.Get "files/clickhouse-limits.xml" | indent 4 }}
@@ -162,9 +162,9 @@ data:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "blue.fullname" . }}-siem-template
+  name: {{ include "bank.fullname" . }}-siem-template
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
 data:
   index-template.json: |
 {{ .Files.Get "files/siem-index-template.json" | indent 4 }}
@@ -172,9 +172,9 @@ data:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "blue.fullname" . }}-internal-notes
+  name: {{ include "bank.fullname" . }}-internal-notes
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
 data:
   notes.json: |
 {{ .Files.Get "files/internal-notes.json" | indent 4 }}

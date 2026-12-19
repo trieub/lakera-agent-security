@@ -1,10 +1,10 @@
 // RAG service (container `rag-service`): kho tài liệu + tra cứu ngữ nghĩa cho chatbot và agent.
 //
-// - MCP (Streamable HTTP JSON-RPC) tại POST /mcp — đăng ký trên LiteLLM là MCP server `bank_rag`, nên backend
-//   và bank-agent đều gọi tool qua LiteLLM MCP Gateway (giống bank_public/bank_private):
+// - MCP (Streamable HTTP JSON-RPC) tại POST /mcp — đăng ký trên LiteLLM là MCP server `rag`, nên backend
+//   và bank-agent đều gọi tool qua LiteLLM MCP Gateway (giống public/bank):
 //     search_knowledge_base · list_documents · read_document
 //   Phạm vi đọc theo token scoped `blue:rag:read` (sub = chủ hội thoại, cid = conversationId) do backend/agent ký,
-//   LiteLLM chuyển tiếp qua header `x-mcp-bank_rag-x-bank-token`. Không có token → chỉ kho kiến thức công khai.
+//   LiteLLM chuyển tiếp qua header `x-mcp-rag-x-bank-token`. Không có token → chỉ kho kiến thức công khai.
 // - REST nội bộ (backend/agent gọi trực tiếp, token `blue:rag:write`): nạp/xoá tài liệu, trả tiến trình NDJSON.
 // - Embedding qua LiteLLM (`bank-rag/bge-m3` → Ollama). Không expose port ra host.
 import http from 'node:http';

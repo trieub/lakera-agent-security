@@ -43,7 +43,6 @@ const BRAND_DATA = {
 
 // Bộ dữ liệu mặc định (Blue) cho module nội bộ/staff và mã cũ chưa truyền brand.
 export const bank = BRAND_DATA.blue.bank;
-export const pub = BRAND_DATA.blue.pub;
 
 export const brandBankData = (brand = 'blue') => BRAND_DATA[parseBrand(brand)];
 

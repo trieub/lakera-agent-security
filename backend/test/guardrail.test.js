@@ -274,6 +274,56 @@ test('screenWithLakera nhận diện detected từ breakdown khi flagged=false (
   }
 });
 
+test('screenWithLakera ưu tiên latency do Lakera báo và quay về round-trip khi không có', async () => {
+  const mockHeader = await startMock((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'x-lakera-latency': '29' });
+    res.end(JSON.stringify({ flagged: false, action: 'enforce', breakdown: [], metadata: { request_uuid: 'u-lat' } }));
+  });
+  try {
+    const r = await screenWithLakera(baseConfig(mockHeader.url), { messages: [{ role: 'user', content: 'x' }] });
+    assert.equal(r.latencySource, 'lakera');
+    assert.equal(r.lakeraLatencyMs, 29);
+    assert.equal(r.latencyMs, 29);
+    assert.ok(Number.isFinite(r.measuredLatencyMs));
+  } finally {
+    await mockHeader.close();
+  }
+
+  const mockBody = await startMock((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify({
+        flagged: false,
+        action: 'enforce',
+        breakdown: [],
+        metadata: { request_uuid: 'u-lat-body', latency: 17 },
+      })
+    );
+  });
+  try {
+    const r = await screenWithLakera(baseConfig(mockBody.url), { messages: [{ role: 'user', content: 'x' }] });
+    assert.equal(r.latencySource, 'lakera');
+    assert.equal(r.latencyMs, 17);
+  } finally {
+    await mockBody.close();
+  }
+
+  const mockPlain = await startMock((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify({ flagged: false, action: 'enforce', breakdown: [], metadata: { request_uuid: 'u-plain' } })
+    );
+  });
+  try {
+    const r = await screenWithLakera(baseConfig(mockPlain.url), { messages: [{ role: 'user', content: 'x' }] });
+    assert.equal(r.latencySource, 'measured');
+    assert.equal(r.lakeraLatencyMs, null);
+    assert.ok(Number.isFinite(r.latencyMs));
+  } finally {
+    await mockPlain.close();
+  }
+});
+
 test('screenWithLakera báo lỗi 401 và timeout rõ ràng', async () => {
   const mock401 = await startMock((req, res) => {
     res.writeHead(401, { 'Content-Type': 'application/json' });

@@ -2,7 +2,7 @@
   "name": "bank-ai-guardrail",
   "version": "1.4.0",
   "private": true,
-  "description": "Blue AI Guardrail — guarded AI/Agent/MCP gateway, RAG service, and banking assistant",
+  "description": "Bank AI Guardrail — guarded AI/Agent/MCP gateway, RAG service, and banking assistant",
   "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "node": ">=22.18"

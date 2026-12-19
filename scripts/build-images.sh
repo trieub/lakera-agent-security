@@ -2,9 +2,9 @@
 # Build 3 application images for Docker Compose or Helm chart.
 # Cách dùng: ./scripts/build-images.sh [registry] [tag]
 #   ./scripts/build-images.sh                          # bank-ai-guardrail : latest
-#   ./scripts/build-images.sh registry.example.com/blue v1.0.0
+#   ./scripts/build-images.sh registry.example.com/bank v1.0.0
 # Base image override (mirror/private registry/preloaded local tag):
-#   NODE_IMAGE=registry.example.com/library/node:22-alpine ./scripts/build-images.sh registry.example.com/blue 1.0.0
+#   NODE_IMAGE=registry.example.com/library/node:22-alpine ./scripts/build-images.sh registry.example.com/bank 1.0.0
 # Sau khi build có thể push:
 #   docker push <registry>/backend:<tag> <registry>/frontend:<tag> <registry>/mcp-server:<tag>
 set -euo pipefail
@@ -29,7 +29,7 @@ cat <<EOF
   ${REGISTRY}/mcp-server:${TAG}
 
 Nếu dùng Helm chart:
-  helm upgrade --install blue charts/bank-ai-guardrail \\
+  helm upgrade --install bank charts/bank-ai-guardrail \\
     --set images.backend.repository=${REGISTRY}/backend --set images.backend.tag=${TAG} \\
     --set images.frontend.repository=${REGISTRY}/frontend --set images.frontend.tag=${TAG} \\
     --set images.mcpServer.repository=${REGISTRY}/mcp-server --set images.mcpServer.tag=${TAG}

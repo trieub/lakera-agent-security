@@ -14,7 +14,7 @@ The assistant needs Ollama chat/embedding models, tools (banking data + RAG), an
 Use a single **LiteLLM Proxy** instance installed in the same Compose/Kubernetes environment as the application, acting as:
 
 - **AI Gateway** (`/v1/chat/completions`, `/v1/embeddings`, `/v1/models`),
-- **MCP Gateway** (`/mcp`, aggregating `bank_public`, `bank_private`, `bank_rag`),
+- **MCP Gateway** (`/mcp`, aggregating `public`, `bank`, `rag`),
 - **Agent Gateway (A2A 0.3)** (`/a2a/bank-agent`),
 - policy/admin plane for virtual keys, guardrails, and Langfuse callbacks.
 

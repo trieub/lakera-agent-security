@@ -1,11 +1,11 @@
 {{- if .Values.ingress.enabled }}
-{{- $frontend := include "blue.componentName" (dict "root" . "component" "frontend") -}}
+{{- $frontend := include "bank.componentName" (dict "root" . "component" "frontend") -}}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ include "blue.fullname" . }}
+  name: {{ include "bank.fullname" . }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
   {{- with .Values.ingress.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
@@ -36,9 +36,9 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ include "blue.fullname" . }}-admin
+  name: {{ include "bank.fullname" . }}-admin
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
   {{- with .Values.adminIngress.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
@@ -62,7 +62,7 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ include "blue.componentName" (dict "root" $ "component" $svc.component) }}
+                name: {{ include "bank.componentName" (dict "root" $ "component" $svc.component) }}
                 port:
                   number: {{ $svc.port }}
     {{- end }}

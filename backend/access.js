@@ -21,7 +21,7 @@ function envValue(env, key, fallback = '') {
   return v === undefined || v === '' ? fallback : v;
 }
 
-export function generateAccessInfo({ envPath, customersPath, workspaceDir } = {}) {
+function generateAccessInfo({ envPath, customersPath, workspaceDir } = {}) {
   const envFile = envPath || process.env.APP_ENV_FILE || path.resolve(process.cwd(), '.env');
   const env = { ...process.env, ...parseEnvFile(envFile) };
   const root =
@@ -72,7 +72,7 @@ export function generateAccessInfo({ envPath, customersPath, workspaceDir } = {}
   const backendKey = envValue(env, 'LITELLM_BACKEND_KEY', '(not generated yet — run ./scripts/bootstrap.sh)');
   const agentKey = envValue(env, 'LITELLM_AGENT_KEY', '(not generated yet — run ./scripts/bootstrap.sh)');
   const staffKey = envValue(env, 'STAFF_API_KEY', '(not set)');
-  const lfEmail = envValue(env, 'LANGFUSE_INIT_USER_EMAIL', 'admin@blue.local');
+  const lfEmail = envValue(env, 'LANGFUSE_INIT_USER_EMAIL', 'admin@bank.local');
   const lfPassword = envValue(env, 'LANGFUSE_INIT_USER_PASSWORD', 'Admin@1234');
   const lfProject = envValue(env, 'LANGFUSE_INIT_PROJECT_ID', 'bank-assistant');
   const lfPublic = envValue(env, 'LANGFUSE_INIT_PROJECT_PUBLIC_KEY', 'pk-lf-bank-local-public-key');
@@ -82,7 +82,7 @@ export function generateAccessInfo({ envPath, customersPath, workspaceDir } = {}
 
   const customerRows = customers.map((c) => `| ${c.id} | ${c.fullName} | ${c.segment} |`).join('\n');
 
-  return `# Blue AI Guardrail — Local Access Information
+  return `# Bank AI Guardrail — Local Access Information
 
 > **Sensitive:** this file contains URLs, credentials, and API keys for the **local demo** environment.
 > Keep it internal, **do not commit or share**. File mode is \`0600\` and it is listed in \`.gitignore\`.
@@ -92,7 +92,7 @@ export function generateAccessInfo({ envPath, customersPath, workspaceDir } = {}
 
 | Service | URL | Login / Identity | Password / Key |
 |---|---|---|---|
-| Blue Assistant web app | ${appUrl} | Select a demo customer in **Settings** (no password) | Not required |
+| Bank Assistant web app | ${appUrl} | Select a demo customer in **Settings** (no password) | Not required |
 | Guardrail Console | ${guardUrl} | **No login required** (demo, served at /console) | Not required |
 | POC Dashboard | ${pocUrl} | **No login required** (demo, served at /poc; guardrails ON/OFF) | Not required |
 | Langfuse (LLM observability · optional \`--full\`) | ${langfuseUrl} | \`${lfEmail}\` (admin) | \`${lfPassword}\` |
@@ -110,7 +110,7 @@ export function generateAccessInfo({ envPath, customersPath, workspaceDir } = {}
 
 ### 1. Chatbot Web Application
 - URL: ${appUrl}
-- No login form/password: open **Blue Assistant** → **Settings** → choose a **demo customer**.
+- No login form/password: open **Bank Assistant** → **Settings** → choose a **demo customer**.
 - Default model: \`${ollamaModel}\`
 
 | Customer ID | Full name | Segment |
@@ -163,7 +163,7 @@ ${customerRows}
   - Authorization: \`Bearer ${litellmKey}\`
 - LiteLLM MCP Gateway: ${gatewayUrl}/mcp (JSON-RPC 2.0)
   - Header: \`x-litellm-api-key: Bearer ${litellmKey}\`
-  - Servers: \`bank_public\` (public tools — backend & agent), \`bank_private\` (\`get_my_*\` + scoped token — backend key only), \`bank_rag\` (RAG tools)
+  - Servers: \`public\` (public tools — backend & agent), \`bank\` (\`get_my_*\` + scoped token — backend key only), \`rag\` (RAG tools)
 - LiteLLM Agent Gateway (A2A 0.3): ${gatewayUrl}/a2a/bank-agent
   - Header: \`Authorization: Bearer ${litellmKey}\`
   - Agent: \`bank-agent\`; list: \`GET /v1/agents\`; card: \`GET /a2a/bank-agent/.well-known/agent.json\`

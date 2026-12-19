@@ -3,7 +3,7 @@
 export type ThemeMode = 'dark' | 'light';
 
 export const THEME_STORAGE_KEY = 'guardlab-theme';
-export const DEFAULT_THEME: ThemeMode = 'dark';
+const DEFAULT_THEME: ThemeMode = 'dark';
 
 const isTheme = (value: unknown): value is ThemeMode => value === 'dark' || value === 'light';
 

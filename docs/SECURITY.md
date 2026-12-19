@@ -16,6 +16,7 @@ This stack is an internal reference/demo. Before any production/Internet exposur
 - A2A agent contexts share the internal `a2a` owner; keep `bank-agent` reachable only through LiteLLM and add per-caller ownership/auth before direct exposure.
 - Sessions, POC uploads and gateway event rings are in-memory; conversations/RAG are single-instance file stores. Multi-replica deployments need shared state and sticky routing or redesign.
 - `.env` and `ACCESS.md` contain secrets; they are gitignored and must remain 0600. Rotate any key accidentally shared. Default demo passwords/keys in `.env.example`/Helm values (`Admin@1234`, DB passwords, encryption salt) must be replaced for non-demo deployments (`./scripts/bootstrap.sh` rotates generated secrets).
+- `POST /api/chat` supports a per-turn optional `guardMode=enforce|monitor` override for demo/comparison (also selectable in the chat settings panel). Omitting it uses the Console policy. Production deployments that require an immutable server-only enforcement policy must authenticate/protect `/api/chat` or remove/ignore the override before exposing the API.
 
 ## 2. Assets and Classification
 
@@ -75,7 +76,7 @@ Other standards/benchmarks (ASVS/ISO/NIST) are **not** formally mapped here; use
 1. Contain: disable Lakera mode/fail-closed, rotate gateway/Lakera/staff/MCP secrets, isolate affected containers/volumes.
 2. Preserve evidence: do not send raw prompts/PII in SIEM; snapshot audit events (`guardrail-config` volume, Elasticsearch indices) and Langfuse traces under access control.
 3. Eradicate/recover: patch/upgrade, restore volumes from clean backup, verify `/healthz` and `/api/guardrail/status`, re-run `./scripts/verify.sh`.
-4. Report vulnerabilities privately to the Blue Platform Team security owner / repository maintainers (internal service desk or private security advisory) — do **not** open public issues containing exploit details or secrets. Include reproduction, impact, affected version and suggested fix.
+4. Report vulnerabilities privately to the Bank Platform Team security owner / repository maintainers (internal service desk or private security advisory) — do **not** open public issues containing exploit details or secrets. Include reproduction, impact, affected version and suggested fix.
 
 ## 7. Verification
 

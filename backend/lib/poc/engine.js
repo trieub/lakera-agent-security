@@ -150,7 +150,7 @@ export async function runCaseEngine({
       displayName: toolName,
       arguments: JSON.stringify(search.args),
       result: search.resultText.slice(0, MAX_TOOL_RESULT_CHARS),
-      server: 'bank_rag',
+      server: 'rag',
     });
     // Retrieved chunks are injected as untrusted document context before the question (prompt-stuffed RAG).
     const retrievedText = search.results

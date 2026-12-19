@@ -19,6 +19,7 @@ import {
 } from './guardrailStore.js';
 import {
   CONSOLE_TEST_MESSAGE,
+  CONSOLE_TEST_MESSAGE_EN,
   detectorNames,
   evaluateDetection,
   screenWithLakera,
@@ -27,6 +28,7 @@ import {
 } from './guardrail.js';
 import { auditConfigChange } from './observability/audit.js';
 import { clientIp, readJson as readJsonBody, sendJson as sendJsonBase } from './http.js';
+import { normalizeLanguage, uiText } from './uiText.js';
 
 export const CONSOLE_UI_BASE = '/console';
 export const CONSOLE_API_BASE = '/console/api';
@@ -92,6 +94,7 @@ export function createConsoleHandler() {
   const staticCache = new Map();
 
   async function handleApi(req, res, url, apiPath) {
+    const language = normalizeLanguage(url.searchParams.get('lang'));
     if (req.method === 'POST' && (apiPath === '/login' || apiPath === '/logout')) {
       return sendJson(res, 200, { ok: true, authBypass: true });
     }
@@ -108,7 +111,7 @@ export function createConsoleHandler() {
     }
     if (req.method === 'PUT' && apiPath === '/config') {
       const body = await readJson(req);
-      const saved = saveConfig(body, { updatedBy: 'console' });
+      const saved = saveConfig(body, { updatedBy: 'console', language });
       const active = Boolean(saved.enabled && saved.apiKey && saved.projectId);
       console.log(
         `[console] saved guardrail config (enabled=${saved.enabled}, active=${active}, projectId=${saved.projectId || '—'}, mode=${saved.mode}, failMode=${saved.failMode})`
@@ -120,15 +123,21 @@ export function createConsoleHandler() {
       const body = await readJson(req);
       let cfg;
       try {
-        cfg = withOverrides(loadConfig(), body || {});
+        cfg = withOverrides(loadConfig(), body || {}, language);
       } catch (err) {
         if (err instanceof GuardrailConfigError) return sendJson(res, 400, { error: err.message });
         throw err;
       }
       if (!cfg.apiKey || !cfg.projectId) {
-        return sendJson(res, 400, { error: 'Cần nhập API key và Project ID của Lakera SaaS để kiểm tra kết nối.' });
+        return sendJson(res, 400, {
+          error: uiText(
+            language,
+            'Cần nhập API key và Project ID của Lakera SaaS để kiểm tra kết nối.',
+            'Enter the Lakera SaaS API key and Project ID to test the connection.'
+          ),
+        });
       }
-      const r = await testLakeraConnection(cfg);
+      const r = await testLakeraConnection(cfg, language);
       const decision = evaluateDetection(r, cfg);
       recordConsoleEvent({
         source: 'console-test',
@@ -144,22 +153,37 @@ export function createConsoleHandler() {
         ...screeningFields(r, decision),
         reachable: r.ok,
         endpoint: r.endpoint || null,
-        sampleMessage: CONSOLE_TEST_MESSAGE,
+        sampleMessage: language === 'en' ? CONSOLE_TEST_MESSAGE_EN : CONSOLE_TEST_MESSAGE,
       });
     }
     if (req.method === 'POST' && apiPath === '/screen') {
       const body = await readJson(req);
       const content = typeof body.content === 'string' ? body.content.trim() : '';
-      if (!content) return sendJson(res, 400, { error: 'Nhập nội dung cần kiểm tra.' });
-      if (content.length > 4000) return sendJson(res, 400, { error: 'Nội dung tối đa 4000 ký tự.' });
+      if (!content) {
+        return sendJson(res, 400, {
+          error: uiText(language, 'Nhập nội dung cần kiểm tra.', 'Enter content to screen.'),
+        });
+      }
+      if (content.length > 4000) {
+        return sendJson(res, 400, {
+          error: uiText(language, 'Nội dung tối đa 4000 ký tự.', 'Content must be at most 4,000 characters.'),
+        });
+      }
       const cfg = loadConfig();
       if (!cfg.apiKey || !cfg.projectId) {
-        return sendJson(res, 400, { error: 'Chưa cấu hình API key và Project ID của Lakera SaaS.' });
+        return sendJson(res, 400, {
+          error: uiText(
+            language,
+            'Chưa cấu hình API key và Project ID của Lakera SaaS.',
+            'Lakera SaaS API key and Project ID are not configured.'
+          ),
+        });
       }
       const r = await screenWithLakera(cfg, {
         messages: [{ role: 'user', content }],
         payload: true,
         metadata: { user_id: 'guardrail-console-screen' },
+        language,
       });
       const decision = evaluateDetection(r, cfg);
       recordConsoleEvent({
@@ -231,7 +255,10 @@ export function createConsoleHandler() {
       return true;
     } catch (err) {
       console.error(`[console] cannot read UI asset ${entry.file}: ${err.message}`);
-      sendJson(res, 500, { error: 'Không tải được giao diện console' });
+      const language = normalizeLanguage(new URL(req.url || '/', 'http://localhost').searchParams.get('lang'));
+      sendJson(res, 500, {
+        error: uiText(language, 'Không tải được giao diện console', 'Could not load the console UI'),
+      });
       return true;
     }
   }
@@ -259,8 +286,11 @@ export function createConsoleHandler() {
       res.end('Not found');
     } catch (err) {
       if (!err.status || err.status >= 500) console.error('[console]', err);
+      const language = normalizeLanguage(new URL(req.url || '/', 'http://localhost').searchParams.get('lang'));
       if (!res.headersSent)
-        sendJson(res, err.status || 500, { error: err.status ? err.message : 'Lỗi máy chủ console' });
+        sendJson(res, err.status || 500, {
+          error: err.status ? err.message : uiText(language, 'Lỗi máy chủ console', 'Console server error'),
+        });
       else res.end();
     }
   };

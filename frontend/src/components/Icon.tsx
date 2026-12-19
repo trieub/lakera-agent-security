@@ -244,6 +244,51 @@ const paths = {
       <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" />
     </>
   ),
+  compose: (
+    <>
+      <path d="M20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5" />
+      <path d="m10 14 .6-3L18 3.600a1.700 1.700 0 0 1 2.400 2.400L13 13.400 10 14Z" />
+    </>
+  ),
+  expand: (
+    <>
+      <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+    </>
+  ),
+  shrink: (
+    <>
+      <path d="M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6" />
+    </>
+  ),
+  arrowUp: (
+    <>
+      <path d="M12 19V5M6 11l6-6 6 6" />
+    </>
+  ),
+  grid: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="9" rx="1.6" />
+      <rect x="13.5" y="3.5" width="7" height="5" rx="1.6" />
+      <rect x="13.5" y="11.5" width="7" height="9" rx="1.6" />
+      <rect x="3.5" y="15.5" width="7" height="5" rx="1.6" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  play: (
+    <>
+      <path d="M7.5 5.2v13.6c0 .8.9 1.3 1.6.8l10-6.8c.6-.4.6-1.2 0-1.6l-10-6.8c-.7-.5-1.6 0-1.6.8Z" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14" />
+    </>
+  ),
 };
 
 export type IconName = keyof typeof paths;

@@ -52,7 +52,7 @@ export const principalOf = ({ owner, conversationId, brand } = {}) => ({
   brand: parseBrand(brand),
 });
 
-export function canRead(meta, principal) {
+function canRead(meta, principal) {
   if (brandOf(meta) !== parseBrand(principal?.brand)) return false;
   if (meta.scope === 'public') return true;
   return Boolean(

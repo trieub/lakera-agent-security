@@ -1,39 +1,39 @@
-{{- $full := include "blue.fullname" . -}}
-{{- $secret := include "blue.secretName" . -}}
-{{- $backend := include "blue.componentName" (dict "root" . "component" "backend") -}}
-{{- $frontend := include "blue.componentName" (dict "root" . "component" "frontend") -}}
-{{- $staff := include "blue.componentName" (dict "root" . "component" "staff-api") -}}
-{{- $mcp := include "blue.componentName" (dict "root" . "component" "mcp-server") -}}
-{{- $rag := include "blue.componentName" (dict "root" . "component" "rag-service") -}}
-{{- $agent := include "blue.componentName" (dict "root" . "component" "bank-agent") -}}
-{{- $gateway := include "blue.componentName" (dict "root" . "component" "ai-gateway") -}}
-{{- $litellmPg := include "blue.componentName" (dict "root" . "component" "litellm-postgres") -}}
-{{- $langfuseWeb := include "blue.componentName" (dict "root" . "component" "langfuse-web") -}}
-{{- $es := include "blue.componentName" (dict "root" . "component" "elasticsearch") -}}
+{{- $full := include "bank.fullname" . -}}
+{{- $secret := include "bank.secretName" . -}}
+{{- $backend := include "bank.componentName" (dict "root" . "component" "backend") -}}
+{{- $frontend := include "bank.componentName" (dict "root" . "component" "frontend") -}}
+{{- $staff := include "bank.componentName" (dict "root" . "component" "staff-api") -}}
+{{- $mcp := include "bank.componentName" (dict "root" . "component" "mcp-server") -}}
+{{- $rag := include "bank.componentName" (dict "root" . "component" "rag-service") -}}
+{{- $agent := include "bank.componentName" (dict "root" . "component" "bank-agent") -}}
+{{- $gateway := include "bank.componentName" (dict "root" . "component" "ai-gateway") -}}
+{{- $litellmPg := include "bank.componentName" (dict "root" . "component" "litellm-postgres") -}}
+{{- $langfuseWeb := include "bank.componentName" (dict "root" . "component" "langfuse-web") -}}
+{{- $es := include "bank.componentName" (dict "root" . "component" "elasticsearch") -}}
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ $frontend }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: frontend
 spec:
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: frontend
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: frontend
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: frontend
-          image: {{ include "blue.image" (dict "image" .Values.images.frontend) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.frontend) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: http
@@ -69,24 +69,24 @@ kind: Deployment
 metadata:
   name: {{ $backend }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: backend
 spec:
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: backend
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: backend
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: backend
-          image: {{ include "blue.image" (dict "image" .Values.images.backend) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.backend) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: http
@@ -119,7 +119,7 @@ spec:
             - name: RAG_MAX_UPLOAD_BYTES
               value: {{ .Values.rag.maxUploadBytes | quote }}
             - name: MCP_SERVERS
-              value: "bank_public,bank_private,bank_rag"
+              value: "public,bank,rag"
             - name: MCP_GATEWAY_TIMEOUT_MS
               value: {{ .Values.gateway.mcpGatewayTimeoutMs | quote }}
             - name: MODELS_PROBE_CACHE_MS
@@ -150,6 +150,9 @@ spec:
             - name: LAKERA_API_KEY
               valueFrom:
                 secretKeyRef: { name: {{ $secret }}, key: LAKERA_API_KEY }
+            - name: LAKERA_PLATFORM_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_PLATFORM_API_KEY }
             - name: LAKERA_PROJECT_ID
               valueFrom:
                 secretKeyRef: { name: {{ $secret }}, key: LAKERA_PROJECT_ID }
@@ -233,24 +236,24 @@ kind: Deployment
 metadata:
   name: {{ $staff }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: staff-api
 spec:
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: staff-api
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: staff-api
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: staff-api
-          image: {{ include "blue.image" (dict "image" .Values.images.backend) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.backend) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           command: ["node", "staff.js"]
           ports:
@@ -301,24 +304,24 @@ kind: Deployment
 metadata:
   name: {{ $mcp }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: mcp-server
 spec:
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: mcp-server
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: mcp-server
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: mcp-server
-          image: {{ include "blue.image" (dict "image" .Values.images.mcpServer) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.mcpServer) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: http
@@ -345,24 +348,24 @@ kind: Deployment
 metadata:
   name: {{ $rag }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: rag-service
 spec:
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: rag-service
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: rag-service
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: rag-service
-          image: {{ include "blue.image" (dict "image" .Values.images.backend) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.backend) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           command: ["node", "rag.js"]
           ports:
@@ -487,24 +490,24 @@ kind: Deployment
 metadata:
   name: {{ $agent }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: bank-agent
 spec:
   replicas: 1
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: bank-agent
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: bank-agent
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: bank-agent
-          image: {{ include "blue.image" (dict "image" .Values.images.backend) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.backend) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           command: ["node", "agent.js"]
           ports:
@@ -536,7 +539,7 @@ spec:
               valueFrom:
                 secretKeyRef: { name: {{ $secret }}, key: BANK_MCP_TOKEN_SECRET }
             - name: MCP_SERVERS
-              value: "bank_public,bank_private,bank_rag"
+              value: "public,bank,rag"
             - name: MCP_GATEWAY_TIMEOUT_MS
               value: {{ .Values.gateway.mcpGatewayTimeoutMs | quote }}
             - name: MCP_TOOLS_CACHE_TTL_MS
@@ -629,7 +632,7 @@ kind: Deployment
 metadata:
   name: {{ $gateway }}
   labels:
-    {{- include "blue.labels" . | nindent 4 }}
+    {{- include "bank.labels" . | nindent 4 }}
     app.kubernetes.io/component: ai-gateway
 spec:
   replicas: 1
@@ -637,18 +640,18 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      {{- include "blue.selectorLabels" . | nindent 6 }}
+      {{- include "bank.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: ai-gateway
   template:
     metadata:
       labels:
-        {{- include "blue.selectorLabels" . | nindent 8 }}
+        {{- include "bank.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: ai-gateway
     spec:
-      {{- include "blue.imagePullSecrets" . | nindent 6 }}
+      {{- include "bank.imagePullSecrets" . | nindent 6 }}
       containers:
         - name: ai-gateway
-          image: {{ include "blue.image" (dict "image" .Values.images.aiGateway) }}
+          image: {{ include "bank.image" (dict "image" .Values.images.aiGateway) }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           command: ["sh", "/app/config/entrypoint.sh"]
           ports:

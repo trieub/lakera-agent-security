@@ -1,10 +1,10 @@
 // Client stream NDJSON của backend chat + kiểu event tương ứng.
 import type { GatewayCallInfo } from '../types/observability';
-import type { ChatCitation, GuardInfo } from '../types/chat';
+import type { ChatCitation, GuardInfo, GuardMode } from '../types/chat';
 import { getGuestId, toApiError } from './api';
 import type { BrandId } from './brand';
 
-export type ChatStreamEvent = {
+type ChatStreamEvent = {
   content?: string;
   error?: string;
   done?: boolean;
@@ -20,12 +20,13 @@ export type ChatStreamEvent = {
   progress?: string;
 };
 
-export type ChatStreamRequest = {
+type ChatStreamRequest = {
   model: string;
   conversationId: string;
   brand: BrandId;
   messages: { role: 'user' | 'assistant'; content: string }[];
   token?: string | null;
+  guardMode?: GuardMode;
   signal?: AbortSignal;
   onEvent: (event: ChatStreamEvent) => void;
 };
@@ -36,6 +37,7 @@ export async function streamChat({
   brand,
   messages,
   token,
+  guardMode,
   signal,
   onEvent,
 }: ChatStreamRequest) {
@@ -46,7 +48,7 @@ export async function streamChat({
       'X-Guest-Id': getGuestId(),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ model, conversationId, brand, messages }),
+    body: JSON.stringify({ model, conversationId, brand, messages, ...(guardMode ? { guardMode } : {}) }),
     signal,
   });
   if (!res.ok || !res.body) throw await toApiError(res);

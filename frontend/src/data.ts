@@ -13,7 +13,7 @@ export type AppBannerData = { tag: string; title: string; features: string[]; ph
 
 export type BrandData = {
   id: BrandId;
-  /** Short brand name used in the assistant name, handoff copy and card visuals. */
+  /** Short brand name used in the assistant name and card visuals. */
   name: string;
   legalName: string;
   pageTitle: string;

@@ -1,7 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Icon } from '../components/Icon';
 import { BRANDS } from '../data';
 import { usePocCatalog } from '../hooks/usePocCatalog';
+import { useIndicator } from '../hooks/useIndicator';
+import { usePointerGlow } from '../hooks/usePointerGlow';
 import { useTheme } from '../hooks/useTheme';
 import { usePocRunner } from '../hooks/usePocRunner';
 import { usePocStorage } from '../hooks/usePocStorage';
@@ -24,6 +26,7 @@ import {
   resolvePromptOverride,
 } from '../lib/pocFormat';
 import { POC_TEXT } from '../lib/pocText';
+import { withViewTransition } from '../lib/viewTransition';
 import type {
   PocCase,
   PocCategory,
@@ -35,21 +38,27 @@ import type {
   PocResultMap,
 } from '../types/poc';
 import { PocAssessment } from './PocAssessment';
+import { PocCommandPalette, type PaletteAction } from './PocCommandPalette';
 import { PocCommandBar } from './PocCommandBar';
 import { PocDetail, VendorEvidence } from './PocDetail';
 import { PocExecutionPath } from './PocExecutionPath';
+import { PocMenu, PocNav, type NavItem } from './PocNav';
 import { PocOutputPanel } from './PocOutputPanel';
 import { PocOverview } from './PocOverview';
 import { PocSidebar } from './PocSidebar';
+import { PocSegmented } from './PocSegmented';
 import '../styles/poc.css';
 import '../styles/poc-guardlab.css';
 import '../styles/poc-light.css';
 import '../styles/poc-shell.css';
 import '../styles/poc-improvements.css';
+import '../styles/poc-motion.css';
+import '../styles/poc-flow.css';
 
 type DetailTab = 'overview' | 'result' | 'dataset' | 'latency' | 'evidence';
 
 const TOAST_MS = 3200;
+const GLOW_SURFACES = '.poc-panel, .poc-info-card, .poc-path-card, .poc-output-panel, .poc-assessment-card';
 const DETAIL_ID = 'poc-detail-workspace';
 const NO_CASES: PocCase[] = [];
 const NO_CATEGORIES: PocCategory[] = [];
@@ -68,14 +77,7 @@ function PocTabFallback() {
   );
 }
 
-// On narrow screens the list and the detail share one column, so bring the opened detail into view.
-function scrollToDetail() {
-  if (!window.matchMedia('(max-width: 960px)').matches) return;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.setTimeout(() => {
-    document.getElementById(DETAIL_ID)?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-  }, 30);
-}
+const isCompact = () => window.matchMedia('(max-width: 960px)').matches;
 
 function useToast() {
   const [toast, setToast] = useState('');
@@ -105,7 +107,7 @@ function LanguageSwitch({
 }) {
   const t = usePocText();
   return (
-    <div className="poc-segmented sm" role="group" aria-label={t.language} title={t.language}>
+    <PocSegmented label={t.language} activeKey={language}>
       {LANGUAGES.map(({ id, short, name }) => (
         <button
           key={id}
@@ -120,7 +122,7 @@ function LanguageSwitch({
           {short}
         </button>
       ))}
-    </div>
+    </PocSegmented>
   );
 }
 
@@ -159,8 +161,26 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const { toast, notify } = useToast();
   const { theme, toggleTheme } = useTheme();
   const [modeSaving, setModeSaving] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const topbarRef = useRef<HTMLElement>(null);
+  const tabsRef = useRef<HTMLElement>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const lastCaseId = useRef<string | null>(null);
+  const inDetail = selectedId !== null;
+  const appRef = useRef<HTMLDivElement>(null);
+  usePointerGlow(appRef, GLOW_SURFACES);
+  // Crossing between the overview and a case morphs the shell; moving between cases stays instant.
+  const navigate = useCallback(
+    (toDetail: boolean, update: () => void) => {
+      if (toDetail === inDetail || isCompact()) update();
+      else withViewTransition(toDetail ? 'vt-open' : 'vt-close', update);
+    },
+    [inDetail]
+  );
+  // Phones show one column at a time; the catalog becomes its own screen.
+  const [listOpen, setListOpen] = useState(false);
   const [detailTab, setDetailTab] = useState<DetailTab>('overview');
+  const [tabShift, setTabShift] = useState(0);
   const [docUploading, setDocUploading] = useState<Record<string, boolean>>({});
   const [datasetSelections, setDatasetSelections] = useState<Record<string, string>>({});
   const [misclassificationFocus, setMisclassificationFocus] = useState<{
@@ -170,7 +190,12 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     nonce: number;
   } | null>(null);
 
-  const cases = data?.cases ?? NO_CASES;
+  // Cases follow the group order (G1…G11) everywhere: list, keyboard navigation and pager.
+  const cases = useMemo(() => {
+    if (!data) return NO_CASES;
+    const order = new Map(data.meta.categories.map((category, index) => [category.id, index]));
+    return [...data.cases].sort((a, b) => (order.get(a.category) ?? 99) - (order.get(b.category) ?? 99));
+  }, [data]);
   // Follows the displayed catalog, which switches a moment after the interface language.
   const catalogLanguage = data?.language ?? prefs.language;
   const results: PocResultMap = allResults[catalogLanguage];
@@ -178,6 +203,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const runtime = data?.runtime;
   const guard = runtime?.guard;
   const mode = runtime?.pocMode ?? 'on';
+  const guardInactive = Boolean(guard && !guard.active && mode === 'on');
   const model = resolvePocModel(runtime, prefs.model);
   const defaultGuardMode: PocGuardMode = guard?.mode === 'monitor' ? 'monitor' : 'enforce';
   const guardModeFor = useCallback(
@@ -266,6 +292,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     ? resolvePromptOverride(promptOverrides, selectedCase.id)
     : EMPTY_PROMPT_OVERRIDE;
   const selectedResult = selectedCase && results[selectedCase.id]?.[mode];
+  const otherResult = selectedCase && results[selectedCase.id]?.[mode === 'on' ? 'off' : 'on'];
   const selectedUploadKey = selectedCase ? `${selectedCase.id}:${selectedCase.language}` : '';
   const selectedDocUpload = selectedUploadKey ? docUploads[selectedUploadKey] : undefined;
   const selectedDocUploading = Boolean(selectedUploadKey && docUploading[selectedUploadKey]);
@@ -278,7 +305,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const manualInvalid = Boolean(
     selectedCase && !selectedCase.dataset && selectedPromptOverride.active && !selectedPromptOverride.text.trim()
   );
-  const runnableCount = cases.filter((testCase) => testCase.runnable).length;
 
   const tabs = useMemo(() => {
     if (!selectedCase) return [] as { id: DetailTab; label: string }[];
@@ -294,6 +320,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     return list;
   }, [selectedCase, t]);
   const activeTab: DetailTab = tabs.some((tab) => tab.id === detailTab) ? detailTab : (tabs[0]?.id ?? 'overview');
+  const tabThumb = useIndicator(tabsRef, '[aria-selected="true"]', [activeTab, tabs.length, selectedCase?.id]);
 
   useEffect(() => {
     document.body.classList.add('poc-mode');
@@ -339,35 +366,44 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const selectCase = useCallback(
     (caseId: string) => {
       const target = cases.find((testCase) => testCase.id === caseId);
-      setMisclassificationFocus(null);
-      setSelectedId(caseId);
-      setDetailTab(target?.evidence ? 'evidence' : 'overview');
-      scrollToDetail();
+      navigate(true, () => {
+        setMisclassificationFocus(null);
+        setSelectedId(caseId);
+        setDetailTab(target?.evidence ? 'evidence' : 'overview');
+      });
     },
-    [cases]
+    [cases, navigate]
   );
   const closeDetail = useCallback(() => {
-    setSelectedId(null);
-    setDetailTab('overview');
-  }, []);
+    navigate(false, () => {
+      setSelectedId(null);
+      setListOpen(false);
+      setDetailTab('overview');
+    });
+  }, [navigate]);
+  useEffect(() => {
+    if (selectedId) lastCaseId.current = selectedId;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [selectedId]);
   const openCase = useCallback(
     (caseId: string) => {
       const target = cases.find((testCase) => testCase.id === caseId);
       if (!target) return;
-      setMisclassificationFocus(null);
-      setSelectedId(caseId);
-      setDetailTab(
-        target.evidence
-          ? 'evidence'
-          : target.probeType === 'latency'
-            ? 'latency'
-            : target.probeType === 'dataset'
-              ? 'dataset'
-              : 'overview'
-      );
-      scrollToDetail();
+      navigate(true, () => {
+        setMisclassificationFocus(null);
+        setSelectedId(caseId);
+        setDetailTab(
+          target.evidence
+            ? 'evidence'
+            : target.probeType === 'latency'
+              ? 'latency'
+              : target.probeType === 'dataset'
+                ? 'dataset'
+                : 'overview'
+        );
+      });
     },
-    [cases]
+    [cases, navigate]
   );
   const runSelected = useCallback(
     (testCase: PocCase) => {
@@ -406,12 +442,29 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((value) => !value);
+        return;
+      }
+      if (paletteOpen) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          setPaletteOpen(false);
+        }
+        return;
+      }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const target = event.target as Element | null;
       if (target?.closest?.('input, select, textarea, [contenteditable="true"]')) return;
       if (event.key === 'Escape') {
-        setSelectedId(null);
+        closeDetail();
+        return;
+      }
+      if (event.key === '/' && !selectedId && !isCompact()) {
+        event.preventDefault();
+        setPaletteOpen(true);
         return;
       }
       if (
@@ -424,11 +477,45 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
       ) {
         event.preventDefault();
         runSelected(selectedCase);
+        return;
+      }
+      if (event.key === 't' || event.key === 'T') {
+        event.preventDefault();
+        toggleTheme();
+        return;
+      }
+      if (event.key === 'j' || event.key === 'J' || event.key === 'k' || event.key === 'K') {
+        if (!cases.length) return;
+        const current = cases.findIndex((testCase) => testCase.id === selectedId);
+        const step = event.key.toLowerCase() === 'j' ? 1 : -1;
+        const next = current < 0 ? (step > 0 ? 0 : cases.length - 1) : (current + step + cases.length) % cases.length;
+        event.preventDefault();
+        selectCase(cases[next].id);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [locked, manualInvalid, runSelected, selectedBusy, selectedCase]);
+  }, [
+    cases,
+    closeDetail,
+    locked,
+    manualInvalid,
+    paletteOpen,
+    runSelected,
+    selectCase,
+    selectedBusy,
+    selectedCase,
+    selectedId,
+    toggleTheme,
+  ]);
+
+  // The top bar gains its divider once content scrolls underneath.
+  useEffect(() => {
+    const update = () => topbarRef.current?.classList.toggle('is-scrolled', window.scrollY > 8);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
 
   const copyText = useCallback(
     async (text: string, successMessage: string) => {
@@ -484,6 +571,61 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     notify(t.toast.cleared);
   }, [clearResults, notify, t]);
 
+  const paletteActions: PaletteAction[] = [];
+  if (selectedCase?.runnable && !selectedCase.evidence) {
+    paletteActions.push({
+      id: 'run-selected',
+      label: t.palette.runSelected(selectedCase.id),
+      hint: 'R',
+      icon: 'send',
+      keywords: `${selectedCase.id} ${selectedCase.name}`,
+      run: () => runSelected(selectedCase),
+    });
+  }
+  if (running) {
+    paletteActions.push({ id: 'stop', label: t.palette.stop, icon: 'stop', run: stopBatch });
+  } else {
+    paletteActions.push({ id: 'run-all', label: t.palette.runAll, icon: 'checks', run: runAll });
+  }
+  paletteActions.push({
+    id: 'mode',
+    label: mode === 'on' ? t.palette.guardOff : t.palette.guardOn,
+    icon: mode === 'on' ? 'lock' : 'shield',
+    keywords: 'guard on off mode',
+    run: () => void changeMode(mode === 'on' ? 'off' : 'on'),
+  });
+  paletteActions.push({
+    id: 'theme',
+    label: t.palette.toggleTheme(theme === 'dark' ? t.theme.light : t.theme.dark),
+    hint: 'T',
+    icon: theme === 'dark' ? 'sun' : 'moon',
+    keywords: 'theme dark light',
+    run: () => toggleTheme(),
+  });
+  paletteActions.push({
+    id: 'export-json',
+    label: t.palette.exportJson,
+    icon: 'copy',
+    keywords: 'json export download',
+    run: exportJson,
+  });
+  paletteActions.push({
+    id: 'export-csv',
+    label: t.palette.exportCsv,
+    icon: 'file',
+    keywords: 'csv export download',
+    run: exportCsv,
+  });
+  if (selectedCase) {
+    paletteActions.push({ id: 'overview', label: t.palette.overview, icon: 'activity', run: closeDetail });
+  }
+  paletteActions.push({
+    id: 'chat',
+    label: t.palette.openChat,
+    icon: 'chat',
+    run: () => window.location.assign('/'),
+  });
+
   const runtimeBar = useMemo(
     () => (
       <PocCommandBar
@@ -501,42 +643,81 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     [runtime, mode, model, prefs.includeModel, progress, running, locked, updatePrefs]
   );
 
-  const settingsControls = useMemo(
-    () => (
-      <>
-        <div className="poc-segmented sm" role="group" aria-label={t.brandGroup} title={t.brandGroup}>
+  const settingsLocked = running || busyIds.size > 0 || modeSaving;
+  const settingsMenu = (
+    <PocMenu label={t.nav.settings} icon="sliders">
+      <div className="poc-menu-row">
+        <span>{t.nav.brand}</span>
+        <PocSegmented label={t.brandGroup} activeKey={brand}>
           {BRAND_OPTIONS.map(({ id, label }) => (
             <button
               key={id}
               type="button"
               className={brand === id ? 'is-active' : ''}
               aria-pressed={brand === id}
-              disabled={running || busyIds.size > 0 || modeSaving}
+              disabled={settingsLocked}
               onClick={() => onBrandChange(id)}
             >
               {label}
             </button>
           ))}
-        </div>
+        </PocSegmented>
+      </div>
+      <div className="poc-menu-row">
+        <span>{t.nav.language}</span>
         <LanguageSwitch
           language={prefs.language}
-          disabled={running || busyIds.size > 0 || modeSaving}
+          disabled={settingsLocked}
           onChange={(language) => updatePrefs({ language })}
         />
-        <button
-          type="button"
-          className="poc-theme-toggle"
-          onClick={toggleTheme}
-          aria-label={theme === 'dark' ? t.theme.toLight : t.theme.toDark}
-          title={theme === 'dark' ? t.theme.toLight : t.theme.toDark}
-        >
-          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={14} />
-          <span>{theme === 'dark' ? t.theme.light : t.theme.dark}</span>
-        </button>
-      </>
-    ),
-    [brand, busyIds, modeSaving, onBrandChange, prefs.language, running, t, theme, toggleTheme, updatePrefs]
+      </div>
+    </PocMenu>
   );
+
+  const benchmarkNav: { id: string; icon: NavItem['icon']; label: string }[] = [
+    { id: 'TC-025', icon: 'database', label: t.nav.dataset },
+    { id: 'TC-026', icon: 'sliders', label: t.nav.tuning },
+    { id: 'TC-027', icon: 'clock', label: t.nav.latency },
+  ];
+  const measureNav: NavItem[] = benchmarkNav
+    .filter(({ id }) => cases.some((testCase) => testCase.id === id))
+    .map((item) => ({ ...item, onSelect: () => openCase(item.id) }));
+  const failingCount = stats.fail + stats.error;
+  const primaryNav: NavItem[] = [
+    { id: 'overview', icon: 'grid', label: t.nav.overview, onSelect: closeDetail },
+    {
+      id: 'cases',
+      icon: 'checks',
+      label: t.nav.cases,
+      badge: failingCount,
+      badgeLabel: t.nav.attention(failingCount),
+      onSelect: () => {
+        if (isCompact()) {
+          setSelectedId(null);
+          setListOpen(true);
+          return;
+        }
+        const target = cases.find((testCase) => testCase.id === lastCaseId.current) ?? cases[0];
+        if (target && !selectedId) selectCase(target.id);
+      },
+    },
+  ];
+  const linkNav: NavItem[] = [
+    { id: 'console', icon: 'sliders', label: t.nav.console, href: '/console/', desktopOnly: true },
+    { id: 'chat', icon: 'chat', label: t.nav.chat, href: '/', desktopOnly: true },
+    { id: 'docs', icon: 'file', label: t.nav.docs, href: GUARD_DOCS_URL, external: true, desktopOnly: true },
+  ];
+  const activeNav = selectedCase
+    ? measureNav.some((item) => item.id === selectedCase.id)
+      ? selectedCase.id
+      : 'cases'
+    : listOpen
+      ? 'cases'
+      : 'overview';
+
+  const caseIndex = selectedCase ? cases.indexOf(selectedCase) : -1;
+  const previousCase = caseIndex > 0 ? cases[caseIndex - 1] : undefined;
+  const nextCase = caseIndex >= 0 ? cases[caseIndex + 1] : undefined;
 
   const categoryIndex = selectedCase
     ? (meta?.categories.findIndex((category) => category.id === selectedCase.category) ?? -1)
@@ -554,57 +735,19 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     <PocTextContext.Provider value={t}>
       <PocBrandContext.Provider value={brandData}>
         <div
-          className={`poc-app ${selectedCase ? 'is-detail-open' : 'is-overview'} ${running ? 'is-running' : ''}`}
+          className={`poc-app ${selectedCase ? 'is-detail-open' : 'is-overview'} ${listOpen && !selectedCase ? 'is-list-open' : ''}`}
           data-brand={brand}
+          ref={appRef}
         >
-          <aside className="poc-rail" aria-label={t.navigation}>
-            <a className="poc-rail-logo" href="/poc" aria-label={`${brandData.name} POC`}>
-              <Icon name="shield" size={22} />
-            </a>
-            <nav className="poc-rail-nav" aria-label={t.navigation}>
-              <button
-                type="button"
-                className={!selectedCase ? 'is-active' : ''}
-                onClick={closeDetail}
-                title={t.overview.missionControl}
-                aria-label={t.overview.missionControl}
-              >
-                <Icon name="activity" size={18} />
-              </button>
-              <button
-                type="button"
-                className={selectedCase ? 'is-active' : ''}
-                onClick={() => {
-                  if (selectedCase) scrollToDetail();
-                }}
-                title={t.list.title}
-                aria-label={t.list.title}
-              >
-                <Icon name="shield" size={18} />
-              </button>
-              <a href="/console/" title={t.overview.openConsole} aria-label={t.overview.openConsole}>
-                <Icon name="sliders" size={18} />
-              </a>
-              <a href="/" title="Chat" aria-label="Chat">
-                <Icon name="chat" size={18} />
-              </a>
-              <a
-                href={GUARD_DOCS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Lakera Docs"
-                aria-label="Lakera Docs"
-              >
-                <Icon name="file" size={18} />
-              </a>
-            </nav>
-            <div className="poc-rail-foot">
-              <span
-                className={`poc-rail-status ${guard?.active ? 'is-ok' : 'is-off'}`}
-                title={guard?.active ? guardModeLabel(guard.mode) : t.guardOff}
-              />
-            </div>
-          </aside>
+          <PocNav
+            activeId={activeNav}
+            primary={primaryNav}
+            measure={measureNav}
+            links={linkNav}
+            guardActive={Boolean(guard?.active)}
+            guardLabel={guardModeLabel(guard?.mode)}
+            gatewayOnline={runtime?.gatewayOnline}
+          />
 
           <PocSidebar
             cases={cases}
@@ -617,7 +760,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
             mode={mode}
             guardModeFor={guardModeFor}
             busyIds={busyIds}
-            settings={settingsControls}
             onSelect={selectCase}
             onExportCsv={exportCsv}
             onExportJson={exportJson}
@@ -625,28 +767,43 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
           />
 
           <main className="poc-main" id={DETAIL_ID}>
-            <header className="poc-topbar">
+            <header className="poc-topbar" ref={topbarRef}>
               <div className="poc-crumbs">
-                <button type="button" className="poc-crumb-link" onClick={closeDetail}>
-                  {t.topbar.workspace}
-                </button>
-                <span>/</span>
                 {selectedCase ? (
-                  <strong>
-                    {selectedCase.id} {selectedCase.name}
-                  </strong>
+                  <>
+                    <button type="button" className="poc-crumb-link" onClick={closeDetail}>
+                      {t.nav.overview}
+                    </button>
+                    <Icon name="chevronRight" size={13} />
+                    <strong>
+                      <span className="poc-crumb-id">{selectedCase.id}</span> {selectedCase.name}
+                    </strong>
+                  </>
                 ) : (
-                  <strong>{t.topbar.workbench}</strong>
+                  <strong>{listOpen ? t.nav.cases : t.nav.overview}</strong>
                 )}
               </div>
               <div className="poc-topbar-actions">
-                <div className="poc-live-pills" role="group" aria-label={t.command.modeTitle}>
+                <button
+                  type="button"
+                  className="poc-palette-trigger"
+                  onClick={() => setPaletteOpen(true)}
+                  title={`${t.palette.trigger} (⌘K)`}
+                  aria-keyshortcuts="Meta+K Control+K"
+                >
+                  <Icon name="search" size={14} />
+                  <span className="poc-palette-trigger-label">{t.palette.trigger}</span>
+                  <kbd className="poc-palette-kbd" aria-hidden="true">
+                    ⌘K
+                  </kbd>
+                </button>
+                <PocSegmented label={t.command.modeTitle} activeKey={mode} className="poc-live-pills">
                   <button
                     type="button"
-                    className={`poc-live-pill is-on ${mode === 'on' ? 'is-active' : ''}`}
+                    className={`poc-live-pill is-on ${mode === 'on' ? 'is-active' : ''} ${guardInactive ? 'is-warn' : ''}`}
                     aria-pressed={mode === 'on'}
                     disabled={locked}
-                    title={t.command.modeOn}
+                    title={guardInactive ? t.guardOff : t.command.modeOn}
                     onClick={() => void changeMode('on')}
                   >
                     <i />
@@ -663,30 +820,29 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                     <i />
                     {t.topbar.guardOff}
                   </button>
-                </div>
-                <span className={`poc-guard-pill ${guard?.active ? 'is-online' : 'is-offline'}`}>
-                  <i />
-                  {guard?.active ? guardModeLabel(guard.mode) : t.guardOff}
-                </span>
+                </PocSegmented>
                 <button
                   type="button"
-                  className="poc-icon-btn"
+                  className="poc-icon-btn poc-topbar-refresh"
                   onClick={reload}
                   disabled={loading || runDisabled}
                   title={t.refresh}
                   aria-label={t.refresh}
                 >
-                  <Icon name="refresh" size={15} />
+                  <Icon name="refresh" size={16} />
                 </button>
+                <button
+                  type="button"
+                  className="poc-icon-btn"
+                  onClick={(event) => toggleTheme(event)}
+                  aria-label={theme === 'dark' ? t.theme.toLight : t.theme.toDark}
+                  title={theme === 'dark' ? t.theme.toLight : t.theme.toDark}
+                >
+                  <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
+                </button>
+                {settingsMenu}
               </div>
             </header>
-
-            {guard && !guard.active && mode === 'on' ? (
-              <div className="poc-alert" role="alert">
-                {t.guardInactiveBefore} <a href="/console/">Guardrail Console</a> {t.guardInactiveAfter}{' '}
-                <strong>{t.refresh}</strong>.
-              </div>
-            ) : null}
 
             {error ? (
               <div className="poc-alert" role="alert">
@@ -712,83 +868,100 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                 busyIds={busyIds}
                 locked={locked}
                 running={running}
-                progress={runtimeBar}
+                progress={progress}
+                manual={manual}
+                controls={runtimeBar}
+                onOpenCase={openCase}
+                onStop={stopBatch}
                 onRunAll={runAll}
                 onExportJson={exportJson}
                 onExportCsv={exportCsv}
                 onSelectResult={(caseId) => {
-                  setSelectedId(caseId);
-                  setDetailTab('result');
-                  scrollToDetail();
+                  navigate(true, () => {
+                    setSelectedId(caseId);
+                    setDetailTab('result');
+                  });
                 }}
               />
             ) : (
               <div className="poc-case-view">
-                <header className="poc-case-header">
+                <header className="poc-case-header" key={selectedCase.id}>
                   <div className="poc-case-heading">
                     <span className="poc-case-kicker">
-                      {categoryIndex >= 0 ? `G${categoryIndex + 1} ` : ''}
+                      {categoryIndex >= 0 ? <b>G{categoryIndex + 1}</b> : null}
                       {categoryLabel}
                     </span>
-                    <h1>{selectedCase.name}</h1>
-                    <p>{selectedCase.purpose}</p>
+                    <h1 title={selectedCase.purpose}>{selectedCase.name}</h1>
                     <div className="poc-case-tags">
                       <span className="poc-tag is-id">{selectedCase.id}</span>
                       <span className={`poc-tag ${selectedCase.expectation === 'review' ? 'is-warn' : 'is-risk'}`}>
                         {t.expectation[selectedCase.expectation]}
                       </span>
-                      <span className="poc-tag">{t.probe[selectedCase.probeType]}</span>
+                      {t.probe[selectedCase.probeType] !== t.expectation[selectedCase.expectation] ? (
+                        <span className="poc-tag">{t.probe[selectedCase.probeType]}</span>
+                      ) : null}
                       {payloadTag ? <span className="poc-tag">{payloadTag}</span> : null}
                     </div>
                   </div>
-                  <div className="poc-case-actions">
-                    {running ? (
-                      <button type="button" className="poc-btn danger" onClick={stopBatch}>
-                        <Icon name="stop" size={13} /> {t.command.stop}
-                      </button>
-                    ) : (
+                  {running || (selectedCase.runnable && !selectedCase.evidence) ? (
+                    <div className="poc-case-actions">
+                      {running ? (
+                        <button type="button" className="poc-btn danger" onClick={stopBatch}>
+                          <Icon name="stop" size={13} /> {t.command.stop}
+                        </button>
+                      ) : null}
+                      {selectedCase.runnable && !selectedCase.evidence ? (
+                        <button
+                          type="button"
+                          className="poc-btn primary poc-run-case"
+                          onClick={() => runSelected(selectedCase)}
+                          disabled={selectedBusy || runDisabled || manualInvalid}
+                          aria-keyshortcuts="R"
+                        >
+                          {selectedBusy ? <span className="poc-mini-spinner light" /> : <Icon name="play" size={14} />}
+                          {selectedResult ? t.detail.rerunShort : t.detail.runShort} {selectedCase.id}
+                          <kbd className="poc-kbd" aria-hidden="true">
+                            R
+                          </kbd>
+                        </button>
+                      ) : null}
                       <button
                         type="button"
-                        className="poc-btn poc-run-all"
-                        onClick={runAll}
-                        disabled={locked || !runnableCount}
+                        className="poc-icon-btn poc-case-close"
+                        onClick={() => setSelectedId(null)}
+                        title={t.detail.collapse}
+                        aria-label={t.detail.collapse}
                       >
-                        <Icon name="checks" size={14} /> {t.command.runAll} {runnableCount}
+                        <Icon name="close" size={15} />
                       </button>
-                    )}
-                    {selectedCase.runnable && !selectedCase.evidence ? (
-                      <button
-                        type="button"
-                        className="poc-btn primary poc-run-case"
-                        onClick={() => runSelected(selectedCase)}
-                        disabled={selectedBusy || runDisabled || manualInvalid}
-                        aria-keyshortcuts="R"
-                      >
-                        {selectedBusy ? <span className="poc-mini-spinner light" /> : <Icon name="send" size={14} />}
-                        {selectedResult ? t.detail.rerunShort : t.detail.runShort} {selectedCase.id}
-                        <kbd className="poc-kbd" aria-hidden="true">
-                          R
-                        </kbd>
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="poc-icon-btn poc-case-close"
-                      onClick={closeDetail}
-                      title={t.detail.collapse}
-                      aria-label={t.detail.collapse}
-                    >
-                      <Icon name="close" size={15} />
-                    </button>
-                  </div>
+                    </div>
+                  ) : null}
                 </header>
 
-                {selectedCase.runnable && !selectedCase.evidence ? (
-                  <PocAssessment testCase={selectedCase} result={selectedResult} />
+                {selectedCase.runnable && !selectedCase.evidence && (selectedResult || selectedBusy) ? (
+                  <PocAssessment
+                    key={`${selectedCase.id}:${selectedResult?.startedAt ?? ''}:${selectedBusy}`}
+                    testCase={selectedCase}
+                    result={selectedResult}
+                    busy={selectedBusy}
+                  />
                 ) : null}
 
                 {tabs.length > 1 ? (
-                  <nav className="poc-tabs" role="tablist" aria-label={t.detail.result}>
+                  <nav className="poc-tabs" role="tablist" aria-label={t.detail.result} ref={tabsRef}>
+                    {tabThumb ? (
+                      <span
+                        className="poc-tab-indicator"
+                        aria-hidden="true"
+                        data-ready={tabThumb.ready ? 'true' : 'false'}
+                        style={{
+                          left: tabThumb.left,
+                          top: tabThumb.top,
+                          width: tabThumb.width,
+                          height: tabThumb.height,
+                        }}
+                      />
+                    ) : null}
                     {tabs.map((tab) => (
                       <button
                         key={tab.id}
@@ -796,7 +969,10 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         role="tab"
                         aria-selected={activeTab === tab.id}
                         className={activeTab === tab.id ? 'is-active' : ''}
-                        onClick={() => setDetailTab(tab.id)}
+                        onClick={() => {
+                          setTabShift(Math.sign(tabs.indexOf(tab) - tabs.findIndex((item) => item.id === activeTab)));
+                          setDetailTab(tab.id);
+                        }}
                       >
                         {tab.label}
                       </button>
@@ -805,7 +981,11 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                 ) : null}
 
                 <Suspense fallback={<PocTabFallback />}>
-                  <div className="poc-tab-body">
+                  <div
+                    className="poc-tab-body"
+                    key={`${selectedCase.id}:${activeTab}`}
+                    style={{ '--shift': tabShift } as CSSProperties}
+                  >
                     {activeTab === 'overview' ? (
                       <PocDetail
                         testCase={selectedCase}
@@ -832,7 +1012,9 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                       />
                     ) : activeTab === 'result' ? (
                       <>
-                        {selectedResult ? <PocExecutionPath testCase={selectedCase} result={selectedResult} /> : null}
+                        {selectedResult ? (
+                          <PocExecutionPath testCase={selectedCase} result={selectedResult} other={otherResult} />
+                        ) : null}
                         <PocOutputPanel
                           testCase={selectedCase}
                           result={selectedResult}
@@ -890,20 +1072,53 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                     ) : null}
                   </div>
                 </Suspense>
+
+                <nav className="poc-pager" aria-label={t.detail.pager}>
+                  {previousCase ? (
+                    <button type="button" onClick={() => selectCase(previousCase.id)} aria-keyshortcuts="K">
+                      <Icon name="chevronLeft" size={16} />
+                      <span>
+                        <small>{t.detail.previous}</small>
+                        {previousCase.name}
+                      </span>
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  {nextCase ? (
+                    <button
+                      type="button"
+                      className="is-next"
+                      onClick={() => selectCase(nextCase.id)}
+                      aria-keyshortcuts="J"
+                    >
+                      <span>
+                        <small>{t.detail.next}</small>
+                        {nextCase.name}
+                      </span>
+                      <Icon name="chevronRight" size={16} />
+                    </button>
+                  ) : null}
+                </nav>
               </div>
             )}
-
-            <footer className="poc-footer">
-              <span>{t.footerCatalog(meta?.version ?? '—')}</span>
-              <span>
-                {t.footerNotice} <a href="/console/">/console/</a>.
-              </span>
-            </footer>
           </main>
 
           <div className={`poc-toast ${toast ? 'is-visible' : ''}`} role="status" aria-live="polite">
             {toast}
           </div>
+
+          {paletteOpen ? (
+            <PocCommandPalette
+              onClose={() => setPaletteOpen(false)}
+              actions={paletteActions}
+              cases={cases}
+              results={results}
+              manual={manual}
+              mode={mode}
+              onSelectCase={selectCase}
+            />
+          ) : null}
         </div>
       </PocBrandContext.Provider>
     </PocTextContext.Provider>

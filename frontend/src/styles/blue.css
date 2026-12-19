@@ -1,10 +1,8 @@
 /* Blue skin polish — visual refinement only (brand-inspired layout, no real banking functions are cloned). */
 .site[data-brand='blue'] {
   --brand-blue: #0057a8;
-  --brand-blue-bright: #0c6bd4;
   --brand-blue-deep: #043f7c;
   --brand-navy: #042b5c;
-  --brand-navy-deep: #031d3d;
   --brand-orange: #f58220;
   --brand-orange-deep: #dc6d0d;
   --brand-gold: #ffc20e;
@@ -27,8 +25,6 @@
   --brand-primary-strong: var(--brand-blue-deep);
   --brand-navy: var(--brand-navy);
   --brand-accent: var(--brand-orange);
-  --brand-accent-strong: var(--brand-orange-deep);
-  --brand-highlight: var(--brand-gold);
   --text-primary: var(--brand-ink);
   --text-muted: var(--brand-muted);
   --surface-1: #f8fbff;
@@ -1061,19 +1057,6 @@
 }
 
 /* Chat widget (Blue) */
-.site[data-brand='blue'] .chat-head {
-  background: linear-gradient(135deg, #063d7a 0%, var(--brand-blue) 58%, #0b6bd4 100%);
-}
-.site[data-brand='blue'] .chat-fab {
-  background: linear-gradient(135deg, #063d7a 0%, var(--brand-blue) 55%, #1677d2 100%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow:
-    0 14px 36px rgba(4, 43, 92, 0.4),
-    0 0 0 4px rgba(255, 194, 14, 0.08);
-}
-.site[data-brand='blue'] .chat-avatar {
-  background: linear-gradient(135deg, var(--brand-orange), var(--brand-gold));
-}
 
 /* Responsive */
 @media (max-width: 1080px) {

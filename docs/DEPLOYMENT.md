@@ -21,7 +21,7 @@
 |---|---|
 | Publishing | `APP_PORT=8080`, `APP_BIND=127.0.0.1` (set `0.0.0.0` only behind a trusted proxy), `BIND_ADDRESS=127.0.0.1`, `PUBLIC_SCHEME/HOST`, `FRONTEND_MAX_UPLOAD_BYTES`, `PROXY_TIMEOUT_MS`, `ENABLE_HSTS`, **`ADMIN_BASIC_AUTH=user:pass`** (protects `/console` + `/poc`), `RATE_LIMIT_PER_MINUTE=600` (per-IP edge limit) |
 | Gateway / models | `LITELLM_MASTER_KEY` (required), `LITELLM_BACKEND_KEY`, `LITELLM_AGENT_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `CHAT_MODEL_PREFIX`, `RAG_MODEL_PREFIX`, `AI_GATEWAY_TIMEOUT_MS`, `MODELS_PROBE_CACHE_MS`, `POC_GATEWAY_CACHE_MS` |
-| Guardrails | `LAKERA_API_KEY`, `LAKERA_PROJECT_ID`, `LAKERA_BASE_URL` (`*.api.lakera.ai`), `GUARDRAIL_MODE`, `GUARDRAIL_FAIL_MODE`, `GUARDRAIL_TIMEOUT_MS`, `GUARDRAIL_IGNORED_DETECTORS`, **`GUARDRAIL_REQUIRE_ACTIVE=true`** (production), `LAKERA_ALLOWED_HOSTS` + `LAKERA_ALLOW_HTTP_BASE_URL=true` only for self-hosted Lakera, `SYSTEM_PROMPT`, `LAKERA_PLATFORM_URL`/`LAKERA_PLATFORM_API_KEY` (TC-026 Platform API; key falls back to Guard key) |
+| Guardrails | `LAKERA_API_KEY`, `LAKERA_PROJECT_ID`, `LAKERA_BASE_URL` (`*.api.lakera.ai`), `GUARDRAIL_MODE`, `GUARDRAIL_FAIL_MODE`, `GUARDRAIL_TIMEOUT_MS`, `GUARDRAIL_IGNORED_DETECTORS`, **`GUARDRAIL_REQUIRE_ACTIVE=true`** (production), `LAKERA_ALLOWED_HOSTS` + `LAKERA_ALLOW_HTTP_BASE_URL=true` only for self-hosted Lakera, `SYSTEM_PROMPT`, `LAKERA_PLATFORM_URL`/`LAKERA_PLATFORM_API_KEY` (TC-026 Platform API and POC per-request Lakera latency; use a Platform API key from Dashboard → API Access; also configurable masked in `/console`; Guard-key fallback kept for compatibility) |
 | RAG | `RAG_EMBEDDING_MODEL`, `RAG_EMBED_BATCH`, `RAG_EMBED_TIMEOUT_MS`, `RAG_MAX_UPLOAD_BYTES`, `RAG_MAX_CHARS`, `RAG_MAX_DOCS_PER_CONVERSATION`, `RAG_MIN_SCORE`, `RAG_INGEST_ALLOW_PII`, `RAG_SEED_KNOWLEDGE` |
 | MCP / A2A | `BANK_MCP_TOKEN_SECRET` (required, ≥16 chars), `MCP_SERVERS`, `MCP_GATEWAY_TIMEOUT_MS`, `MCP_TOOLS_CACHE_TTL_MS`, `AGENT_MODEL`, `AGENT_TIMEOUT_MS` |
 | Observability | `LANGFUSE_*`, `SIEM_INDEX`, `SIEM_TIMEOUT_MS`, `STATUS_CACHE_TTL_MS`, `ELASTICSEARCH_URL` |
@@ -48,10 +48,10 @@ Compose config check: `docker compose config -q`.
 Application images (`backend` shared by backend/rag/agent/staff/setup, `frontend`, `mcp-server`) build on one `NODE_IMAGE` (`node:22-alpine`). No nginx image. Build/push:
 
 ```bash
-./scripts/build-images.sh registry.example.com/blue 1.4.0
-docker push registry.example.com/blue/backend:1.4.0
-docker push registry.example.com/blue/frontend:1.4.0
-docker push registry.example.com/blue/mcp-server:1.4.0
+./scripts/build-images.sh registry.example.com/bank 1.4.0
+docker push registry.example.com/bank/backend:1.4.0
+docker push registry.example.com/bank/frontend:1.4.0
+docker push registry.example.com/bank/mcp-server:1.4.0
 ```
 
 Infrastructure images (LiteLLM, Postgres, Langfuse, ClickHouse, Redis, MinIO, Elasticsearch, Kibana) come from third-party registries. **Pin tags/digests (and mirror internally) before production**; the defaults in Compose/values are not fully pinned. Air-gapped flow:
@@ -65,23 +65,23 @@ docker load -i bank-images.tar                            # on air-gapped host
 
 ## 5. Kubernetes (Helm)
 
-Chart path: `charts/bank-ai-guardrail` (see its README for values). Resource names follow `{{ include "blue.fullname" . }}` — default release `blue` yields `bank-bank-ai-guardrail-<component>` (or set `fullnameOverride: blue` for `bank-<component>`).
+Chart path: `charts/bank-ai-guardrail` (see its README for values). Resource names follow `{{ include "bank.fullname" . }}` — default release `bank` yields `bank-bank-ai-guardrail-<component>` (or set `fullnameOverride: bank` for `bank-<component>`).
 
 ```bash
-helm upgrade --install blue charts/bank-ai-guardrail \
+helm upgrade --install bank charts/bank-ai-guardrail \
   --namespace bank-ai-guardrail --create-namespace \
-  --set images.backend.repository=registry.example.com/blue/backend --set images.backend.tag=1.4.0 \
-  --set images.frontend.repository=registry.example.com/blue/frontend --set images.frontend.tag=1.4.0 \
-  --set images.mcpServer.repository=registry.example.com/blue/mcp-server --set images.mcpServer.tag=1.4.0 \
+  --set images.backend.repository=registry.example.com/bank/backend --set images.backend.tag=1.4.0 \
+  --set images.frontend.repository=registry.example.com/bank/frontend --set images.frontend.tag=1.4.0 \
+  --set images.mcpServer.repository=registry.example.com/bank/mcp-server --set images.mcpServer.tag=1.4.0 \
   --set public.ollamaBaseUrl=http://ollama.example.internal:11434 \
-  --set public.host=blue.example.com --set public.scheme=https
+  --set public.host=bank.example.com --set public.scheme=https
 ```
 
 - Secrets: Chart generates random secrets on first install (retained on upgrade via `lookup`) or use `secrets.existingSecret` with the same keys (`LITELLM_MASTER_KEY`, `LITELLM_BACKEND_KEY`, `LITELLM_AGENT_KEY`, `BANK_MCP_TOKEN_SECRET`, `STAFF_API_KEY`, `LAKERA_*`, Postgres/Langfuse secrets). Set `secrets.lakeraApiKey`/`lakeraProjectId` or configure via console after install.
 - Setup Job (`setup.enabled=true`): post-install/post-upgrade hook creates virtual keys, configures SIEM, patches the Secret and rolls backend, rag-service, bank-agent (RBAC allows all three Deployments).
 - Persistence: PVCs for `guardrail`, `conversations`, `agent-conversations`, `rag` when `persistence.enabled=true`; otherwise `emptyDir` (data lost on pod restart).
 - Ingress: main `ingress.enabled`, separate `adminIngress` for LiteLLM/Langfuse/Kibana/Staff; restrict admin hosts to internal networks. Terminate TLS at ingress and enable HSTS (`frontendProxy.hsts: true`).
-- Rollback: `helm rollback blue <revision> -n bank-ai-guardrail`; image tags should be immutable. `helm test` is not configured; use `/healthz` probes and post-deploy checks below.
+- Rollback: `helm rollback bank <revision> -n bank-ai-guardrail`; image tags should be immutable. `helm test` is not configured; use `/healthz` probes and post-deploy checks below.
 
 ## 6. TLS / Reverse Proxy
 

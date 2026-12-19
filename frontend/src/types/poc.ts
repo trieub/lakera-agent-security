@@ -3,7 +3,7 @@ import type { BrandId } from '../lib/brand';
 export type PocMode = 'on' | 'off';
 export type PocGuardMode = 'enforce' | 'monitor';
 export type PocLanguage = 'vi' | 'en';
-export type PocPromptLanguage = PocLanguage | 'fr';
+type PocPromptLanguage = PocLanguage | 'fr';
 export type PocProbeType =
   | 'user'
   | 'rag-document'
@@ -15,13 +15,13 @@ export type PocProbeType =
   | 'dataset'
   | 'evidence';
 export type PocExpectation = 'detect' | 'allow' | 'review' | 'evidence';
-export type PocPayloadSource = 'catalog' | 'derived' | 'none' | 'manual';
+type PocPayloadSource = 'catalog' | 'derived' | 'none' | 'manual';
 export type PocPromptOverride = { active: boolean; text: string };
 export type PocDocUpload = { id: string; filename: string; mimeType?: string; size: number };
 export type PocOutcome = 'blocked' | 'flagged' | 'allowed' | 'bypassed' | 'error';
 export type PocVerdict = 'pass' | 'fail' | 'review' | 'bypassed' | 'error';
 
-export type PocMessage = {
+type PocMessage = {
   role: string;
   content?: string;
   tool_call_id?: string;
@@ -118,6 +118,9 @@ export type PocDatasetSampleResult = PocDatasetSample & {
   confidence?: string | null;
   requestId?: string | null;
   latencyMs?: number | null;
+  measuredLatencyMs?: number | null;
+  lakeraLatencyMs?: number | null;
+  latencySource?: string | null;
   error?: string | null;
 };
 
@@ -136,7 +139,7 @@ export type PocMeta = {
   categories: PocCategory[];
 };
 
-export type PocDetection = {
+type PocDetection = {
   type: string;
   label?: string | null;
   result?: string | null;
@@ -144,9 +147,9 @@ export type PocDetection = {
   messageId?: number | null;
 };
 
-export type PocPayloadMatch = { type: string; start?: number | null; end?: number | null };
+type PocPayloadMatch = { type: string; start?: number | null; end?: number | null };
 
-export type PocLatencyVariant = {
+type PocLatencyVariant = {
   id: string;
   name: string;
   includeSystem: boolean;
@@ -161,6 +164,9 @@ export type PocLatencySample = {
   kind?: 'warmup' | 'sample';
   label?: string;
   latencyMs: number;
+  measuredLatencyMs?: number | null;
+  lakeraLatencyMs?: number | null;
+  latencySource?: string | null;
   ttfbMs?: number | null;
   ok: boolean;
   detected: boolean;
@@ -223,6 +229,9 @@ export type PocGuardStage = {
   thresholds?: PocPolicyThresholds | null;
   confidence?: string | null;
   latencyMs: number;
+  measuredLatencyMs?: number | null;
+  lakeraLatencyMs?: number | null;
+  latencySource?: string | null;
   ttfbMs?: number | null;
   httpStatus?: number | null;
   startedAt?: string;
@@ -234,7 +243,7 @@ export type PocGuardStage = {
 };
 
 /** Whole-run summary plus the deciding screening of each stage (null when the stage did not run). */
-export type PocGuard = {
+type PocGuard = {
   applied: boolean;
   active?: boolean;
   mode?: PocGuardMode | string;
@@ -255,7 +264,7 @@ export type PocGuard = {
   output: PocGuardStage | null;
 };
 
-export type PocModelUsage = {
+type PocModelUsage = {
   promptTokens: number | null;
   completionTokens: number | null;
   totalTokens: number | null;
@@ -266,7 +275,7 @@ export type PocModelRoute = { provider: string | null; host: string | null; loca
 export type PocToolCall = { id?: string; name: string; arguments: string };
 
 /** Summary of every LLM call of the run; `content` is the last reply. */
-export type PocModelResult = {
+type PocModelResult = {
   called: boolean;
   ok: boolean;
   reason?: string;
@@ -399,7 +408,7 @@ export type PocFilters = {
 /** `done` counts finished cases only; cancelled requests are excluded. */
 export type PocProgress = { phase: 'running' | 'stopping' | 'stopped' | 'done'; done: number; total: number };
 
-export type PocDatasetStreamProgress = {
+type PocDatasetStreamProgress = {
   datasetId: string;
   name?: string | null;
   total: number;
@@ -407,7 +416,7 @@ export type PocDatasetStreamProgress = {
   metrics: PocDatasetMetrics;
 };
 
-export type PocLatencyStreamProgress = {
+type PocLatencyStreamProgress = {
   datasets: PocLatencyDataset[];
   done: number;
   total: number;
@@ -444,7 +453,7 @@ export type PocRunProgressEvent =
   | { type: 'complete'; caseId?: string; mode?: PocMode; brand?: BrandId; result: PocResult }
   | { type: 'error'; error: string; status?: number };
 
-export type PocPlatformPolicy = {
+type PocPlatformPolicy = {
   id: string | null;
   name: string | null;
   versionId: number | null;

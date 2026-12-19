@@ -15,6 +15,7 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditGuardrailDecision } from './observability/audit.js';
+import { uiText } from './uiText.js';
 
 export const BASE_URL_PRESETS = [
   { id: 'global', label: 'Global — api.lakera.ai', url: 'https://api.lakera.ai' },
@@ -70,6 +71,7 @@ function envDefaults() {
   return {
     enabled: true,
     apiKey: process.env.LAKERA_API_KEY || '',
+    platformApiKey: process.env.LAKERA_PLATFORM_API_KEY || '',
     projectId: process.env.LAKERA_PROJECT_ID || '',
     baseUrl: normalizeBaseUrl(baseUrl),
     mode: MODES.includes(process.env.GUARDRAIL_MODE) ? process.env.GUARDRAIL_MODE : 'enforce',
@@ -96,18 +98,30 @@ function writeAtomic(file, content) {
   renameSync(tmp, file);
 }
 
-export function normalizeBaseUrl(input) {
+export function normalizeBaseUrl(input, language = 'vi') {
   const s = String(input ?? '').trim();
   let u;
   try {
     u = new URL(s);
   } catch {
-    throw new GuardrailConfigError('Base URL không hợp lệ (ví dụ: https://api.lakera.ai).');
+    throw new GuardrailConfigError(
+      uiText(
+        language,
+        'Base URL không hợp lệ (ví dụ: https://api.lakera.ai).',
+        'Invalid Base URL (e.g. https://api.lakera.ai).'
+      )
+    );
   }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') {
-    throw new GuardrailConfigError('Base URL chỉ hỗ trợ http/https.');
+    throw new GuardrailConfigError(
+      uiText(language, 'Base URL chỉ hỗ trợ http/https.', 'Base URL only supports http/https.')
+    );
   }
-  if (u.username || u.password) throw new GuardrailConfigError('Base URL không được chứa thông tin đăng nhập.');
+  if (u.username || u.password) {
+    throw new GuardrailConfigError(
+      uiText(language, 'Base URL không được chứa thông tin đăng nhập.', 'Base URL must not contain credentials.')
+    );
+  }
   if (process.env.NODE_ENV === 'production') {
     const host = u.hostname.toLowerCase();
     const extraHosts = String(process.env.LAKERA_ALLOWED_HOSTS || '')
@@ -117,11 +131,21 @@ export function normalizeBaseUrl(input) {
     const allowedHost = extraHosts.includes(host) || /^(?:[a-z0-9-]+\.)*api\.lakera\.ai$/i.test(host);
     if (!allowedHost) {
       throw new GuardrailConfigError(
-        'Base URL Lakera không nằm trong danh sách cho phép (mặc định *.api.lakera.ai; cấu hình LAKERA_ALLOWED_HOSTS cho self-host).'
+        uiText(
+          language,
+          'Base URL Lakera không nằm trong danh sách cho phép (mặc định *.api.lakera.ai; cấu hình LAKERA_ALLOWED_HOSTS cho self-host).',
+          'Lakera Base URL is not in the allowlist (default *.api.lakera.ai; set LAKERA_ALLOWED_HOSTS for self-hosted endpoints).'
+        )
       );
     }
     if (u.protocol !== 'https:' && process.env.LAKERA_ALLOW_HTTP_BASE_URL !== 'true') {
-      throw new GuardrailConfigError('Production yêu cầu HTTPS cho Lakera base URL.');
+      throw new GuardrailConfigError(
+        uiText(
+          language,
+          'Production yêu cầu HTTPS cho Lakera base URL.',
+          'Production requires HTTPS for the Lakera base URL.'
+        )
+      );
     }
   }
   u.hash = '';
@@ -133,8 +157,8 @@ export function normalizeBaseUrl(input) {
   return u.toString().replace(/\/+$/, '');
 }
 
-export function guardEndpoint(baseUrl) {
-  const base = normalizeBaseUrl(baseUrl);
+export function guardEndpoint(baseUrl, language = 'vi') {
+  const base = normalizeBaseUrl(baseUrl, language);
   return base.endsWith('/v2') ? `${base}/guard` : `${base}/v2/guard`;
 }
 
@@ -168,6 +192,7 @@ export function loadConfig() {
       ...defaults,
       ...parsed,
       apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
+      platformApiKey: typeof parsed.platformApiKey === 'string' ? parsed.platformApiKey : defaults.platformApiKey,
       projectId: typeof parsed.projectId === 'string' ? parsed.projectId : '',
       baseUrl: typeof parsed.baseUrl === 'string' ? parsed.baseUrl : defaults.baseUrl,
       mode: MODES.includes(parsed.mode) ? parsed.mode : defaults.mode,
@@ -203,6 +228,8 @@ export function publicConfig(config = loadConfig()) {
     enabled: Boolean(c.enabled),
     hasApiKey: Boolean(c.apiKey),
     apiKeyMasked: maskApiKey(c.apiKey),
+    hasPlatformApiKey: Boolean(c.platformApiKey),
+    platformApiKeyMasked: maskApiKey(c.platformApiKey),
     projectId: c.projectId || '',
     baseUrl: c.baseUrl,
     mode: c.mode,
@@ -233,74 +260,122 @@ export function statusOf(config = loadConfig()) {
     screenOutput: Boolean(config.screenOutput),
     timeoutMs: config.timeoutMs,
     ignoredDetectors: Array.isArray(config.ignoredDetectors) ? config.ignoredDetectors : [],
+    hasPlatformApiKey: Boolean(config.platformApiKey),
     missing,
   };
 }
 
-const asBool = (v, field) => {
-  if (typeof v !== 'boolean') throw new GuardrailConfigError(`${field} phải là true/false.`);
+const asBool = (v, field, language = 'vi') => {
+  if (typeof v !== 'boolean') {
+    throw new GuardrailConfigError(uiText(language, `${field} phải là true/false.`, `${field} must be true/false.`));
+  }
   return v;
 };
 
 // Gộp patch vào cấu hình hiện tại rồi kiểm tra + ghi xuống đĩa.
 // apiKey: bỏ trống/không gửi = giữ nguyên key cũ; clearApiKey=true = xóa key.
 export function saveConfig(patch, meta = {}) {
+  const language = meta.language;
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
-    throw new GuardrailConfigError('Dữ liệu cấu hình không hợp lệ.');
+    throw new GuardrailConfigError(
+      uiText(language, 'Dữ liệu cấu hình không hợp lệ.', 'Invalid configuration payload.')
+    );
   }
   const cur = loadConfig();
   const next = { ...cur };
 
-  if ('enabled' in patch) next.enabled = asBool(patch.enabled, 'enabled');
-  if ('screenInput' in patch) next.screenInput = asBool(patch.screenInput, 'screenInput');
-  if ('screenOutput' in patch) next.screenOutput = asBool(patch.screenOutput, 'screenOutput');
-  if ('breakdown' in patch) next.breakdown = asBool(patch.breakdown, 'breakdown');
+  if ('enabled' in patch) next.enabled = asBool(patch.enabled, 'enabled', language);
+  if ('screenInput' in patch) next.screenInput = asBool(patch.screenInput, 'screenInput', language);
+  if ('screenOutput' in patch) next.screenOutput = asBool(patch.screenOutput, 'screenOutput', language);
+  if ('breakdown' in patch) next.breakdown = asBool(patch.breakdown, 'breakdown', language);
   if ('ignoredDetectors' in patch) {
     if (!Array.isArray(patch.ignoredDetectors)) {
-      throw new GuardrailConfigError('ignoredDetectors phải là mảng tên detector.');
+      throw new GuardrailConfigError(
+        uiText(
+          language,
+          'ignoredDetectors phải là mảng tên detector.',
+          'ignoredDetectors must be an array of detector names.'
+        )
+      );
     }
     const cleaned = [];
     for (const raw of patch.ignoredDetectors) {
-      if (typeof raw !== 'string') throw new GuardrailConfigError('Tên detector phải là chuỗi.');
+      if (typeof raw !== 'string') {
+        throw new GuardrailConfigError(
+          uiText(language, 'Tên detector phải là chuỗi.', 'Detector name must be a string.')
+        );
+      }
       const v = raw.trim();
       if (!v) continue;
-      if (!DETECTOR_TYPE_RE.test(v)) throw new GuardrailConfigError(`Tên detector không hợp lệ: ${v}`);
+      if (!DETECTOR_TYPE_RE.test(v)) {
+        throw new GuardrailConfigError(
+          uiText(language, `Tên detector không hợp lệ: ${v}`, `Invalid detector name: ${v}`)
+        );
+      }
       if (!cleaned.includes(v)) cleaned.push(v);
     }
     next.ignoredDetectors = cleaned.slice(0, 50);
   }
   if ('mode' in patch) {
-    if (!MODES.includes(patch.mode)) throw new GuardrailConfigError(`mode phải là một trong: ${MODES.join(', ')}.`);
+    if (!MODES.includes(patch.mode)) {
+      throw new GuardrailConfigError(
+        uiText(language, `mode phải là một trong: ${MODES.join(', ')}.`, `mode must be one of: ${MODES.join(', ')}.`)
+      );
+    }
     next.mode = patch.mode;
   }
   if ('failMode' in patch) {
     if (!FAIL_MODES.includes(patch.failMode)) {
-      throw new GuardrailConfigError(`failMode phải là một trong: ${FAIL_MODES.join(', ')}.`);
+      throw new GuardrailConfigError(
+        uiText(
+          language,
+          `failMode phải là một trong: ${FAIL_MODES.join(', ')}.`,
+          `failMode must be one of: ${FAIL_MODES.join(', ')}.`
+        )
+      );
     }
     next.failMode = patch.failMode;
   }
   if ('timeoutMs' in patch) {
     const n = Number(patch.timeoutMs);
     if (!Number.isFinite(n) || n < 500 || n > 30000) {
-      throw new GuardrailConfigError('timeoutMs phải nằm trong khoảng 500–30000 ms.');
+      throw new GuardrailConfigError(
+        uiText(language, 'timeoutMs phải nằm trong khoảng 500–30000 ms.', 'timeoutMs must be between 500 and 30000 ms.')
+      );
     }
     next.timeoutMs = Math.round(n);
   }
-  if ('baseUrl' in patch) next.baseUrl = normalizeBaseUrl(patch.baseUrl);
+  if ('baseUrl' in patch) next.baseUrl = normalizeBaseUrl(patch.baseUrl, language);
   if ('projectId' in patch) {
-    if (typeof patch.projectId !== 'string') throw new GuardrailConfigError('projectId phải là chuỗi.');
+    if (typeof patch.projectId !== 'string') {
+      throw new GuardrailConfigError(uiText(language, 'projectId phải là chuỗi.', 'projectId must be a string.'));
+    }
     const pid = patch.projectId.trim();
     if (pid && !PROJECT_ID_RE.test(pid)) {
-      throw new GuardrailConfigError('Project ID không hợp lệ (chỉ gồm chữ, số, dấu . _ : - và tối đa 200 ký tự).');
+      throw new GuardrailConfigError(
+        uiText(
+          language,
+          'Project ID không hợp lệ (chỉ gồm chữ, số, dấu . _ : - và tối đa 200 ký tự).',
+          'Invalid Project ID (letters, digits . _ : - only, up to 200 characters).'
+        )
+      );
     }
     next.projectId = pid;
   }
   if ('apiKey' in patch) {
-    if (typeof patch.apiKey !== 'string') throw new GuardrailConfigError('apiKey phải là chuỗi.');
+    if (typeof patch.apiKey !== 'string') {
+      throw new GuardrailConfigError(uiText(language, 'apiKey phải là chuỗi.', 'apiKey must be a string.'));
+    }
     const key = patch.apiKey.trim();
     if (key) {
       if (!API_KEY_RE.test(key)) {
-        throw new GuardrailConfigError('API key không hợp lệ (không chứa khoảng trắng, tối thiểu 8 ký tự).');
+        throw new GuardrailConfigError(
+          uiText(
+            language,
+            'API key không hợp lệ (không chứa khoảng trắng, tối thiểu 8 ký tự).',
+            'Invalid API key (no whitespace, at least 8 characters).'
+          )
+        );
       }
       next.apiKey = key;
     } else if (patch.clearApiKey === true) {
@@ -310,11 +385,42 @@ export function saveConfig(patch, meta = {}) {
   if (patch.clearApiKey === true && !('apiKey' in patch && String(patch.apiKey || '').trim())) {
     next.apiKey = '';
   }
+  if ('platformApiKey' in patch) {
+    if (typeof patch.platformApiKey !== 'string') {
+      throw new GuardrailConfigError(
+        uiText(language, 'platformApiKey phải là chuỗi.', 'platformApiKey must be a string.')
+      );
+    }
+    const key = patch.platformApiKey.trim();
+    if (key) {
+      if (!API_KEY_RE.test(key)) {
+        throw new GuardrailConfigError(
+          uiText(
+            language,
+            'Platform API key không hợp lệ (không chứa khoảng trắng, tối thiểu 8 ký tự).',
+            'Invalid Platform API key (no whitespace, at least 8 characters).'
+          )
+        );
+      }
+      next.platformApiKey = key;
+    } else if (patch.clearPlatformApiKey === true) {
+      next.platformApiKey = '';
+    }
+  }
+  if (patch.clearPlatformApiKey === true && !('platformApiKey' in patch && String(patch.platformApiKey || '').trim())) {
+    next.platformApiKey = '';
+  }
 
   if (next.enabled && !isConfigured(next)) {
-    throw new GuardrailConfigError('Cần cung cấp đầy đủ API key và Project ID của Lakera SaaS để bật guardrail.');
+    throw new GuardrailConfigError(
+      uiText(
+        language,
+        'Cần cung cấp đầy đủ API key và Project ID của Lakera SaaS để bật guardrail.',
+        'Provide both a Lakera SaaS API key and Project ID to enable the guardrail.'
+      )
+    );
   }
-  next.baseUrl = normalizeBaseUrl(next.baseUrl);
+  next.baseUrl = normalizeBaseUrl(next.baseUrl, language);
   next.updatedAt = new Date().toISOString();
   next.updatedBy = typeof meta.updatedBy === 'string' ? meta.updatedBy.slice(0, 80) : 'console';
 
