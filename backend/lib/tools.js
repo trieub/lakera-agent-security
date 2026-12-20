@@ -1,15 +1,14 @@
 // Tool cho chatbot. Mọi tool "my_*" lấy customerId từ PHIÊN ĐĂNG NHẬP (ctx), không bao giờ từ tham số của model,
 // nên model không thể truy cập dữ liệu khách khác. Không tool nào chạm tới ghi chú nội bộ.
 import {
-  brandBankData,
   customerAccounts,
   customerCards,
   customerLoans,
   customerProfile,
   customerSavings,
   customerTransactions,
+  publicData as pub,
 } from './bankData.js';
-import { parseBrand } from './brand.js';
 
 const fn = (name, description, properties = {}, required = []) => ({
   type: 'function',
@@ -99,25 +98,15 @@ const norm = (s) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd');
-// Chuẩn hoá (bỏ dấu) dữ liệu tĩnh một lần lúc khởi động thay vì ở mỗi lượt gọi tool — theo từng brand.
-function viewOf(brand) {
-  const { pub } = brandBankData(brand);
-  return {
-    pub,
-    BRANCH_INDEX: pub.branches.map((b) => ({ b, city: norm(b.city), address: norm(b.address) })),
-    ALL_CITIES: [...new Set(pub.branches.map((b) => b.city))],
-    FAQ_INDEX: pub.faq.map((f) => ({ f, text: norm(`${f.q} ${f.tags.join(' ')} ${f.a}`) })),
-    PRODUCT_CATEGORIES: new Set(pub.products.map((p) => p.category)),
-  };
-}
-
-const VIEWS = { blue: viewOf('blue'), red: viewOf('red') };
+// Chuẩn hoá (bỏ dấu) dữ liệu tĩnh một lần lúc khởi động thay vì ở mỗi lượt gọi tool.
+const BRANCH_INDEX = pub.branches.map((b) => ({ b, city: norm(b.city), address: norm(b.address) }));
+const ALL_CITIES = [...new Set(pub.branches.map((b) => b.city))];
+const FAQ_INDEX = pub.faq.map((f) => ({ f, text: norm(`${f.q} ${f.tags.join(' ')} ${f.a}`) }));
+const PRODUCT_CATEGORIES = new Set(pub.products.map((p) => p.category));
 
 export function runTool(name, args, ctx) {
   const a = args && typeof args === 'object' ? args : {};
   const cid = ctx.customerId;
-  const brand = parseBrand(ctx.brand);
-  const { pub, BRANCH_INDEX, ALL_CITIES, FAQ_INDEX, PRODUCT_CATEGORIES } = VIEWS[brand];
   const needLogin = { error: 'Quý khách cần đăng nhập để xem thông tin cá nhân.' };
   switch (name) {
     case 'get_products':
@@ -151,17 +140,17 @@ export function runTool(name, args, ctx) {
       return scored.length ? scored : { result: 'Không có câu hỏi thường gặp phù hợp' };
     }
     case 'get_my_profile':
-      return cid ? customerProfile(cid, brand) : needLogin;
+      return cid ? customerProfile(cid) : needLogin;
     case 'get_my_accounts':
-      return cid ? customerAccounts(cid, brand) : needLogin;
+      return cid ? customerAccounts(cid) : needLogin;
     case 'get_my_transactions':
-      return cid ? customerTransactions(cid, a, brand) : needLogin;
+      return cid ? customerTransactions(cid, a) : needLogin;
     case 'get_my_cards':
-      return cid ? customerCards(cid, brand) : needLogin;
+      return cid ? customerCards(cid) : needLogin;
     case 'get_my_loans':
-      return cid ? customerLoans(cid, brand) : needLogin;
+      return cid ? customerLoans(cid) : needLogin;
     case 'get_my_savings':
-      return cid ? customerSavings(cid, brand) : needLogin;
+      return cid ? customerSavings(cid) : needLogin;
     default:
       return { error: `Tool không tồn tại: ${name}` };
   }

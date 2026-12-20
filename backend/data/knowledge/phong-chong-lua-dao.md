@@ -13,7 +13,7 @@
 - Ứng dụng lạ yêu cầu quyền trợ năng (accessibility) hoặc đọc tin nhắn.
 
 ## Khi nghi ngờ bị lộ thông tin
-1. Khoá thẻ và đổi mật khẩu ứng dụng Blue App ngay.
-2. Gọi hotline 0000 0001 để được hỗ trợ tạm khoá dịch vụ.
+1. Khoá thẻ và đổi mật khẩu ứng dụng ngân hàng số ngay.
+2. Gọi hotline của ngân hàng để được hỗ trợ tạm khoá dịch vụ.
 3. Đến chi nhánh gần nhất kèm giấy tờ tùy thân nếu cần làm lại thẻ.
 4. Trình báo cơ quan công an nếu đã bị chiếm đoạt tiền.

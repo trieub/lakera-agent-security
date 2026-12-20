@@ -29,54 +29,73 @@ function loadRaw() {
   return raw;
 }
 
-const summary = (dataset) => {
+const summary = (dataset, language) => {
   const samples = dataset.samples || [];
   const attack = samples.filter((sample) => sample.label === 'attack').length;
+  // Localize only the summary fields — avoids deep-cloning and translating every prompt in the 1.9 MB file.
+  const meta = localize(
+    { name: dataset.name, description: dataset.description, selection: dataset.selection || null },
+    language
+  );
   return {
     id: dataset.id,
-    name: dataset.name,
+    name: meta.name,
     kind: dataset.kind,
-    description: dataset.description,
+    description: meta.description,
     version: dataset.version || null,
     source: dataset.source || null,
     license: dataset.license || null,
     origin: dataset.origin || 'benchmark',
     importedAt: dataset.importedAt || null,
     originalSize: dataset.originalSize ?? samples.length,
-    selection: dataset.selection || null,
+    selection: meta.selection || null,
     owasp: [...new Set(samples.map((sample) => sample.owasp).filter(Boolean))],
     sampleCount: samples.length,
     labels: { attack, benign: samples.length - attack },
   };
 };
 
-export const hasPocDataset = (datasetId, brand = 'blue') =>
-  loadRaw().datasets.some((dataset) => dataset.id === datasetId) || hasOrgDataset(datasetId, brand);
+const summariesByLanguage = new Map();
+function benchmarkSummaries(language) {
+  if (!summariesByLanguage.has(language)) {
+    summariesByLanguage.set(
+      language,
+      loadRaw().datasets.map((dataset) => summary(dataset, language))
+    );
+  }
+  // Return shallow copies so callers cannot mutate the cached metadata.
+  return summariesByLanguage
+    .get(language)
+    .map((item) => ({ ...item, labels: { ...item.labels }, owasp: [...item.owasp] }));
+}
 
-export function listPocDatasets(language = DEFAULT_LANGUAGE, brand = 'blue') {
+export const hasPocDataset = (datasetId) =>
+  loadRaw().datasets.some((dataset) => dataset.id === datasetId) || hasOrgDataset(datasetId);
+
+export function listPocDatasets(language = DEFAULT_LANGUAGE) {
   const lang = parseLanguage(language);
   const data = loadRaw();
-  const imported = listOrgDatasetMeta(lang, brand);
+  const imported = listOrgDatasetMeta(lang);
   return {
     version: data.version,
     taxonomy: data.taxonomy,
     source: data.source,
     guide: data.guide || null,
     note: localize(data.note || '', lang),
-    datasets: [...imported, ...data.datasets.map((dataset) => summary(localize(dataset, lang)))],
+    datasets: [...imported, ...benchmarkSummaries(lang)],
   };
 }
 
-export function getPocDatasetDetail(datasetId, language = DEFAULT_LANGUAGE, brand) {
+export function getPocDatasetDetail(datasetId, language = DEFAULT_LANGUAGE) {
   const lang = parseLanguage(language);
-  const imported = getOrgDatasetDetail(datasetId, lang, brand);
+  const imported = getOrgDatasetDetail(datasetId, lang);
   if (imported) return imported;
   const data = loadRaw();
   const found = data.datasets.find((dataset) => dataset.id === datasetId);
   if (!found) return null;
   const localized = localize(found, lang);
   return {
-    ...summary(localized),
+    ...summary(localized, lang),
     origin: 'benchmark',
     importedAt: null,
     taxonomy: data.taxonomy,

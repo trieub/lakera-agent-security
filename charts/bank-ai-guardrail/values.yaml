@@ -126,6 +126,9 @@ gateway:
     - name: 'ollama/qwen3.8:27b'
       model: 'ollama_chat/qwen3.8:27b'
       mode: chat
+    - name: 'ollama/qwen3.5:9b'
+      model: 'ollama_chat/qwen3.5:9b'
+      mode: chat
     - name: 'ollama/bge-m3'
       model: 'ollama/bge-m3'
       mode: embedding

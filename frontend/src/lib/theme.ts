@@ -1,5 +1,7 @@
 // Shared dark/light preference for the POC Workbench and Guardrail Console. Persisted in localStorage so both
 // UIs stay in sync; applied to <html data-theme="…"> for CSS variables and color-scheme.
+import { readStoredBrand } from './brand';
+
 export type ThemeMode = 'dark' | 'light';
 
 export const THEME_STORAGE_KEY = 'guardlab-theme';
@@ -26,9 +28,12 @@ export function saveTheme(theme: ThemeMode) {
 
 export function applyTheme(theme: ThemeMode) {
   if (typeof document === 'undefined') return;
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#070a12' : '#f4f6fb');
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  root.style.colorScheme = theme;
+  const brand = root.dataset.brand === 'red' ? 'red' : readStoredBrand();
+  const colors = brand === 'red' ? { dark: '#150d0f', light: '#fff8f6' } : { dark: '#0b1018', light: '#f4f6f9' };
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors[theme]);
 }
 
 export function prefersReducedMotion(): boolean {

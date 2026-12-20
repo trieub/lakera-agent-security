@@ -1,0 +1,15 @@
+.git
+.gitignore
+.buildx
+.env
+ACCESS.md
+*.log
+coverage
+**/.DS_Store
+**/node_modules
+**/dist
+backend/test
+backend/data/internal
+backend/data/guardrail
+backend/data/conversations
+backend/data/rag

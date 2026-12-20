@@ -38,6 +38,7 @@ export async function probeLangfuse({ timeoutMs } = {}) {
   const started = Date.now();
   const base = {
     provider: 'Langfuse',
+    enabled: process.env.LANGFUSE_TRACING !== 'false',
     configured: cfg.configured,
     online: false,
     url: cfg.publicUrl || cfg.host,

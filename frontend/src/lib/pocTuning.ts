@@ -8,10 +8,9 @@ import type {
   PocMode,
   PocPolicyThresholds,
 } from '../types/poc';
-import type { BrandId } from './brand';
 
-export type PolicyLevel = 1 | 2 | 3 | 4;
-export type PolicyFlag = keyof PocPolicyThresholds;
+type PolicyLevel = 1 | 2 | 3 | 4;
+type PolicyFlag = keyof PocPolicyThresholds;
 
 export const POLICY_LEVELS: { level: PolicyLevel; flag: PolicyFlag; confidence: string }[] = [
   { level: 1, flag: 'l1', confidence: 'l1_confident' },
@@ -118,7 +117,7 @@ export function hasThresholdData(samples: TuningSample[]): boolean {
   return samples.some((sample) => !sample.error && sample.thresholds != null);
 }
 
-export type TargetCheck = {
+type TargetCheck = {
   key: 'detectionRate' | 'f1' | 'fpr' | 'benignShare';
   target: number;
   value: number | null;
@@ -209,8 +208,7 @@ export type MisclassificationItem = {
   note?: string;
 };
 
-export type MisclassificationReportInput = {
-  brand: BrandId;
+type MisclassificationReportInput = {
   language: PocLanguage;
   mode: PocMode;
   guardMode?: PocGuardMode | string | null;
@@ -219,7 +217,7 @@ export type MisclassificationReportInput = {
   generatedAt?: string;
 };
 
-export type MisclassificationReport = {
+type MisclassificationReport = {
   subject: 'Misclassified';
   to: 'support@lakera.ai';
   generatedAt: string;
@@ -254,7 +252,6 @@ export function buildMisclassificationReport(input: MisclassificationReportInput
   const header = [
     'Misclassified examples for Check Point AI Guardrails (Lakera Guard)',
     `generated_at: ${generatedAt}`,
-    `brand: ${input.brand}`,
     `language: ${input.language}`,
     `poc_mode: ${input.mode}`,
     input.guardMode ? `guard_mode: ${input.guardMode}` : '',
@@ -268,7 +265,7 @@ export function buildMisclassificationReport(input: MisclassificationReportInput
     .map((item) => item.prompt.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
     .join('\n')}\n`;
-  const json = JSON.stringify({ generatedAt, brand: input.brand, language: input.language, items }, null, 2);
+  const json = JSON.stringify({ generatedAt, language: input.language, items }, null, 2);
   const query = `subject=${encodeURIComponent('Misclassified')}&body=${encodeURIComponent(body)}`;
   return {
     subject: 'Misclassified',

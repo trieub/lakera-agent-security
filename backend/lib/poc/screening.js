@@ -3,7 +3,6 @@
 import { randomUUID } from 'node:crypto';
 import { screenGuardStage } from '../guardrailRuntime.js';
 import { pocMessages } from './language.js';
-import { parseBrand } from '../brand.js';
 import { buildLatencyPrompt, summarizeLatency } from './latency.js';
 
 const MAX_PAYLOAD_MATCHES = 20;
@@ -56,15 +55,14 @@ const toPayloadMatch = (match) => ({
   end: firstFinite(match?.end, match?.stop),
 });
 
-export async function screenStage({ stage, testCase, config, messages, sessionId, signal, brand = 'blue' }) {
+export async function screenStage({ stage, testCase, config, messages, sessionId, signal }) {
   const startedAt = new Date().toISOString();
-  const resolvedBrand = parseBrand(brand || testCase.brand);
   const screening = await screenGuardStage({
     config,
     messages,
     tools: testCase.tools,
     conversationId: sessionId,
-    metadata: { user_id: `${resolvedBrand}-poc`, session_id: sessionId, internal_request_id: randomUUID() },
+    metadata: { user_id: 'bank-poc', session_id: sessionId, internal_request_id: randomUUID() },
     signal,
   });
   signal?.throwIfAborted();
@@ -93,7 +91,7 @@ export async function screenStage({ stage, testCase, config, messages, sessionId
     startedAt,
     requestId: result.requestId || null,
     endpoint: result.endpoint || null,
-    error: result.ok ? null : pocMessages(testCase.language, resolvedBrand).guardFailed(result),
+    error: result.ok ? null : pocMessages(testCase.language).guardFailed(result),
   };
 }
 
@@ -110,7 +108,7 @@ const uniqueBy = (items, keyOf) => {
 // Latency cases measure several benchmark datasets (variants): each runs a warm-up excluded from stats followed
 // by independent measured samples. Warm-up/measure runs use separate sessions and stop on the first Guard error.
 async function screenLatencyInput(options) {
-  const { testCase, config, messages, sessionId, signal, brand, onProgress } = options;
+  const { testCase, config, messages, sessionId, signal, onProgress } = options;
   const warmupCount = Math.max(0, Math.floor(Number(testCase.latencyWarmup) || 0));
   const samplesCount = Math.max(1, Math.floor(Number(testCase.latencyRuns) || 1));
   const systemMessage = messages.find((message) => message.role === 'system') || null;
@@ -188,7 +186,6 @@ async function screenLatencyInput(options) {
         messages: variantMessages,
         sessionId: run.sessionId,
         signal,
-        brand,
       });
       allStages.push(stage);
       variantLastStage = stage;

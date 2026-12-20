@@ -8,7 +8,6 @@ import type {
   SiemStats,
 } from '../types/observability';
 import type { ChatCitation, ChatDocument, DemoCustomer, DemoSession, Feedback, GuardStatus } from '../types/chat';
-import type { BrandId } from './brand';
 import { STORAGE_KEYS } from './chatConfig';
 
 type ModelsResponse = {
@@ -45,7 +44,7 @@ type UploadResult = {
 };
 
 // Lỗi HTTP có mã trạng thái + mã nghiệp vụ (vd 401 `session_expired`) để UI xử lý đúng ngữ cảnh.
-class ApiError extends Error {
+export class ApiError extends Error {
   status: number;
   code?: string;
   constructor(message: string, status: number, code?: string) {
@@ -71,14 +70,6 @@ const authHeader = (token?: string | null): HeadersInit | undefined =>
 // Capability ngẫu nhiên cho khách vãng lai: backend dùng để cách ly hội thoại/tài liệu giữa các guest.
 const GUEST_KEY = STORAGE_KEYS.guest;
 let memoryGuestId = '';
-export function resetGuestIdentity() {
-  memoryGuestId = '';
-  try {
-    sessionStorage.removeItem(GUEST_KEY);
-  } catch {
-    /* storage blocked */
-  }
-}
 export function getGuestId(): string {
   try {
     const stored = sessionStorage.getItem(GUEST_KEY);
@@ -110,32 +101,27 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
 // (extract → screen → embed → store) rồi dòng cuối chứa document/documents.
 export async function uploadDocument({
   conversationId,
-  brand,
   file,
   token,
   signal,
   onProgress,
 }: {
   conversationId: string;
-  brand: BrandId;
   file: File;
   token?: string | null;
   signal?: AbortSignal;
   onProgress?: (p: UploadProgress) => void;
 }): Promise<UploadResult> {
-  const res = await fetch(
-    `/api/uploads?conversationId=${encodeURIComponent(conversationId)}&brand=${encodeURIComponent(brand)}`,
-    {
-      method: 'POST',
-      headers: withGuestHeader({
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        'Content-Type': file.type || 'application/octet-stream',
-        'X-File-Name': encodeURIComponent(file.name),
-      }),
-      body: file,
-      signal,
-    }
-  );
+  const res = await fetch(`/api/uploads?conversationId=${encodeURIComponent(conversationId)}`, {
+    method: 'POST',
+    headers: withGuestHeader({
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      'Content-Type': file.type || 'application/octet-stream',
+      'X-File-Name': encodeURIComponent(file.name),
+    }),
+    body: file,
+    signal,
+  });
   if (!res.ok || !res.body) throw await toApiError(res);
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -194,13 +180,12 @@ export async function uploadDocument({
 
 export const api = {
   fetchModels: () => fetchJson<ModelsResponse>('/api/models'),
-  fetchCustomers: (brand: BrandId) =>
-    fetchJson<DemoCustomer[]>(`/api/demo/customers?brand=${encodeURIComponent(brand)}`),
-  login: (customerId: string, brand: BrandId) =>
+  fetchCustomers: () => fetchJson<DemoCustomer[]>(`/api/demo/customers`),
+  login: (customerId: string) =>
     fetchJson<DemoSession>('/api/demo/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ customerId, brand }),
+      body: JSON.stringify({ customerId }),
     }),
   logout: (token: string) =>
     fetchJson<{ ok: boolean }>('/api/demo/logout', {
@@ -228,7 +213,7 @@ export const api = {
     fetchJson<{ events?: SiemEvent[]; stats?: SiemStats }>(`/api/siem/events?limit=${limit}`),
   // 👍/👎 cho một câu trả lời → backend lưu + ghi score `user_feedback` lên trace Langfuse.
   sendFeedback: (
-    body: { conversationId: string; traceId: string; value: Feedback; comment?: string; brand: BrandId },
+    body: { conversationId: string; traceId: string; value: Feedback; comment?: string },
     token?: string | null
   ) =>
     fetchJson<{ ok: boolean; feedback: Feedback }>('/api/feedback', {
@@ -236,16 +221,13 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
     }),
-  fetchConversation: (conversationId: string, token: string | null | undefined, brand: BrandId) =>
-    fetchJson<ConversationHistoryResponse>(
-      `/api/conversations/${encodeURIComponent(conversationId)}?brand=${encodeURIComponent(brand)}`,
-      {
-        headers: authHeader(token),
-      }
-    ),
-  deleteUpload: (documentId: string, conversationId: string, token: string | null | undefined, brand: BrandId) =>
+  fetchConversation: (conversationId: string, token: string | null | undefined) =>
+    fetchJson<ConversationHistoryResponse>(`/api/conversations/${encodeURIComponent(conversationId)}`, {
+      headers: authHeader(token),
+    }),
+  deleteUpload: (documentId: string, conversationId: string, token: string | null | undefined) =>
     fetchJson<{ ok: boolean; documents: ChatDocument[] }>(
-      `/api/uploads/${encodeURIComponent(documentId)}?conversationId=${encodeURIComponent(conversationId)}&brand=${encodeURIComponent(brand)}`,
+      `/api/uploads/${encodeURIComponent(documentId)}?conversationId=${encodeURIComponent(conversationId)}`,
       { method: 'DELETE', headers: authHeader(token) }
     ),
 };

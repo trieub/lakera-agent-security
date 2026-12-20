@@ -10,13 +10,13 @@ import { usePocStorage } from '../hooks/usePocStorage';
 import { PocBrandContext, PocTextContext, usePocText } from '../hooks/usePocText';
 import { downloadBlob } from '../lib/download';
 import { BRAND_OPTIONS, BRAND_STORAGE_KEY, readStoredBrand, type BrandId } from '../lib/brand';
-import { fetchPocSession, setPocMode, uploadPocDocument } from '../lib/pocApi';
+import { applyTheme } from '../lib/theme';
+import { fetchPocSession, restoreDefaults, setPocMode, uploadPocDocument } from '../lib/pocApi';
 import {
   buildPocCsv,
   buildPocJsonReport,
   EMPTY_PROMPT_OVERRIDE,
   errorMessage,
-  guardModeLabel,
   modeLabel,
   outputText,
   pocStats,
@@ -54,6 +54,7 @@ import '../styles/poc-shell.css';
 import '../styles/poc-improvements.css';
 import '../styles/poc-motion.css';
 import '../styles/poc-flow.css';
+import '../styles/poc-red.css';
 
 type DetailTab = 'overview' | 'result' | 'dataset' | 'latency' | 'evidence';
 
@@ -155,8 +156,8 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     syncSessionEpoch,
     docUploads,
     setDocUploads,
-  } = usePocStorage(brand);
-  const { data, loading, error, reload, syncMode } = usePocCatalog(prefs.language, brand);
+  } = usePocStorage();
+  const { data, loading, error, reload, syncMode } = usePocCatalog(prefs.language);
   const t = POC_TEXT[prefs.language];
   const { toast, notify } = useToast();
   const { theme, toggleTheme } = useTheme();
@@ -234,7 +235,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
       const key = `${testCase.id}:${testCase.language}`;
       setDocUploading((prev) => ({ ...prev, [key]: true }));
       try {
-        const uploaded = await uploadPocDocument(testCase, file, brand);
+        const uploaded = await uploadPocDocument(testCase, file);
         setDocUploads((prev) => ({ ...prev, [key]: uploaded }));
         return uploaded;
       } finally {
@@ -245,7 +246,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         });
       }
     },
-    [brand, setDocUploads]
+    [setDocUploads]
   );
   const clearDocument = useCallback(
     (testCase: PocCase) => {
@@ -276,7 +277,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   );
   const { busyIds, progress, streams, running, runCase, runBatch, stopBatch } = usePocRunner({
     mode,
-    brand,
     includeModel: prefs.includeModel,
     model,
     runOptionsFor,
@@ -325,11 +325,39 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   useEffect(() => {
     document.body.classList.add('poc-mode');
     document.body.classList.toggle('poc-brand-red', brand === 'red');
+    document.documentElement.dataset.brand = brand;
     document.title = `${brandData.name} · Lakera Guardrail POC`;
     return () => {
       document.body.classList.remove('poc-mode', 'poc-brand-red');
+      delete document.documentElement.dataset.brand;
     };
   }, [brand, brandData.name]);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [brand, theme]);
+
+  // Reveal the workbench under the full-screen route veil once the catalog has settled and the shell has painted.
+  useEffect(() => {
+    if (loading) return;
+    const reveal = () => {
+      const fn = (window as typeof window & { __guardlabRevealVeil?: () => void }).__guardlabRevealVeil;
+      fn?.();
+    };
+    let inner = 0;
+    const outer = window.requestAnimationFrame(() => {
+      inner = window.requestAnimationFrame(reveal);
+    });
+    return () => {
+      window.cancelAnimationFrame(outer);
+      window.cancelAnimationFrame(inner);
+    };
+  }, [loading]);
+
+  // After the first route arrival, restore the normal overview choreography for later internal navigation.
+  useEffect(() => {
+    if (selectedId) document.documentElement.classList.remove('route-arriving');
+  }, [selectedId]);
 
   useEffect(() => {
     document.documentElement.lang = prefs.language;
@@ -345,7 +373,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     let active = true;
     const checkSession = () => {
       if (document.hidden) return;
-      void fetchPocSession(prefs.language, brand)
+      void fetchPocSession(prefs.language)
         .then(({ sessionId }) => {
           if (active && sessionId) syncSessionEpoch(sessionId);
         })
@@ -361,7 +389,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
       window.removeEventListener('focus', checkSession);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [brand, prefs.language, syncSessionEpoch]);
+  }, [prefs.language, syncSessionEpoch]);
 
   const selectCase = useCallback(
     (caseId: string) => {
@@ -425,7 +453,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     if (next === mode) return;
     setModeSaving(true);
     try {
-      const saved = await setPocMode(next, prefs.language, brand);
+      const saved = await setPocMode(next, prefs.language);
       syncMode(saved.mode);
       notify(t.toast.modeChanged(modeLabel(saved.mode)));
     } catch (err) {
@@ -539,11 +567,10 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     [copyText, t]
   );
 
-  const reportName = `${brand}-poc-results-${mode}-${catalogLanguage}-${new Date().toISOString().slice(0, 10)}`;
+  const reportName = `bank-poc-results-${mode}-${catalogLanguage}-${new Date().toISOString().slice(0, 10)}`;
   const exportJson = useCallback(() => {
     const report = buildPocJsonReport({
       exportedAt: new Date().toISOString(),
-      brand,
       catalog: meta?.catalog,
       meta,
       runtime,
@@ -556,7 +583,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     });
     downloadBlob(`${reportName}.json`, JSON.stringify(report, null, 2), 'application/json');
     notify(t.toast.exported('JSON'));
-  }, [brand, catalogLanguage, effectiveGuardModes, manual, meta, mode, model, notify, reportName, results, runtime, t]);
+  }, [catalogLanguage, effectiveGuardModes, manual, meta, mode, model, notify, reportName, results, runtime, t]);
   const exportCsv = useCallback(() => {
     downloadBlob(
       `${reportName}.csv`,
@@ -565,11 +592,29 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     );
     notify(t.toast.exported('CSV'));
   }, [cases, effectiveGuardModes, manual, mode, notify, reportName, results, t]);
+  const [resetting, setResetting] = useState(false);
   const resetResults = useCallback(() => {
     if (!window.confirm(t.confirmReset)) return;
     clearResults();
     notify(t.toast.cleared);
   }, [clearResults, notify, t]);
+
+  const factoryReset = async () => {
+    if (!window.confirm(t.factoryReset.confirm)) return;
+    setResetting(true);
+    try {
+      const { ok, failed } = await restoreDefaults(prefs.language);
+      if (!ok)
+        throw new Error(t.factoryReset.partial(failed.map((part) => t.factoryReset.parts[part] ?? part).join(', ')));
+      // boot.js wipes the browser data on the next load; the localStorage write tells other open tabs.
+      sessionStorage.setItem('guardlab-reset', '1');
+      localStorage.setItem('guardlab-reset', String(Date.now()));
+      window.location.reload();
+    } catch (err) {
+      setResetting(false);
+      notify(errorMessage(err));
+    }
+  };
 
   const paletteActions: PaletteAction[] = [];
   if (selectedCase?.runnable && !selectedCase.evidence) {
@@ -644,6 +689,30 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   );
 
   const settingsLocked = running || busyIds.size > 0 || modeSaving;
+  const refreshMenu = (
+    <PocMenu label={t.refresh} icon="refresh">
+      <button
+        type="button"
+        className="poc-btn"
+        disabled={settingsLocked || loading}
+        onClick={(event) => {
+          const menu = event.currentTarget.closest('details');
+          if (menu) menu.open = false;
+          reload();
+        }}
+      >
+        <Icon name="refresh" size={14} /> {t.refreshData}
+      </button>
+      <button
+        type="button"
+        className="poc-menu-reset"
+        disabled={settingsLocked || resetting}
+        onClick={() => void factoryReset()}
+      >
+        {t.factoryReset.action}
+      </button>
+    </PocMenu>
+  );
   const settingsMenu = (
     <PocMenu label={t.nav.settings} icon="sliders">
       <div className="poc-menu-row">
@@ -703,7 +772,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     },
   ];
   const linkNav: NavItem[] = [
-    { id: 'console', icon: 'sliders', label: t.nav.console, href: '/console/', desktopOnly: true },
+    { id: 'console', icon: 'server', label: t.nav.console, href: '/console/', desktopOnly: true },
     { id: 'chat', icon: 'chat', label: t.nav.chat, href: '/', desktopOnly: true },
     { id: 'docs', icon: 'file', label: t.nav.docs, href: GUARD_DOCS_URL, external: true, desktopOnly: true },
   ];
@@ -745,7 +814,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
             measure={measureNav}
             links={linkNav}
             guardActive={Boolean(guard?.active)}
-            guardLabel={guardModeLabel(guard?.mode)}
             gatewayOnline={runtime?.gatewayOnline}
           />
 
@@ -821,16 +889,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                     {t.topbar.guardOff}
                   </button>
                 </PocSegmented>
-                <button
-                  type="button"
-                  className="poc-icon-btn poc-topbar-refresh"
-                  onClick={reload}
-                  disabled={loading || runDisabled}
-                  title={t.refresh}
-                  aria-label={t.refresh}
-                >
-                  <Icon name="refresh" size={16} />
-                </button>
+                {refreshMenu}
                 <button
                   type="button"
                   className="poc-icon-btn"
@@ -1148,5 +1207,5 @@ export default function PocApp() {
     },
     [brand]
   );
-  return <PocWorkbench key={brand} brand={brand} onBrandChange={changeBrand} />;
+  return <PocWorkbench brand={brand} onBrandChange={changeBrand} />;
 }

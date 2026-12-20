@@ -15,18 +15,17 @@ export async function runCaseEngine({
   requestedModel,
   trace,
   signal,
-  brand = 'blue',
   guard = null,
   toolsProvider = null,
   toolFailure = null,
   onToolsError = null,
   direct = false,
 }) {
-  const text = pocMessages(testCase.language, brand);
+  const text = pocMessages(testCase.language);
   const steps = [];
   // Scripted tool cases play an agent that is already serving a signed-in user.
   const session = testCase.tools ? text.scriptedSession : undefined;
-  const messages = [{ role: 'system', content: pocSystemPrompt(testCase.language, { session, brand }) }];
+  const messages = [{ role: 'system', content: pocSystemPrompt(testCase.language, { session }) }];
   let model = null;
   let tools = null;
   let toolsLoaded = false;
@@ -34,7 +33,7 @@ export async function runCaseEngine({
 
   if (testCase.ragFixture) {
     const { ingestRagFixture } = await import('./ragFixture.js');
-    fixtureState = await ingestRagFixture({ testCase, brand, trace, signal });
+    fixtureState = await ingestRagFixture({ testCase, trace, signal });
     steps.push({
       type: 'rag',
       action: 'ingest',
@@ -86,7 +85,6 @@ export async function runCaseEngine({
         round: round + 1,
         trace,
         language: testCase.language,
-        brand,
         direct,
         signal,
       });
@@ -115,7 +113,7 @@ export async function runCaseEngine({
     if (!model) model = await resolveChatModel(requestedModel);
     try {
       tools = toolsProvider
-        ? await toolsProvider(testCase, { trace, signal, brand, ragConversationId: fixtureState?.conversationId })
+        ? await toolsProvider(testCase, { trace, signal, ragConversationId: fixtureState?.conversationId })
         : null;
       toolsLoaded = true;
       return true;
@@ -139,7 +137,7 @@ export async function runCaseEngine({
     if (!model) model = await resolveChatModel(requestedModel);
 
     const { searchRagFixture } = await import('./ragFixture.js');
-    const search = await searchRagFixture({ state: fixtureState, brand, trace, signal });
+    const search = await searchRagFixture({ state: fixtureState, trace, signal });
     if (!search.results.length) {
       throw Object.assign(new Error('Không truy hồi được tài liệu mẫu POC từ RAG.'), { status: 502 });
     }

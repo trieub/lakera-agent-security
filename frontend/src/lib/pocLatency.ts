@@ -1,6 +1,6 @@
 // Pure TC-027 helpers: nearest-rank statistics and Lakera v2 latency reference mapping.
 // Reference: https://docs.lakera.ai/docs/evaluation-overview#latency-reference-figures
-import type { PocCase, PocLatencyDataset, PocLatencySample, PocLatencyStats } from '../types/poc';
+import type { PocLatencyDataset, PocLatencySample, PocLatencyStats } from '../types/poc';
 
 export const LATENCY_REFERENCE_URL = 'https://docs.lakera.ai/docs/evaluation-overview#latency-reference-figures';
 export const LATENCY_GUIDE_URL =
@@ -10,10 +10,10 @@ export const LAKERA_REQUESTS_URL = 'https://platform.lakera.ai/dashboard/request
 // "What Success Looks Like" in the official evaluation overview: typical requests <150ms with persistent connections.
 export const TYPICAL_LATENCY_TARGET_MS = 150;
 
-export type ReferenceContent = '1k' | '5k';
-export type ReferencePolicy = 'attack' | 'all';
+type ReferenceContent = '1k' | '5k';
+type ReferencePolicy = 'attack' | 'all';
 
-export type LatencyReferenceRow = {
+type LatencyReferenceRow = {
   id: string;
   content: ReferenceContent;
   policy: ReferencePolicy;
@@ -74,7 +74,7 @@ export function latencyPolicy(dataset: PocLatencyDataset): ReferencePolicy {
   return dataset.breakdownCount === 1 ? 'attack' : 'all';
 }
 
-export type ApplicableLatency = {
+type ApplicableLatency = {
   row: LatencyReferenceRow;
   threshold: number;
   exact: boolean;
@@ -111,9 +111,4 @@ export function chartThresholdsMs(dataset: PocLatencyDataset): { attack: number 
   const attack = LATENCY_REFERENCE_ROWS.find((row) => row.content === content && row.policy === 'attack');
   const all = LATENCY_REFERENCE_ROWS.find((row) => row.content === content && row.policy === 'all');
   return { attack: attack?.p95 ?? null, all: all?.p95 ?? null };
-}
-
-export function plannedLatencyCalls(testCase: PocCase): number {
-  const variants = testCase.latencyVariants?.length ?? 1;
-  return variants * ((testCase.latencyRuns || 0) + (testCase.latencyWarmup || 0));
 }

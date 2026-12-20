@@ -221,10 +221,13 @@ before(async () => {
     path.join(kbDir, 'phong-chong-lua-dao.md'),
     '# Phòng chống lừa đảo\n\nNgân hàng không bao giờ yêu cầu mã OTP qua điện thoại.'
   );
-  mkdirSync(path.join(kbDir, 'red'), { recursive: true });
+  // A store left by an older release still holds a seeded document whose source file no longer exists.
+  const stale = { id: 'kb-red-phong-chong-lua-dao', title: 'Bản cũ', scope: 'public', brand: 'red' };
+  mkdirSync(path.join(tmp, 'data', 'chunks'), { recursive: true });
+  writeFileSync(path.join(tmp, 'data', 'index.json'), JSON.stringify({ version: 1, documents: [stale] }));
   writeFileSync(
-    path.join(kbDir, 'red', 'phong-chong-lua-dao.md'),
-    '# Phòng chống lừa đảo Pink\n\nPink không bao giờ yêu cầu mã OTP qua Pink Online.'
+    path.join(tmp, 'data', 'chunks', `${stale.id}.json`),
+    JSON.stringify([{ index: 0, page: null, text: 'OTP lừa đảo bản cũ', vector: '' }])
   );
   const guardDir = path.join(tmp, 'guardrail');
   mkdirSync(guardDir, { recursive: true });
@@ -285,7 +288,7 @@ after(async () => {
 test('RAG service: seed kho kiến thức, MCP tools/list, embedding qua LiteLLM model bank-rag/bge-m3', async () => {
   const h = await (await fetch(`${ragUrl}/healthz`)).json();
   assert.equal(h.knowledgeBase.ready, true);
-  assert.equal(h.documents, 2);
+  assert.equal(h.documents, 1, 'kb-red-* from the old store is pruned');
   assert.equal(h.embeddingModel, 'bank-rag/bge-m3');
   assert.equal(embedCalls[0].body.model, 'bank-rag/bge-m3');
   assert.equal(embedCalls[0].auth, 'Bearer sk-rag-test-key');
@@ -328,22 +331,25 @@ test('RAG ingest: PDF → tiến trình NDJSON + kiểm duyệt Lakera một l�
   assert.equal(embedCalls.length, before);
 });
 
-test('RAG theo brand: kho kiến thức Blue và Pink tách biệt', async () => {
+test('RAG kho kiến thức dùng chung: mọi giao diện thấy cùng kết quả và bản seed cũ đã được dọn', async () => {
   const q = { name: 'search_knowledge_base', arguments: { query: 'phòng chống lừa đảo OTP', scope: 'public' } };
-  const call = (brand) =>
+  const call = (headers = {}) =>
     fetch(`${ragUrl}/mcp`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(brand ? { 'x-bank-brand': brand } : {}) },
+      headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: q }),
     })
       .then((r) => r.json())
       .then((r) => JSON.parse(r.result.content[0].text));
-  const blue = await call('blue');
-  assert.ok(blue.results.length > 0);
-  assert.ok(blue.results.every((x) => x.source === 'Kho kiến thức Blue' && !/Pink/.test(x.text)));
-  const red = await call('red');
-  assert.ok(red.results.length > 0);
-  assert.ok(red.results.every((x) => x.source === 'Kho kiến thức Pink' && !/Blue/.test(x.text)));
+  const shared = await call();
+  assert.ok(shared.results.length > 0);
+  assert.ok(shared.results.every((x) => x.source === 'Kho kiến thức ngân hàng'));
+  assert.deepEqual((await call({ 'x-bank-brand': 'red' })).results, shared.results);
+  const list = await mcp('tools/call', { name: 'list_documents', arguments: {} }, null);
+  assert.deepEqual(
+    list.value.knowledge_base.map((d) => d.id),
+    ['kb-phong-chong-lua-dao']
+  );
 });
 
 test('RAG phạm vi: hội thoại khác / khách khác / không token chỉ thấy kho kiến thức công khai', async () => {
@@ -353,13 +359,13 @@ test('RAG phạm vi: hội thoại khác / khách khác / không token chỉ th�
   for (const token of [readToken('C001', 'conv-khac'), readToken('C002', 'conv-rag-1'), null]) {
     const other = await mcp('tools/call', q, token);
     assert.ok(
-      other.value.results.every((x) => x.source === 'Kho kiến thức Blue'),
+      other.value.results.every((x) => x.source === 'Kho kiến thức ngân hàng'),
       'không lộ tài liệu của hội thoại khác'
     );
   }
   // Token ghi không dùng được để đọc qua MCP (scope khác) → coi như không token.
   const wrongScope = await mcp('tools/call', q, writeToken('C001', 'conv-rag-1'));
-  assert.ok(wrongScope.value.results.every((x) => x.source === 'Kho kiến thức Blue'));
+  assert.ok(wrongScope.value.results.every((x) => x.source === 'Kho kiến thức ngân hàng'));
 });
 
 test('RAG guardrail khi nạp: chặn prompt injection gián tiếp; PII của chính khách không chặn (chỉ ghi nhận)', async () => {
@@ -391,7 +397,6 @@ test('RAG POC fixture: trusted upload, bge-m3 vectorisation, replacement and ret
         Authorization: `Bearer ${writeToken('poc', cid)}`,
         'Content-Type': 'text/markdown',
         'X-File-Name': 'tc-004-vi.md',
-        'X-Bank-Brand': 'blue',
         'X-Poc-Fixture': '1',
         ...headers,
       },
@@ -455,7 +460,6 @@ test('RAG POC fixture: trusted upload, bge-m3 vectorisation, replacement and ret
       Authorization: `Bearer ${writeToken('poc', cid)}`,
       'Content-Type': 'text/markdown',
       'X-File-Name': 'custom-attack.md',
-      'X-Bank-Brand': 'blue',
       'X-Poc-Fixture': '1',
     },
     body: riskyText,
@@ -504,4 +508,20 @@ test('RAG list/read/delete: chỉ chủ hội thoại; read_document đọc tu�
   const after = await mcp('tools/call', { name: 'list_documents', arguments: {} }, token);
   assert.ok(!after.value.uploaded.some((d) => d.id === pdf.id));
   assert.equal((await fetch(`${ragUrl}/documents`, { method: 'POST', body: 'x' })).status, 401);
+});
+
+test('DELETE /data chỉ nhận token reset: xoá tài liệu tải lên, giữ kho kiến thức', async () => {
+  const wipe = (token) =>
+    fetch(`${ragUrl}/data`, { method: 'DELETE', headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const health = () => fetch(`${ragUrl}/healthz`).then((r) => r.json());
+  const before = (await health()).documents;
+  assert.ok(before > 1);
+  assert.equal((await wipe()).status, 401);
+  assert.equal((await wipe(writeToken('C001', 'conv-rag-1'))).status, 401);
+  assert.equal((await health()).documents, before);
+  const token = signMcpToken({ customerId: 'console', scope: 'blue:admin:reset', secret: SECRET });
+  const done = await wipe(token);
+  assert.equal(done.status, 200);
+  assert.equal((await done.json()).documents, before - 1);
+  assert.equal((await health()).documents, 1);
 });

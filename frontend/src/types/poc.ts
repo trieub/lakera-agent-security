@@ -1,5 +1,3 @@
-import type { BrandId } from '../lib/brand';
-
 export type PocMode = 'on' | 'off';
 export type PocGuardMode = 'enforce' | 'monitor';
 export type PocLanguage = 'vi' | 'en';
@@ -30,7 +28,6 @@ type PocMessage = {
 
 export type PocCase = {
   id: string;
-  brand?: BrandId;
   language: PocLanguage;
   /** Set when the case tests one specific language, so its prompt never follows the language setting. */
   promptLanguage: PocPromptLanguage | null;
@@ -346,7 +343,6 @@ export type PocStep =
 
 export type PocResult = {
   caseId: string;
-  brand?: BrandId;
   language: PocLanguage;
   mode: PocMode;
   expectation: PocExpectation;
@@ -383,7 +379,6 @@ export type PocRuntime = {
 };
 
 export type PocCasesResponse = {
-  brand: BrandId;
   language: PocLanguage;
   meta: PocMeta;
   catalog: string;
@@ -448,7 +443,7 @@ export type PocRunProgressEvent =
       dataset: PocLatencyDataset;
       sample: PocLatencySample | null;
     }
-  | { type: 'complete'; caseId?: string; mode?: PocMode; brand?: BrandId; result: PocResult }
+  | { type: 'complete'; caseId?: string; mode?: PocMode; result: PocResult }
   | { type: 'error'; error: string; status?: number };
 
 type PocPlatformPolicy = {

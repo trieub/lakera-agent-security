@@ -35,6 +35,7 @@ policies:
       model:
         - "ollama/gpt-oss:20b"
         - "ollama/qwen3.8:27b"
+        - "ollama/qwen3.5:9b"
         - "ollama/bge-m3"
 
 policy_attachments:

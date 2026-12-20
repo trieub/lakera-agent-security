@@ -24,10 +24,11 @@ This directory records architecturally significant decisions for **Bank AI Guard
 | [0010](0010-poc-dashboard-guardrails-on-off.md) | Guardrails POC Workbench at `/poc` (React SPA + backend API) with ON/OFF modes | Accepted (amended by 0011) |
 | [0011](0011-poc-session-ux-and-lean-delivery.md) | Session-only POC evidence, single executed-lane execution path, and lean frontend/backend delivery | Accepted |
 | [0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md) | Demo guardrail bootstrap defaults (input-only, continue on Guard outage) and Console key overwrite | Accepted |
+| [0013](0013-shared-backend-neutral-data.md) | One backend and one neutral data set for both skins | Accepted |
 
 ## Creating a New ADR
 
-1. Copy the next number (`0012-...`).
+1. Copy the next number (`0014-...`).
 2. Keep the filename kebab-case and descriptive.
-3. Link it from this index and from `docs/ARCHITECTURE.md` §9.
+3. Link it from this index.
 4. Update affected docs (`ARCHITECTURE.md`, `API.md`, `SECURITY.md`, `DEPLOYMENT.md`) and `CHANGELOG.md`.

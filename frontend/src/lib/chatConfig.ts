@@ -19,13 +19,6 @@ export const UPLOAD_ACCEPT =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document,' +
   'text/plain,text/markdown,text/csv,application/json,text/html';
 
-// Backend progress milestones mapped to user-visible processing steps.
-export const PROGRESS_STEPS: Record<string, ChatStep> = {
-  input_checked: { key: 'analyze', label: 'Phân tích câu hỏi', state: 'active' },
-  compose: { key: 'compose', label: 'Soạn câu trả lời', state: 'active' },
-  output_check: { key: 'output', label: 'Kiểm tra an toàn câu trả lời', state: 'active' },
-};
-
 export function progressStep(key: string, language: UiLanguage = 'vi'): ChatStep | undefined {
   const tx = CHAT_TEXT[language];
   if (key === 'input_checked') return { key: 'analyze', label: tx.stepAnalyze, state: 'active' };

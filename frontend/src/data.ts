@@ -201,7 +201,7 @@ const Blue: BrandData = {
   ],
   appBanner: {
     tag: 'Ngân hàng số',
-    title: 'Blue App – Ngân hàng trong túi bạn',
+    title: 'Blue App – Ngân hàng trong túi bạn',
     features: [
       'Bảo mật nhiều lớp, xác thực sinh trắc học',
       'Chuyển tiền nhanh 24/7 miễn phí',

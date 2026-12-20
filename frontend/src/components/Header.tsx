@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useBrand } from '../hooks/useBrand';
 import { useUiLanguage } from '../hooks/useUiLanguage';
-import { BRAND_OPTIONS } from '../lib/brand';
 import { HEADER_TEXT } from '../lib/chatText';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
+import { SiteSettingsMenu } from './SiteSettingsMenu';
 
 export function Header() {
-  const { brand, data, setBrand } = useBrand();
-  const { language, setLanguage } = useUiLanguage();
+  const { data } = useBrand();
+  const { language } = useUiLanguage();
   const tx = HEADER_TEXT[language];
   const [segment, setSegment] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -17,20 +17,6 @@ export function Header() {
     <header className="site-header">
       <div className="demo-strip">
         <span className="demo-note">{tx.demo}</span>
-        <div className="brand-switch" role="group" aria-label={tx.brandGroup}>
-          <span className="brand-switch-label">{tx.brandLabel}</span>
-          {BRAND_OPTIONS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              className={brand === option.id ? 'active' : ''}
-              aria-pressed={brand === option.id}
-              onClick={() => setBrand(option.id)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
       </div>
 
       <div className="topbar">
@@ -38,7 +24,7 @@ export function Header() {
           <div className="segments">
             {data.segments.map((s, i) => (
               <button
-                key={s}
+                key={i}
                 type="button"
                 className={i === segment ? 'active' : ''}
                 aria-pressed={i === segment}
@@ -49,23 +35,14 @@ export function Header() {
             ))}
           </div>
           <div className="toplinks">
-            {data.topLinks.map((l) => (
-              <a key={l} href="#">
+            {data.topLinks.map((l, i) => (
+              <a key={i} href="#">
                 {l}
               </a>
             ))}
             <span className="hotline">
               <Icon name="phone" size={14} /> {data.hotline}
             </span>
-            <button
-              type="button"
-              className="lang"
-              onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
-              aria-label={tx.langAria}
-              title={tx.langAria}
-            >
-              <Icon name="globe" size={14} /> {language === 'en' ? 'EN' : 'VI'}
-            </button>
           </div>
         </div>
       </div>
@@ -74,8 +51,8 @@ export function Header() {
         <div className="container mainbar-inner">
           <Logo />
           <nav id="site-nav" className={`mainnav ${mobileOpen ? 'open' : ''}`} aria-label={tx.navAria}>
-            {data.nav.map((item) => (
-              <div className="nav-item" key={item.label}>
+            {data.nav.map((item, itemIndex) => (
+              <div className="nav-item" key={itemIndex}>
                 <a href="#" className="nav-link">
                   {item.label}
                   {item.groups && <Icon name="chevronDown" size={14} />}
@@ -83,11 +60,11 @@ export function Header() {
                 {item.groups && (
                   <div className="mega">
                     <div className="mega-cols">
-                      {item.groups.map((g) => (
-                        <div key={g.title} className="mega-col">
+                      {item.groups.map((g, groupIndex) => (
+                        <div key={groupIndex} className="mega-col">
                           <h4>{g.title}</h4>
-                          {g.items.map((it) => (
-                            <a key={it} href="#">
+                          {g.items.map((it, linkIndex) => (
+                            <a key={linkIndex} href="#">
                               {it}
                             </a>
                           ))}
@@ -109,6 +86,7 @@ export function Header() {
             ))}
           </nav>
           <div className="mainbar-actions">
+            <SiteSettingsMenu />
             <button type="button" className="icon-btn" aria-label={tx.search}>
               <Icon name="search" />
             </button>

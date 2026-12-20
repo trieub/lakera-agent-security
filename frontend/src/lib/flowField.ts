@@ -5,7 +5,7 @@ import { allocateParticles, curveAt, flowLayout, type Curve, type FlowLayout } f
  * comets or ripples appear only when a result lands. Purely decorative (the same numbers are in the DOM). One
  * animation loop, paused when off-screen or hidden; a single still frame under prefers-reduced-motion. */
 
-export type FlowFieldState = {
+type FlowFieldState = {
   sources: string[];
   outcomes: { tone: string; value: number }[];
   active: boolean;

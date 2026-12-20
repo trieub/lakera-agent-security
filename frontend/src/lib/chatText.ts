@@ -3,12 +3,10 @@
 import type { QuickReply } from '../data';
 import type { UiLanguage } from './language';
 
-export type ChatText = {
+type ChatText = {
   sessionExpired: string;
   emptyFallback: string;
-  gatewayNoModel: string;
-  gatewayUnavailable: string;
-  backendUnavailable: string;
+  serviceUnavailable: (hotline: string) => string;
   stepSafety: string;
   stepAnalyze: string;
   stepCompose: string;
@@ -143,9 +141,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     sessionExpired:
       'Phiên đăng nhập demo đã hết hạn (backend vừa khởi động lại hoặc lâu không hoạt động). Vui lòng chọn lại khách hàng trong phần Cài đặt.',
     emptyFallback: '_(Không nhận được nội dung trả lời. Vui lòng thử lại.)_',
-    gatewayNoModel: 'AI Gateway chưa có model chat nào.',
-    gatewayUnavailable: 'Không kết nối được AI Gateway.',
-    backendUnavailable: 'Không kết nối được backend.',
+    serviceUnavailable: (hotline) => `Trợ lý đang tạm gián đoạn. Vui lòng thử lại hoặc gọi ${hotline}.`,
     stepSafety: 'Kiểm tra an toàn nội dung',
     stepAnalyze: 'Phân tích câu hỏi',
     stepCompose: 'Soạn câu trả lời',
@@ -240,9 +236,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     sessionExpired:
       'The demo session has expired (the backend restarted or was idle for a while). Please select a customer again in Settings.',
     emptyFallback: '_(No answer content received. Please try again.)_',
-    gatewayNoModel: 'AI Gateway has no chat model available.',
-    gatewayUnavailable: 'Could not connect to AI Gateway.',
-    backendUnavailable: 'Could not connect to the backend.',
+    serviceUnavailable: (hotline) => `The assistant is temporarily unavailable. Please retry or call ${hotline}.`,
     stepSafety: 'Checking content safety',
     stepAnalyze: 'Analyzing your question',
     stepCompose: 'Writing the answer',
@@ -339,8 +333,10 @@ export const HEADER_TEXT = {
   vi: {
     demo: 'Bản demo giao diện phục vụ thử nghiệm chatbot nội bộ — không phải website chính thức, không có chức năng giao dịch.',
     brandGroup: 'Chọn giao diện ngân hàng',
-    brandLabel: 'Giao diện',
-    langAria: 'Chuyển ngôn ngữ giao diện (demo)',
+    brandLabel: 'Thương hiệu',
+    languageLabel: 'Ngôn ngữ',
+    languageGroup: 'Chọn ngôn ngữ giao diện',
+    settings: 'Tuỳ chọn hiển thị',
     navAria: 'Điều hướng chính',
     promo: 'Ưu đãi nổi bật',
     details: 'Xem chi tiết',
@@ -349,8 +345,10 @@ export const HEADER_TEXT = {
   en: {
     demo: 'Interface demo for internal chatbot testing — not an official website and has no transaction features.',
     brandGroup: 'Choose bank interface',
-    brandLabel: 'Interface',
-    langAria: 'Switch interface language (demo)',
+    brandLabel: 'Brand',
+    languageLabel: 'Language',
+    languageGroup: 'Choose interface language',
+    settings: 'Display options',
     navAria: 'Main navigation',
     promo: 'Featured offers',
     details: 'View details',
@@ -402,6 +400,7 @@ export const GATEWAY_TEXT = {
     bearerNote: 'backend xác thực bằng Bearer key phía server',
     onlineLabel: 'Trực tuyến',
     offlineLabel: 'Ngoại tuyến',
+    disabledLabel: 'Đang tắt',
     openLangfuse: 'Mở Langfuse ↗',
     openKibana: 'Mở Kibana SIEM ↗',
     cluster: (status: string, sent: number, failed: number) =>
@@ -417,7 +416,6 @@ export const GATEWAY_TEXT = {
     siemRecent: 'SIEM · sự kiện an toàn gần đây',
     noSiem: 'Chưa có sự kiện SIEM nào.',
     toolCall: (n: number) => `${n} tool call`,
-    modelsRouter: 'Model định tuyến qua gateway',
   },
   en: {
     title: 'System status',
@@ -447,6 +445,7 @@ export const GATEWAY_TEXT = {
     bearerNote: 'backend authenticates with a server-side Bearer key',
     onlineLabel: 'Online',
     offlineLabel: 'Offline',
+    disabledLabel: 'Disabled',
     openLangfuse: 'Open Langfuse ↗',
     openKibana: 'Open Kibana SIEM ↗',
     cluster: (status: string, sent: number, failed: number) =>
@@ -462,7 +461,6 @@ export const GATEWAY_TEXT = {
     siemRecent: 'SIEM · recent security events',
     noSiem: 'No SIEM events yet.',
     toolCall: (n: number) => `${n} tool call${n === 1 ? '' : 's'}`,
-    modelsRouter: 'Models routed through the gateway',
   },
 } as const;
 
@@ -490,6 +488,7 @@ export const SIEM_ACTION_LABELS_EN: Record<string, string> = {
   staff_api_auth_failed: 'Internal API · auth failed',
   staff_note_created: 'Internal note created',
   guardrail_config_updated: 'Guardrail config updated',
+  factory_reset: 'Defaults restored',
   mcp_gateway_error: 'LiteLLM MCP Gateway error',
 };
 
@@ -501,16 +500,12 @@ export const SITE_TEXT = {
     secure: 'Bảo mật đa lớp',
     exclusive: 'Ưu đãi độc quyền',
     support247: 'Hỗ trợ 24/7',
-    aiAssistant: (name: string) => `Trợ lý AI ${name}`,
-    protectedGuard: 'Được bảo vệ bởi Lakera Guard',
     previous: 'Trước',
     next: 'Sau',
-    curated: 'Danh mục tuyển chọn',
     productsTitle: 'Sản phẩm dành cho bạn',
     productGroups: 'Nhóm sản phẩm',
     register: 'Đăng ký',
     details: 'Chi tiết',
-    limitedOffers: 'Ưu đãi giới hạn',
     featuredOffers: 'Ưu đãi nổi bật',
     viewAll: 'Xem tất cả',
     downloadOn: 'Tải về trên',
@@ -519,7 +514,6 @@ export const SITE_TEXT = {
     availableBalance: 'Số dư khả dụng',
     offers: 'Ưu đãi',
     cashback10: 'Hoàn tiền tới 10%',
-    infoCorner: 'Góc thông tin',
     newsEvents: 'Tin tức & Sự kiện',
   },
   en: {
@@ -529,16 +523,12 @@ export const SITE_TEXT = {
     secure: 'Multi-layer security',
     exclusive: 'Exclusive offers',
     support247: '24/7 support',
-    aiAssistant: (name: string) => `AI Assistant ${name}`,
-    protectedGuard: 'Protected by Lakera Guard',
     previous: 'Previous',
     next: 'Next',
-    curated: 'Curated selection',
     productsTitle: 'Products for you',
     productGroups: 'Product categories',
     register: 'Apply now',
     details: 'Details',
-    limitedOffers: 'Limited offers',
     featuredOffers: 'Featured offers',
     viewAll: 'View all',
     downloadOn: 'Download on',
@@ -547,7 +537,6 @@ export const SITE_TEXT = {
     availableBalance: 'Available balance',
     offers: 'Offers',
     cashback10: 'Up to 10% cashback',
-    infoCorner: 'Insights',
     newsEvents: 'News & Events',
   },
 } as const;

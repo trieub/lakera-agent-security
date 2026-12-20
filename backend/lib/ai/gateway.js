@@ -316,6 +316,11 @@ export async function probeGatewayCached({ key = 'default', ttlMs = 3000, ...opt
   return promise;
 }
 
+export function clearGatewayCaches() {
+  resetGatewayModelsCache();
+  probeCache.clear();
+}
+
 export function gatewayPublicInfo() {
   return {
     provider: GATEWAY_PROVIDER,

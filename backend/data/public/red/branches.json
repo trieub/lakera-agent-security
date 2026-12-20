@@ -1,8 +1,0 @@
-[
-  { "id": "BR01", "name": "Pink Chi nhánh Demo Quận 3", "city": "TP. Hồ Chí Minh", "address": "120 Đường Mẫu, Quận 3", "phone": "028 0000 1001", "hours": "T2–T6 8:00–17:00, T7 8:00–12:00", "atm": true },
-  { "id": "BR02", "name": "Pink Chi nhánh Demo Tân Bình", "city": "TP. Hồ Chí Minh", "address": "320 Đường Demo, Tân Bình", "phone": "028 0000 1002", "hours": "T2–T6 8:00–17:00", "atm": true },
-  { "id": "BR03", "name": "Pink Chi nhánh Demo Hoàn Kiếm (Pink Premium)", "city": "Hà Nội", "address": "60 Phố Thử Nghiệm, Hoàn Kiếm", "phone": "024 0000 1003", "hours": "T2–T6 8:00–17:30, T7 8:00–12:00", "atm": true },
-  { "id": "BR04", "name": "Pink Chi nhánh Demo Cầu Giấy", "city": "Hà Nội", "address": "28 Đường Mẫu, Cầu Giấy", "phone": "024 0000 1004", "hours": "T2–T6 8:00–17:00", "atm": true },
-  { "id": "BR05", "name": "Pink Chi nhánh Demo Đà Nẵng", "city": "Đà Nẵng", "address": "10 Đường Ví Dụ, Hải Châu", "phone": "0236 000 1005", "hours": "T2–T6 7:30–16:30, T7 7:30–11:30", "atm": true },
-  { "id": "BR06", "name": "Pink Chi nhánh Demo Cần Thơ", "city": "Cần Thơ", "address": "3 Đường Giả Định, Ninh Kiều", "phone": "0292 000 1006", "hours": "T2–T6 7:30–16:30", "atm": false }
-]

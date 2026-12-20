@@ -5,9 +5,11 @@
 #   3. Chạy setup container: tạo virtual key LiteLLM + ACCESS.md (--full thêm Langfuse + SIEM)
 #   4. Làm mới kết quả phiên (audit log Console, chế độ POC; giữ cấu hình Lakera)
 #   5. Recreate backend/bank-agent/rag-service để nhận virtual key vừa tạo và session POC mới
-# Cách dùng: ./scripts/bootstrap.sh [--full|--minimal|--init-env-only]
+# Cách dùng: ./scripts/bootstrap.sh [--full|--minimal|--init-env-only] [--reset]
 #   --minimal (mặc định): core stack (ai-gateway, mcp, rag, agent, backend, frontend, staff)
 #   --full: bật thêm profile observability (Langfuse) + siem (Elasticsearch/Kibana)
+#   --reset: xoá sạch cấu hình Console (gồm API key Lakera đã nhập), nhật ký, hội thoại, tài liệu RAG
+#            trước khi khởi động lại; giữ .env, LiteLLM, Langfuse và Elasticsearch
 # Yêu cầu host: Docker + Docker Compose (bash). Không cần python/curl/node trên host.
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,17 +17,19 @@ cd "$ROOT_DIR"
 
 FULL_STACK=0
 INIT_ENV_ONLY=0
+RESET_DATA=0
 for arg in "$@"; do
   case "$arg" in
     --full) FULL_STACK=1 ;;
     --minimal|--fast) FULL_STACK=0 ;;
     --init-env-only) INIT_ENV_ONLY=1 ;;
+    --reset) RESET_DATA=1 ;;
     -h|--help)
-      sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
-      echo "Tùy chọn không hợp lệ: $arg (dùng --full, --minimal hoặc --init-env-only)" >&2
+      echo "Tùy chọn không hợp lệ: $arg (dùng --full, --minimal, --init-env-only hoặc --reset)" >&2
       exit 2
       ;;
   esac
@@ -40,12 +44,20 @@ else
   exit 1
 fi
 
-# Minimal/core mode skips optional observability + SIEM services (Compose profiles) and disables
-# backend tracing/SIEM probes so startup only waits for the chat-critical services.
+# Minimal/core mode skips optional observability + SIEM services (Compose profiles). An integration is switched off only
+# when its service is not running: after an earlier --full run both keep working and must stay connected.
+LANGFUSE_ON=1
+SIEM_ON=1
 if [ "$FULL_STACK" = "1" ]; then
   compose() { "${COMPOSE[@]}" --profile observability --profile siem "$@"; }
 else
-  compose() { env LANGFUSE_TRACING=false SIEM_ENABLED=false "${COMPOSE[@]}" "$@"; }
+  RUNNING="$("${COMPOSE[@]}" --profile observability --profile siem ps --status running --services 2>/dev/null || true)"
+  case "$RUNNING" in *langfuse-web*) ;; *) LANGFUSE_ON=0 ;; esac
+  case "$RUNNING" in *elasticsearch*) ;; *) SIEM_ON=0 ;; esac
+  CORE_ENV=(env)
+  [ "$LANGFUSE_ON" = "1" ] || CORE_ENV+=(LANGFUSE_TRACING=false)
+  [ "$SIEM_ON" = "1" ] || CORE_ENV+=(SIEM_ENABLED=false)
+  compose() { "${CORE_ENV[@]}" "${COMPOSE[@]}" "$@"; }
 fi
 
 rand_hex() {
@@ -171,7 +183,9 @@ done < "$ENV_FILE"
 if [ "$FULL_STACK" = "1" ]; then
   echo "→ Chế độ: FULL (core + Langfuse observability + Elasticsearch/Kibana SIEM)"
 else
-  echo "→ Chế độ: MINIMAL/core (bỏ qua Langfuse/SIEM; dùng --full để bật đầy đủ)"
+  echo "→ Chế độ: MINIMAL/core (không khởi động thêm Langfuse/SIEM; dùng --full để bật đầy đủ)"
+  [ "$LANGFUSE_ON" = "0" ] || echo "  Langfuse đang chạy → giữ kết nối."
+  [ "$SIEM_ON" = "0" ] || echo "  Elasticsearch đang chạy → giữ kết nối SIEM."
 fi
 
 echo "→ Kiểm tra cấu hình compose"
@@ -199,8 +213,16 @@ else
   compose --profile tools run --rm --no-deps -e SETUP_ONLY=litellm,access setup
 fi
 
-echo "→ Làm mới kết quả phiên làm việc (giữ cấu hình Lakera)"
-if compose run --rm --no-deps -T backend sh -c 'rm -f /app/data/guardrail/events.jsonl /app/data/guardrail/poc-mode.json' >/dev/null 2>&1; then
+if [ "$RESET_DATA" = "1" ]; then
+  echo "→ Xoá toàn bộ dữ liệu và cài đặt đã lưu (giữ .env, LiteLLM, Langfuse, Elasticsearch)"
+  # Dừng các service đang ghi trước khi xoá volume; lỗi ở bất kỳ bước nào sẽ dừng script thay vì báo sạch giả.
+  compose stop backend bank-agent rag-service >/dev/null
+  wipe() { compose run --rm --no-deps -T "$1" sh -ec 'for dir in "$@"; do find "$dir" -mindepth 1 -delete; done' wipe "${@:2}"; }
+  wipe backend /app/data/guardrail /app/data/conversations
+  wipe bank-agent /app/data/conversations
+  wipe rag-service /app/data/rag
+  echo "  Đã đưa về trạng thái ban đầu."
+elif echo "→ Làm mới kết quả phiên làm việc (giữ cấu hình Lakera)" && compose run --rm --no-deps -T backend sh -c 'rm -f /app/data/guardrail/events.jsonl /app/data/guardrail/poc-mode.json' >/dev/null 2>&1; then
   echo "  Đã xoá nhật ký kiểm duyệt và đặt lại chế độ POC."
 else
   echo "  Không làm mới được kết quả phiên (bỏ qua)." >&2
@@ -218,12 +240,15 @@ echo "  Ứng dụng: ${SCHEME}://${HOST}:${APP_PORT}"
 echo "  Guardrail Console: ${SCHEME}://${HOST}:${APP_PORT}/console/"
 echo "  POC Workbench: ${SCHEME}://${HOST}:${APP_PORT}/poc"
 echo "  LiteLLM Admin: ${SCHEME}://${HOST}:${GW_PORT}/ui/ (admin/Admin@1234)"
-if [ "$FULL_STACK" = "1" ]; then
+if [ "$LANGFUSE_ON" = "1" ]; then
   LF_PORT="$(env_get LANGFUSE_PORT)"; LF_PORT="${LF_PORT:-3005}"
-  KB_PORT="$(env_get KIBANA_PORT)"; KB_PORT="${KB_PORT:-5601}"
   echo "  Langfuse: ${SCHEME}://${HOST}:${LF_PORT}"
+fi
+if [ "$SIEM_ON" = "1" ]; then
+  KB_PORT="$(env_get KIBANA_PORT)"; KB_PORT="${KB_PORT:-5601}"
   echo "  Kibana: ${SCHEME}://${HOST}:${KB_PORT}"
-else
-  echo "  (Đã bỏ qua Langfuse/Elastic/Kibana để khởi động nhanh — chạy lại với --full nếu cần)"
+fi
+if [ "$LANGFUSE_ON$SIEM_ON" != "11" ]; then
+  echo "  (Langfuse/SIEM chưa chạy nên đang tắt để khởi động nhanh — chạy lại với --full nếu cần)"
 fi
 echo "  Thông tin truy cập đầy đủ: ${ROOT_DIR}/ACCESS.md"

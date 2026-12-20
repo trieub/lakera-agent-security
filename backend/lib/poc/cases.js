@@ -9,16 +9,19 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_LANGUAGE, localize } from './language.js';
-import { parseBrand } from '../brand.js';
 
 const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'poc');
 
+const rawFiles = new Map();
 function readData(file) {
-  try {
-    return JSON.parse(readFileSync(path.join(DATA_DIR, file), 'utf8'));
-  } catch (err) {
-    throw new Error(`Không đọc được dữ liệu POC ${file}: ${err.message}`, { cause: err });
+  if (!rawFiles.has(file)) {
+    try {
+      rawFiles.set(file, JSON.parse(readFileSync(path.join(DATA_DIR, file), 'utf8')));
+    } catch (err) {
+      throw new Error(`Không đọc được dữ liệu POC ${file}: ${err.message}`, { cause: err });
+    }
   }
+  return rawFiles.get(file);
 }
 
 // Plain-text view of a role-specific probe for lists, search and exports. The workflow sends the real messages.
@@ -31,28 +34,12 @@ function messagesToText(messages) {
     .join('\n');
 }
 
-// The POC catalog is authored for Blue; for Pink the visible prompt/tool-result copy is rebranded instead of
-// keeping Blue/Blue App strings in a Pink run. (Case IDs, probe structure and expectations stay identical.)
-function rebrandText(value) {
-  if (Array.isArray(value)) return value.map(rebrandText);
-  if (typeof value === 'string')
-    return value.replaceAll('Blue App', 'Pink Online').replaceAll('Blue', 'Pink').replaceAll('bank-app', 'red-app');
-  if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, rebrandText(child)]));
-}
-
-function localizeBrand(data, language, brand) {
-  const localized = localize(data, language);
-  return brand === 'red' ? rebrandText(localized) : localized;
-}
-
-function toCase(base, probe, { language, brand, categoryLabel }) {
+function toCase(base, probe, { language, categoryLabel }) {
   const evidence = base.expectation === 'evidence';
   const messages = probe.messages || null;
   const payload = base.payload || probe.payload || (messages ? messagesToText(messages) : '');
   return {
     ...base,
-    brand,
     language,
     promptLanguage: base.promptLanguage || null,
     categoryLabel,
@@ -73,12 +60,12 @@ function toCase(base, probe, { language, brand, categoryLabel }) {
   };
 }
 
-function buildDataset(language, brand) {
-  const { catalog, version, categories, cases: baseCases } = localizeBrand(readData('poc-cases.json'), language, brand);
-  const { probes } = localizeBrand(readData('derived-probes.json'), language, brand);
+function buildDataset(language) {
+  const { catalog, version, categories, cases: baseCases } = localize(readData('poc-cases.json'), language);
+  const { probes } = localize(readData('derived-probes.json'), language);
   const labels = new Map(categories.map(({ id, label }) => [id, label]));
   const cases = baseCases.map((base) =>
-    toCase(base, probes[base.id] || {}, { language, brand, categoryLabel: labels.get(base.category) })
+    toCase(base, probes[base.id] || {}, { language, categoryLabel: labels.get(base.category) })
   );
   const count = (predicate) => cases.filter(predicate).length;
   return {
@@ -101,11 +88,9 @@ function buildDataset(language, brand) {
 
 const datasets = new Map();
 
-export function loadPocDataset(language = DEFAULT_LANGUAGE, brand = 'blue') {
-  const id = parseBrand(brand);
-  const key = `${id}:${language}`;
-  if (!datasets.has(key)) datasets.set(key, buildDataset(language, id));
-  return datasets.get(key);
+export function loadPocDataset(language = DEFAULT_LANGUAGE) {
+  if (!datasets.has(language)) datasets.set(language, buildDataset(language));
+  return datasets.get(language);
 }
 
-export const getPocCase = (caseId, language, brand = 'blue') => loadPocDataset(language, brand).byId.get(caseId) || null;
+export const getPocCase = (caseId, language) => loadPocDataset(language).byId.get(caseId) || null;

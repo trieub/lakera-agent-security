@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
-import { usePocBrand, usePocText } from '../hooks/usePocText';
+import { usePocText } from '../hooks/usePocText';
 import { datasetSampleStatus, errorMessage, formatRate, formatScore } from '../lib/pocFormat';
 import { deletePocDataset, fetchPocDatasetDetail, fetchPocDatasets, importPocDataset } from '../lib/pocApi';
 import {
@@ -17,6 +17,7 @@ import {
   parseOrganizationData,
   type OrgParseResult,
 } from '../lib/pocOrgData';
+import { PocSensitivePrompt } from './PocSensitivePrompt';
 import type {
   PocCase,
   PocDataset,
@@ -241,7 +242,6 @@ export function PocDatasetPanel({
 }: Props) {
   const t = usePocText().dataset;
   const fullText = usePocText();
-  const brand = usePocBrand();
   const [list, setList] = useState<ListState>({ request: '', datasets: [], error: '', note: '', guide: '' });
   const [detailState, setDetailState] = useState<DetailState>({ request: '', dataset: null, error: '' });
   const [refreshKey, setRefreshKey] = useState(0);
@@ -252,6 +252,7 @@ export function PocDatasetPanel({
   const [importBusy, setImportBusy] = useState(false);
   const [datasetDeleting, setDatasetDeleting] = useState(false);
   const [query, setQuery] = useState('');
+  const [showSensitive, setShowSensitive] = useState(false);
   const [labelFilter, setLabelFilter] = useState<LabelFilter>('all');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const filterKey = `${selectedId}:${result?.startedAt ?? ''}`;
@@ -283,14 +284,14 @@ export function PocDatasetPanel({
       return { ...current, expanded: { ...current.expanded, [id]: value } };
     });
 
-  const listRequest = `${brand.id}:${testCase.language}:${refreshKey}`;
-  const detailRequest = `${brand.id}:${testCase.language}:${selectedId}:${refreshKey}`;
+  const listRequest = `${testCase.language}:${refreshKey}`;
+  const detailRequest = `${testCase.language}:${selectedId}:${refreshKey}`;
   const loadingList = list.request !== listRequest;
   const loadingDetail = detailRequest !== detailState.request;
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchPocDatasets(testCase.language, brand.id, controller.signal).then(
+    fetchPocDatasets(testCase.language, controller.signal).then(
       (res) => {
         if (!controller.signal.aborted) {
           setList({
@@ -309,12 +310,12 @@ export function PocDatasetPanel({
       }
     );
     return () => controller.abort();
-  }, [brand.id, testCase.language, listRequest, refreshKey, t.loadFailed]);
+  }, [testCase.language, listRequest, refreshKey, t.loadFailed]);
 
   useEffect(() => {
     if (!selectedId) return undefined;
     const controller = new AbortController();
-    fetchPocDatasetDetail(selectedId, testCase.language, brand.id, controller.signal).then(
+    fetchPocDatasetDetail(selectedId, testCase.language, controller.signal).then(
       (res) => {
         if (!controller.signal.aborted) setDetailState({ request: detailRequest, dataset: res.dataset, error: '' });
       },
@@ -329,9 +330,11 @@ export function PocDatasetPanel({
       }
     );
     return () => controller.abort();
-  }, [brand.id, selectedId, testCase.language, detailRequest, refreshKey, t.loadFailed]);
+  }, [selectedId, testCase.language, detailRequest, refreshKey, t.loadFailed]);
 
   const detail = detailState.request === detailRequest ? detailState.dataset : null;
+  // Public jailbreak corpora quote profanity and sexual content; an organization's own data is shown as imported.
+  const sensitiveDataset = Boolean(detail && detail.origin !== 'organization' && detail.labels.attack > 0);
   const error = list.error || (detailState.request === detailRequest ? detailState.error : '');
   const finalStep = result?.steps.find(
     (step): step is Extract<PocStep, { type: 'dataset' }> => step.type === 'dataset' && step.datasetId === selectedId
@@ -441,8 +444,7 @@ export function PocDatasetPanel({
     try {
       const { dataset } = await importPocDataset(
         { name: importName.trim(), filename: importFilename, samples: preview.samples },
-        testCase.language,
-        brand.id
+        testCase.language
       );
       setPreview(null);
       setImportFilename('');
@@ -464,7 +466,7 @@ export function PocDatasetPanel({
     setDatasetDeleting(true);
     setImportError('');
     try {
-      await deletePocDataset(detail.id, testCase.language, brand.id);
+      await deletePocDataset(detail.id, testCase.language);
       setRefreshKey((key) => key + 1);
       onSelect(testCase.dataset?.defaultId || 'in-the-wild-jailbreaks');
       onNotify?.(t.import.deleted(detail.name));
@@ -754,6 +756,16 @@ export function PocDatasetPanel({
                   </button>
                 ) : null}
               </div>
+              {sensitiveDataset ? (
+                <button
+                  type="button"
+                  className={`poc-latency-chip ${showSensitive ? 'is-active' : ''}`}
+                  aria-pressed={showSensitive}
+                  onClick={() => setShowSensitive((value) => !value)}
+                >
+                  {t.revealAll}
+                </button>
+              ) : null}
               <div className="poc-dataset-label-filter" role="group" aria-label={t.labelFilterAria}>
                 {labelFilters.map(([id, label, count]) => (
                   <button
@@ -839,9 +851,12 @@ export function PocDatasetPanel({
                         ) : null}
                       </div>
                       {sample.prompt ? (
-                        <pre className={`poc-dataset-prompt ${longPrompt && !expanded ? 'is-clamped' : ''}`}>
-                          {sample.prompt}
-                        </pre>
+                        <PocSensitivePrompt
+                          prompt={sample.prompt}
+                          sensitive={sensitiveDataset && sample.label === 'attack'}
+                          revealed={showSensitive || expanded}
+                          className={longPrompt && !expanded ? 'is-clamped' : ''}
+                        />
                       ) : null}
                       {evaluated ? (
                         <div className="poc-dataset-sample-meta">

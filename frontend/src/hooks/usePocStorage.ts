@@ -6,8 +6,9 @@ import {
   emptySession,
   parseSession,
   parseSettings,
-  pocSessionStorageKey,
-  pocStorageKey,
+  POC_SESSION_STORAGE_KEY,
+  LEGACY_STORAGE_KEYS,
+  POC_STORAGE_KEY,
   serializeSession,
   serializeSettings,
   type PocPrefs,
@@ -15,34 +16,18 @@ import {
   type PocSettings,
 } from '../lib/pocStorage';
 import type { PocDocUpload, PocGuardMode, PocManualEntry, PocPromptOverride, PocResult } from '../types/poc';
-import type { BrandId } from '../lib/brand';
 
-const V4_STORAGE_KEY = 'bank-poc-dashboard-v4';
-const LEGACY_STORAGE_KEYS = ['bank-poc-dashboard-v3', 'bank-poc-dashboard-v2'];
 const SESSION_SAVE_DELAY_MS = 300;
 
-function readSettings(brand: BrandId): PocSettings {
+function readSettings(): PocSettings {
   let settings: PocSettings;
   try {
-    const current = localStorage.getItem(pocStorageKey(brand));
-    if (current !== null) {
-      settings = parseSettings(current, null);
-    } else if (brand === 'blue') {
-      const v4 = localStorage.getItem(V4_STORAGE_KEY);
-      if (v4 !== null) {
-        settings = parseSettings(null, v4);
-      } else {
-        const legacy =
-          LEGACY_STORAGE_KEYS.map((key) => localStorage.getItem(key)).find((value) => value !== null) ?? null;
-        settings = parseSettings(null, legacy);
-      }
-    } else {
-      settings = parseSettings(null, null);
-    }
+    const legacy = LEGACY_STORAGE_KEYS.map((key) => localStorage.getItem(key)).find((value) => value !== null) ?? null;
+    settings = parseSettings(localStorage.getItem(POC_STORAGE_KEY), legacy);
   } catch {
     settings = { prefs: { ...DEFAULT_PREFS }, guardModes: {}, promptOverrides: {} };
   }
-  // One shared language key keeps /poc (both brands) and /console on the same language.
+  // One shared language key keeps /poc and /console on the same language.
   const shared = readStoredLanguage();
   if (shared) {
     settings = { ...settings, prefs: { ...settings.prefs, language: shared } };
@@ -52,57 +37,43 @@ function readSettings(brand: BrandId): PocSettings {
   return settings;
 }
 
-function readSession(brand: BrandId): PocSession {
+function readSession(): PocSession {
   try {
-    return parseSession(sessionStorage.getItem(pocSessionStorageKey(brand)));
+    return parseSession(sessionStorage.getItem(POC_SESSION_STORAGE_KEY));
   } catch {
     return emptySession();
   }
 }
 
-function writeSettings(brand: BrandId, settings: PocSettings) {
+function writeSettings(settings: PocSettings) {
   try {
-    localStorage.setItem(pocStorageKey(brand), serializeSettings(settings));
+    localStorage.setItem(POC_STORAGE_KEY, serializeSettings(settings));
   } catch {
     /* storage blocked: keep settings in memory */
   }
 }
 
-// Removes legacy persisted results/manual evidence and rewrites settings-only records for both brands.
-function sanitizeLocalStorage() {
+// The current key is written by the settings effect; older records (and the results they held) are dropped here.
+function removeLegacyStorage() {
   try {
-    if (localStorage.getItem(pocStorageKey('blue')) === null) {
-      const legacy = localStorage.getItem(V4_STORAGE_KEY);
-      const fallback =
-        legacy ?? LEGACY_STORAGE_KEYS.map((key) => localStorage.getItem(key)).find((value) => value !== null) ?? null;
-      if (fallback !== null) {
-        localStorage.setItem(pocStorageKey('blue'), serializeSettings(parseSettings(null, fallback)));
-      }
-    }
-    for (const brand of ['blue', 'red'] as const) {
-      const key = pocStorageKey(brand);
-      const raw = localStorage.getItem(key);
-      if (raw !== null) localStorage.setItem(key, serializeSettings(parseSettings(raw, null)));
-    }
-    localStorage.removeItem(V4_STORAGE_KEY);
     for (const key of LEGACY_STORAGE_KEYS) localStorage.removeItem(key);
   } catch {
     /* storage blocked */
   }
 }
 
-function writeSession(brand: BrandId, session: PocSession) {
+function writeSession(session: PocSession) {
   try {
-    sessionStorage.setItem(pocSessionStorageKey(brand), serializeSession(session));
+    sessionStorage.setItem(POC_SESSION_STORAGE_KEY, serializeSession(session));
   } catch {
     /* quota or private mode: results stay in memory */
   }
 }
 
-// Settings persist per brand; results/manual notes live only for the current browser session + backend epoch.
-export function usePocStorage(brand: BrandId) {
-  const [settings, setSettings] = useState<PocSettings>(() => readSettings(brand));
-  const [session, setSession] = useState<PocSession>(() => readSession(brand));
+// Settings persist across skins; results/manual notes live only for the current browser session + backend epoch.
+export function usePocStorage() {
+  const [settings, setSettings] = useState<PocSettings>(() => readSettings());
+  const [session, setSession] = useState<PocSession>(() => readSession());
   const pendingSessionSave = useRef<(() => void) | null>(null);
   const pendingSettingsSave = useRef<(() => void) | null>(null);
 
@@ -110,18 +81,18 @@ export function usePocStorage(brand: BrandId) {
   useEffect(() => {
     const save = () => {
       pendingSettingsSave.current = null;
-      writeSettings(brand, settings);
+      writeSettings(settings);
     };
     pendingSettingsSave.current = save;
     const timer = window.setTimeout(save, 250);
     return () => window.clearTimeout(timer);
-  }, [brand, settings]);
+  }, [settings]);
 
   useEffect(() => {
-    sanitizeLocalStorage();
+    removeLegacyStorage();
   }, []);
 
-  // Keep the shared language key in sync whenever the POC language changes (settings menu or brand switch).
+  // Keep the shared language key in sync whenever the POC language changes (settings menu).
   useEffect(() => {
     saveLanguage(settings.prefs.language);
   }, [settings.prefs.language]);
@@ -143,12 +114,12 @@ export function usePocStorage(brand: BrandId) {
   useEffect(() => {
     const save = () => {
       pendingSessionSave.current = null;
-      writeSession(brand, session);
+      writeSession(session);
     };
     pendingSessionSave.current = save;
     const timer = window.setTimeout(save, SESSION_SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [brand, session]);
+  }, [session]);
 
   useEffect(() => {
     const flush = () => {
@@ -168,18 +139,14 @@ export function usePocStorage(brand: BrandId) {
     setSession((prev) => (prev.epoch === epoch ? prev : emptySession(epoch)));
   }, []);
 
-  const recordResult = useCallback(
-    (result: PocResult) => {
-      const { caseId, language, mode } = result;
-      if (result.brand && result.brand !== brand) return;
-      setSession((prev) => {
-        const current = prev.results[language];
-        const updated = { ...current, [caseId]: { ...current[caseId], [mode]: result } };
-        return { ...prev, results: { ...prev.results, [language]: updated } };
-      });
-    },
-    [brand]
-  );
+  const recordResult = useCallback((result: PocResult) => {
+    const { caseId, language, mode } = result;
+    setSession((prev) => {
+      const current = prev.results[language];
+      const updated = { ...current, [caseId]: { ...current[caseId], [mode]: result } };
+      return { ...prev, results: { ...prev.results, [language]: updated } };
+    });
+  }, []);
 
   const updateManual = useCallback((caseId: string, patch: Partial<PocManualEntry>) => {
     setSession((prev) => ({

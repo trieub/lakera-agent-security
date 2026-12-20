@@ -3,8 +3,16 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {
+  clearGatewayEvents,
+  gatewayStats,
+  recentGatewayEvents,
+  restoreGatewayEvents,
+} from '../lib/ai/gatewayEvents.js';
+import {
+  clearRecentSiemEvents,
   emitSiemEvent,
   flushSiemQueue,
+  loadSiemHistory,
   probeSiem,
   recentSiemEvents,
   resetSiemState,
@@ -221,6 +229,127 @@ test('SIEM: lỗi từng item (mapping) không gửi lại vô hạn mà ghi nh�
     assert.equal(r.failed, 1);
     assert.equal(siemStats().queued, 0);
     assert.equal(siemStats().dropped, 1);
+  } finally {
+    await es.close();
+  }
+});
+
+const storedEvent = (action, minute, extra = {}) => ({
+  _source: {
+    '@timestamp': `2026-12-20T13:${minute}:00.000Z`,
+    event: { action, outcome: 'success', severity: 2, module: 'bank-backend' },
+    log: { level: 'info' },
+    message: `${action} message`,
+    user: { id: 'guest' },
+    trace: { id: 'trace-1' },
+    ...extra,
+  },
+});
+const storedCall = (minute, status = 'ok') =>
+  storedEvent('llm_gateway_call', minute, {
+    bank: {
+      gateway: {
+        request_id: `req-${minute}`,
+        model: 'bank-chat/gpt-oss:20b',
+        round: 1,
+        status,
+        latency_ms: 6285,
+        total_tokens: 1526,
+      },
+    },
+  });
+
+async function withHistory(respond, run) {
+  const queries = [];
+  const es = await startMock((req, res, body) => {
+    queries.push({ url: req.url, body: JSON.parse(body) });
+    const { status = 200, hits = [] } = respond(queries.length);
+    res.writeHead(status, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ hits: { hits } }));
+  });
+  Object.assign(process.env, { SIEM_ENABLED: 'true', ELASTICSEARCH_URL: es.url, SIEM_SERVICE_NAME: 'bank-backend' });
+  clearGatewayEvents();
+  try {
+    await run(queries);
+  } finally {
+    clearGatewayEvents();
+    await es.close();
+  }
+}
+
+test('sau khi khởi động lại: nạp lại sự kiện SIEM và lượt gọi AI Gateway từ Elasticsearch, một lần', async () => {
+  const hits = [storedCall('50'), storedEvent('guardrail_input_blocked', '49'), storedCall('48', 'error')];
+  await withHistory(
+    () => ({ hits }),
+    async (queries) => {
+      emitSiemEvent({ action: 'demo_login' });
+      restoreGatewayEvents(await loadSiemHistory());
+      assert.deepEqual(
+        recentSiemEvents().map((e) => e.action),
+        ['demo_login', 'llm_gateway_call', 'guardrail_input_blocked', 'llm_gateway_call']
+      );
+      const [latest, failed] = recentGatewayEvents();
+      assert.equal(latest.ts, '2026-12-20T13:50:00.000Z');
+      assert.equal(latest.model, 'bank-chat/gpt-oss:20b');
+      assert.equal(latest.latencyMs, 6285);
+      assert.equal(latest.totalTokens, 1526);
+      assert.equal(latest.customerId, null);
+      assert.equal(failed.status, 'error');
+      assert.deepEqual(
+        [gatewayStats().requests, gatewayStats().errors, gatewayStats().lastAt],
+        [2, 1, '2026-12-20T13:50:00.000Z']
+      );
+      assert.deepEqual(await loadSiemHistory(), []);
+      assert.equal(queries.length, 1);
+      // Staff audit shares the index: the query must be limited to this service.
+      assert.deepEqual(queries[0].body.query.bool.filter[0], { term: { 'event.module': 'bank-backend' } });
+      assert.match(queries[0].url, /^\/bank-security-\*\/_search/);
+    }
+  );
+});
+
+test('lịch sử SIEM không vượt qua lần khôi phục mặc định và không quay lại sau khi bị xoá', async () => {
+  const hits = [storedCall('50'), storedEvent('factory_reset', '45'), storedCall('40')];
+  await withHistory(
+    () => ({ hits }),
+    async (queries) => {
+      const history = await loadSiemHistory();
+      assert.deepEqual(
+        history.map((e) => e.action),
+        ['llm_gateway_call', 'factory_reset']
+      );
+      clearRecentSiemEvents();
+      assert.deepEqual(await loadSiemHistory(), []);
+      assert.deepEqual(recentSiemEvents(), []);
+      assert.equal(queries.length, 1);
+    }
+  );
+});
+
+test('Elasticsearch chưa sẵn sàng: không lỗi, lần đọc sau thử lại', async () => {
+  await withHistory(
+    (call) => (call === 1 ? { status: 503 } : { hits: [storedCall('50')] }),
+    async () => {
+      assert.deepEqual(await loadSiemHistory(), []);
+      assert.equal((await loadSiemHistory()).length, 1);
+    }
+  );
+});
+
+test('probe trả tên index thật đang ghi (theo ngày UTC), khớp với index của bulk', async () => {
+  let written = null;
+  const es = await startMock((req, res, body) => {
+    if (req.url.startsWith('/_bulk')) written = JSON.parse(body.split('\n')[0]).index._index;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: 'green', errors: false }));
+  });
+  Object.assign(process.env, { SIEM_ENABLED: 'true', ELASTICSEARCH_URL: es.url, SIEM_INDEX: 'bank-security' });
+  try {
+    emitSiemEvent({ action: 'test_event' });
+    await flushSiemQueue();
+    const { currentIndex } = await probeSiem();
+    assert.match(currentIndex, /^bank-security-\d{4}\.\d{2}\.\d{2}$/);
+    assert.equal(currentIndex, written);
   } finally {
     await es.close();
   }

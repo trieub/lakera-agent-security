@@ -4,8 +4,8 @@
 import http from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
-import { readFileSync, statSync } from 'node:fs';
-import { createGzip, gzipSync } from 'node:zlib';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { brotliCompress, constants as zlib, createGzip, gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
 
@@ -166,9 +166,44 @@ function readAsset(file, stat = statFile(file)) {
     ext,
     etag: `${baseTag}"`,
     gzEtag: gz ? `${baseTag}-gz"` : null,
+    br: null,
+    brEtag: `${baseTag}-br"`,
   };
   fileCache.set(file, asset);
+  // Maximum Brotli is slow, so it runs once off the main thread; requests get gzip until it is ready.
+  if (gz) {
+    brotliCompress(raw, { params: { [zlib.BROTLI_PARAM_QUALITY]: zlib.BROTLI_MAX_QUALITY } }, (err, br) => {
+      if (!err && br.length < gz.length) asset.br = br;
+    });
+  }
   return asset;
+}
+
+// The route chunk is only discovered after the entry script runs; announcing it with index.html saves that round trip.
+let routeHints = null;
+function routePreload(pathname) {
+  if (!routeHints) {
+    routeHints = {};
+    const dir = path.join(STATIC_DIR, 'assets');
+    let names = [];
+    try {
+      names = readdirSync(dir);
+    } catch {
+      /* no build output: serve without hints */
+    }
+    for (const route of ['App', 'PocApp']) {
+      const script = names.find((name) => name.startsWith(`${route}-`) && name.endsWith('.js'));
+      const style = names.find((name) => name.startsWith(`${route}-`) && name.endsWith('.css'));
+      if (!script) continue;
+      const source = readFileSync(path.join(dir, script), 'utf8');
+      const shared = [...source.matchAll(/(?:from|import)\s*"\.\/([\w.-]+\.js)"/g)].map((match) => match[1]);
+      routeHints[route] = [
+        ...(style ? [`</assets/${style}>; rel=preload; as=style; crossorigin`] : []),
+        ...[script, ...new Set(shared)].map((name) => `</assets/${name}>; rel=modulepreload`),
+      ].join(', ');
+    }
+  }
+  return routeHints[/^\/poc(\/|$)/.test(pathname) ? 'PocApp' : 'App'];
 }
 
 function etagMatches(header, etag) {
@@ -210,19 +245,22 @@ function serveStatic(req, res, url) {
     sendJson(res, 404, { error: 'Not found' });
     return;
   }
-  const acceptGzip = String(req.headers['accept-encoding'] || '').includes('gzip');
-  const useGzip = Boolean(acceptGzip && asset.gz);
-  const etag = useGzip ? asset.gzEtag : asset.etag;
+  const accepted = String(req.headers['accept-encoding'] || '');
+  const encoding = asset.br && /\bbr\b/.test(accepted) ? 'br' : asset.gz && /\bgzip\b/.test(accepted) ? 'gzip' : null;
+  const etag = encoding === 'br' ? asset.brEtag : encoding ? asset.gzEtag : asset.etag;
+  const preload = asset.ext === '.html' ? routePreload(url.pathname) : null;
+  const isBootScript = url.pathname === '/boot.js';
   const cacheControl = isAsset
     ? 'public, max-age=31536000, immutable'
-    : asset.ext === '.html'
+    : asset.ext === '.html' || isBootScript
       ? 'no-cache'
-      : 'public, max-age=3600';
+      : 'public, max-age=86400, stale-while-revalidate=604800';
   const commonHeaders = {
     'Cache-Control': cacheControl,
     ETag: etag,
     Vary: 'Accept-Encoding',
-    ...(useGzip ? { 'Content-Encoding': 'gzip' } : {}),
+    ...(encoding ? { 'Content-Encoding': encoding } : {}),
+    ...(preload ? { Link: preload } : {}),
   };
   setSecurityHeaders(res);
   if (etagMatches(req.headers['if-none-match'], etag)) {
@@ -230,7 +268,7 @@ function serveStatic(req, res, url) {
     res.end();
     return;
   }
-  const body = useGzip ? asset.gz : asset.raw;
+  const body = encoding === 'br' ? asset.br : encoding ? asset.gz : asset.raw;
   res.writeHead(200, {
     'Content-Type': MIME[asset.ext] || 'application/octet-stream',
     'Content-Length': body.length,

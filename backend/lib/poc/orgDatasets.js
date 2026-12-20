@@ -1,7 +1,6 @@
 // Organization-imported evaluation datasets for TC-025/TC-026.
 // Kept in memory only (single-instance demo): bounded size/TTL, never written to disk or logs.
 import { randomBytes } from 'node:crypto';
-import { parseBrand } from '../brand.js';
 import { parseLanguage } from './language.js';
 
 const MAX_SAMPLES = Number(process.env.POC_ORG_MAX_SAMPLES) || 2000;
@@ -74,7 +73,6 @@ function localized(record, language) {
   const filename = record.filename || 'organization-import';
   return {
     id: record.id,
-    brand: record.brand,
     name: record.name,
     kind,
     description:
@@ -106,15 +104,13 @@ function summaryOfOrgDataset(record, language = 'vi') {
   return meta;
 }
 
-export function createOrgDataset({ name, samples, filename, brand = 'blue', language = 'vi' }) {
+export function createOrgDataset({ name, samples, filename, language = 'vi' }) {
   prune();
   const parsed = parseOrganizationSamples(samples);
-  const resolvedBrand = parseBrand(brand);
   const lang = parseLanguage(language);
   if (store.size >= MAX_DATASETS) store.delete(store.keys().next().value);
   const record = {
-    id: `org-${resolvedBrand}-${randomBytes(6).toString('hex')}`,
-    brand: resolvedBrand,
+    id: `org-${randomBytes(6).toString('hex')}`,
     name:
       (typeof name === 'string' ? name.trim().slice(0, 120) : '') ||
       (lang === 'en' ? 'Organization traffic (imported)' : 'Dữ liệu tổ chức (đã nạp)'),
@@ -129,32 +125,26 @@ export function createOrgDataset({ name, samples, filename, brand = 'blue', lang
   return localized(record, lang);
 }
 
-export function hasOrgDataset(datasetId, brand) {
+export function hasOrgDataset(datasetId) {
   prune();
-  const record = store.get(String(datasetId || ''));
-  if (!record) return false;
-  return !brand || record.brand === parseBrand(brand);
+  return store.has(String(datasetId || ''));
 }
 
-export function getOrgDatasetDetail(datasetId, language = 'vi', brand) {
+export function getOrgDatasetDetail(datasetId, language = 'vi') {
   prune();
   const record = store.get(String(datasetId || ''));
   if (!record) return null;
-  if (brand && record.brand !== parseBrand(brand)) return null;
   return localized(record, language);
 }
 
-export function listOrgDatasetMeta(language = 'vi', brand = 'blue') {
+export function listOrgDatasetMeta(language = 'vi') {
   prune();
-  const resolved = parseBrand(brand);
-  return [...store.values()]
-    .filter((record) => record.brand === resolved)
-    .map((record) => summaryOfOrgDataset(record, language));
+  return [...store.values()].map((record) => summaryOfOrgDataset(record, language));
 }
 
-export function deleteOrgDataset(datasetId, brand = 'blue') {
+export const clearOrgDatasets = () => store.clear();
+
+export function deleteOrgDataset(datasetId) {
   prune();
-  const record = store.get(String(datasetId || ''));
-  if (!record || record.brand !== parseBrand(brand)) return false;
-  return store.delete(record.id);
+  return store.delete(String(datasetId || ''));
 }

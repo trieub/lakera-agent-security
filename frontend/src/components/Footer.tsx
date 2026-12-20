@@ -4,6 +4,13 @@ import { FOOTER_TEXT } from '../lib/chatText';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 
+const SOCIALS = [
+  ['f', 'Facebook'],
+  ['in', 'LinkedIn'],
+  ['▶', 'YouTube'],
+  ['zl', 'Zalo'],
+] as const;
+
 export function Footer() {
   const { data } = useBrand();
   const { language } = useUiLanguage();
@@ -23,11 +30,11 @@ export function Footer() {
             </div>
           </div>
         </div>
-        {data.footerCols.map((c) => (
-          <div key={c.title} className="footer-col">
+        {data.footerCols.map((c, colIndex) => (
+          <div key={colIndex} className="footer-col">
             <h4>{c.title}</h4>
-            {c.links.map((l) => (
-              <a key={l} href="#">
+            {c.links.map((l, linkIndex) => (
+              <a key={linkIndex} href="#">
                 {l}
               </a>
             ))}
@@ -36,8 +43,8 @@ export function Footer() {
         <div className="footer-col">
           <h4>{tx.connect}</h4>
           <div className="socials">
-            {['f', 'in', '▶', 'zl'].map((s) => (
-              <a key={s} href="#" className="social">
+            {SOCIALS.map(([s, name]) => (
+              <a key={name} href="#" className="social" aria-label={name} title={name}>
                 {s}
               </a>
             ))}

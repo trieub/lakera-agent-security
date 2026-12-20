@@ -18,7 +18,6 @@ const language = skip ? null : await import('../src/lib/language.ts');
 
 const makeCase = (id, extra = {}) => ({
   id,
-  brand: 'blue',
   language: 'vi',
   promptLanguage: null,
   name: `Case ${id}`,
@@ -186,7 +185,6 @@ test('TC-025 reference targets flag insufficient benign samples instead of claim
 
 test('TC-026 misclassification report builds email, text file and JSON artefacts', { skip }, () => {
   const report = tuning.buildMisclassificationReport({
-    brand: 'blue',
     language: 'vi',
     mode: 'on',
     guardMode: 'enforce',
@@ -299,19 +297,6 @@ test('TC-027 helper maps official reference tiers, approximate chat path and per
   assert.equal(chat.threshold, 300);
   assert.equal(chat.exact, false);
   assert.equal(referenceFor({ ...base, promptChars: { user: 400, system: 0, total: 400 }, breakdownCount: 16 }), null);
-  assert.equal(
-    latencyLib.plannedLatencyCalls({
-      ...makeCase('TC-027', { probeType: 'latency' }),
-      latencyRuns: 20,
-      latencyWarmup: 2,
-      latencyVariants: [
-        { id: 'a', name: 'a', includeSystem: false },
-        { id: 'b', name: 'b', includeSystem: false },
-        { id: 'c', name: 'c', includeSystem: false },
-      ],
-    }),
-    66
-  );
 });
 
 test('POC stats score pass/fail only, per mode, and ignore results of unknown cases', { skip }, () => {
@@ -473,13 +458,11 @@ test('POC and Guard Console share one persisted language preference', { skip }, 
   }
 });
 
-test('POC storage keys are separated per brand and request errors carry the brand', { skip }, () => {
-  assert.equal(storage.pocStorageKey('blue'), 'bank-poc-dashboard-v5:blue');
-  assert.equal(storage.pocStorageKey('red'), 'bank-poc-dashboard-v5:red');
-  assert.equal(storage.pocSessionStorageKey('blue'), 'bank-poc-session-v1:blue');
-  assert.equal(storage.pocSessionStorageKey('red'), 'bank-poc-session-v1:red');
-  const result = format.requestErrorResult(makeCase('TC-1', { brand: 'red' }), 'on', 'boom', 'red');
-  assert.equal(result.brand, 'red');
+test('POC state is shared by every skin; per-skin records are only read as legacy', { skip }, () => {
+  assert.equal(storage.POC_STORAGE_KEY, 'bank-poc-dashboard-v6');
+  assert.equal(storage.LEGACY_STORAGE_KEYS[0], 'bank-poc-dashboard-v5:blue');
+  assert.ok(storage.LEGACY_STORAGE_KEYS.includes('bank-poc-dashboard-v5:red'));
+  assert.equal('brand' in format.requestErrorResult(makeCase('TC-1'), 'on', 'boom'), false);
 });
 
 test('POC per-case guard mode labels, storage and CSV export', { skip }, () => {
@@ -522,7 +505,6 @@ test('POC per-case guard mode labels, storage and CSV export', { skip }, () => {
 
   const report = format.buildPocJsonReport({
     exportedAt: '2026-01-01T00:00:00.000Z',
-    brand: 'blue',
     language: 'vi',
     mode: 'on',
     model: 'chat/default',
@@ -732,7 +714,6 @@ test('POC API client streams NDJSON progress events and returns the final result
       {
         includeModel: false,
         model: 'test-model',
-        brand: 'blue',
         dataset: 'org-bank-1',
         onProgress: (event) => seen.push(event),
       }

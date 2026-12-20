@@ -2,8 +2,8 @@ apiVersion: v2
 name: bank-ai-guardrail
 description: Bank AI Guardrail — AI/Agent/MCP Gateway (LiteLLM) + Chatbot + Lakera Guard + Langfuse + Elastic SIEM
 type: application
-version: 1.4.0
-appVersion: "1.4.0"
+version: 1.5.0
+appVersion: "1.5.0"
 keywords:
   - litellm
   - mcp

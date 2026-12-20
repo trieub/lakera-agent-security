@@ -82,6 +82,7 @@ export function auditGatewayCall(event = {}) {
     fields: {
       gateway: {
         provider: 'LiteLLM',
+        source: event.source,
         request_id: event.requestId || null,
         model: event.model,
         response_model: event.responseModel,
@@ -236,5 +237,17 @@ export function auditConfigChange({ saved, active = false, sourceIp = null } = {
         updated_by: saved.updatedBy,
       },
     },
+  });
+}
+
+export function auditFactoryReset({ cleared, failed, sourceIp = null } = {}) {
+  return emitSiemEvent({
+    action: 'factory_reset',
+    category: ['configuration', 'database'],
+    outcome: failed.length ? 'failure' : 'success',
+    severity: 7,
+    message: `Khôi phục mặc định: đã xoá ${cleared.join(', ') || '—'}${failed.length ? ` · lỗi ${failed.join(', ')}` : ''}`,
+    sourceIp,
+    fields: { reset: { cleared, failed } },
   });
 }

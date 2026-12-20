@@ -19,7 +19,7 @@ function clipToTarget(text, target) {
   return (space > target * 0.5 ? cut.slice(0, space) : cut).trim();
 }
 
-// Builds a deterministic, brand-localized prompt of roughly `targetChars` characters from the case payload.
+// Builds a deterministic, localized prompt of roughly `targetChars` characters from the case payload.
 // Used by the benchmark-aligned latency variants (~1,000 and ~5,000 characters) so the sizes match Lakera's
 // published latency reference tiers without shipping huge duplicated prompt blobs in the catalog.
 export function buildLatencyPrompt(base, targetChars) {

@@ -1,9 +1,9 @@
 // Tổng hợp trạng thái quan sát/an ninh cho API & UI.
 // Backend là điểm giao tiếp duy nhất của trình duyệt; không trả secret/key của bất kỳ hệ thống nào.
 import { probeGateway, gatewayPublicInfo } from '../ai/gateway.js';
-import { recentGatewayEvents, gatewayStats } from '../ai/gatewayEvents.js';
+import { recentGatewayEvents, gatewayStats, restoreGatewayEvents } from '../ai/gatewayEvents.js';
 import { probeLangfuse, langfusePublicInfo } from './langfuse.js';
-import { probeSiem, recentSiemEvents, siemStats } from './siem.js';
+import { loadSiemHistory, probeSiem, recentSiemEvents, siemStats } from './siem.js';
 import { statusOf } from '../guardrailStore.js';
 import { probeRag } from '../rag/client.js';
 
@@ -15,6 +15,10 @@ const statusCacheTtlMs = () => {
   if (raw === undefined) return 3000;
   return Math.max(0, Number(raw) || 0);
 };
+
+export function clearStatusCache() {
+  probeCache = { at: 0, value: null };
+}
 
 async function getProbes({ refresh = false } = {}) {
   const ttl = statusCacheTtlMs();
@@ -30,6 +34,7 @@ async function getProbes({ refresh = false } = {}) {
       probeSiem(),
       probeRag({ timeoutMs: 1500 }),
     ]);
+    if (siem.online) restoreGatewayEvents(await loadSiemHistory());
     const value = { gateway, langfuse, siem, rag };
     probeCache = { at: Date.now(), value };
     return value;

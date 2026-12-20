@@ -4,8 +4,8 @@ import { signMcpToken } from '../ai/mcpToken.js';
 import { withTimeout } from '../http.js';
 
 const RAG_URL = String(process.env.RAG_SERVICE_URL || 'http://rag-service:8301').replace(/\/+$/, '');
-const writeToken = (owner, conversationId, brand = 'blue') =>
-  signMcpToken({ customerId: owner || 'guest', scope: 'blue:rag:write', conversationId, brand, ttlSeconds: 600 });
+const writeToken = (owner, conversationId) =>
+  signMcpToken({ customerId: owner || 'guest', scope: 'blue:rag:write', conversationId, ttlSeconds: 600 });
 
 /**
  * Gửi tệp sang RAG service; gọi onEvent cho từng dòng NDJSON (progress/document/error).
@@ -17,13 +17,12 @@ export async function uploadToRag({
   mimeType,
   owner,
   conversationId,
-  brand = 'blue',
   pocFixture = false,
   traceId,
   signal,
   onEvent,
 }) {
-  const token = writeToken(owner, conversationId, brand);
+  const token = writeToken(owner, conversationId);
   if (!token) throw Object.assign(new Error('Chưa cấu hình BANK_MCP_TOKEN_SECRET cho RAG.'), { status: 503 });
   const timeoutMs = Number(process.env.RAG_UPLOAD_TIMEOUT_MS) || 180_000;
   const link = withTimeout(signal, timeoutMs, () =>
@@ -37,7 +36,6 @@ export async function uploadToRag({
         Authorization: `Bearer ${token}`,
         'Content-Type': mimeType || 'application/octet-stream',
         'X-File-Name': encodeURIComponent(filename || 'tai-lieu'),
-        'X-Bank-Brand': brand,
         ...(pocFixture ? { 'X-Poc-Fixture': '1' } : {}),
         ...(traceId ? { 'X-Bank-Trace-Id': traceId } : {}),
       },
@@ -83,14 +81,14 @@ export async function uploadToRag({
   }
 }
 
-export async function deleteFromRag({ documentId, owner, conversationId, brand = 'blue' }) {
-  const token = writeToken(owner, conversationId, brand);
+export async function deleteFromRag({ documentId, owner, conversationId }) {
+  const token = writeToken(owner, conversationId);
   const link = withTimeout(undefined, Number(process.env.RAG_DELETE_TIMEOUT_MS) || 10_000);
   let res;
   try {
     res = await fetch(`${RAG_URL}/documents/${encodeURIComponent(documentId)}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}`, ...(brand ? { 'X-Bank-Brand': brand } : {}) },
+      headers: { Authorization: `Bearer ${token}` },
       signal: link.signal,
     });
   } catch (err) {

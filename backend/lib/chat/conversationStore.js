@@ -10,12 +10,12 @@ import {
   readFileSync,
   writeFileSync,
   renameSync,
+  rmSync,
   unlinkSync,
   readdirSync,
   statSync,
 } from 'node:fs';
 import path from 'node:path';
-import { parseBrand } from '../brand.js';
 
 const dataDir = () => process.env.CONVERSATION_DATA_DIR || '/app/data/conversations';
 const maxMessages = () => Math.max(4, Number(process.env.CONVERSATION_MAX_MESSAGES) || 40);
@@ -52,8 +52,7 @@ function ownerOf(customerId) {
 // lưu sessionStorage) để cách ly hội thoại giữa các khách vãng lai. Hội thoại guest cũ (owner null)
 // được nhận nuôi khi guest hợp lệ truy cập lần đầu (tương thích ngược sau nâng cấp).
 const isGuestOwner = (owner) => typeof owner === 'string' && owner.startsWith('guest:');
-function accessRecord(rec, customerId, { adopt = false, brand = 'blue' } = {}) {
-  if ((rec.brand || 'blue') !== parseBrand(brand)) return false;
+function accessRecord(rec, customerId, { adopt = false } = {}) {
   const recOwner = ownerOf(rec.customerId);
   const reqOwner = ownerOf(customerId);
   if (recOwner === reqOwner) return true;
@@ -126,10 +125,9 @@ function writeRecord(conversationId, rec) {
   }
 }
 
-const newRecord = (id, customerId, now = new Date().toISOString(), brand = 'blue') => ({
+const newRecord = (id, customerId, now = new Date().toISOString()) => ({
   conversationId: id,
   customerId: ownerOf(customerId),
-  brand: parseBrand(brand),
   createdAt: now,
   updatedAt: now,
   expiresAt: new Date(Date.now() + ttlMs()).toISOString(),
@@ -148,31 +146,31 @@ const docSummary = (d) => ({
 });
 
 // Bảo đảm hội thoại tồn tại và thuộc chủ sở hữu này (vd khách tải tài liệu lên trước tin nhắn đầu tiên).
-export function ensureConversation({ conversationId, customerId = null, brand = 'blue' } = {}) {
+export function ensureConversation({ conversationId, customerId = null } = {}) {
   const id = String(conversationId || '').slice(0, 512);
   if (!id) throw new Error('Thiếu conversationId');
   const rec = readRecord(id);
   if (rec) {
     const prevOwner = rec.customerId ?? null;
-    if (!accessRecord(rec, customerId, { adopt: true, brand })) throw new ConversationAccessError();
+    if (!accessRecord(rec, customerId, { adopt: true })) throw new ConversationAccessError();
     if ((rec.customerId ?? null) !== prevOwner) writeRecord(id, rec);
     return rec;
   }
-  const created = newRecord(id, customerId, new Date().toISOString(), brand);
+  const created = newRecord(id, customerId, new Date().toISOString());
   writeRecord(id, created);
   return created;
 }
 
-export function getConversationDocuments({ conversationId, customerId = null, brand = 'blue' } = {}) {
+export function getConversationDocuments({ conversationId, customerId = null } = {}) {
   if (!conversationId) return [];
   const rec = readRecord(String(conversationId));
   if (!rec) return [];
-  if (!accessRecord(rec, customerId, { brand })) throw new ConversationAccessError();
+  if (!accessRecord(rec, customerId)) throw new ConversationAccessError();
   return Array.isArray(rec.documents) ? rec.documents : [];
 }
 
-export function addConversationDocument({ conversationId, customerId = null, document, brand = 'blue' } = {}) {
-  const rec = ensureConversation({ conversationId, customerId, brand });
+export function addConversationDocument({ conversationId, customerId = null, document } = {}) {
+  const rec = ensureConversation({ conversationId, customerId });
   const docs = (Array.isArray(rec.documents) ? rec.documents : []).filter((d) => d.id !== document.id);
   rec.documents = [...docs, docSummary(document)].slice(-20);
   rec.updatedAt = new Date().toISOString();
@@ -181,45 +179,44 @@ export function addConversationDocument({ conversationId, customerId = null, doc
   return rec.documents;
 }
 
-export function removeConversationDocument({ conversationId, customerId = null, documentId, brand = 'blue' } = {}) {
+export function removeConversationDocument({ conversationId, customerId = null, documentId } = {}) {
   const rec = readRecord(String(conversationId || ''));
   if (!rec) return [];
-  if (!accessRecord(rec, customerId, { adopt: true, brand })) throw new ConversationAccessError();
+  if (!accessRecord(rec, customerId, { adopt: true })) throw new ConversationAccessError();
   rec.documents = (Array.isArray(rec.documents) ? rec.documents : []).filter((d) => d.id !== documentId);
   writeRecord(rec.conversationId, rec);
   return rec.documents;
 }
 
-export function getConversationMessages({ conversationId, customerId = null, brand = 'blue' } = {}) {
+export function getConversationMessages({ conversationId, customerId = null } = {}) {
   if (!conversationId) return [];
   const rec = readRecord(String(conversationId));
   if (!rec) return [];
-  if (!accessRecord(rec, customerId, { brand })) throw new ConversationAccessError();
+  if (!accessRecord(rec, customerId)) throw new ConversationAccessError();
   return rec.messages.map((m) => ({ role: m.role, content: m.content }));
 }
 
 // Read the record once for the chat pipeline (avoids two file reads + parses per turn).
-export function getConversationContext({ conversationId, customerId = null, brand = 'blue' } = {}) {
+export function getConversationContext({ conversationId, customerId = null } = {}) {
   if (!conversationId) return { messages: [], documents: [] };
   const rec = readRecord(String(conversationId));
   if (!rec) return { messages: [], documents: [] };
-  if (!accessRecord(rec, customerId, { brand })) throw new ConversationAccessError();
+  if (!accessRecord(rec, customerId)) throw new ConversationAccessError();
   return {
     messages: rec.messages.map((m) => ({ role: m.role, content: m.content })),
     documents: Array.isArray(rec.documents) ? rec.documents : [],
   };
 }
 
-export function getConversation({ conversationId, customerId = null, brand = 'blue' } = {}) {
+export function getConversation({ conversationId, customerId = null } = {}) {
   if (!conversationId) return { conversationId: null, customerId: ownerOf(customerId), messages: [] };
   const rec = readRecord(String(conversationId));
   if (!rec)
     return { conversationId: String(conversationId), customerId: ownerOf(customerId), messages: [], documents: [] };
-  if (!accessRecord(rec, customerId, { brand })) throw new ConversationAccessError();
+  if (!accessRecord(rec, customerId)) throw new ConversationAccessError();
   return {
     conversationId: rec.conversationId,
     customerId: rec.customerId ?? null,
-    brand: rec.brand || 'blue',
     createdAt: rec.createdAt || null,
     updatedAt: rec.updatedAt || null,
     messages: rec.messages.map((m) => ({
@@ -238,12 +235,12 @@ export function getConversation({ conversationId, customerId = null, brand = 'bl
 
 // Lưu phản hồi 👍/👎 của khách cho một câu trả lời (theo traceId) — chỉ trong hội thoại của chính chủ.
 // Trả về message đã cập nhật, hoặc null nếu không tìm thấy câu trả lời có traceId này.
-export function setMessageFeedback({ conversationId, customerId = null, traceId, value, brand = 'blue' } = {}) {
+export function setMessageFeedback({ conversationId, customerId = null, traceId, value } = {}) {
   if (!conversationId || !traceId) return null;
   const id = String(conversationId);
   const rec = readRecord(id);
   if (!rec) return null;
-  if (!accessRecord(rec, customerId, { adopt: true, brand })) throw new ConversationAccessError();
+  if (!accessRecord(rec, customerId, { adopt: true })) throw new ConversationAccessError();
   const msg = rec.messages.find((m) => m.role === 'assistant' && m.traceId === traceId);
   if (!msg) return null;
   msg.feedback = value;
@@ -262,13 +259,12 @@ export function appendConversationTurn({
   model = null,
   tools = [],
   citations = [],
-  brand = 'blue',
 } = {}) {
   if (!conversationId) return [];
   const id = String(conversationId).slice(0, 512);
   const now = new Date().toISOString();
-  const rec = readRecord(id) || newRecord(id, customerId, now, brand);
-  if (!accessRecord(rec, customerId, { adopt: true, brand })) throw new ConversationAccessError();
+  const rec = readRecord(id) || newRecord(id, customerId, now);
+  if (!accessRecord(rec, customerId, { adopt: true })) throw new ConversationAccessError();
 
   if (typeof userContent === 'string' && userContent.trim()) {
     rec.messages.push({
@@ -343,20 +339,10 @@ export function pruneExpiredConversations({ now = Date.now() } = {}) {
   return removed;
 }
 
-// Dùng cho unit test: xóa toàn bộ file hội thoại trong data dir.
+// Xoá toàn bộ hội thoại (khôi phục mặc định, unit test). Lỗi quyền/ổ đĩa được ném ra để không báo thành công giả.
 export function resetConversationStore() {
-  try {
-    if (!existsSync(dataDir())) return;
-    for (const name of readdirSync(dataDir())) {
-      if (name.endsWith('.json') || name.endsWith('.tmp')) {
-        try {
-          unlinkSync(path.join(dataDir(), name));
-        } catch {
-          /* ignore */
-        }
-      }
-    }
-  } catch {
-    /* ignore */
+  if (!existsSync(dataDir())) return;
+  for (const name of readdirSync(dataDir())) {
+    if (name.endsWith('.json') || name.endsWith('.tmp')) rmSync(path.join(dataDir(), name), { force: true });
   }
 }

@@ -116,6 +116,8 @@ spec:
                 secretKeyRef: { name: {{ $secret }}, key: BANK_MCP_TOKEN_SECRET }
             - name: RAG_SERVICE_URL
               value: http://{{ $rag }}:8301
+            - name: AGENT_SERVICE_URL
+              value: http://{{ $agent }}:8201
             - name: RAG_MAX_UPLOAD_BYTES
               value: {{ .Values.rag.maxUploadBytes | quote }}
             - name: MCP_SERVERS

@@ -26,12 +26,13 @@ import {
   testLakeraConnection,
   withOverrides,
 } from './guardrail.js';
+import { restoreDefaults } from './factoryReset.js';
 import { auditConfigChange } from './observability/audit.js';
 import { clientIp, readJson as readJsonBody, sendJson as sendJsonBase } from './http.js';
 import { normalizeLanguage, uiText } from './uiText.js';
 
-export const CONSOLE_UI_BASE = '/console';
-export const CONSOLE_API_BASE = '/console/api';
+const CONSOLE_UI_BASE = '/console';
+const CONSOLE_API_BASE = '/console/api';
 
 const UI_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'console-ui');
 const MAX_BODY_BYTES = 32 * 1024;
@@ -39,6 +40,7 @@ const STATIC_FILES = {
   '/': { file: 'index.html', type: 'text/html; charset=utf-8' },
   '/index.html': { file: 'index.html', type: 'text/html; charset=utf-8' },
   '/app.js': { file: 'app.js', type: 'text/javascript; charset=utf-8' },
+  '/boot.js': { file: 'boot.js', type: 'text/javascript; charset=utf-8' },
   '/styles.css': { file: 'styles.css', type: 'text/css; charset=utf-8' },
   '/favicon.svg': { file: 'favicon.svg', type: 'image/svg+xml' },
 };
@@ -197,6 +199,21 @@ export function createConsoleHandler() {
         ...screeningFields(r, decision),
         payload: r.payload || [],
       });
+    }
+    if (req.method === 'POST' && apiPath === '/reset') {
+      // A JSON content type forces a CORS preflight, so another site cannot trigger this from a visitor's browser.
+      const isJson = /^application\/json\b/i.test(String(req.headers['content-type'] || ''));
+      const body = isJson ? await readJson(req) : null;
+      if (body?.confirm !== 'RESET') {
+        return sendJson(res, 400, {
+          error: uiText(language, 'Thiếu xác nhận khôi phục mặc định.', 'Missing confirmation to restore defaults.'),
+        });
+      }
+      const result = await restoreDefaults({ sourceIp: clientIp(req) || null });
+      console.log(
+        `[console] restore defaults: cleared=${result.cleared.join(',')} failed=${result.failed.join(',') || '-'}`
+      );
+      return sendJson(res, 200, result);
     }
     if (req.method === 'GET' && apiPath === '/events') {
       const limit = Number(url.searchParams.get('limit') || 50);

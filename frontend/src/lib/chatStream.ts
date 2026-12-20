@@ -2,7 +2,6 @@
 import type { GatewayCallInfo } from '../types/observability';
 import type { ChatCitation, GuardInfo, GuardMode } from '../types/chat';
 import { getGuestId, toApiError } from './api';
-import type { BrandId } from './brand';
 import type { UiLanguage } from './language';
 
 type ChatStreamEvent = {
@@ -24,7 +23,6 @@ type ChatStreamEvent = {
 type ChatStreamRequest = {
   model: string;
   conversationId: string;
-  brand: BrandId;
   language?: UiLanguage;
   messages: { role: 'user' | 'assistant'; content: string }[];
   token?: string | null;
@@ -36,7 +34,6 @@ type ChatStreamRequest = {
 export async function streamChat({
   model,
   conversationId,
-  brand,
   language,
   messages,
   token,
@@ -54,7 +51,6 @@ export async function streamChat({
     body: JSON.stringify({
       model,
       conversationId,
-      brand,
       language: language || 'vi',
       messages,
       ...(guardMode ? { guardMode } : {}),

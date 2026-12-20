@@ -5,7 +5,7 @@
 // rạc "round-1/round-2", trace input/output là của vòng 1, lượt gọi MCP nằm ở trace riêng, và không thấy bước
 // guardrail/tool. Tracer này tạo cây observation đọc được như một pipeline:
 //
-//   Blue Assistant Chat (agent)            input = tin nhắn khách, output = câu trả lời cuối
+//   Bank Assistant Chat (agent)            input = tin nhắn khách, output = câu trả lời cuối
 //   ├─ guardrail.input (guardrail)        quyết định Lakera đầu vào
 //   ├─ Bước 1 · Chọn tool: … (chain)      ← generation của LiteLLM gắn vào qua parent_observation_id
 //   ├─ tool.get_… (tool)                  args + kết quả; ← lượt gọi LiteLLM MCP Gateway gắn qua header

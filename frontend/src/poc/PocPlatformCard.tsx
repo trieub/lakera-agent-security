@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '../components/Icon';
-import { usePocBrand, usePocText } from '../hooks/usePocText';
+import { usePocText } from '../hooks/usePocText';
 import { errorMessage } from '../lib/pocFormat';
 import { createPlatformPolicy, fetchPlatformPolicy } from '../lib/pocApi';
 import type { PocLanguage, PocPlatformPolicySnapshot } from '../types/poc';
@@ -19,7 +19,6 @@ const LEVEL_THRESHOLDS: Record<number, string> = {
 
 export function PocPlatformCard({ language, onPolicyLevel }: Props) {
   const t = usePocText().tuning.platform;
-  const brand = usePocBrand();
   const [snapshot, setSnapshot] = useState<PocPlatformPolicySnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -35,7 +34,7 @@ export function PocPlatformCard({ language, onPolicyLevel }: Props) {
       setLoading(true);
       setLoadError('');
       try {
-        const next = await fetchPlatformPolicy(language, brand.id, signal);
+        const next = await fetchPlatformPolicy(language, signal);
         if (signal?.aborted) return;
         setSnapshot(next);
         const liveLevel = next.policy?.level;
@@ -51,7 +50,7 @@ export function PocPlatformCard({ language, onPolicyLevel }: Props) {
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [brand.id, language, onPolicyLevel]
+    [language, onPolicyLevel]
   );
 
   useEffect(() => {
@@ -75,7 +74,7 @@ export function PocPlatformCard({ language, onPolicyLevel }: Props) {
     setActionError('');
     setResult(null);
     try {
-      const created = await createPlatformPolicy({ level, name: name.trim() || undefined, apply }, language, brand.id);
+      const created = await createPlatformPolicy({ level, name: name.trim() || undefined, apply }, language);
       setResult({ policyId: created.policyId, applied: created.applied, level: created.policy?.level ?? level });
       setName('');
       await load();

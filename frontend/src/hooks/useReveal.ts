@@ -20,7 +20,13 @@ export function useReveal(root: RefObject<HTMLElement | null>) {
     const targets = Array.from(element.querySelectorAll<HTMLElement>(REVEAL_SELECTOR));
     if (!targets.length) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || !('IntersectionObserver' in window)) {
+    const rootClasses = document.documentElement.classList;
+    if (
+      reduce ||
+      !('IntersectionObserver' in window) ||
+      rootClasses.contains('route-arriving') ||
+      rootClasses.contains('vt-brand')
+    ) {
       targets.forEach((target) => target.classList.add('reveal-in'));
       return;
     }

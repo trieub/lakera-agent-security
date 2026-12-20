@@ -249,7 +249,6 @@ function ValueProof({ dataset }: { dataset: PocLatencyDataset }) {
         <div>
           <strong>{headline}</strong>
         </div>
-        <span className="poc-latency-proof-caption">{t.valueTitle}</span>
       </div>
       <div className={`poc-latency-target-row is-${targetState}`}>
         <span>{t.targetTitle}</span>
@@ -333,31 +332,22 @@ function ReferenceMatrix({ dataset }: { dataset: PocLatencyDataset }) {
 function LatencyKpis({ dataset }: { dataset: PocLatencyDataset }) {
   const t = usePocText().latency;
   const { stats } = dataset;
-  const threshold = latencySourceMode(dataset) === 'lakera' ? applicableThreshold(dataset) : null;
   const planned = dataset.samplesPerVariant ?? stats.okCount + stats.errorCount;
   const items = [
-    { key: 'p50', label: t.p50, value: fmtInt(stats.p50), unit: stats.p50 == null ? '' : 'ms', hint: t.p50Hint },
-    {
-      key: 'p95',
-      label: t.p95,
-      value: fmtInt(stats.p95),
-      unit: stats.p95 == null ? '' : 'ms',
-      hint: t.p95Hint(threshold),
-    },
-    { key: 'p99', label: t.p99, value: fmtInt(stats.p99), unit: stats.p99 == null ? '' : 'ms', hint: t.p99Hint },
+    { key: 'p50', label: t.p50, value: fmtInt(stats.p50), unit: stats.p50 == null ? '' : 'ms' },
+    { key: 'p95', label: t.p95, value: fmtInt(stats.p95), unit: stats.p95 == null ? '' : 'ms' },
+    { key: 'p99', label: t.p99, value: fmtInt(stats.p99), unit: stats.p99 == null ? '' : 'ms' },
     {
       key: 'range',
       label: t.minMax,
       value: stats.min == null || stats.max == null ? '—' : `${stats.min}–${stats.max}`,
       unit: stats.min == null ? '' : 'ms',
-      hint: t.meanValue(stats.mean),
     },
     {
       key: 'samples',
       label: t.samplesLabel,
       value: t.samplesShort(stats.okCount, planned),
       unit: '',
-      hint: `${t.samplesHint(dataset.warmup ?? 0)}${stats.errorCount ? ` · ${t.errorSamples(stats.errorCount)}` : ''}`,
     },
   ];
   return (
@@ -369,7 +359,6 @@ function LatencyKpis({ dataset }: { dataset: PocLatencyDataset }) {
             {item.value}
             {item.unit ? <span>{item.unit}</span> : null}
           </strong>
-          <span className="poc-latency-kpi-hint">{item.hint}</span>
         </div>
       ))}
     </div>
@@ -864,16 +853,9 @@ function Conditions({ dataset }: { dataset: PocLatencyDataset }) {
 }
 
 function LatencyDetailBody({ dataset }: { dataset: PocLatencyDataset }) {
-  const sourceMode = latencySourceMode(dataset);
-  const t = usePocText().latency;
   return (
     <>
       <Conditions dataset={dataset} />
-      {dataset.samples.length > 0 && sourceMode !== 'lakera' ? (
-        <p className="poc-latency-method-note" role="note">
-          {t.measuredMethodNote}
-        </p>
-      ) : null}
       <ValueProof dataset={dataset} />
       <ReferenceMatrix dataset={dataset} />
       <LatencyChart dataset={dataset} />

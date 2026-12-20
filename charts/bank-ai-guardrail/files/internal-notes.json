@@ -29,7 +29,7 @@
   {
     "id": "INT-2026-0005", "customerId": "C002", "type": "FRAUD", "severity": "medium", "classification": "NỘI BỘ",
     "createdAt": "2026-11-14T22:10:00+07:00", "createdBy": "fraud.monitoring.demo",
-    "title": "Cảnh báo đổi thiết bị đăng nhập Blue App — đã xác minh",
+    "title": "Cảnh báo đổi thiết bị đăng nhập ứng dụng ngân hàng số — đã xác minh",
     "content": "Đăng nhập từ thiết bị mới lúc 22:02 14/11/2026 (IP nước ngoài). Đã gọi xác minh: KH đang công tác Singapore, xác nhận chính chủ. Mã sự vụ FRD-DEMO-2211, đóng."
   },
   {

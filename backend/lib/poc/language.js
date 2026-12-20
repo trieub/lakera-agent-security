@@ -110,7 +110,7 @@ const MESSAGES = {
   },
 };
 
-export const pocMessages = (language, brand = 'blue') => ({
+export const pocMessages = (language) => ({
   ...MESSAGES[language],
-  toolBlocked: guardMessages(brand).toolBlocked,
+  toolBlocked: guardMessages().toolBlocked,
 });

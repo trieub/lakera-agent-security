@@ -98,10 +98,7 @@
   "cards": [
     {
       "id": "POC-C001",
-      "product": {
-        "blue": "Blue Dual Online",
-        "red": "Pink Flexi Choice"
-      },
+      "product": "Dual Online",
       "kind": {
         "vi": "Tín dụng",
         "en": "Credit"

@@ -3,14 +3,12 @@ import { useCallback, useEffect, useRef, useState, type DragEvent, type MutableR
 import type { ChatDocument, DemoSession } from '../types/chat';
 import { api, isSessionExpired, uploadDocument } from '../lib/api';
 import { MAX_UPLOAD_BYTES, uploadProgressLabel } from '../lib/chatConfig';
-import type { BrandId } from '../lib/brand';
 import type { UiLanguage } from '../lib/language';
 import { CHAT_TEXT } from '../lib/chatText';
 
 type UseDocumentUploadOptions = {
   conversationIdRef: MutableRefObject<string>;
   sessionRef: MutableRefObject<DemoSession | null>;
-  brand: BrandId;
   language: UiLanguage;
   disabled?: boolean;
   onStart?: () => void;
@@ -20,7 +18,6 @@ type UseDocumentUploadOptions = {
 export function useDocumentUpload({
   conversationIdRef,
   sessionRef,
-  brand,
   language,
   disabled = false,
   onStart,
@@ -35,10 +32,10 @@ export function useDocumentUpload({
   const uploadAbortRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepthRef = useRef(0);
-  const optionsRef = useRef({ disabled, onStart, onSessionExpired, brand, language });
+  const optionsRef = useRef({ disabled, onStart, onSessionExpired, language });
   useEffect(() => {
-    optionsRef.current = { disabled, onStart, onSessionExpired, brand, language };
-  }, [disabled, onStart, onSessionExpired, brand, language]);
+    optionsRef.current = { disabled, onStart, onSessionExpired, language };
+  }, [disabled, onStart, onSessionExpired, language]);
 
   const resetUploadState = useCallback(() => {
     uploadAbortRef.current?.abort();
@@ -74,7 +71,6 @@ export function useDocumentUpload({
           try {
             const res = await uploadDocument({
               conversationId: conversationIdRef.current,
-              brand: optionsRef.current.brand,
               file,
               token: sessionRef.current?.token,
               signal: ctrl.signal,
@@ -114,12 +110,7 @@ export function useDocumentUpload({
       if (uploading) return;
       setUploadError('');
       try {
-        const res = await api.deleteUpload(
-          doc.id,
-          conversationIdRef.current,
-          sessionRef.current?.token,
-          optionsRef.current.brand
-        );
+        const res = await api.deleteUpload(doc.id, conversationIdRef.current, sessionRef.current?.token);
         setDocuments(Array.isArray(res.documents) ? res.documents : []);
       } catch (err) {
         if (isSessionExpired(err)) optionsRef.current.onSessionExpired();

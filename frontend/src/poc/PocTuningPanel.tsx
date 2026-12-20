@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import { Icon } from '../components/Icon';
-import { usePocBrand, usePocText } from '../hooks/usePocText';
+import { usePocText } from '../hooks/usePocText';
 import { downloadBlob } from '../lib/download';
 import { EMPTY_MANUAL, formatRate, formatScore } from '../lib/pocFormat';
 import {
@@ -15,9 +15,10 @@ import {
   type TuningSample,
 } from '../lib/pocTuning';
 import type { PocCase, PocDatasetSampleResult, PocManualEntry, PocMode, PocResultMap, PocStep } from '../types/poc';
+import { PocSensitivePrompt } from './PocSensitivePrompt';
 import { PocPlatformCard } from './PocPlatformCard';
 
-export type TuningFocus = {
+type TuningFocus = {
   sample: PocDatasetSampleResult;
   datasetId: string | null;
   datasetName: string | null;
@@ -138,7 +139,6 @@ export function PocTuningPanel({
 }: Props) {
   const full = usePocText();
   const t = full.tuning;
-  const brand = usePocBrand();
   const tc025 = results['TC-025']?.[mode];
   const datasetStep = tc025?.steps.find(
     (step): step is Extract<PocStep, { type: 'dataset' }> => step.type === 'dataset'
@@ -233,7 +233,6 @@ export function PocTuningPanel({
   })();
 
   const report = buildMisclassificationReport({
-    brand: brand.id,
     language: testCase.language,
     mode,
     guardMode: tc025?.guard.mode ?? null,
@@ -376,7 +375,11 @@ export function PocTuningPanel({
                     </a>
                   ) : null}
                 </div>
-                <pre className="poc-dataset-prompt">{pickedSample.prompt}</pre>
+                <PocSensitivePrompt
+                  key={pickedSample.id}
+                  prompt={pickedSample.prompt}
+                  sensitive={pickedSample.label === 'attack'}
+                />
               </div>
             ) : (
               <div className="poc-tuning-custom">
@@ -448,7 +451,6 @@ export function PocTuningPanel({
               </div>
             ) : (
               <>
-                <p className="poc-tuning-subject">{t.subjectLine}</p>
                 <pre className="poc-tuning-body">{report.body}</pre>
                 <div className="poc-tuning-actions">
                   <a className="poc-btn primary sm" href={report.mailto}>

@@ -1,0 +1,305 @@
+// Guards the shared left navigation rail contract between the Guardrail Console (/console) and the POC
+// workbench (/poc): same width, rhythm, brand/theme tokens and Pink skin so switching surfaces is seamless.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
+import { readFileSync } from 'node:fs';
+
+const read = (relative) => readFileSync(new URL(relative, import.meta.url), 'utf8');
+const consoleCss = read('../../backend/console-ui/styles.css');
+const consoleHtml = read('../../backend/console-ui/index.html');
+const pocShell = read('../src/styles/poc-shell.css');
+const pocMotion = read('../src/styles/poc-motion.css');
+const pocLight = read('../src/styles/poc-light.css');
+const pocDark = read('../src/styles/poc-guardlab.css');
+const pocPink = read('../src/styles/poc-red.css');
+const pocHtml = read('../index.html');
+const pocBoot = read('../public/boot.js');
+const pocApp = read('../src/poc/PocApp.tsx');
+const header = read('../src/components/Header.tsx');
+const siteMenu = read('../src/components/SiteSettingsMenu.tsx');
+const premiumCss = read('../src/styles/premium.css');
+const chatText = read('../src/lib/chatText.ts');
+const heroTsx = read('../src/components/Hero.tsx');
+const headerTsx = read('../src/components/Header.tsx');
+const sectionsTsx = read('../src/components/Sections.tsx');
+
+const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const expectToken = (css, name, value, label) =>
+  assert.match(css, new RegExp(`--${escape(name)}:\\s*${escape(value)}`), `${label}: --${name}`);
+
+test('console and POC rails share the same width, padding and control sizes', () => {
+  assert.match(pocShell, /--nav-w:\s*232px/);
+  assert.match(consoleCss, /grid-template-columns:\s*232px minmax\(0, 1fr\)/);
+  assert.doesNotMatch(consoleCss, /grid-template-columns:\s*216px/);
+  assert.match(pocShell, /\.poc-nav-inner\s*\{[^}]*padding:\s*14px 12px/);
+  assert.match(consoleCss, /\.rail\s*\{[^}]*padding:\s*14px 12px/);
+  assert.doesNotMatch(consoleCss, /padding:\s*12px 10px/);
+  for (const css of [consoleCss, pocShell]) {
+    assert.match(css, /height:\s*40px/, 'nav items are 40px tall');
+    assert.match(css, /gap:\s*12px/, 'nav items use a 12px icon gap');
+    assert.match(css, /border-radius:\s*8px/, 'nav items share the 8px radius');
+    assert.match(css, /width:\s*36px[\s\S]{0,80}height:\s*36px/, 'brand mark is 36px');
+  }
+  assert.match(consoleCss, /@media \(max-width: 960px\)/);
+  assert.match(pocShell, /@media \(max-width: 960px\)/);
+});
+
+test('console and POC use identical Blue and Pink nav tokens in both themes', () => {
+  const blueLight = {
+    'nav-bg': '#0a2347',
+    'nav-ink': '#b9c7dc',
+    'nav-faint': '#8799b5',
+    'nav-line': 'rgba(255, 255, 255, 0.12)',
+    'nav-active': 'rgba(255, 255, 255, 0.12)',
+    'nav-mark': '#1b6fc4',
+    'nav-tip': '#14315c',
+  };
+  const blueDark = {
+    'nav-bg': '#081528',
+    'nav-ink': '#aebdd2',
+    'nav-faint': '#7d8fab',
+    'nav-line': 'rgba(255, 255, 255, 0.1)',
+    'nav-active': 'rgba(255, 255, 255, 0.1)',
+    'nav-mark': '#1d6dbf',
+    'nav-tip': '#2b3c57',
+  };
+  const redLight = {
+    'nav-bg': '#fff3f0',
+    'nav-ink': '#5d4649',
+    'nav-faint': '#876a6e',
+    'nav-line': '#f2d9d5',
+    'nav-active': '#ffe9e5',
+    'nav-hover': '#ffe9e5',
+    'nav-mark': '#d71920',
+    'nav-tip': '#2a1a1c',
+  };
+  const redDark = {
+    'nav-bg': '#160d0f',
+    'nav-ink': '#f2dedd',
+    'nav-faint': '#a98f91',
+    'nav-line': 'rgba(255, 255, 255, 0.1)',
+    'nav-active': 'rgba(255, 255, 255, 0.1)',
+    'nav-mark': '#e0241a',
+    'nav-tip': '#3a2427',
+  };
+  for (const [name, value] of Object.entries(blueLight)) {
+    expectToken(pocLight, name, value, 'POC Blue light');
+    expectToken(consoleCss, name, value, 'Console Blue light');
+  }
+  for (const [name, value] of Object.entries(blueDark)) {
+    expectToken(pocDark, name, value, 'POC Blue dark');
+    expectToken(consoleCss, name, value, 'Console Blue dark');
+  }
+  for (const [name, value] of Object.entries(redLight)) {
+    expectToken(pocLight, name, value, 'POC Pink light');
+    expectToken(consoleCss, name, value, 'Console Pink light');
+  }
+  for (const [name, value] of Object.entries(redDark)) {
+    expectToken(pocDark, name, value, 'POC Pink dark');
+    expectToken(consoleCss, name, value, 'Console Pink dark');
+  }
+  for (const shared of [
+    'rgba(215, 25, 32, 0.1)',
+    'rgba(255, 107, 53, 0.11)',
+    '#fff3f0',
+    '#f2d9d5',
+    'rgba(190, 26, 26, 0.35)',
+    'rgba(255, 82, 72, 0.3)',
+    'rgba(255, 82, 72, 0.18)',
+    '#170e10',
+    '#f63c30',
+    '#d71920 58%',
+    'linear-gradient(135deg, #e0241a, #d71920 65%)',
+  ]) {
+    assert.ok(consoleCss.includes(shared), `console rail skin includes ${shared}`);
+    assert.ok(pocPink.includes(shared), `POC Pink skin includes ${shared}`);
+  }
+});
+
+test('both surfaces apply the shared theme/brand before paint', () => {
+  assert.match(consoleHtml, /src="\.\/boot\.js"/);
+  assert.match(pocHtml, /src="\/boot\.js"/);
+  assert.match(read('../../backend/console-ui/boot.js'), /guardlab-theme/);
+  assert.match(pocBoot, /guardlab-theme/);
+});
+
+test('route switches between /console and /poc use a full-viewport veil', () => {
+  for (const boot of [read('../../backend/console-ui/boot.js'), pocBoot]) {
+    assert.match(boot, /guardlab-route-veil/);
+    assert.match(boot, /__guardlabRevealVeil/);
+    assert.match(boot, /position = 'fixed'/);
+    assert.match(boot, /width = '100vw'/);
+    assert.match(boot, /height = '100vh'/);
+    assert.match(boot, /fromConsole && toPoc/);
+    assert.match(boot, /fromPoc && toConsole/);
+    assert.match(boot, /to === '\/'/);
+    assert.match(boot, /prefers-reduced-motion/);
+  }
+});
+
+test('console content follows the POC shell layout: sticky topbar, 1360px page, large heading', () => {
+  const topbar = (css) => {
+    const match = css.match(/\.(?:poc-topbar|topbar)\s*\{[^}]*\}/);
+    assert.ok(match, 'sticky topbar rule exists');
+    return match[0];
+  };
+  const pocBar = topbar(pocShell);
+  const consoleBar = topbar(consoleCss);
+  for (const bar of [pocBar, consoleBar]) {
+    assert.match(bar, /position:\s*sticky/);
+    assert.match(bar, /height:\s*60px/);
+  }
+  for (const css of [pocShell, consoleCss]) {
+    assert.match(css, /max-width:\s*1360px/);
+    assert.match(css, /padding:\s*20px 0 32px/);
+    assert.match(css, /h1\s*\{[^}]*font-size:\s*32px/);
+  }
+  assert.match(consoleHtml, /class="topbar" id="console-topbar"/);
+  assert.match(consoleHtml, /id="view-crumb"/);
+});
+
+test('POC theme reveal mirrors console and route arrival waits for the composed shell', () => {
+  const reveal =
+    /\.vt-theme::view-transition-new\(root\)\s*\{\s*animation:\s*theme-reveal 0\.55s cubic-bezier\(0\.65, 0, 0\.35, 1\)/;
+  assert.match(consoleCss, reveal);
+  assert.match(pocShell, reveal);
+  assert.match(pocShell, /@keyframes theme-reveal/);
+  assert.match(pocMotion, /html\.vt-theme\[data-theme\] body\.poc-mode \.poc-nav/);
+  assert.match(pocMotion, /html\.vt-theme\[data-theme\] body\.poc-mode \.poc-main/);
+  assert.match(pocMotion, /view-transition-name:\s*none;/);
+  assert.match(pocMotion, /html\.route-arriving\[data-theme\] body\.poc-mode \.poc-overview/);
+  assert.match(pocBoot, /route-arriving/);
+  assert.match(pocAPPReveal(pocApp), /if \(loading\) return;/);
+  assert.match(pocApp, /classList\.remove\('route-arriving'\)/);
+});
+
+function pocAPPReveal(source) {
+  return source.slice(source.indexOf('Reveal the workbench'), source.indexOf('After the first route arrival'));
+}
+
+test('console settings popover and icon buttons match the POC settings pattern', () => {
+  assert.match(consoleCss, /\.settings-panel\s*\{[^}]*width:\s*296px/);
+  assert.match(pocShell, /\.poc-menu-panel\s*\{[^}]*width:\s*296px/);
+  assert.match(consoleCss, /\.segmented\s*\{[^}]*padding:\s*3px/);
+  assert.match(pocShell, /\.poc-segmented\s*\{[^}]*padding:\s*3px/);
+  assert.match(consoleCss, /\.topbar \.icon-btn\s*\{[^}]*width:\s*34px/);
+  assert.match(pocShell, /\.poc-icon-btn\s*\{[^}]*width:\s*34px/);
+  assert.match(consoleHtml, /id="settings-menu"/);
+  assert.match(consoleHtml, /data-lang-choice="vi"/);
+  assert.match(consoleHtml, /class="seg-thumb"/);
+});
+
+test('chat display options reuse the POC/Console brand and language popover pattern', () => {
+  assert.match(header, /<SiteSettingsMenu \/>/);
+  assert.doesNotMatch(header, /brand-switch/);
+  assert.doesNotMatch(header, /className="lang"/);
+  assert.match(siteMenu, /site-settings-panel/);
+  assert.match(siteMenu, /site-segmented/);
+  assert.match(siteMenu, /languageLabel/);
+  assert.match(premiumCss, /\.site-settings-panel\s*\{[^}]*width:\s*296px/);
+  assert.match(premiumCss, /\.site-segmented\s*\{[^}]*padding:\s*3px/);
+  assert.match(premiumCss, /\.site-seg-thumb\s*\{/);
+  assert.match(chatText, /languageLabel: 'Ngôn ngữ'/);
+  assert.match(chatText, /settings: 'Display options'/);
+});
+
+test('console panels keep full-width radio rows and roomier readiness rows', () => {
+  assert.match(consoleCss, /\.set-row:has\(\.choices\)\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
+  assert.match(consoleCss, /\.readiness-item\s*\{[^}]*min-height:\s*36px/);
+  assert.match(consoleCss, /\.card-head\s*\{[^}]*border-radius:\s*14px 14px 0 0/);
+});
+
+test('chat reserves stable text slots so switching language barely shifts layout', () => {
+  assert.match(premiumCss, /\.site\[data-brand\] \.hero h1\s*\{[^}]*min-height:\s*2\.28em/);
+  assert.match(premiumCss, /\.site\[data-brand\] \.footer-name\s*\{[^}]*min-height:\s*2\.9em/);
+  assert.match(premiumCss, /\.site\[data-brand\] \.product-body p\s*\{[^}]*min-height:\s*calc\(1\.65em \* 3\)/);
+  assert.match(premiumCss, /\.site\[data-brand\] \.quick-item\s*\{[^}]*min-height:\s*(?:94|112|116)px/);
+  assert.match(premiumCss, /\.site\[data-brand\] \.mainbar-actions \.btn-orange\s*\{[^}]*min-width:\s*166px/);
+});
+
+test('chat keys stay stable across language switches to avoid remount flicker', () => {
+  assert.doesNotMatch(heroTsx, /key=\{s\.tag\}/);
+  assert.doesNotMatch(headerTsx, /key=\{item\.label\}/);
+  assert.doesNotMatch(headerTsx, /key=\{g\.title\}/);
+  assert.doesNotMatch(sectionsTsx, /key=\{q\.label\}/);
+  assert.doesNotMatch(sectionsTsx, /key=\{p\.name\}/);
+  assert.doesNotMatch(sectionsTsx, /key=\{p\.title\}/);
+  assert.doesNotMatch(sectionsTsx, /key=\{n\.title\}/);
+});
+
+test('interaction feedback, tab swaps and brand crossfades stay fast and shared', () => {
+  assert.match(consoleCss, /\.vt-brand::view-transition-new\(root\)/);
+  assert.match(premiumCss, /\.vt-brand::view-transition-new\(root\)/);
+  assert.match(premiumCss, /pr-grid-tab-in 0\.24s/);
+  assert.match(consoleCss, /\.console-view:not\(\[hidden\]\)/);
+  assert.match(consoleCss, /scale\(0\.97\)/);
+  assert.match(premiumCss, /scale\(0\.97\)/);
+  assert.match(pocMotion, /scale\(0\.97\)/);
+  assert.match(consoleCss, /--seg-thumb|\.seg-thumb\[data-ready='true'\]/);
+});
+
+test('frontend entry preloads the critical self-hosted font files', () => {
+  assert.match(pocHtml, /rel="preload"[\s\S]*400-vietnamese\.woff2/);
+  assert.match(pocHtml, /rel="preload"[\s\S]*700-latin\.woff2/);
+});
+
+test('customer chat never surfaces raw gateway errors in its outage banner', () => {
+  const widget = readFileSync(new URL('../src/components/ChatWidget.tsx', import.meta.url), 'utf8');
+  assert.match(widget, /tx\.serviceUnavailable\(brand\.hotline\)/);
+  assert.doesNotMatch(widget, /setStatusMsg\([^;]*d\.error/);
+});
+
+test('restore defaults: both boot scripts wipe app storage only, and only when asked', () => {
+  const wipeOf = (source) => source.match(/const RESET_KEY = [\s\S]*?\n {2}\}\);/)[0];
+  const boots = [pocBoot, read('../../backend/console-ui/boot.js')].map(wipeOf);
+  assert.equal(boots[0], boots[1]);
+
+  const storage = (entries) => {
+    const target = { ...entries };
+    Object.defineProperties(target, {
+      getItem: { value: (key) => target[key] ?? null },
+      setItem: { value: (key, value) => void (target[key] = value) },
+      removeItem: { value: (key) => void delete target[key] },
+    });
+    return target;
+  };
+  const run = (session) => {
+    const local = storage({
+      'guardlab-theme': 'light',
+      'bank-demo-brand': 'red',
+      'guardlab-language': 'en',
+      'bank-poc-dashboard-v6': '{}',
+      other: 'keep',
+    });
+    let onStorage;
+    let reloads = 0;
+    runInNewContext(boots[0], {
+      localStorage: local,
+      sessionStorage: session,
+      window: { addEventListener: (_type, handler) => (onStorage = handler) },
+      location: { reload: () => (reloads += 1) },
+    });
+    return { local, onStorage, reloads: () => reloads };
+  };
+  assert.equal(run(storage({})).local['guardlab-language'], 'en');
+  const flagged = storage({ 'guardlab-reset': '1', 'bank-demo-session': 'x' });
+  const reset = run(flagged);
+  // The skin and theme on screen are kept; everything else of the app goes.
+  assert.deepEqual({ ...reset.local }, { 'guardlab-theme': 'light', 'bank-demo-brand': 'red', other: 'keep' });
+  assert.deepEqual(Object.keys(flagged), []);
+  // Another tab: follows the announcement, ignores the key being cleaned up.
+  reset.onStorage({ key: 'guardlab-reset', newValue: null });
+  assert.equal(reset.reloads(), 0);
+  reset.onStorage({ key: 'guardlab-reset', newValue: '1' });
+  assert.equal(reset.reloads(), 1);
+  assert.equal(flagged['guardlab-reset'], '1');
+});
+
+test('POC restore defaults lives in the refresh menu, next to a plain reload', () => {
+  const app = read('../src/poc/PocApp.tsx');
+  const menu = (name) => app.match(new RegExp(`const ${name} = \\([\\s\\S]*?</PocMenu>`))[0];
+  assert.match(menu('refreshMenu'), /t\.refreshData/);
+  assert.match(menu('refreshMenu'), /factoryReset\(\)/);
+  assert.doesNotMatch(menu('settingsMenu'), /factoryReset/);
+});

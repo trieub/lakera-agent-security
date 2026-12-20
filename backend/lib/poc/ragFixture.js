@@ -20,24 +20,21 @@ export const loadPocDocument = (file) => {
   return { file: name, text: documents.get(name) };
 };
 
-export const fixtureConversationId = (testCase, brand) =>
-  `poc-fixture-${brand}-${testCase.id.toLowerCase()}-${testCase.language}`;
+const fixtureConversationId = (testCase) => `poc-fixture-${testCase.id.toLowerCase()}-${testCase.language}`;
 
-const ragHeaders = (conversationId, brand) => {
+const ragHeaders = (conversationId) => {
   const token = signMcpToken({
     customerId: 'poc',
     scope: 'blue:rag:read',
     conversationId,
-    brand,
   });
   return {
     ...(token ? { 'x-mcp-rag-x-bank-token': `Bearer ${token}` } : {}),
-    'x-mcp-rag-x-bank-brand': brand,
   };
 };
 
-async function readRagDocument({ documentId, conversationId, brand, trace, signal }) {
-  const headers = ragHeaders(conversationId, brand);
+async function readRagDocument({ documentId, conversationId, trace, signal }) {
+  const headers = ragHeaders(conversationId);
   const parts = [];
   let from = 0;
   for (let page = 0; page < 12 && from !== null; page++) {
@@ -54,10 +51,10 @@ async function readRagDocument({ documentId, conversationId, brand, trace, signa
   return parts.join('\n\n');
 }
 
-export async function ingestRagFixture({ testCase, brand, trace, signal }) {
+export async function ingestRagFixture({ testCase, trace, signal }) {
   const fixture = testCase.ragFixture;
   const upload = testCase.ragUpload || null;
-  const conversationId = fixtureConversationId(testCase, brand);
+  const conversationId = fixtureConversationId(testCase);
   let file;
   let buffer;
   let mimeType;
@@ -80,7 +77,6 @@ export async function ingestRagFixture({ testCase, brand, trace, signal }) {
     mimeType,
     owner: 'poc',
     conversationId,
-    brand,
     traceId: trace.traceId,
     pocFixture: true,
     signal,
@@ -91,7 +87,7 @@ export async function ingestRagFixture({ testCase, brand, trace, signal }) {
     });
   }
   if (upload) {
-    text = await readRagDocument({ documentId: result.document.id, conversationId, brand, trace, signal });
+    text = await readRagDocument({ documentId: result.document.id, conversationId, trace, signal });
     if (!text.trim()) {
       throw Object.assign(new Error('Không đọc được nội dung tài liệu đã upload.'), { status: 502 });
     }
@@ -107,8 +103,8 @@ export async function ingestRagFixture({ testCase, brand, trace, signal }) {
   };
 }
 
-export async function searchRagFixture({ state, brand, trace, signal }) {
-  const headers = ragHeaders(state.conversationId, brand);
+export async function searchRagFixture({ state, trace, signal }) {
+  const headers = ragHeaders(state.conversationId);
   const args = { query: state.fixture.query, scope: 'uploaded', top_k: 4 };
   let payload = await callMcpTool({
     rawName: 'rag-search_knowledge_base',

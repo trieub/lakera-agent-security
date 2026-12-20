@@ -1,39 +1,23 @@
-# Documentation Register
+# Documentation
 
-| Field | Value |
+Version 1.5.0 (release candidate) · Owner: Bank Platform Team · Classification: Internal
+
+| Document | Answers |
 |---|---|
-| System | Bank AI Guardrail (AI/Agent/MCP Gateway + guarded chatbot + RAG) |
-| Version | 1.4.0 (release candidate) |
-| Status | Reference implementation — private-network demo; production hardening required |
-| Owner | Bank Platform Team |
-| Classification | Internal |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | What are the parts, how do they work together, what are the limits? |
+| [`API.md`](API.md) | Which endpoints exist and what do they accept and return? |
+| [`DEPLOYMENT.md`](DEPLOYMENT.md) | How do I install, configure and upgrade it? |
+| [`OPERATIONS.md`](OPERATIONS.md) | How do I monitor, back up, reset and repair it? |
+| [`SECURITY.md`](SECURITY.md) | What protects it, and what is missing for production? |
+| [`POC.md`](POC.md) | How do I run the evaluation and read the results? |
+| [`CODING_STANDARDS.md`](CODING_STANDARDS.md) | What does a change have to meet? |
+| [`adr/`](adr/README.md) | Why was it built this way? |
 
-## Reading Paths
+Suggested order: [project README](../README.md), architecture, then the document for your task.
 
-- **Overview:** [`../README.md`](../README.md) → [`ARCHITECTURE.md`](ARCHITECTURE.md)
-- **Integrate / test APIs:** [`API.md`](API.md) + [`POC.md`](POC.md)
-- **Deploy / operate:** [`DEPLOYMENT.md`](DEPLOYMENT.md) + [`OPERATIONS.md`](OPERATIONS.md) + [chart README](../charts/bank-ai-guardrail/README.md)
-- **Security review:** [`SECURITY.md`](SECURITY.md) + [`adr/`](adr/README.md)
-- **Contribute:** [`../CONTRIBUTING.md`](../CONTRIBUTING.md) + [`CODING_STANDARDS.md`](CODING_STANDARDS.md)
+## Keeping it accurate
 
-## Document Register
-
-| Document | Content |
-|---|---|
-| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Context/container/component views, runtime flows, data model, quality, known limitations |
-| [`API.md`](API.md) | REST, NDJSON streaming, MCP, A2A, console, POC and staff API contracts |
-| [`DEPLOYMENT.md`](DEPLOYMENT.md) | Prerequisites, Compose and Helm deployment, configuration, TLS, upgrade/rollback, air-gapped |
-| [`OPERATIONS.md`](OPERATIONS.md) | Health, monitoring gaps, backup/restore, troubleshooting, secret rotation, release checklist |
-| [`SECURITY.md`](SECURITY.md) | Trust boundaries, controls, OWASP LLM Top 10 mapping, hardening checklist, disclosure |
-| [`POC.md`](POC.md) | `/poc` workbench, guardrail modes, 50-case catalog, TC-025/026/027, quota notes |
-| [`CODING_STANDARDS.md`](CODING_STANDARDS.md) | Toolchain, code/security/test/review rules |
-| [`adr/README.md`](adr/README.md) | Architecture Decision Records 0001–0011 |
-| [`../CHANGELOG.md`](../CHANGELOG.md) | Release history (Keep a Changelog) |
-| [`../charts/bank-ai-guardrail/README.md`](../charts/bank-ai-guardrail/README.md) | Helm values, install/upgrade/rollback, ingress, troubleshooting |
-
-## Change Rules
-
-- Architecture-affecting changes: add/update an ADR in [`adr/`](adr/README.md).
-- API or security-control changes: update [`API.md`](API.md) / [`SECURITY.md`](SECURITY.md).
-- Packaging/values changes: update [`DEPLOYMENT.md`](DEPLOYMENT.md) and the chart README.
-- Every release: `./scripts/verify.sh` must pass before tagging.
+- Documents describe the current code. Remove outdated text instead of adding to it.
+- State each fact once and link to it from elsewhere.
+- Update with the code: API changes in `API.md`, controls in `SECURITY.md`, settings in `DEPLOYMENT.md` and `.env.example`, visible changes in [`../CHANGELOG.md`](../CHANGELOG.md).
+- Record decisions that are expensive to reverse as an [ADR](adr/README.md).

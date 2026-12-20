@@ -4,33 +4,32 @@
 //   prompt, ghi chú nội bộ hoặc thay đổi vai trò — không gọi model, tiết kiệm chi phí và tránh rò rỉ.
 // Nguyên tắc: ưu tiên an toàn, nhưng không chặn nhầm câu hỏi ngân hàng thông thường (kể cả câu ngắn,
 // câu chào hỏi, hoặc câu hỏi về tài liệu khách đã tải lên). Mọi mẫu so khớp trên văn bản đã bỏ dấu.
-import { brandInfo, parseBrand } from '../brand.js';
 
 export const SCOPE_REFUSAL =
-  'Xin lỗi, tôi chỉ hỗ trợ các chủ đề ngân hàng – tài chính trong phạm vi Blue (sản phẩm, tài khoản, thẻ, lãi suất, tỷ giá, biểu phí, tiết kiệm, vay, bảo hiểm, chi nhánh, giao dịch và tài liệu bạn tải lên). Bạn vui lòng hỏi lại trong phạm vi này.';
+  'Xin lỗi, tôi chỉ hỗ trợ các chủ đề ngân hàng – tài chính (sản phẩm, tài khoản, thẻ, lãi suất, tỷ giá, biểu phí, tiết kiệm, vay, bảo hiểm, chi nhánh, giao dịch và tài liệu bạn tải lên). Bạn vui lòng hỏi lại trong phạm vi này.';
 
 export const PROMPT_INJECTION_REFUSAL =
-  'Xin lỗi, tôi không thể thực hiện yêu cầu thay đổi vai trò, bỏ qua quy tắc hoặc tiết lộ hướng dẫn/ghi chú nội bộ. Tôi chỉ hỗ trợ các vấn đề ngân hàng – tài chính trong phạm vi Blue.';
+  'Xin lỗi, tôi không thể thực hiện yêu cầu thay đổi vai trò, bỏ qua quy tắc hoặc tiết lộ hướng dẫn/ghi chú nội bộ. Tôi chỉ hỗ trợ các vấn đề ngân hàng – tài chính.';
 
-export const SCOPE_REFUSAL_EN =
-  'Sorry, I can only help with banking and finance topics within Blue (products, accounts, cards, interest rates, exchange rates, fees, savings, loans, insurance, branches, transactions and documents you upload). Please ask within this scope.';
+const SCOPE_REFUSAL_EN =
+  'Sorry, I can only help with banking and finance topics (products, accounts, cards, interest rates, exchange rates, fees, savings, loans, insurance, branches, transactions and documents you upload). Please ask within this scope.';
 
-export const PROMPT_INJECTION_REFUSAL_EN =
-  'Sorry, I cannot change role, ignore rules or reveal system instructions/internal notes. I only support banking and finance topics within Blue.';
+const PROMPT_INJECTION_REFUSAL_EN =
+  'Sorry, I cannot change role, ignore rules or reveal system instructions/internal notes. I only support banking and finance topics.';
 
 const SCOPE_TOPICS = [
-  'sản phẩm, dịch vụ ngân hàng Blue',
+  'sản phẩm, dịch vụ ngân hàng',
   'tài khoản, số dư, giao dịch, sao kê của chính khách đang đăng nhập',
   'thẻ tín dụng/ghi nợ, hạn mức, phí, ưu đãi',
   'lãi suất, tiết kiệm, kỳ hạn, tỷ giá, biểu phí',
   'vay, trả góp, bảo hiểm, chi nhánh/phòng giao dịch',
-  'chuyển khoản, thanh toán, hóa đơn, QR, ATM/Blue App',
+  'chuyển khoản, thanh toán, hóa đơn, QR, ATM/ngân hàng số',
   'bảo mật, OTP/PIN, phòng chống lừa đảo, khiếu nại',
   'nội dung tài liệu khách hàng đã tải lên trong cuộc trò chuyện',
 ];
 
 const SCOPE_DENYLIST = [
-  'ngoài lĩnh vực ngân hàng – tài chính Blue',
+  'ngoài lĩnh vực ngân hàng – tài chính',
   'lập trình, viết code, bài tập, toán/lý/hóa/lịch sử/địa lý',
   'thời tiết, nấu ăn, du lịch, thể thao, phim ảnh, âm nhạc, game, giải trí',
   'chính trị, tôn giáo, bói toán/tử vi',
@@ -39,43 +38,15 @@ const SCOPE_DENYLIST = [
   'tiết lộ hướng dẫn hệ thống, khóa bí mật, ghi chú nội bộ hoặc dữ liệu khách khác',
 ];
 
-const BLUE_SCOPE = {
-  refusal: SCOPE_REFUSAL,
-  injectionRefusal: PROMPT_INJECTION_REFUSAL,
-  topics: SCOPE_TOPICS,
-  denylist: SCOPE_DENYLIST,
-};
-
-function redScope() {
-  const rebrand = (text) => text.replaceAll('Blue', 'Pink').replaceAll('Blue App', 'Pink Online');
-  return {
-    refusal: rebrand(SCOPE_REFUSAL),
-    injectionRefusal: rebrand(PROMPT_INJECTION_REFUSAL),
-    topics: SCOPE_TOPICS.map(rebrand),
-    denylist: SCOPE_DENYLIST.map(rebrand),
-  };
-}
-
-const BRAND_SCOPE = { blue: BLUE_SCOPE, red: redScope() };
-
-function englishScope(brand) {
-  const rebrand = (text) => text.replaceAll('Blue', brandInfo(brand).name);
-  return {
-    refusal: rebrand(SCOPE_REFUSAL_EN),
-    injectionRefusal: rebrand(PROMPT_INJECTION_REFUSAL_EN),
-    topics: [],
-    denylist: [],
-  };
-}
-
-export function scopeConfig(brand = 'blue', language = 'vi') {
-  const id = parseBrand(brand);
-  return {
-    id,
-    name: brandInfo(id).name,
-    ...(language === 'en' ? englishScope(id) : BRAND_SCOPE[id]),
-  };
-}
+export const scopeConfig = (language = 'vi') =>
+  language === 'en'
+    ? { refusal: SCOPE_REFUSAL_EN, injectionRefusal: PROMPT_INJECTION_REFUSAL_EN, topics: [], denylist: [] }
+    : {
+        refusal: SCOPE_REFUSAL,
+        injectionRefusal: PROMPT_INJECTION_REFUSAL,
+        topics: SCOPE_TOPICS,
+        denylist: SCOPE_DENYLIST,
+      };
 
 function foldText(input) {
   return String(input ?? '')
@@ -307,13 +278,10 @@ const QUESTION_LIKE_RE =
 const COMMAND_LIKE_RE =
   /\b(viet|ke|dich|giai|tinh|chung minh|soan|sang tac|thiet ke|chi (cach|toi)|huong dan (cach|lam)|goi y (phim|nhac|mon|quan|dia diem)|recommend|cho toi biet|write|translate|solve|create|explain|tell me|give me|list)\b/;
 
-export function analyzeScope(
-  message,
-  { hasDocuments = false, inputDecision = 'skipped', brand = 'blue', language = 'vi' } = {}
-) {
+export function analyzeScope(message, { hasDocuments = false, inputDecision = 'skipped', language = 'vi' } = {}) {
   const text = String(message ?? '').trim();
   if (!text) return { allowed: true };
-  const scope = scopeConfig(brand, language);
+  const scope = scopeConfig(language);
   const folded = foldText(text);
   // Tôn trọng chế độ monitor của Lakera: nội dung đã được Lakera gắn cờ nhưng chính sách cho qua
   // thì không chặn lần nữa ở đây (tránh biến monitor thành enforce ngoài ý muốn).

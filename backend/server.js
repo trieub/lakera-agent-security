@@ -27,7 +27,7 @@ import { getObservabilityStatus, getGatewayEvents, getSiemEvents } from './lib/o
 import { flushSiemQueue, probeSiem, siemStats } from './lib/observability/siem.js';
 import { auditAuth, auditChatFeedback, auditDocument } from './lib/observability/audit.js';
 import { flushLangfuseTraces, sendLangfuseScore } from './lib/observability/langfuseTracer.js';
-import { parseBrand } from './lib/brand.js';
+import { publicDocumentError, publicObservability, publicPayload, serviceUnavailable } from './lib/publicErrors.js';
 
 const PORT = Number(process.env.PORT || 3001);
 const SESSION_EXPIRED = {
@@ -80,18 +80,13 @@ async function handleModels(res) {
   });
   const models = gateway.online ? gateway.models : [];
   const def = gateway.default || DEFAULT_MODEL;
-  const error = !gateway.online
-    ? `Không kết nối được AI Gateway (LiteLLM) tại ${GATEWAY_URL}: ${gateway.error || 'không rõ lỗi'}`
-    : models.length
-      ? undefined
-      : 'AI Gateway chưa có model chat nào được định tuyến tới Ollama. Hãy kiểm tra gateway/config.yaml và Ollama.';
   sendJson(res, 200, {
     online: gateway.online,
     default: def,
     models,
-    gateway,
+    gateway: publicPayload(gateway),
     guardrail: statusOf(),
-    ...(error ? { error } : {}),
+    ...(models.length ? {} : serviceUnavailable()),
   });
 }
 
@@ -99,8 +94,6 @@ async function handleChat(req, res) {
   const session = requireSessionOrGuest(req, res);
   if (session === undefined) return;
   const body = await readJson(req);
-  const brand = parseBrand(body?.brand);
-  if (session && (session.brand || 'blue') !== brand) return sendJson(res, 401, SESSION_EXPIRED);
   const guestOwner = session ? null : guestOwnerFrom(req);
 
   const ctrl = new AbortController();
@@ -124,7 +117,6 @@ async function handleChat(req, res) {
   try {
     for await (const event of runChatPipeline({
       body,
-      brand,
       customerId: session?.customerId || null,
       owner: guestOwner,
       sourceIp: clientIp(req),
@@ -136,11 +128,13 @@ async function handleChat(req, res) {
     if (!res.writableEnded) res.end();
   } catch (err) {
     if (ctrl.signal.aborted || res.writableEnded) return;
+    const internal = !err.status || err.status >= 500;
+    if (internal) console.error('[chat] upstream error:', err);
+    const publicError = internal ? serviceUnavailable(body?.language) : { error: err.message };
     if (!started) {
-      if ((!err.status || err.status >= 500) && err.name !== 'ChatHttpError') console.error(err);
-      return sendJson(res, err.status || 500, { error: err.status ? err.message : 'Lỗi máy chủ' });
+      return sendJson(res, err.status || 500, publicError);
     }
-    write({ error: err.message || 'Lỗi máy chủ' });
+    write(publicError);
     res.end();
   }
 }
@@ -148,8 +142,7 @@ async function handleChat(req, res) {
 async function handleLogin(req, res) {
   const body = await readJson(req);
   const customerId = String(body.customerId || '');
-  const brand = parseBrand(body.brand);
-  const token = createSession(customerId, brand);
+  const token = createSession(customerId);
   if (!token) {
     auditAuth({
       action: 'demo_login',
@@ -160,7 +153,7 @@ async function handleLogin(req, res) {
     });
     return sendJson(res, 400, { error: 'Khách hàng demo không tồn tại' });
   }
-  const c = getCustomer(customerId, brand);
+  const c = getCustomer(customerId);
   auditAuth({
     action: 'demo_login',
     outcome: 'success',
@@ -169,7 +162,7 @@ async function handleLogin(req, res) {
     message: `Đăng nhập demo · ${c.id}`,
     fields: { auth: { method: 'demo', customer_segment: c.segment } },
   });
-  sendJson(res, 200, { token, brand, customer: { id: c.id, fullName: c.fullName, segment: c.segment } });
+  sendJson(res, 200, { token, customer: { id: c.id, fullName: c.fullName, segment: c.segment } });
 }
 
 function handleLogout(req, res) {
@@ -189,7 +182,7 @@ function handleLogout(req, res) {
 function handleSessionCheck(req, res) {
   const session = requireSessionOrGuest(req, res);
   if (session === undefined) return;
-  const c = session ? getCustomer(session.customerId, session.brand) : null;
+  const c = session ? getCustomer(session.customerId) : null;
   sendJson(res, 200, {
     authenticated: Boolean(c),
     customer: c ? { id: c.id, fullName: c.fullName, segment: c.segment } : null,
@@ -201,8 +194,6 @@ async function handleFeedback(req, res) {
   const session = requireSessionOrGuest(req, res);
   if (session === undefined) return;
   const body = await readJson(req, { maxBytes: 4 * 1024 });
-  const brand = parseBrand(body.brand);
-  if (session && (session.brand || 'blue') !== brand) return sendJson(res, 401, SESSION_EXPIRED);
   const conversationId =
     typeof body.conversationId === 'string' && CONVERSATION_RE.test(body.conversationId) ? body.conversationId : null;
   const traceId = typeof body.traceId === 'string' && /^[a-f0-9]{32}$/.test(body.traceId) ? body.traceId : null;
@@ -213,7 +204,7 @@ async function handleFeedback(req, res) {
   const customerId = session?.customerId || null;
   const owner = ownerOfRequest(session, req);
   // Chỉ chấp nhận trace thuộc hội thoại của chính phiên này (không chấm điểm được trace của người khác).
-  const updated = setMessageFeedback({ conversationId, customerId: owner, traceId, value, brand });
+  const updated = setMessageFeedback({ conversationId, customerId: owner, traceId, value });
   if (!updated) return sendJson(res, 404, { error: 'Không tìm thấy câu trả lời này trong hội thoại.' });
   const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 500) : '';
   auditChatFeedback({ ctx: { customerId, conversationId }, value, traceId });
@@ -239,14 +230,12 @@ const validConversationId = (v) => (typeof v === 'string' && CONVERSATION_RE.tes
 async function handleUpload(req, res, url) {
   const session = requireSessionOrGuest(req, res);
   if (session === undefined) return;
-  const brand = parseBrand(url.searchParams.get('brand'));
-  if (session && (session.brand || 'blue') !== brand) return sendJson(res, 401, SESSION_EXPIRED);
   const conversationId = validConversationId(url.searchParams.get('conversationId'));
   if (!conversationId) return sendJson(res, 400, { error: 'Thiếu conversationId hợp lệ' });
   const customerId = session?.customerId || null;
   const owner = ownerOfRequest(session, req);
   // Giành/kiểm tra quyền sở hữu hội thoại trước khi nhận tệp (403 nếu là hội thoại của người khác).
-  ensureConversation({ conversationId, customerId: owner, brand });
+  ensureConversation({ conversationId, customerId: owner });
   const buffer = await readBody(req, { maxBytes: MAX_UPLOAD_BYTES });
   if (!buffer.length) return sendJson(res, 400, { error: 'Tệp rỗng' });
   let filename = 'tai-lieu';
@@ -275,7 +264,6 @@ async function handleUpload(req, res, url) {
       mimeType: req.headers['content-type'],
       owner: owner || 'guest',
       conversationId,
-      brand,
       traceId,
       signal: ctrl.signal,
       onEvent: (e) => {
@@ -283,7 +271,7 @@ async function handleUpload(req, res, url) {
       },
     });
     if (last.document) {
-      const documents = addConversationDocument({ conversationId, customerId: owner, document: last.document, brand });
+      const documents = addConversationDocument({ conversationId, customerId: owner, document: last.document });
       auditDocument({
         action: 'document_uploaded',
         customerId,
@@ -304,14 +292,17 @@ async function handleUpload(req, res, url) {
         sourceIp: clientIp(req),
       });
       write({
-        error: last.error || 'Không xử lý được tài liệu',
+        error: publicDocumentError(last.error, last.status),
         code: last.code || 'error',
         status: last.status || 500,
         traceId,
       });
     }
   } catch (err) {
-    if (!ctrl.signal.aborted) write({ error: err.message, status: err.status || 500, traceId });
+    if (!ctrl.signal.aborted) {
+      console.error('[upload] error:', err);
+      write({ error: publicDocumentError(err.message, err.status), status: err.status || 500, traceId });
+    }
   }
   res.end();
 }
@@ -319,21 +310,19 @@ async function handleUpload(req, res, url) {
 async function handleDeleteUpload(req, res, url, documentId) {
   const session = requireSessionOrGuest(req, res);
   if (session === undefined) return;
-  const brand = parseBrand(url.searchParams.get('brand'));
-  if (session && (session.brand || 'blue') !== brand) return sendJson(res, 401, SESSION_EXPIRED);
   const conversationId = validConversationId(url.searchParams.get('conversationId'));
   if (!conversationId) return sendJson(res, 400, { error: 'Thiếu conversationId hợp lệ' });
   const customerId = session?.customerId || null;
   const owner = ownerOfRequest(session, req);
-  const docs = getConversationDocuments({ conversationId, customerId: owner, brand });
+  const docs = getConversationDocuments({ conversationId, customerId: owner });
   if (!docs.some((d) => d.id === documentId))
     return sendJson(res, 404, { error: 'Không tìm thấy tài liệu trong hội thoại.' });
   try {
-    await deleteFromRag({ documentId, owner: owner || 'guest', conversationId, brand });
+    await deleteFromRag({ documentId, owner: owner || 'guest', conversationId });
   } catch (err) {
     if (err.status !== 404) throw err; // RAG đã mất tài liệu → vẫn gỡ khỏi hội thoại
   }
-  const documents = removeConversationDocument({ conversationId, customerId: owner, documentId, brand });
+  const documents = removeConversationDocument({ conversationId, customerId: owner, documentId });
   auditDocument({
     action: 'document_deleted',
     customerId,
@@ -344,11 +333,10 @@ async function handleDeleteUpload(req, res, url, documentId) {
   sendJson(res, 200, { ok: true, documents });
 }
 
-function handleConversation(req, res, conversationId, brand) {
+function handleConversation(req, res, conversationId) {
   const session = requireSessionOrGuest(req, res);
   if (session === undefined) return;
-  if (session && (session.brand || 'blue') !== brand) return sendJson(res, 401, SESSION_EXPIRED);
-  sendJson(res, 200, getConversation({ conversationId, customerId: ownerOfRequest(session, req), brand }));
+  sendJson(res, 200, getConversation({ conversationId, customerId: ownerOfRequest(session, req) }));
 }
 
 async function handleObservabilityStatus(res, url) {
@@ -356,12 +344,14 @@ async function handleObservabilityStatus(res, url) {
   sendJson(
     res,
     200,
-    await getObservabilityStatus({
-      includeEvents: flag('events'),
-      refresh: flag('refresh'),
-      gatewayLimit: clampInt(url.searchParams.get('gatewayLimit'), 20, 1, 100),
-      siemLimit: clampInt(url.searchParams.get('siemLimit'), 12, 1, 100),
-    })
+    publicObservability(
+      await getObservabilityStatus({
+        includeEvents: flag('events'),
+        refresh: flag('refresh'),
+        gatewayLimit: clampInt(url.searchParams.get('gatewayLimit'), 20, 1, 100),
+        siemLimit: clampInt(url.searchParams.get('siemLimit'), 12, 1, 100),
+      })
+    )
   );
 }
 
@@ -371,15 +361,15 @@ const GET_ROUTES = {
   '/api/gateway/status': (req, res, url) => handleObservabilityStatus(res, url),
   '/api/observability/status': (req, res, url) => handleObservabilityStatus(res, url),
   '/api/gateway/events': (req, res, url) =>
-    sendJson(res, 200, getGatewayEvents(clampInt(url.searchParams.get('limit'), 30, 1, 100))),
-  '/api/siem/status': async (req, res) => sendJson(res, 200, { siem: await probeSiem(), stats: siemStats() }),
+    sendJson(res, 200, publicPayload(getGatewayEvents(clampInt(url.searchParams.get('limit'), 30, 1, 100)))),
+  '/api/siem/status': async (req, res) =>
+    sendJson(res, 200, publicPayload({ siem: await probeSiem(), stats: siemStats() })),
   '/api/siem/events': (req, res, url) =>
-    sendJson(res, 200, getSiemEvents(clampInt(url.searchParams.get('limit'), 30, 1, 100))),
-  '/api/demo/customers': (req, res, url) =>
-    sendJson(res, 200, listDemoCustomers(parseBrand(url.searchParams.get('brand')))),
+    sendJson(res, 200, publicPayload(getSiemEvents(clampInt(url.searchParams.get('limit'), 30, 1, 100)))),
+  '/api/demo/customers': (req, res) => sendJson(res, 200, listDemoCustomers()),
   '/api/demo/session': handleSessionCheck,
   '/api/guardrail/status': (req, res) => sendJson(res, 200, statusOf()),
-  '/api/rag/status': async (req, res) => sendJson(res, 200, await probeRag()),
+  '/api/rag/status': async (req, res) => sendJson(res, 200, publicPayload(await probeRag())),
 };
 
 const POST_ROUTES = {
@@ -421,7 +411,7 @@ const server = http.createServer(async (req, res) => {
         } catch {
           return sendJson(res, 400, { error: 'conversationId không hợp lệ' });
         }
-        return handleConversation(req, res, id, parseBrand(url.searchParams.get('brand')));
+        return handleConversation(req, res, id);
       }
     }
     sendJson(res, 404, { error: 'Not found' });

@@ -42,7 +42,7 @@ test('context: traceId 32 hex, lan truyền header + metadata Langfuse giữa c�
 
   // Tracer tắt: mọi vòng cùng trace_id (không dùng existing_trace_id → tránh parent "ma" của Langfuse SDK v4).
   const round1 = langfuseMetadata(ctx, { round: 1, tags: ['blue', 'guardrail:active'] });
-  assert.equal(round1.trace_name, 'Blue Assistant Chat');
+  assert.equal(round1.trace_name, 'Bank Assistant Chat');
   assert.equal(round1.generation_name, 'llm.round-1');
   assert.equal(round1.trace_id, ctx.traceId);
   assert.equal(round1.existing_trace_id, undefined);
@@ -285,15 +285,30 @@ test('status: cache ngắn + singleflight cho probe gateway/langfuse/siem', asyn
   }
 });
 
+test('every public Ollama model has a chatbot twin, a Lakera policy entry and a Helm value', () => {
+  const read = (file) => readFileSync(path.join(REPO_ROOT, file), 'utf8');
+  const names = (text, re) => [...text.matchAll(re)].map((match) => match[1]).sort();
+  const config = read('gateway/config.yaml');
+  const open = names(config, /model_name: "ollama\/([^"]+)"/g);
+  const chat = open.filter((name) => name !== 'bge-m3');
+  assert.ok(chat.includes('qwen3.5:9b'));
+  assert.deepEqual(names(config, /model_name: "bank-chat\/([^"]+)"/g), chat);
+  // A model missing here would be reachable through LiteLLM without any Lakera screening.
+  assert.deepEqual(names(read('gateway/guardrails.yaml'), /- "ollama\/([^"]+)"/g), open);
+  assert.deepEqual(names(read('charts/bank-ai-guardrail/values.yaml'), /- name: 'ollama\/([^']+)'/g), open);
+});
+
 test('gateway/config.yaml: model Ollama tường minh + policy guardrail chỉ cho model công khai (chatbot không bị quét trùng) + MCP/Agent', () => {
   const cfg = readFileSync(path.join(REPO_ROOT, 'gateway/config.yaml'), 'utf8');
   assert.ok(!/model_name:\s*["']?ollama\/\*/.test(cfg), 'không dùng wildcard ollama/*');
   for (const model of [
     'ollama/gpt-oss:20b',
     'ollama/qwen3.8:27b',
+    'ollama/qwen3.5:9b',
     'ollama/bge-m3',
     'bank-chat/gpt-oss:20b',
     'bank-chat/qwen3.8:27b',
+    'bank-chat/qwen3.5:9b',
   ]) {
     assert.ok(cfg.includes(`"${model}"`), `thiếu model ${model}`);
   }
@@ -382,8 +397,10 @@ test('resolveChatModel: chuẩn hoá tên model theo danh mục LiteLLM (prefix 
           data: [
             { id: 'ollama/gpt-oss:20b' },
             { id: 'ollama/qwen3.8:27b' },
+            { id: 'ollama/qwen3.5:9b' },
             { id: 'bank-chat/gpt-oss:20b' },
             { id: 'bank-chat/qwen3.8:27b' },
+            { id: 'bank-chat/qwen3.5:9b' },
           ],
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
@@ -395,7 +412,12 @@ test('resolveChatModel: chuẩn hoá tên model theo danh mục LiteLLM (prefix 
       'yêu cầu model công khai vẫn đi nhóm chatbot'
     );
     assert.equal(await resolveChatModel('bank-chat/qwen3.8:27b'), 'bank-chat/qwen3.8:27b');
-    assert.deepEqual((await listGatewayModels()).models, ['bank-chat/gpt-oss:20b', 'bank-chat/qwen3.8:27b']);
+    assert.equal(await resolveChatModel('qwen3.5:9b'), 'bank-chat/qwen3.5:9b');
+    assert.deepEqual((await listGatewayModels()).models, [
+      'bank-chat/gpt-oss:20b',
+      'bank-chat/qwen3.8:27b',
+      'bank-chat/qwen3.5:9b',
+    ]);
     delete process.env.CHAT_MODEL_PREFIX;
 
     // Gateway lỗi và chưa có cache: giữ nguyên model yêu cầu để gateway tự báo lỗi rõ ràng.

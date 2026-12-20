@@ -169,9 +169,6 @@
   gap: 6px;
   flex-wrap: wrap;
 }
-.poc-dataset-card {
-  gap: 16px;
-}
 .poc-dataset-head {
   display: flex;
   align-items: flex-start;
@@ -181,19 +178,12 @@
 }
 .poc-dataset-options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 6px;
 }
 .poc-dataset-option {
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
   justify-items: start;
-  gap: 6px;
   text-align: left;
-  padding: 8px 9px;
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  background: var(--surface-0);
   color: inherit;
   cursor: pointer;
 }
@@ -217,20 +207,13 @@
 }
 .poc-dataset-detail {
   display: grid;
-  gap: 6px;
   padding-top: 4px;
-}
-.poc-dataset-summary {
-  display: grid;
-  gap: 4px;
 }
 .poc-dataset-samples {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 6px;
-  max-height: 360px;
   overflow: auto;
 }
 .poc-dataset-samples.compact {
@@ -239,24 +222,17 @@
 }
 .poc-dataset-sample {
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
   background: var(--surface-2);
-  padding: 7px 8px;
   display: grid;
-  gap: 4px;
 }
 .poc-dataset-sample-head {
   display: flex;
   align-items: center;
-  gap: 5px;
   flex-wrap: wrap;
 }
 .poc-dataset-prompt {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.45;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--gl-ink);
 }
@@ -416,11 +392,6 @@
   font-size: 12.5px;
   font-weight: 500;
   color: var(--text-muted);
-}
-.poc-latency-kpi-hint {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  line-height: 1.3;
 }
 .poc-latency-panel {
   border: 1px solid var(--border-subtle);
@@ -1045,24 +1016,6 @@
 }
 .poc-latency-muted {
   color: var(--text-muted);
-}
-.poc-latency-ref-notes {
-  margin: 7px 0 0;
-  padding-left: 15px;
-  font-size: 11.5px;
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-.poc-latency-ref-notes li {
-  margin: 1px 0;
-}
-.poc-latency-proof-caption {
-  margin-left: auto;
-  align-self: flex-start;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-muted);
-  white-space: nowrap;
 }
 .poc-latency-proof .poc-latency-kpis {
   margin-top: 8px;

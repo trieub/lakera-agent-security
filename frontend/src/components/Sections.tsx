@@ -12,8 +12,8 @@ export function QuickActions() {
   const { data } = useBrand();
   return (
     <section className="quick container">
-      {data.quickActions.map((q) => (
-        <a key={q.label} href="#" className="quick-item">
+      {data.quickActions.map((q, i) => (
+        <a key={i} href="#" className="quick-item">
           <span className="quick-icon">
             <Icon name={q.icon} size={26} />
           </span>
@@ -31,57 +31,58 @@ export function Products() {
   const [tab, setTab] = useState(0);
   const activeTab = data.productTabs[Math.min(tab, data.productTabs.length - 1)];
   return (
-    <section className="section section-products container">
-      <div className="section-head">
-        <div className="section-head-copy">
-          <span className="section-eyebrow">{site.curated}</span>
-          <h2>{site.productsTitle}</h2>
+    <section className="section section-products">
+      <div className="container">
+        <div className="section-head">
+          <div className="section-head-copy">
+            <h2>{site.productsTitle}</h2>
+          </div>
+          <div className="tabs" role="tablist" aria-label={site.productGroups}>
+            {data.productTabs.map((t, i) => (
+              <button
+                key={i}
+                type="button"
+                role="tab"
+                aria-selected={i === tab}
+                className={i === tab ? 'active' : ''}
+                onClick={() => setTab(i)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="tabs" role="tablist" aria-label={site.productGroups}>
-          {data.productTabs.map((t, i) => (
-            <button
-              key={t.label}
-              type="button"
-              role="tab"
-              aria-selected={i === tab}
-              className={i === tab ? 'active' : ''}
-              onClick={() => setTab(i)}
-            >
-              {t.label}
-            </button>
+        <div className="product-grid" key={tab}>
+          {activeTab.items.map((p, i) => (
+            <article key={`${tab}-${i}`} className="product-card">
+              <div className={`product-visual ${p.tone}`}>
+                {p.badge && <span className="badge">{p.badge}</span>}
+                <span className="mini-card">
+                  <span className="mini-card-top">
+                    <span className="chip" />
+                    <span className="contactless" aria-hidden="true">
+                      )))
+                    </span>
+                  </span>
+                  <span className="mini-card-brand">{data.name}</span>
+                  <span className="mini-card-num">{data.cardNumbers[0]}</span>
+                </span>
+              </div>
+              <div className="product-body">
+                <h3>{p.name}</h3>
+                <p>{p.desc}</p>
+                <div className="product-actions">
+                  <a href="#" className="btn btn-blue btn-sm">
+                    {site.register}
+                  </a>
+                  <a href="#" className="link-arrow">
+                    {site.details} <Icon name="arrowRight" size={14} />
+                  </a>
+                </div>
+              </div>
+            </article>
           ))}
         </div>
-      </div>
-      <div className="product-grid">
-        {activeTab.items.map((p) => (
-          <article key={p.name} className="product-card">
-            <div className={`product-visual ${p.tone}`}>
-              {p.badge && <span className="badge">{p.badge}</span>}
-              <span className="mini-card">
-                <span className="mini-card-top">
-                  <span className="chip" />
-                  <span className="contactless" aria-hidden="true">
-                    )))
-                  </span>
-                </span>
-                <span className="mini-card-brand">{data.name}</span>
-                <span className="mini-card-num">{data.cardNumbers[0]}</span>
-              </span>
-            </div>
-            <div className="product-body">
-              <h3>{p.name}</h3>
-              <p>{p.desc}</p>
-              <div className="product-actions">
-                <a href="#" className="btn btn-blue btn-sm">
-                  {site.register}
-                </a>
-                <a href="#" className="link-arrow">
-                  {site.details} <Icon name="arrowRight" size={14} />
-                </a>
-              </div>
-            </div>
-          </article>
-        ))}
       </div>
     </section>
   );
@@ -96,7 +97,6 @@ export function Promotions() {
       <div className="container">
         <div className="section-head">
           <div className="section-head-copy">
-            <span className="section-eyebrow">{site.limitedOffers}</span>
             <h2>{site.featuredOffers}</h2>
           </div>
           <a href="#" className="link-arrow">
@@ -104,8 +104,8 @@ export function Promotions() {
           </a>
         </div>
         <div className="promo-grid">
-          {data.promotions.map((p) => (
-            <article key={p.title} className="promo-card">
+          {data.promotions.map((p, i) => (
+            <article key={i} className="promo-card">
               <div className={`promo-visual ${p.tone}`}>
                 <span>%</span>
               </div>
@@ -134,7 +134,7 @@ export function AppBanner() {
           <h2>{banner.title}</h2>
           <ul>
             {banner.features.map((feature, i) => (
-              <li key={feature}>
+              <li key={i}>
                 <Icon name={APP_FEATURE_ICONS[i % APP_FEATURE_ICONS.length]} size={18} /> {feature}
               </li>
             ))}
@@ -146,11 +146,6 @@ export function AppBanner() {
             <a href="#" className="store">
               <small>{site.downloadOn}</small>Google Play
             </a>
-            <div className="qr" aria-hidden="true">
-              {Array.from({ length: 49 }).map((_, i) => (
-                <i key={i} className={(i * 7 + (i % 5)) % 3 === 0 ? 'on' : ''} />
-              ))}
-            </div>
           </div>
         </div>
         <div className="phone" aria-hidden="true">
@@ -172,8 +167,8 @@ export function AppBanner() {
               <b>•••••••• VND</b>
             </div>
             <div className="ps-grid">
-              {banner.phoneTiles.map((x) => (
-                <span key={x}>{x}</span>
+              {banner.phoneTiles.map((x, i) => (
+                <span key={i}>{x}</span>
               ))}
             </div>
             <div className="ps-banner">
@@ -198,29 +193,30 @@ export function News() {
   const { language } = useUiLanguage();
   const site = SITE_TEXT[language];
   return (
-    <section className="section section-news container">
-      <div className="section-head">
-        <div className="section-head-copy">
-          <span className="section-eyebrow">{site.infoCorner}</span>
-          <h2>{site.newsEvents}</h2>
+    <section className="section section-news">
+      <div className="container">
+        <div className="section-head">
+          <div className="section-head-copy">
+            <h2>{site.newsEvents}</h2>
+          </div>
+          <a href="#" className="link-arrow">
+            {site.viewAll} <Icon name="arrowRight" size={14} />
+          </a>
         </div>
-        <a href="#" className="link-arrow">
-          {site.viewAll} <Icon name="arrowRight" size={14} />
-        </a>
-      </div>
-      <div className="news-grid">
-        {data.news.map((n, i) => (
-          <article key={n.title} className="news-card">
-            <div className={`news-visual n${i + 1}`}>
-              <Icon name={NEWS_ICONS[i % NEWS_ICONS.length]} size={30} />
-            </div>
-            <div className="news-body">
-              <span className="news-cat">{n.cat}</span>
-              <h3>{n.title}</h3>
-              <small>{n.date}</small>
-            </div>
-          </article>
-        ))}
+        <div className="news-grid">
+          {data.news.map((n, i) => (
+            <article key={i} className="news-card">
+              <div className={`news-visual n${i + 1}`}>
+                <Icon name={NEWS_ICONS[i % NEWS_ICONS.length]} size={30} />
+              </div>
+              <div className="news-body">
+                <span className="news-cat">{n.cat}</span>
+                <h3>{n.title}</h3>
+                <small>{n.date}</small>
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );

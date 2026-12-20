@@ -3,7 +3,7 @@ FROM ${NODE_IMAGE}
 WORKDIR /app
 COPY mcp ./mcp
 # Dùng chung định nghĩa tool + dữ liệu mẫu với backend; KHÔNG copy data/internal hay ghi chú nội bộ.
-COPY backend/lib/brand.js backend/lib/bankData.js backend/lib/tools.js backend/lib/http.js ./backend/lib/
+COPY backend/lib/bankData.js backend/lib/tools.js backend/lib/http.js ./backend/lib/
 COPY backend/lib/ai/mcpToken.js ./backend/lib/ai/mcpToken.js
 COPY backend/data/public ./backend/data/public
 COPY backend/data/bank ./backend/data/bank

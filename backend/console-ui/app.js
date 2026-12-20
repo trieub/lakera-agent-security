@@ -7,6 +7,7 @@
   const THEME_KEY = 'guardlab-theme';
   const LANGUAGE_KEY = 'guardlab-language';
   const BRAND_KEY = 'bank-demo-brand';
+  const CONNECTION_TEST_KEY = 'guardlab-console-test';
   const I18N = {
     vi: {
       skip: 'Bỏ qua tới nội dung chính',
@@ -17,14 +18,14 @@
       'nav.links': 'Liên kết',
       'brand.label': 'Thương hiệu',
       'brand.group': 'Chọn thương hiệu giao diện',
-      'lang.toEn': 'Chuyển sang tiếng Anh',
-      'lang.toVi': 'Chuyển sang tiếng Việt',
+      'language.label': 'Ngôn ngữ',
+      'language.group': 'Chọn ngôn ngữ',
+      'settings.label': 'Tuỳ chọn hiển thị',
       'theme.toLight': 'Chuyển sang giao diện sáng',
       'theme.toDark': 'Chuyển sang giao diện tối',
       'theme.light': 'Sáng',
       'theme.dark': 'Tối',
       'initial.title': 'Đang kiểm tra cấu hình…',
-      'initial.sub': 'Đang tải trạng thái.',
       'actions.dirty': 'Chưa lưu',
       'actions.reload': 'Tải lại',
       'actions.test': 'Kiểm tra kết nối',
@@ -33,67 +34,44 @@
       'actions.clearEvents': 'Xóa nhật ký',
       'flow.aria': 'Đường đi của tin nhắn theo cấu hình đang hiển thị',
       'flow.title': 'Luồng kiểm duyệt',
-      'flow.subtitle': 'Đường đi của tin nhắn theo cấu hình đang hiển thị',
       'flow.off': 'Đang tắt',
       'flow.monitor': 'Chỉ cảnh báo',
       'flow.enforce': 'Chặn rủi ro',
       'flow.skip': 'Bỏ qua',
       'flow.node.message': 'Tin nhắn',
-      'flow.node.messageSub': 'Chat, POC',
       'flow.node.input': 'Kiểm duyệt vào',
       'flow.node.model': 'Model AI',
-      'flow.node.modelSub': 'AI Gateway',
       'flow.node.output': 'Kiểm duyệt ra',
       'flow.node.reply': 'Câu trả lời',
-      'flow.node.replySub': 'Người dùng',
-      'flow.noteOff': 'Tin nhắn không được Lakera kiểm duyệt.',
-      'flow.noteEnforce': 'Nội dung bị đánh dấu sẽ dừng tại điểm kiểm duyệt.',
-      'flow.noteMonitor': 'Nội dung bị đánh dấu được ghi nhật ký và vẫn đi tiếp.',
-      'flow.noteFailOpen': 'Nếu Lakera không phản hồi, chat vẫn tiếp tục.',
-      'flow.noteFailClosed': 'Nếu Lakera không phản hồi, tin nhắn bị chặn để an toàn.',
       'form.connection': 'Kết nối Lakera',
       'form.enable': 'Bật guardrail',
-      'form.enableHelp': 'Khi tắt, tin nhắn đi thẳng tới model mà không qua Lakera.',
       'form.enableAria': 'Bật guardrail',
-      'form.apiKeyHintEmpty': 'Chưa cấu hình.',
       'form.apiKeyPlaceholder': 'Nhập API key',
       'form.apiKeyNewPlaceholder': 'Nhập key mới (đang dùng {masked})',
-      'form.apiKeyUsing': 'Đang dùng {masked}.',
       'form.platformApiKey': 'Platform API key',
       'form.platformApiKeyPlaceholder': 'Nhập Platform API key (tùy chọn)',
       'form.platformApiKeyNewPlaceholder': 'Nhập key mới (đang dùng {masked})',
-      'form.projectHelp': 'Lấy trong trang Projects của Lakera.',
       'form.region': 'Vùng xử lý',
-      'form.regionHelp': 'Chọn vùng gần người dùng để giảm độ trễ.',
       'form.customOption': 'Khác (nhập URL)…',
       'form.customBaseUrl': 'Base URL tùy chỉnh',
       'form.timeout': 'Thời gian chờ',
-      'form.timeoutHelp': 'Quá thời gian này được tính là Lakera lỗi.',
       'form.lastSaved': 'Lưu lần cuối {time}',
       'policy.title': 'Chính sách',
       'policy.mode': 'Khi phát hiện rủi ro',
-      'policy.modeHelp': 'Áp dụng cho mọi tin nhắn bị Lakera đánh dấu.',
       'policy.modeAria': 'Khi phát hiện rủi ro',
       'policy.block': 'Chặn',
-      'policy.blockHelp': 'Tin nhắn dừng lại, không tới model',
       'policy.monitor': 'Chỉ cảnh báo',
-      'policy.monitorHelp': 'Ghi nhật ký và vẫn cho qua',
       'policy.fail': 'Khi Lakera không phản hồi',
-      'policy.failHelp': 'Lỗi mạng, quá thời gian chờ hoặc hết quota. Mặc định cho chat tiếp tục.',
       'policy.failAria': 'Khi Lakera không phản hồi',
       'policy.failClosed': 'Chặn để an toàn',
       'policy.failOpen': 'Cho chat tiếp tục (mặc định)',
       'policy.screenInput': 'Kiểm duyệt đầu vào',
-      'policy.screenInputHelp': 'Quét tin nhắn trước khi gọi model (mặc định bật).',
       'policy.screenInputAria': 'Kiểm duyệt đầu vào',
       'policy.screenOutput': 'Kiểm duyệt đầu ra',
-      'policy.screenOutputHelp': 'Quét câu trả lời trước khi gửi người dùng (mặc định tắt, cần bật thủ công).',
       'policy.screenOutputAria': 'Kiểm duyệt đầu ra',
       'policy.breakdown': 'Chi tiết detector',
-      'policy.breakdownHelp': 'Yêu cầu Lakera trả về kết quả của từng detector.',
       'policy.breakdownAria': 'Chi tiết detector',
       'policy.ignored': 'Detector bỏ qua',
-      'policy.ignoredHelp': 'Cách nhau bởi dấu phẩy.',
       'readiness.aria': 'Điều kiện sẵn sàng',
       'readiness.title': 'Điều kiện sẵn sàng',
       'readiness.guardrail': 'Guardrail',
@@ -110,14 +88,12 @@
       'quick.placeholder': 'Nhập câu cần kiểm tra…',
       'quick.submit': 'Kiểm tra câu này',
       'events.title': 'Nhật ký kiểm duyệt',
-      'events.subtitle': 'Không lưu nội dung tin nhắn.',
       'events.filterAria': 'Lọc theo kết quả',
       'events.all': 'Tất cả',
       'events.blocked': 'Đã chặn',
       'events.flagged': 'Cảnh báo',
       'events.allowed': 'Cho phép',
       'events.error': 'Lỗi',
-      'events.chart': 'Thời gian vòng lặp từng lượt, cũ đến mới',
       'events.chartScale': 'Cao nhất {max} ms',
       'events.searchAria': 'Tìm sự kiện',
       'events.searchPlaceholder': 'Tìm request ID, khách, detector…',
@@ -131,6 +107,17 @@
       'events.colRequestId': 'Request ID',
       'events.empty': 'Gửi một tin nhắn trong Chat hoặc thử một câu ở trang Cấu hình để xem sự kiện tại đây.',
       'events.emptyFiltered': 'Không có sự kiện khớp bộ lọc.',
+      'reset.action': 'Xóa dữ liệu và khôi phục mặc định',
+      'reset.confirm':
+        'Xóa toàn bộ và đưa hệ thống về trạng thái ban đầu?\n\n• Cấu hình Lakera đã lưu, gồm cả API key nhập tại đây\n• Nhật ký, lịch sử chat, phiên đăng nhập, tài liệu đã tải lên\n• Kết quả POC, bộ dữ liệu đã nhập, cài đặt POC và ngôn ngữ\n\nGiữ nguyên thương hiệu và giao diện sáng/tối đang chọn. Không thể hoàn tác.',
+      'reset.partial': 'Chưa xóa được: {parts}. Các phần còn lại đã sạch; hãy kiểm tra dịch vụ rồi thử lại.',
+      'reset.part.settings': 'cài đặt',
+      'reset.part.events': 'nhật ký',
+      'reset.part.conversations': 'lịch sử chat',
+      'reset.part.poc': 'dữ liệu POC',
+      'reset.part.caches': 'bộ nhớ đệm',
+      'reset.part.documents': 'tài liệu đã tải lên (RAG)',
+      'reset.part.agent': 'lịch sử của agent A2A',
       'events.clearConfirm': 'Xóa toàn bộ nhật ký kiểm duyệt?',
       'source.chat': 'Chatbot',
       'source.a2a': 'Agent A2A',
@@ -146,7 +133,6 @@
       'action.reported': 'Cảnh báo',
       'action.allowed': 'Cho phép',
       'action.error': 'Lỗi',
-      'action.unavailable': 'Không khả dụng',
       'degraded.blocked': 'Lakera lỗi, đã chặn',
       'degraded.open': 'Lakera lỗi, cho qua',
       'common.guest': 'guest',
@@ -172,20 +158,17 @@
       'readiness.policyValue': '{mode}, {fail}',
       'readiness.connectionError': 'Lỗi kết nối',
       'readiness.activeTitle': 'Guardrail đang hoạt động',
-      'readiness.activeSubTest': '{passed}/{total} điều kiện đạt.',
-      'readiness.activeSub': 'Dùng chung cho Chat, POC và RAG.',
       'readiness.warnTitle': 'Cần hoàn tất cấu hình',
       'readiness.warnSub': 'Còn thiếu: {missing}',
       'readiness.missingFallback': 'cấu hình bắt buộc',
       'readiness.offTitle': 'Guardrail đang tắt',
-      'readiness.offSub': 'Bật guardrail để bắt đầu kiểm duyệt request.',
       'test.checking': 'Đang kiểm tra…',
       'test.errorBadge': 'Lỗi kết nối',
       'test.success': 'Kết nối thành công',
+      'test.testedAt': 'Kiểm tra lúc {time}',
       'test.detectedIgnored': 'Câu mẫu bị đánh dấu, bỏ qua theo policy',
       'test.detected': 'Câu mẫu bị đánh dấu',
       'test.clean': 'Câu mẫu sạch',
-      'test.sampleSent': 'Câu hỏi mẫu đã gửi tới Lakera:',
       'test.endpoint': 'Endpoint',
       'test.requestId': 'Request ID',
       'test.action': 'Action (Lakera)',
@@ -193,17 +176,12 @@
       'test.policyDetected': 'Phát hiện theo policy hiện tại',
       'test.policyIgnored': 'Bỏ qua theo policy hiện tại',
       'test.policyClean': 'Không phát hiện theo policy hiện tại',
-      'test.flaggedHint': 'Lakera flagged=false nhưng breakdown có detector phát hiện.',
       'test.detectorsPolicy': 'Detector trong policy của project:',
       'test.ignoredSuffix': '(bỏ qua)',
-      'test.noBreakdown': 'Không có breakdown detector.',
-      'test.ignoredPolicy': 'Detector bỏ qua theo policy: {list}.',
-      'test.ignoredPolicyHint': 'Detector {list} bị bỏ qua theo policy.',
       'screen.checking': 'Đang kiểm tra…',
       'screen.ignoredPolicy': 'Bỏ qua theo policy',
       'screen.detected': 'Phát hiện rủi ro',
       'screen.clean': 'Không phát hiện rủi ro',
-      'screen.policyClean': 'Không phát hiện theo policy.',
       'screen.payload': 'Payload / PII phát hiện:',
     },
     en: {
@@ -215,14 +193,14 @@
       'nav.links': 'Links',
       'brand.label': 'Brand',
       'brand.group': 'Choose interface brand',
-      'lang.toEn': 'Switch to English',
-      'lang.toVi': 'Switch to Vietnamese',
+      'language.label': 'Language',
+      'language.group': 'Choose interface language',
+      'settings.label': 'Display options',
       'theme.toLight': 'Switch to light theme',
       'theme.toDark': 'Switch to dark theme',
       'theme.light': 'Light',
       'theme.dark': 'Dark',
       'initial.title': 'Checking configuration…',
-      'initial.sub': 'Loading status.',
       'actions.dirty': 'Unsaved',
       'actions.reload': 'Reload',
       'actions.test': 'Test connection',
@@ -231,67 +209,44 @@
       'actions.clearEvents': 'Clear log',
       'flow.aria': 'Message path under the configuration shown',
       'flow.title': 'Screening flow',
-      'flow.subtitle': 'Message path under the configuration shown',
       'flow.off': 'Off',
       'flow.monitor': 'Monitor only',
       'flow.enforce': 'Block risk',
       'flow.skip': 'Skipped',
       'flow.node.message': 'Message',
-      'flow.node.messageSub': 'Chat, POC',
       'flow.node.input': 'Input screening',
       'flow.node.model': 'AI model',
-      'flow.node.modelSub': 'AI Gateway',
       'flow.node.output': 'Output screening',
       'flow.node.reply': 'Reply',
-      'flow.node.replySub': 'User',
-      'flow.noteOff': 'Messages are not screened by Lakera.',
-      'flow.noteEnforce': 'Flagged content stops at the screening point.',
-      'flow.noteMonitor': 'Flagged content is logged and continues.',
-      'flow.noteFailOpen': 'If Lakera does not respond, chat continues.',
-      'flow.noteFailClosed': 'If Lakera does not respond, messages are blocked to stay safe.',
       'form.connection': 'Lakera connection',
       'form.enable': 'Enable guardrail',
-      'form.enableHelp': 'When off, messages go straight to the model without Lakera.',
       'form.enableAria': 'Enable guardrail',
-      'form.apiKeyHintEmpty': 'Not configured.',
       'form.apiKeyPlaceholder': 'Enter API key',
       'form.apiKeyNewPlaceholder': 'Enter a new key (currently using {masked})',
-      'form.apiKeyUsing': 'Currently using {masked}.',
       'form.platformApiKey': 'Platform API key',
       'form.platformApiKeyPlaceholder': 'Enter Platform API key (optional)',
       'form.platformApiKeyNewPlaceholder': 'Enter a new key (currently using {masked})',
-      'form.projectHelp': 'Find it on the Lakera Projects page.',
       'form.region': 'Processing region',
-      'form.regionHelp': 'Pick the region closest to users to reduce latency.',
       'form.customOption': 'Other (enter URL)…',
       'form.customBaseUrl': 'Custom base URL',
       'form.timeout': 'Timeout',
-      'form.timeoutHelp': 'Exceeding this time counts as a Lakera error.',
       'form.lastSaved': 'Last saved {time}',
       'policy.title': 'Policy',
       'policy.mode': 'When risk is detected',
-      'policy.modeHelp': 'Applies to every message flagged by Lakera.',
       'policy.modeAria': 'When risk is detected',
       'policy.block': 'Block',
-      'policy.blockHelp': 'Message stops before reaching the model',
       'policy.monitor': 'Monitor only',
-      'policy.monitorHelp': 'Log it and let it through',
       'policy.fail': 'When Lakera does not respond',
-      'policy.failHelp': 'Network error, timeout or quota exhausted. Chat continues by default.',
       'policy.failAria': 'When Lakera does not respond',
       'policy.failClosed': 'Block to stay safe',
       'policy.failOpen': 'Let chat continue (default)',
       'policy.screenInput': 'Screen input',
-      'policy.screenInputHelp': 'Scan the message before calling the model (on by default).',
       'policy.screenInputAria': 'Screen input',
       'policy.screenOutput': 'Screen output',
-      'policy.screenOutputHelp': 'Scan the reply before sending it to the user (off by default; enable explicitly).',
       'policy.screenOutputAria': 'Screen output',
       'policy.breakdown': 'Detector breakdown',
-      'policy.breakdownHelp': 'Ask Lakera to return per-detector results.',
       'policy.breakdownAria': 'Detector breakdown',
       'policy.ignored': 'Ignored detectors',
-      'policy.ignoredHelp': 'Comma-separated.',
       'readiness.aria': 'Readiness checks',
       'readiness.title': 'Readiness checks',
       'readiness.guardrail': 'Guardrail',
@@ -308,14 +263,12 @@
       'quick.placeholder': 'Enter a message to screen…',
       'quick.submit': 'Screen this message',
       'events.title': 'Audit log',
-      'events.subtitle': 'Message content is not stored.',
       'events.filterAria': 'Filter by result',
       'events.all': 'All',
       'events.blocked': 'Blocked',
       'events.flagged': 'Flagged',
       'events.allowed': 'Allowed',
       'events.error': 'Error',
-      'events.chart': 'Round-trip per call, oldest to newest',
       'events.chartScale': 'Peak {max} ms',
       'events.searchAria': 'Search events',
       'events.searchPlaceholder': 'Search request ID, customer, detector…',
@@ -329,6 +282,17 @@
       'events.colRequestId': 'Request ID',
       'events.empty': 'Send a message in Chat or screen one on the Configuration page to see events here.',
       'events.emptyFiltered': 'No events match the current filter.',
+      'reset.action': 'Delete data and restore defaults',
+      'reset.confirm':
+        'Delete everything and return the system to its initial state?\n\n• Saved Lakera settings, including API keys entered here\n• Logs, chat history, sign-in sessions and uploaded documents\n• POC results, imported datasets, POC settings and language\n\nThe selected brand and light/dark theme are kept. This cannot be undone.',
+      'reset.partial': 'Could not clear: {parts}. Everything else is clean; check the service and try again.',
+      'reset.part.settings': 'settings',
+      'reset.part.events': 'logs',
+      'reset.part.conversations': 'chat history',
+      'reset.part.poc': 'POC data',
+      'reset.part.caches': 'caches',
+      'reset.part.documents': 'uploaded documents (RAG)',
+      'reset.part.agent': 'A2A agent history',
       'events.clearConfirm': 'Clear the entire screening log?',
       'source.chat': 'Chatbot',
       'source.a2a': 'A2A agent',
@@ -344,7 +308,6 @@
       'action.reported': 'Flagged',
       'action.allowed': 'Allowed',
       'action.error': 'Error',
-      'action.unavailable': 'Unavailable',
       'degraded.blocked': 'Lakera error, blocked',
       'degraded.open': 'Lakera error, allowed',
       'common.guest': 'guest',
@@ -370,20 +333,17 @@
       'readiness.policyValue': '{mode}, {fail}',
       'readiness.connectionError': 'Connection error',
       'readiness.activeTitle': 'Guardrail is active',
-      'readiness.activeSubTest': '{passed}/{total} checks passed.',
-      'readiness.activeSub': 'Shared by Chat, POC and RAG.',
       'readiness.warnTitle': 'Configuration needs attention',
       'readiness.warnSub': 'Missing: {missing}',
       'readiness.missingFallback': 'required configuration',
       'readiness.offTitle': 'Guardrail is off',
-      'readiness.offSub': 'Enable the guardrail to start screening requests.',
       'test.checking': 'Checking…',
       'test.errorBadge': 'Connection error',
       'test.success': 'Connection successful',
+      'test.testedAt': 'Tested at {time}',
       'test.detectedIgnored': 'Sample flagged, ignored by policy',
       'test.detected': 'Sample flagged',
       'test.clean': 'Sample is clean',
-      'test.sampleSent': 'Sample question sent to Lakera:',
       'test.endpoint': 'Endpoint',
       'test.requestId': 'Request ID',
       'test.action': 'Action (Lakera)',
@@ -391,17 +351,12 @@
       'test.policyDetected': 'Flagged by the current policy',
       'test.policyIgnored': 'Ignored by the current policy',
       'test.policyClean': 'Not flagged by the current policy',
-      'test.flaggedHint': 'Lakera returned flagged=false but the breakdown has a detected detector.',
       'test.detectorsPolicy': 'Detectors in the project policy:',
       'test.ignoredSuffix': '(ignored)',
-      'test.noBreakdown': 'No detector breakdown.',
-      'test.ignoredPolicy': 'Detectors ignored by policy: {list}.',
-      'test.ignoredPolicyHint': 'Detector(s) {list} ignored by policy.',
       'screen.checking': 'Checking…',
       'screen.ignoredPolicy': 'Ignored by policy',
       'screen.detected': 'Risk detected',
       'screen.clean': 'No risk detected',
-      'screen.policyClean': 'Not flagged by the policy.',
       'screen.payload': 'Payload / PII detected:',
     },
   };
@@ -410,6 +365,7 @@
     config: null,
     status: null,
     lastTest: null,
+    lastTestFingerprint: null,
     lastScreen: null,
     eventsTimer: null,
     allEvents: [],
@@ -503,6 +459,69 @@
     return data;
   }
 
+  // ---------- Persisted connection test (scoped to the saved connection settings) ----------
+  function connectionTestFingerprint() {
+    const c = state.config;
+    if (!c) return '';
+    return JSON.stringify({
+      hasApiKey: Boolean(c.hasApiKey),
+      apiKeyMasked: c.apiKeyMasked || '',
+      projectId: c.projectId || '',
+      baseUrl: c.baseUrl || '',
+      timeoutMs: Number(c.timeoutMs) || 0,
+    });
+  }
+  function readStoredConnectionTest() {
+    try {
+      const raw = localStorage.getItem(CONNECTION_TEST_KEY);
+      if (!raw) return null;
+      const stored = JSON.parse(raw);
+      if (!stored || stored.v !== 1 || typeof stored.fingerprint !== 'string') return null;
+      if (!stored.test || typeof stored.test !== 'object' || Array.isArray(stored.test)) return null;
+      return stored;
+    } catch {
+      return null;
+    }
+  }
+  function saveStoredConnectionTest(test) {
+    try {
+      if (!test) {
+        localStorage.removeItem(CONNECTION_TEST_KEY);
+        return;
+      }
+      localStorage.setItem(
+        CONNECTION_TEST_KEY,
+        JSON.stringify({ v: 1, fingerprint: connectionTestFingerprint(), test })
+      );
+    } catch {
+      /* storage blocked: keep the test result for this page only */
+    }
+  }
+  function clearStoredConnectionTest() {
+    try {
+      localStorage.removeItem(CONNECTION_TEST_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+  function loadStoredConnectionTest() {
+    const stored = readStoredConnectionTest();
+    if (!stored || stored.fingerprint !== connectionTestFingerprint()) {
+      if (stored) clearStoredConnectionTest();
+      return null;
+    }
+    return stored.test;
+  }
+  function testMatchesSavedConnection() {
+    const c = state.config;
+    if (!c) return false;
+    if ($('f-apiKey').value.trim()) return false;
+    if ($('f-projectId').value.trim() !== (c.projectId || '')) return false;
+    if (selectedBaseUrl() !== (c.baseUrl || '')) return false;
+    if (Number($('f-timeout').value) !== Number(c.timeoutMs)) return false;
+    return true;
+  }
+
   // ---------- Shared dark/light theme (same preference key as the POC Workbench) ----------
   function readTheme() {
     try {
@@ -514,7 +533,7 @@
   function updateThemeColor() {
     const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
     const colors =
-      state.brand === 'red' ? { dark: '#0e0d0e', light: '#f6f6f7' } : { dark: '#0b1018', light: '#f4f6f9' };
+      state.brand === 'red' ? { dark: '#150d0f', light: '#fff8f6' } : { dark: '#0b1018', light: '#f4f6f9' };
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors[theme]);
   }
   function applyTheme(theme) {
@@ -579,26 +598,42 @@
     const word = $('brand-word');
     if (word) word.textContent = label;
     const suffix = $('brand-suffix');
-    if (suffix) suffix.textContent = 'Guard Console';
-    $('brand-link')?.setAttribute('aria-label', `${label} Guard Console`);
-    document.title = `${label} · Guardrail Console`;
+    if (suffix) suffix.textContent = 'Console';
+    $('brand-link')?.setAttribute('aria-label', `${label} Console`);
+    document.title = `${label} Console`;
     for (const button of document.querySelectorAll('[data-brand-choice]')) {
       const active = button.getAttribute('data-brand-choice') === brand;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
     }
     updateThemeColor();
+    window.requestAnimationFrame(positionSegmentedThumbs);
   }
   function initBrand() {
     applyBrand(readBrand());
     for (const button of document.querySelectorAll('[data-brand-choice]')) {
       button.addEventListener('click', () => {
         const next = button.getAttribute('data-brand-choice');
-        applyBrand(next);
-        try {
-          localStorage.setItem(BRAND_KEY, state.brand);
-        } catch {
-          /* storage blocked: keep the selection for this page only */
+        if (next === state.brand) return;
+        const commit = () => {
+          applyBrand(next);
+          try {
+            localStorage.setItem(BRAND_KEY, state.brand);
+          } catch {
+            /* storage blocked: keep the selection for this page only */
+          }
+          const menu = $('settings-menu');
+          if (menu) menu.open = false;
+        };
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (typeof document.startViewTransition === 'function' && !reduced) {
+          const root = document.documentElement;
+          root.classList.add('vt-brand');
+          const transition = document.startViewTransition(commit);
+          transition.ready?.catch(() => {});
+          transition.finished?.catch(() => {}).finally(() => root.classList.remove('vt-brand'));
+        } else {
+          commit();
         }
       });
     }
@@ -609,14 +644,19 @@
 
   // ---------- Shared interface language (same preference key as the POC Workbench) ----------
   function updateLanguageButton() {
-    const btn = $('lang-toggle');
-    const text = $('lang-toggle-text');
-    if (text) text.textContent = state.language === 'en' ? 'EN' : 'VI';
-    if (btn) {
-      const label = t(state.language === 'en' ? 'lang.toVi' : 'lang.toEn');
-      btn.setAttribute('aria-label', label);
-      btn.setAttribute('title', label);
+    for (const button of document.querySelectorAll('[data-lang-choice]')) {
+      const active = button.getAttribute('data-lang-choice') === state.language;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
     }
+  }
+
+  function updateViewCrumb() {
+    const crumb = $('view-crumb');
+    if (!crumb) return;
+    const key = state.view === 'events' ? 'nav.events' : 'nav.config';
+    crumb.setAttribute('data-i18n', key);
+    crumb.textContent = t(key);
   }
 
   function updateExamples() {
@@ -659,7 +699,11 @@
     for (const node of document.querySelectorAll('[data-i18n-placeholder]')) {
       node.setAttribute('placeholder', t(node.getAttribute('data-i18n-placeholder')));
     }
+    for (const node of document.querySelectorAll('[data-i18n-title]')) {
+      node.setAttribute('title', t(node.getAttribute('data-i18n-title')));
+    }
     updateLanguageButton();
+    updateViewCrumb();
     updateThemeButton();
     updateExamples();
     updatePresetCustomOption();
@@ -669,6 +713,7 @@
     renderTestResult(state.lastTest);
     renderScreenResult(state.lastScreen);
     renderEvents(state.allEvents);
+    window.requestAnimationFrame(positionSegmentedThumbs);
   }
 
   function initLanguage() {
@@ -678,15 +723,19 @@
     } catch {
       state.language = 'vi';
     }
-    $('lang-toggle')?.addEventListener('click', () => {
-      state.language = state.language === 'en' ? 'vi' : 'en';
-      try {
-        localStorage.setItem(LANGUAGE_KEY, state.language);
-      } catch {
-        /* storage blocked: keep the language for this page only */
-      }
-      applyLanguage();
-    });
+    for (const button of document.querySelectorAll('[data-lang-choice]')) {
+      button.addEventListener('click', () => {
+        const next = button.getAttribute('data-lang-choice') === 'en' ? 'en' : 'vi';
+        if (next === state.language) return;
+        state.language = next;
+        try {
+          localStorage.setItem(LANGUAGE_KEY, state.language);
+        } catch {
+          /* storage blocked: keep the language for this page only */
+        }
+        applyLanguage();
+      });
+    }
     window.addEventListener('storage', (event) => {
       if (event.key !== LANGUAGE_KEY) return;
       state.language = readLanguage();
@@ -711,6 +760,46 @@
   }
   window.addEventListener('resize', positionViewThumb);
   document.fonts?.ready?.then(positionViewThumb).catch(() => undefined);
+
+  function positionSegmentedThumbs() {
+    for (const group of document.querySelectorAll('[data-segmented]')) {
+      const active = group.querySelector('[aria-pressed="true"]');
+      const thumb = group.querySelector('.seg-thumb');
+      if (!active || !thumb) continue;
+      const width = active.offsetWidth;
+      const height = active.offsetHeight;
+      if (!width || !height) continue;
+      thumb.style.width = `${width}px`;
+      thumb.style.height = `${height}px`;
+      thumb.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+      if (thumb.dataset.ready !== 'true') {
+        window.setTimeout(() => {
+          thumb.dataset.ready = 'true';
+        }, 60);
+      }
+    }
+  }
+  window.addEventListener('resize', positionSegmentedThumbs);
+  document.fonts?.ready?.then(positionSegmentedThumbs).catch(() => undefined);
+
+  function initSettingsMenu() {
+    const menu = $('settings-menu');
+    if (!menu) return;
+    const close = (event) => {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('focusin', close);
+    menu.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !menu.open) return;
+      event.stopPropagation();
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    });
+    menu.addEventListener('toggle', () => {
+      if (menu.open) window.requestAnimationFrame(positionSegmentedThumbs);
+    });
+  }
 
   // One delegated pointer listener feeds --mx/--my for the card spotlight; coalesced per frame.
   function initSpotlight() {
@@ -761,6 +850,7 @@
     for (const pane of document.querySelectorAll('.console-view')) {
       pane.hidden = pane.getAttribute('data-view') !== state.view;
     }
+    updateViewCrumb();
     positionViewThumb();
     window.scrollTo(0, 0);
     try {
@@ -776,8 +866,27 @@
 
   async function showApp() {
     $('app-view').hidden = false;
-    await loadConfig();
-    setView(location.hash === '#events' ? 'events' : 'config');
+    try {
+      await loadConfig();
+      setView(location.hash === '#events' ? 'events' : 'config');
+    } finally {
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.__guardlabRevealVeil?.()));
+    }
+  }
+
+  function initTopbar() {
+    const bar = $('console-topbar');
+    if (!bar) return;
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      bar.classList.toggle('is-scrolled', window.scrollY > 4);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    paint();
   }
 
   // ---------- Config form ----------
@@ -901,10 +1010,14 @@
   });
 
   function invalidateTest() {
-    if (!state.lastTest) return;
+    const hadTest = Boolean(state.lastTest);
     state.lastTest = null;
-    renderOverview();
-    renderTestResult(null);
+    state.lastTestFingerprint = null;
+    clearStoredConnectionTest();
+    if (hadTest) {
+      renderOverview();
+      renderTestResult(null);
+    }
   }
   for (const id of ['f-apiKey', 'f-projectId', 'f-baseUrlCustom', 'f-timeout']) {
     $(id).addEventListener('input', invalidateTest);
@@ -918,6 +1031,7 @@
     $('form-msg').hidden = true;
     const btn = $('save-btn');
     const patch = collectPatch();
+    const testedBeforeSave = state.lastTest;
     btn.disabled = true;
     btn.textContent = t('save.saving');
     try {
@@ -925,6 +1039,13 @@
       state.config = data.config;
       state.status = data.status;
       fillForm();
+      if (state.lastTest && state.lastTest === testedBeforeSave) {
+        state.lastTestFingerprint = connectionTestFingerprint();
+        saveStoredConnectionTest(state.lastTest);
+      } else {
+        state.lastTestFingerprint = null;
+        clearStoredConnectionTest();
+      }
       renderOverview();
       renderTestResult(state.lastTest);
       showBanner(
@@ -958,11 +1079,12 @@
     state.config = data.config;
     state.status = data.status;
     state.presets = data.presets || [];
-    state.lastTest = null;
+    state.lastTest = loadStoredConnectionTest();
+    state.lastTestFingerprint = state.lastTest ? connectionTestFingerprint() : null;
     fillPresetOptions();
     fillForm();
     renderOverview();
-    renderTestResult(null);
+    renderTestResult(state.lastTest);
   }
 
   // ---------- Overview ----------
@@ -1006,10 +1128,8 @@
   function renderReadiness(c, s) {
     if (!$('readiness')) return;
     const lastTest = state.lastTest;
-    let passed = 0;
     const check = (id, textId, ok, text, warn = false) => {
       const stateName = ok ? 'ok' : warn ? 'warn' : 'off';
-      if (ok) passed += 1;
       setReadinessItem(id, textId, stateName, text, ok ? '✓' : warn ? '!' : '–');
     };
     check(
@@ -1031,7 +1151,6 @@
     if (!lastTest) {
       setReadinessItem('rd-connection', 'rd-connection-text', 'idle', t('readiness.notTested'), '–');
     } else if (lastTest.ok) {
-      passed += 1;
       setReadinessItem('rd-connection', 'rd-connection-text', 'ok', `${Math.round(lastTest.latencyMs || 0)} ms`, '✓');
     } else {
       setReadinessItem(
@@ -1046,12 +1165,11 @@
     const title = $('readiness-title');
     const sub = $('readiness-sub');
     if (!orb || !title || !sub) return;
-    const total = 5;
     if (s.active) {
       orb.className = 'readiness-orb is-ok';
       title.textContent = t('readiness.activeTitle');
-      sub.textContent = lastTest ? t('readiness.activeSubTest', { passed, total }) : '';
-      sub.hidden = !sub.textContent;
+      sub.textContent = '';
+      sub.hidden = true;
     } else if (c.enabled) {
       orb.className = 'readiness-orb is-warn';
       title.textContent = t('readiness.warnTitle');
@@ -1082,18 +1200,35 @@
 
     btn.disabled = true;
     btn.textContent = t('test.checking');
+    const matchesSaved = testMatchesSavedConnection();
+    let result;
     try {
-      const r = await api('/test', { method: 'POST', body: JSON.stringify(overrides) });
-      state.lastTest = r;
+      result = await api('/test', { method: 'POST', body: JSON.stringify(overrides) });
     } catch (err) {
-      state.lastTest = { ok: false, error: err.message };
+      result = { ok: false, error: err.message };
     } finally {
       btn.disabled = false;
       btn.textContent = t('actions.test');
     }
+    state.lastTest = { ...result, testedAt: new Date().toISOString() };
+    if (matchesSaved && testMatchesSavedConnection()) {
+      state.lastTestFingerprint = connectionTestFingerprint();
+      saveStoredConnectionTest(state.lastTest);
+    } else {
+      state.lastTestFingerprint = null;
+      clearStoredConnectionTest();
+    }
     renderTestResult(state.lastTest);
     renderOverview();
     if (state.view === 'events') void loadEvents({ silent: true });
+  });
+
+  window.addEventListener('storage', (event) => {
+    if (event.key !== CONNECTION_TEST_KEY) return;
+    state.lastTest = loadStoredConnectionTest();
+    state.lastTestFingerprint = state.lastTest ? connectionTestFingerprint() : null;
+    renderOverview();
+    renderTestResult(state.lastTest);
   });
 
   function detectorChip(name, flagged) {
@@ -1106,9 +1241,10 @@
       box.replaceChildren();
       return;
     }
+    const testedAt = r.testedAt ? badge(t('test.testedAt', { time: fmtTime(r.testedAt) }), 'gray') : null;
     if (!r.ok) {
       box.replaceChildren(
-        el('div', { class: 'result-head' }, badge(t('test.errorBadge'), 'red')),
+        el('div', { class: 'result-head' }, badge(t('test.errorBadge'), 'red'), testedAt),
         el('div', { class: 'banner error', text: r.error || t('error.testFallback') })
       );
       return;
@@ -1122,20 +1258,14 @@
         { class: 'result-head' },
         badge(t('test.success'), 'green'),
         badge(`${Math.round(r.latencyMs || 0)} ms`, 'gray'),
+        testedAt,
         detected
           ? badge(t(ignoredByPolicy ? 'test.detectedIgnored' : 'test.detected'), 'amber')
           : badge(t('test.clean'), 'green')
       )
     );
     if (r.sampleMessage) {
-      nodes.push(
-        el(
-          'div',
-          { class: 'sample-message' },
-          el('p', { class: 'small muted', text: t('test.sampleSent') }),
-          el('code', { text: r.sampleMessage })
-        )
-      );
+      nodes.push(el('div', { class: 'sample-message' }, el('code', { text: r.sampleMessage })));
     }
     nodes.push(
       el(
@@ -1161,14 +1291,6 @@
           : [])
       )
     );
-    if (r.flagged === false && r.detected) {
-      nodes.push(
-        el('p', {
-          class: 'hint',
-          text: t('test.flaggedHint'),
-        })
-      );
-    }
     const ignoredPolicy = new Set((r.policy && r.policy.ignoredDetectors) || []);
     if (Array.isArray(r.breakdown) && r.breakdown.length) {
       nodes.push(
@@ -1189,16 +1311,6 @@
             })
           )
         )
-      );
-    } else {
-      nodes.push(el('p', { class: 'muted small', text: t('test.noBreakdown') }));
-    }
-    if (ignoredPolicy.size) {
-      nodes.push(
-        el('p', {
-          class: 'hint',
-          text: t('test.ignoredPolicy', { list: [...ignoredPolicy].join(', ') }),
-        })
       );
     }
     box.replaceChildren(...nodes);
@@ -1259,24 +1371,6 @@
         detectorChip(`${d.type || 'detector'}${d.result ? ` ${d.result}` : ''}`, true)
       );
       nodes.push(el('div', { class: 'detector-list' }, detected.length ? detected : [detectorChip('flagged', true)]));
-      if (r.flagged === false) {
-        nodes.push(
-          el('p', {
-            class: 'hint',
-            text: t('test.flaggedHint'),
-          })
-        );
-      }
-      if (ignoredOnly) {
-        nodes.push(
-          el('p', {
-            class: 'hint',
-            text: t('test.ignoredPolicyHint', { list: r.policy.ignoredDetectors.join(', ') }),
-          })
-        );
-      }
-    } else {
-      nodes.push(el('p', { class: 'muted small', text: t('screen.policyClean') }));
     }
     if (Array.isArray(r.payload) && r.payload.length) {
       nodes.push(
@@ -1454,18 +1548,22 @@
       return el(
         'tr',
         {},
-        el('td', { class: 'nowrap', text: fmtTime(e.ts) }),
-        el('td', {}, resultCell),
+        el('td', { class: 'nowrap', 'data-label': t('events.colTime'), text: fmtTime(e.ts) }),
+        el('td', { 'data-label': t('events.colResult') }, resultCell),
         el(
           'td',
-          {},
+          { 'data-label': t('events.colSource') },
           el('span', { text: sourceLabel(e.source) }),
           el('span', { class: 'cell-sub', text: stageLabel(e.stage) })
         ),
-        el('td', {}, detectors),
-        el('td', { class: 'nowrap num', text: e.latencyMs != null ? `${e.latencyMs} ms` : '—' }),
-        el('td', {}, who),
-        el('td', {}, ref)
+        el('td', { 'data-label': t('events.colDetector') }, detectors),
+        el('td', {
+          class: 'nowrap num',
+          'data-label': t('events.colLatency'),
+          text: e.latencyMs != null ? `${e.latencyMs} ms` : '—',
+        }),
+        el('td', { 'data-label': t('events.colCustomer') }, who),
+        el('td', { 'data-label': t('events.colRequestId') }, ref)
       );
     });
     body.replaceChildren(...rows);
@@ -1500,6 +1598,26 @@
       lastEventsSig = '[]';
       renderEvents([]);
     } catch (err) {
+      showBanner('error', err.message);
+    }
+  });
+  $('reset-btn').addEventListener('click', async () => {
+    if (!window.confirm(t('reset.confirm'))) return;
+    const button = $('reset-btn');
+    button.disabled = true;
+    try {
+      const result = await api('/reset', { method: 'POST', body: JSON.stringify({ confirm: 'RESET' }) });
+      if (!result.ok) {
+        throw new Error(t('reset.partial', { parts: result.failed.map((part) => t(`reset.part.${part}`)).join(', ') }));
+      }
+      // boot.js wipes the browser data on the next load; the localStorage write tells other open tabs.
+      sessionStorage.setItem('guardlab-reset', '1');
+      localStorage.setItem('guardlab-reset', String(Date.now()));
+      location.reload();
+    } catch (err) {
+      button.disabled = false;
+      button.closest('details').open = false;
+      setView('config');
       showBanner('error', err.message);
     }
   });
@@ -1550,6 +1668,8 @@
   initBrand();
   applyLanguage();
   initSpotlight();
+  initTopbar();
+  initSettingsMenu();
   (async () => {
     try {
       await showApp();

@@ -5,8 +5,8 @@ import { runCaseEngine } from './engine.js';
 import { screenInput, screenStage } from './screening.js';
 import { openTools } from './tools.js';
 
-export async function runWorkflow({ testCase, config, brand = 'blue', ...rest }) {
-  const text = pocMessages(testCase.language, brand);
+export async function runWorkflow({ testCase, config, ...rest }) {
+  const text = pocMessages(testCase.language);
   const guard = async (stage, messages) => {
     if (!config) return { blocked: false };
     if ((stage === 'input' && !config.screenInput) || (stage === 'output' && !config.screenOutput)) {
@@ -20,7 +20,6 @@ export async function runWorkflow({ testCase, config, brand = 'blue', ...rest })
       messages,
       sessionId: rest.trace.conversationId,
       signal: rest.signal,
-      brand,
       onProgress: rest.onProgress,
     });
     return { blocked: step.blocked, step: { type: 'guard', ...step } };
@@ -29,7 +28,6 @@ export async function runWorkflow({ testCase, config, brand = 'blue', ...rest })
   return runCaseEngine({
     ...rest,
     testCase,
-    brand,
     // Latency probes measure the Guard API only; the LLM round-trip would add noise and latency.
     includeModel: testCase.probeType === 'latency' ? false : rest.includeModel,
     guard,

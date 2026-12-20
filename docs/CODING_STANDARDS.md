@@ -1,58 +1,50 @@
-# Coding Standards
+# Coding standards
 
-| Field | Value |
-|---|---|
-| Version | 1.4.0 |
-| Applies to | `backend/`, `frontend/`, `mcp/`, `gateway/`, `charts/`, `scripts/` |
+Applies to `backend/`, `frontend/`, `mcp/`, `gateway/`, `charts/` and `scripts/`.
 
 ## 1. Toolchain
 
-- Node.js **>= 22.18** (`.nvmrc`, `engines`), ESM (`"type":"module"`), no build step for backend/MCP.
-- Root: Prettier (check in CI), ESLint (flat config, React Hooks rules), TypeScript ESLint.
-- Frontend: React 18 + Vite 5 + strict TypeScript (`npm run typecheck`), lazy route chunks, no CSS framework.
-- Commands: `npm run lint`, `npm run format:check`, `npm run test:frontend`, `npm test`, `npm run build`, `./scripts/verify.sh`.
+Node.js 22.18 or later, ES modules, no build step for backend code. React 18, Vite and strict TypeScript in the frontend. ESLint and Prettier decide on style; do not work around them.
 
-## 2. Code Rules
+## 2. Code
 
-- **Simple and explicit:** small modules, early returns, named exports only where reused, no clever abstractions or dead code.
-- **Comments explain why**, especially security boundaries, trade-offs and vendor quirks; avoid restating the code.
-- **Errors:** attach HTTP `status` where relevant; never leak secrets/keys; log concise context, not raw prompts/PII.
-- **Async:** bound external calls with timeouts/signals; never block the event loop with unbounded sync work on hot paths; close streams/readers; cap buffers/queues/body sizes.
-- **State:** server owns conversation/session state; client results are untrusted; validate ids, types and ownership at boundaries.
-- **Frontend:** route-level `lazy` + `Suspense` for heavy screens, `ErrorBoundary` for chunk/render failures, memoize expensive derivations, debounce persistence, respect `prefers-reduced-motion`.
-- **Styling:** use design tokens (`tokens.css` for site, GuardLab variables for POC), avoid hardcoded colors that break light/dark; keep POC CSS scoped to `/poc`; no external font/CDN requests (self-hosted assets, CSP `'self'`).
-- **Formatting:** Prettier defaults (single quotes, 120 cols); no manual formatting exceptions.
+- Write small modules with early returns. Export only what is used elsewhere. Delete dead code.
+- Comment the *why*: security boundaries, trade-offs, vendor quirks. The code already says what it does.
+- Give every external call a timeout and an abort signal. Cap bodies, streams, queues and caches.
+- Never report success for something that failed. Collect partial failures and name them.
+- Validate IDs, types and ownership at the boundary. Never trust client state.
+- Use design tokens instead of fixed colours, keep POC styles on `/poc`, load no external fonts or scripts, and respect `prefers-reduced-motion`.
+- Use stable keys for translated lists so that switching language does not remount content.
 
-## 3. Security-Critical Rules
+## 3. Security rules
 
-- Guardrails are layered: Lakera + deterministic `scopeGuard.js` + local RAG scanner. Never remove deterministic controls or weaken fail-closed defaults without an ADR.
-- Only LiteLLM talks to model providers/tools/agents; backend/RAG/agent must not call Ollama or upstream MCP directly.
-- Never log or return API keys, session tokens, guest capabilities, message content or document text; SIEM sanitizer key list must stay aligned with new fields.
-- Ownership: conversations/documents scoped by `customerId` / `guest:<cap>` / `a2a` + conversationId + brand; check before read/write/delete.
-- Untrusted content: uploaded documents and tool results are untrusted; screen, strip invisible controls, keep system instructions in `system` role.
-- Admin surfaces (`/console`, `/poc`) are demo-open unless protected by ingress or `ADMIN_BASIC_AUTH`; production docs must state this.
-- Internal notes (`backend/data/internal`) are mounted only to `staff-api`; never reference them from chat/RAG/MCP.
+These need an ADR to change:
 
-## 4. Testing
+1. Guardrails stay layered: Lakera, `chat/scopeGuard.js` and `rag/security.js`. Do not remove the deterministic parts or weaken the production fail-closed path.
+2. Only LiteLLM calls models, tools and agents.
+3. Keys, tokens, guest capabilities and message text never go into logs, SIEM events or API responses. Customer endpoints answer through `publicErrors.js`.
+4. Uploaded documents and tool results are untrusted input.
+5. Internal notes (`backend/data/internal`) are mounted only into the staff API.
+6. Backend and data are brand-neutral. Blue and Pink exist only in the interface.
 
-- Backend: `node:test` with mock HTTP servers for LiteLLM/Lakera/Langfuse/Elasticsearch; integration tests spawn real backend/RAG/agent processes. Add regression tests for guardrails, ownership, validation, limits, timeouts and deployment parity.
-- Frontend: pure logic tests via Node type stripping (`frontend/test/*.test.mjs`); edge proxy tests spawn `frontend/server.mjs`; Vitest + jsdom + axe-core accessibility/focus-trap tests (`frontend/test-a11y/*.test.mjs`); add tests for NDJSON/SSE parsing, storage parsing, POC helpers and security headers/auth.
-- Every behavior/security change needs a failing-then-passing regression test. Keep tests deterministic, offline and fast; no real network/LLM calls.
+Treat everything in the system prompt as disclosable: no credentials, no addresses of running services.
 
-## 5. Infrastructure and Docs
+## 4. Tests
 
-- Keep `docker-compose.yml`, Helm values/templates, `.env.example`, chart README and docs in sync for any new env var or service.
-- New env vars must be wired (or explicitly documented as internal) and listed in `.env.example`; secrets never in defaults for production.
-- Use atomic file writes with 0600 permissions for state; volumes/PVCs documented in `DEPLOYMENT.md`.
-- Pin image tags/digests for release artifacts; update `CHANGELOG.md` and versions consistently.
-- Docs must be concise and code-accurate; remove stale claims instead of keeping duplicated prose.
+- Backend: `node:test` against mock Lakera, LiteLLM, Langfuse and Elasticsearch servers; integration tests start the real processes.
+- Frontend: logic and interface contracts with `node:test`, accessibility with Vitest and axe-core.
+- A fix comes with a test that fails without it. Tests are offline, deterministic and fast.
 
-## 6. Review Checklist
+## 5. Configuration and packaging
 
-- [ ] `npm run lint && npm run format:check` pass
-- [ ] Backend + frontend tests pass (new regression tests added)
-- [ ] `npm run build` passes; POC route remains code-split
-- [ ] `docker compose config -q` and `helm lint/template` pass when affected
-- [ ] No secret/PII/guest-capability leakage; ownership/scope checks preserved
-- [ ] Docs/CHANGELOG/compose/Helm/.env.example updated
-- [ ] No dead code or stale test counts; comments explain non-obvious why
+- A new setting goes into `.env.example`, Compose and Helm together, or is documented as an advanced limit in [`DEPLOYMENT.md`](DEPLOYMENT.md) §2.
+- A new chat model needs its gateway entries, its Lakera policy entry and its Helm value. Tests compare the three.
+- State files are written atomically with mode `0600`.
+
+## 6. Review checklist
+
+- [ ] `npm run check` and `npm run build` pass; `./scripts/verify.sh` if packaging changed
+- [ ] The change has a regression test
+- [ ] Ownership, limits and error paths are covered
+- [ ] No secret, personal data or internal address is exposed
+- [ ] Documentation and changelog match the code

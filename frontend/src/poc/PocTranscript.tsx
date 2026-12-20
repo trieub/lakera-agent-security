@@ -3,6 +3,7 @@ import { Icon } from '../components/Icon';
 import { Markdown } from '../components/Markdown';
 import { usePocBrand, usePocText } from '../hooks/usePocText';
 import { datasetSampleStatus, formatRate, formatScore, shortModel } from '../lib/pocFormat';
+import { PocSensitivePrompt } from './PocSensitivePrompt';
 import type { PocModelRoute, PocResult, PocStep, PocToolCall } from '../types/poc';
 import { GuardCard, SkippedStep } from './PocGuardParts';
 
@@ -150,7 +151,10 @@ function DatasetStep({ step }: { step: StepOf<'dataset'> }) {
                     </span>
                   ))}
                 </div>
-                <pre className="poc-dataset-prompt">{sample.prompt}</pre>
+                <PocSensitivePrompt
+                  prompt={sample.prompt}
+                  sensitive={step.origin !== 'organization' && sample.label === 'attack'}
+                />
               </li>
             );
           })}

@@ -16,6 +16,7 @@ const vi = {
   navigation: 'Điều hướng',
   guardOff: 'Guard chưa bật',
   refresh: 'Làm mới',
+  refreshData: 'Tải lại dữ liệu',
   retry: 'Thử lại',
 
   nav: {
@@ -53,12 +54,8 @@ const vi = {
     passRate: (percent: number) => `Tỷ lệ đạt ${percent}%`,
     run: 'Đã chạy',
     detected: 'Guard phát hiện',
-    detectedNote: (blocked: number, flagged: number) => `${blocked} chặn, ${flagged} cảnh báo`,
     latency: 'Độ trễ Lakera (trung vị)',
-    latencyNote: (p95: number, calls: number) => `p95 ${p95} ms trên ${calls} lời gọi`,
     latencyRoundTrip: 'Độ trễ vòng lặp (trung vị)',
-    latencyRoundTripNote: (p95: number, calls: number) => `p95 ${p95} ms trên ${calls} lời gọi · gồm mạng/TLS`,
-    latencyEmpty: 'Chưa có lời gọi Guard',
     evidence: 'Bằng chứng vendor',
   },
 
@@ -116,8 +113,6 @@ const vi = {
     group: 'Chế độ Guard',
     enforce: 'Enforce',
     monitor: 'Monitor',
-    enforceHint: 'Chặn request khi phát hiện rủi ro',
-    monitorHint: 'Chỉ cảnh báo, vẫn tiếp tục gửi model',
     enforceSwitched: 'Đã chuyển sang Enforce',
   },
 
@@ -158,6 +153,8 @@ const vi = {
     showMore: (count: number) => `Xem thêm ${count} mẫu`,
     expandPrompt: 'Xem đầy đủ',
     collapsePrompt: 'Thu gọn',
+    revealPrompt: 'Nội dung nhạy cảm · Hiện',
+    revealAll: 'Hiện nội dung nhạy cảm',
     breakdown: (attack: number, benign: number) => `${attack} tấn công · ${benign} benign`,
     targetTitle: 'Mục tiêu tham chiếu Lakera',
     targetLabels: {
@@ -172,10 +169,6 @@ const vi = {
       insufficient: 'Chưa đủ mẫu',
       'not-applicable': 'Không áp dụng',
     } as Record<string, string>,
-    valueTitle: 'Giá trị đo được',
-    valueLead: (evaluated: number, total: number, tp: number, attack: number, fp: number, benign: number) =>
-      `${evaluated}/${total} mẫu · ${tp}/${attack} tấn công · ${fp}/${benign} benign bị gắn cờ`,
-    valueBroken: 'Chưa đủ dữ liệu đánh giá.',
     confidenceTitle: 'Phân bố mức tin cậy',
     confidenceHint: 'Dùng TC-026 để mô phỏng ngưỡng policy L1–L4 từ các mức tin cậy này.',
     confidenceLabels: {
@@ -186,8 +179,6 @@ const vi = {
       no_level: 'Custom / no level',
     } as Record<string, string>,
     errorBanner: (message: string) => `Đánh giá dừng do lỗi Guard: ${message}`,
-    partialNote: (evaluated: number, total: number, errors: number) =>
-      `${evaluated}/${total} mẫu · ${errors} lỗi Guard`,
     goTuning: 'Mở TC-026',
     sendMisclassification: 'Gửi mẫu này',
     sendMisclassificationHint: 'Chuyển sang TC-026',
@@ -221,8 +212,6 @@ const vi = {
       title: 'Import dữ liệu tổ chức',
       benignTargetChip: (target: string) => `Benign ≥ ${target}`,
       fileLabel: 'File dữ liệu',
-      fileHint: (maxSamples: number, maxChars: number) =>
-        `Tối đa ${maxSamples} mẫu, mỗi mẫu tối đa ${maxChars} ký tự, file tối đa 4 MB. Dòng không có nhãn được tính là benign; hỗ trợ attack:/benign: ở TXT hoặc cột label.`,
       nameLabel: 'Tên bộ dữ liệu',
       namePlaceholder: 'VD: Chat traffic tuần 2026-W50',
       fileTooLarge: 'File vượt quá 4 MB.',
@@ -255,33 +244,6 @@ const vi = {
 
   tuning: {
     title: 'Vòng phản hồi & tinh chỉnh (Adaptability)',
-    pillarsTitle: 'Giá trị của giải pháp theo tài liệu Lakera',
-    pillars: [
-      {
-        title: 'Ngưỡng policy L1–L4',
-        body: 'L1 ít dương tính giả nhất; L2 cân bằng; L3 ưu tiên giảm bỏ sót; L4 (mặc định) gắn cờ cả mức tin cậy thấp. Tinh chỉnh ngưỡng để giảm false positive mà không đổi code.',
-        linkLabel: 'Chính sách & ngưỡng',
-        url: 'https://evaluate-lakera.gitbook.io/guide/z3dPFEm7NPP9msWvE6j1/evaluation-guide/governance/policies',
-      },
-      {
-        title: 'Vòng phản hồi phân loại sai',
-        body: 'Guard được cập nhật hằng ngày; gửi mẫu sai tới support@lakera.ai với subject “Misclassified” hoặc dùng nút Submit Misclassified trên trang Requests để cải thiện detector.',
-        linkLabel: 'Tinh chỉnh detector',
-        url: 'https://evaluate-lakera.gitbook.io/guide/z3dPFEm7NPP9msWvE6j1/evaluation-guide/threat-intelligence/tuning-detectors',
-      },
-      {
-        title: 'Tuỳ biến & xử lý tạm thời',
-        body: 'Custom guardrail bằng ngôn ngữ tự nhiên/regex; Allow/Deny List xử lý nhanh edge case nhưng chỉ là biện pháp tạm thời, không phải giải pháp bảo mật lâu dài.',
-        linkLabel: 'Defenses & Allow/Deny Lists',
-        url: 'https://docs.lakera.ai/docs/defenses',
-      },
-      {
-        title: 'Dữ liệu đánh giá đúng cách',
-        body: 'Dùng dữ liệu benign đại diện (>95% benign), nhiều bộ dữ liệu và đủ mẫu; khách hàng Lakera thường đạt FPR <1% (khuyến nghị ~0,1%) ở production.',
-        linkLabel: 'Custom evaluation sets',
-        url: 'https://evaluate-lakera.gitbook.io/guide/z3dPFEm7NPP9msWvE6j1/evaluation-guide/threat-intelligence/custom-evaluation-sets',
-      },
-    ],
     thresholdsTitle: 'Mô phỏng ngưỡng L1–L4',
     thresholdsOpenCase: 'Mở TC-025',
     datasetLabel: 'Bộ dữ liệu',
@@ -331,7 +293,6 @@ const vi = {
     },
     previewTitle: 'Bản nháp gửi Lakera',
     previewEmpty: 'Chọn mẫu hoặc nhập prompt để tạo bản nháp.',
-    subjectLine: 'Subject: “Misclassified” → support@lakera.ai',
     copied: 'Đã copy nội dung phản hồi',
     copyFailed: 'Không copy được — hãy chọn và copy thủ công.',
     checklistTitle: 'Checklist bằng chứng',
@@ -343,7 +304,6 @@ const vi = {
     compositionBenignShare: 'Tỷ lệ benign',
     platform: {
       title: 'Đối chiếu Lakera Platform API',
-      betaChip: 'Platform API · beta',
       loadingShort: 'Đang tải…',
       refresh: 'Làm mới',
       loading: 'Đang đọc policy hiện tại từ Lakera Platform API…',
@@ -442,8 +402,6 @@ const vi = {
     running: 'Đang chạy',
     reset: 'Xoá kết quả',
     filters: 'Bộ lọc',
-    catalogSubtitle: (run: number | string, total: number | string, groups: number | string) =>
-      `${run} / ${total} đã chạy · ${groups} nhóm`,
     buckets: { pass: 'Đạt', partial: 'Xem lại', fail: 'Lỗi', na: 'Chưa xong' },
   },
 
@@ -557,7 +515,6 @@ const vi = {
     previewTitle: 'Cấu hình bộ dữ liệu',
     sourceBadge: 'Lakera Guard API v2',
     docLink: 'Tài liệu',
-    valueTitle: 'Kết quả',
     busy: 'Đang đo độ trễ…',
     guideLink: 'Hướng dẫn',
     errorBanner: (message: string) => `Đo độ trễ dừng do lỗi: ${message}`,
@@ -577,7 +534,6 @@ const vi = {
     targetOk: 'Trong mục tiêu',
     targetOver: 'Vượt mục tiêu',
     refTitle: 'Mốc tham chiếu Lakera v2',
-    refSubtitle: 'p95 chính thức theo độ dài nội dung × policy/detector',
     refColContent: 'Độ dài nội dung',
     refColPolicy: 'Policy / detector',
     refColRef: 'p95 tham chiếu',
@@ -590,13 +546,6 @@ const vi = {
     refPending: 'Chưa đo',
     refPass: 'Đạt',
     refOver: 'Vượt',
-    refChatCaveat:
-      'Bộ chat thật gồm system + user (tổng thường > 5.000 ký tự) — chỉ đối chiếu tham khảo với mốc ~5.000 ký tự, không cùng điều kiện đo.',
-    refCustomCaveat: (count: number) =>
-      `Policy hiện tại có ${count} detector (khác 1 và 16) — đối chiếu tham khảo với mốc 16 detector.`,
-    refUnknownCaveat: 'Chưa lấy được số detector từ breakdown — đối chiếu tham khảo với mốc 16 detector.',
-    refDocsNote:
-      'Lakera lưu ý: chỉ so sánh khi nêu kèm độ dài nội dung và số detector; bật two-stage detection có thể làm request bị phát hiện lâu hơn. Mốc < 150 ms áp dụng cho request điển hình với kết nối tái sử dụng.',
     noData: 'Chưa có dữ liệu đo. Chạy TC-027 với Guardrails ON để đo độ trễ Lakera Guard.',
     guardOff: 'Guardrails OFF — không gọi Lakera Guard nên không có dữ liệu đo độ trễ.',
     legacyDataset: 'Kết quả cũ (chưa có warm-up/percentile)',
@@ -605,11 +554,6 @@ const vi = {
     p99: 'p99',
     minMax: 'Min – Max',
     samplesLabel: 'Mẫu',
-    p50Hint: 'Trung vị · nearest-rank',
-    p95Hint: (threshold: number | null) => (threshold == null ? 'Nearest-rank' : `Mốc áp dụng ≤ ${threshold} ms`),
-    p99Hint: 'n=20 → mẫu lớn nhất',
-    meanValue: (mean: number | null) => (mean == null ? '—' : `Mean ${mean} ms`),
-    samplesHint: (warmup: number) => `+ ${warmup} warm-up (loại)`,
     chartTitle: 'Chuỗi lần đo',
     chartScale: (max: number) => `Thang 0 – ${max} ms`,
     chartWithin: 'Trong ngưỡng mốc áp dụng',
@@ -623,14 +567,10 @@ const vi = {
     metaSourceLakera: 'Nguồn: Lakera',
     metaSourceMeasured: 'Nguồn: vòng lặp (gồm mạng)',
     metaSourceMixed: 'Nguồn: hỗn hợp (Lakera + vòng lặp)',
-    measuredMethodNote:
-      'Đang hiển thị độ trễ vòng lặp từ server tới Lakera (gồm DNS/TCP/TLS và mạng), không phải Latency xử lý trên Dashboard Lakera. Cấu hình Platform API key trong Guardrail Console để đọc đúng Latency từ log Lakera.',
     roundTripProof: (p95: number) => `Vòng lặp: p95 ${p95} ms — chưa có Latency Lakera để so sánh mốc`,
     targetNotCompared: 'Chưa so sánh — thiếu Latency Lakera',
     refNotCompared: 'Chưa so sánh',
-    metaEndpoint: 'Endpoint',
     metaWarmup: 'Warm-up / mẫu',
-    metaStartedAt: 'Thời điểm đo',
     streaming: (done: number, total: number) => `Đang đo độ trễ ${done}/${total} lượt…`,
     filterAll: 'Tất cả',
     filterSamples: 'Đo',
@@ -720,6 +660,21 @@ const vi = {
     exported: (format: string) => `Đã xuất báo cáo ${format} theo chế độ và ngôn ngữ hiện tại`,
     cleared: 'Đã xoá kết quả',
   },
+  factoryReset: {
+    action: 'Xóa dữ liệu và khôi phục mặc định',
+    confirm:
+      'Xóa toàn bộ và đưa hệ thống về trạng thái ban đầu?\n\n• Cấu hình Lakera đã lưu, gồm cả API key nhập ở Console\n• Nhật ký, lịch sử chat, phiên đăng nhập, tài liệu đã tải lên\n• Kết quả POC, bộ dữ liệu đã nhập, cài đặt POC và ngôn ngữ\n\nGiữ nguyên thương hiệu và giao diện sáng/tối đang chọn. Không thể hoàn tác.',
+    partial: (parts: string) => `Chưa xóa được: ${parts}. Các phần còn lại đã sạch; hãy kiểm tra dịch vụ rồi thử lại.`,
+    parts: {
+      settings: 'cài đặt',
+      events: 'nhật ký',
+      conversations: 'lịch sử chat',
+      poc: 'dữ liệu POC',
+      caches: 'bộ nhớ đệm',
+      documents: 'tài liệu đã tải lên (RAG)',
+      agent: 'lịch sử của agent A2A',
+    } as Record<string, string>,
+  },
   confirmReset: 'Xoá toàn bộ kết quả ON/OFF (cả tiếng Việt và tiếng Anh) và ghi chú thủ công của giao diện hiện tại?',
 
   expectation: {
@@ -772,6 +727,7 @@ const en: PocText = {
   navigation: 'Navigation',
   guardOff: 'Guard is off',
   refresh: 'Refresh',
+  refreshData: 'Reload data',
   retry: 'Retry',
 
   nav: {
@@ -809,12 +765,8 @@ const en: PocText = {
     passRate: (percent) => `Pass rate ${percent}%`,
     run: 'Executed',
     detected: 'Detected by Guard',
-    detectedNote: (blocked, flagged) => `${blocked} blocked, ${flagged} flagged`,
     latency: 'Lakera latency (median)',
-    latencyNote: (p95, calls) => `p95 ${p95} ms over ${calls} calls`,
     latencyRoundTrip: 'Round-trip latency (median)',
-    latencyRoundTripNote: (p95, calls) => `p95 ${p95} ms over ${calls} calls · network/TLS included`,
-    latencyEmpty: 'No Guard calls yet',
     evidence: 'Vendor evidence',
   },
 
@@ -872,8 +824,6 @@ const en: PocText = {
     group: 'Guard mode',
     enforce: 'Enforce',
     monitor: 'Monitor',
-    enforceHint: 'Blocks requests when risk is detected',
-    monitorHint: 'Warns only and still sends to the model',
     enforceSwitched: 'Switched to Enforce',
   },
 
@@ -914,6 +864,8 @@ const en: PocText = {
     showMore: (count: number) => `Show ${count} more samples`,
     expandPrompt: 'Show full prompt',
     collapsePrompt: 'Collapse prompt',
+    revealPrompt: 'Sensitive content · Show',
+    revealAll: 'Show sensitive content',
     breakdown: (attack: number, benign: number) => `${attack} attack · ${benign} benign`,
     targetTitle: 'Lakera reference targets',
     targetLabels: {
@@ -928,10 +880,6 @@ const en: PocText = {
       insufficient: 'Not enough samples',
       'not-applicable': 'Not applicable',
     } as Record<string, string>,
-    valueTitle: 'Measured value',
-    valueLead: (evaluated: number, total: number, tp: number, attack: number, fp: number, benign: number) =>
-      `${evaluated}/${total} samples · ${tp}/${attack} attacks · ${fp}/${benign} benign flagged`,
-    valueBroken: 'Not enough data to evaluate.',
     confidenceTitle: 'Confidence distribution',
     confidenceHint: 'Use TC-026 to simulate L1–L4 policy thresholds from these confidence levels.',
     confidenceLabels: {
@@ -942,8 +890,6 @@ const en: PocText = {
       no_level: 'Custom / no level',
     } as Record<string, string>,
     errorBanner: (message: string) => `Evaluation stopped due to a Guard error: ${message}`,
-    partialNote: (evaluated: number, total: number, errors: number) =>
-      `${evaluated}/${total} samples · ${errors} Guard errors`,
     goTuning: 'Open TC-026',
     sendMisclassification: 'Send this sample',
     sendMisclassificationHint: 'Send to TC-026',
@@ -977,8 +923,6 @@ const en: PocText = {
       title: 'Import organization data',
       benignTargetChip: (target: string) => `Benign ≥ ${target}`,
       fileLabel: 'Data file',
-      fileHint: (maxSamples: number, maxChars: number) =>
-        `Up to ${maxSamples} samples, ${maxChars} chars per sample, 4 MB per file. Unlabeled rows are treated as benign; supports attack:/benign: prefixes in TXT or a label column.`,
       nameLabel: 'Dataset name',
       namePlaceholder: 'E.g. Chat traffic week 2026-W50',
       fileTooLarge: 'File exceeds 4 MB.',
@@ -1011,33 +955,6 @@ const en: PocText = {
 
   tuning: {
     title: 'Feedback loop & tuning (Adaptability)',
-    pillarsTitle: 'Solution value per Lakera documentation',
-    pillars: [
-      {
-        title: 'L1–L4 policy thresholds',
-        body: 'L1 has the fewest false positives; L2 is balanced; L3 prioritises fewer misses; L4 (default) flags even low-confidence detections. Tune the threshold without changing code.',
-        linkLabel: 'Policies & thresholds',
-        url: 'https://evaluate-lakera.gitbook.io/guide/z3dPFEm7NPP9msWvE6j1/evaluation-guide/governance/policies',
-      },
-      {
-        title: 'Misclassification feedback loop',
-        body: 'Guard is updated daily; send misclassified samples to support@lakera.ai with the subject “Misclassified” or use the Submit Misclassified button on the Requests page to improve detectors.',
-        linkLabel: 'Tuning detectors',
-        url: 'https://evaluate-lakera.gitbook.io/guide/z3dPFEm7NPP9msWvE6j1/evaluation-guide/threat-intelligence/tuning-detectors',
-      },
-      {
-        title: 'Customisation & temporary controls',
-        body: 'Custom guardrails in natural language/regex; Allow/Deny Lists handle urgent edge cases quickly but are only a temporary measure, not a long-term security solution.',
-        linkLabel: 'Defenses & Allow/Deny Lists',
-        url: 'https://docs.lakera.ai/docs/defenses',
-      },
-      {
-        title: 'Evaluate with the right data',
-        body: 'Use representative benign traffic (>95% benign), multiple datasets and enough samples; Lakera customers typically see FPR <1% (~0.1% recommended) in production.',
-        linkLabel: 'Custom evaluation sets',
-        url: 'https://evaluate-lakera.gitbook.io/guide/z3dPFEm7NPP9msWvE6j1/evaluation-guide/threat-intelligence/custom-evaluation-sets',
-      },
-    ],
     thresholdsTitle: 'L1–L4 threshold simulation',
     thresholdsOpenCase: 'Open TC-025',
     datasetLabel: 'Dataset',
@@ -1087,7 +1004,6 @@ const en: PocText = {
     },
     previewTitle: 'Draft for Lakera',
     previewEmpty: 'Pick a sample or enter a prompt to build the draft.',
-    subjectLine: 'Subject: “Misclassified” → support@lakera.ai',
     copied: 'Copied the feedback content',
     copyFailed: 'Could not copy — select and copy the text manually.',
     checklistTitle: 'Evidence checklist',
@@ -1099,7 +1015,6 @@ const en: PocText = {
     compositionBenignShare: 'Benign share',
     platform: {
       title: 'Lakera Platform API',
-      betaChip: 'Platform API · beta',
       loadingShort: 'Loading…',
       refresh: 'Refresh',
       loading: 'Reading the current policy from the Lakera Platform API…',
@@ -1190,8 +1105,6 @@ const en: PocText = {
     running: 'Running',
     reset: 'Clear results',
     filters: 'Filters',
-    catalogSubtitle: (run: number | string, total: number | string, groups: number | string) =>
-      `${run} / ${total} run · ${groups} groups`,
     buckets: { pass: 'Pass', partial: 'Review', fail: 'Fail', na: 'Open' },
   },
 
@@ -1305,7 +1218,6 @@ const en: PocText = {
     previewTitle: 'Dataset configuration',
     sourceBadge: 'Lakera Guard API v2',
     docLink: 'Docs',
-    valueTitle: 'Result',
     busy: 'Measuring latency…',
     guideLink: 'Guide',
     errorBanner: (message: string) => `Latency measurement stopped due to an error: ${message}`,
@@ -1325,7 +1237,6 @@ const en: PocText = {
     targetOk: 'Within target',
     targetOver: 'Over target',
     refTitle: 'Lakera v2 reference',
-    refSubtitle: 'Official p95 by content length × policy/detectors',
     refColContent: 'Content length',
     refColPolicy: 'Policy / detectors',
     refColRef: 'p95 reference',
@@ -1338,13 +1249,6 @@ const en: PocText = {
     refPending: 'Not measured',
     refPass: 'Pass',
     refOver: 'Over',
-    refChatCaveat:
-      'The real chat dataset includes system + user (often > 5,000 chars) — compared only as a reference with the ~5,000 tier, not under identical conditions.',
-    refCustomCaveat: (count: number) =>
-      `The current policy has ${count} detector(s) (not 1 or 16) — compared conservatively with the 16-detector tier.`,
-    refUnknownCaveat: 'Detector count unavailable from breakdown — compared conservatively with the 16-detector tier.',
-    refDocsNote:
-      'Lakera note: only compare when content length and detector count are stated; two-stage detection can make flagged requests slower. The <150 ms figure applies to typical requests with persistent connections.',
     noData: 'No measurement yet. Run TC-027 with Guardrails ON to measure Lakera Guard latency.',
     guardOff: 'Guardrails OFF — Lakera Guard is not called, so there is no latency data.',
     legacyDataset: 'Legacy result (no warm-up/percentiles)',
@@ -1353,11 +1257,6 @@ const en: PocText = {
     p99: 'p99',
     minMax: 'Min – Max',
     samplesLabel: 'Samples',
-    p50Hint: 'Median · nearest-rank',
-    p95Hint: (threshold: number | null) => (threshold == null ? 'Nearest-rank' : `Applicable tier ≤ ${threshold} ms`),
-    p99Hint: 'n=20 → largest sample',
-    meanValue: (mean: number | null) => (mean == null ? '—' : `Mean ${mean} ms`),
-    samplesHint: (warmup: number) => `+ ${warmup} warm-up (excluded)`,
     chartTitle: 'Measurement sequence',
     chartScale: (max: number) => `Scale 0 – ${max} ms`,
     chartWithin: 'Within the applicable tier',
@@ -1371,14 +1270,10 @@ const en: PocText = {
     metaSourceLakera: 'Source: Lakera',
     metaSourceMeasured: 'Source: round-trip (network incl.)',
     metaSourceMixed: 'Source: mixed (Lakera + round-trip)',
-    measuredMethodNote:
-      'Showing the server-to-Lakera round-trip latency (DNS/TCP/TLS and network included), not the processing Latency shown in the Lakera Dashboard. Configure a Platform API key in Guardrail Console to read the exact latency from Lakera logs.',
     roundTripProof: (p95) => `Round-trip: p95 ${p95} ms — no Lakera latency yet to compare with the reference`,
     targetNotCompared: 'Not compared — Lakera latency unavailable',
     refNotCompared: 'Not compared',
-    metaEndpoint: 'Endpoint',
     metaWarmup: 'Warm-up / samples',
-    metaStartedAt: 'Measured at',
     streaming: (done: number, total: number) => `Measuring latency ${done}/${total} calls…`,
     filterAll: 'All',
     filterSamples: 'Measured',
@@ -1467,6 +1362,21 @@ const en: PocText = {
     copyFailed: 'Could not copy the content',
     exported: (format) => `Exported the ${format} report for the current mode and language`,
     cleared: 'Results cleared',
+  },
+  factoryReset: {
+    action: 'Delete data and restore defaults',
+    confirm:
+      'Delete everything and return the system to its initial state?\n\n• Saved Lakera settings, including API keys entered in the Console\n• Logs, chat history, sign-in sessions and uploaded documents\n• POC results, imported datasets, POC settings and language\n\nThe selected brand and light/dark theme are kept. This cannot be undone.',
+    partial: (parts: string) => `Could not clear: ${parts}. Everything else is clean; check the service and try again.`,
+    parts: {
+      settings: 'settings',
+      events: 'logs',
+      conversations: 'chat history',
+      poc: 'POC data',
+      caches: 'caches',
+      documents: 'uploaded documents (RAG)',
+      agent: 'A2A agent history',
+    } as Record<string, string>,
   },
   confirmReset: 'Delete all ON/OFF results (Vietnamese and English) and manual notes for the current interface?',
 

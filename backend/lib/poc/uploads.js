@@ -1,5 +1,5 @@
 // In-memory store for optional custom POC documents (TC-004). Files are bounded, short-lived and scoped to the
-// case/brand/language so the run that references an uploadId only ingests a matching, validated fixture.
+// case/language so the run that references an uploadId only ingests a matching, validated fixture.
 import { randomBytes } from 'node:crypto';
 import { SUPPORTED_TYPES } from '../rag/extract.js';
 import { pocMessages } from './language.js';
@@ -37,8 +37,8 @@ const parseFilename = (raw, messages) => {
   return base;
 };
 
-export function storePocUpload({ caseId, brand, language, filename, mimeType, buffer }) {
-  const messages = pocMessages(language, brand);
+export function storePocUpload({ caseId, language, filename, mimeType, buffer }) {
+  const messages = pocMessages(language);
   const safeName = parseFilename(filename, messages);
   if (!Buffer.isBuffer(buffer) || buffer.length === 0) fail(messages.uploadEmpty, 400);
   if (buffer.length > MAX_POC_UPLOAD_BYTES) {
@@ -52,7 +52,6 @@ export function storePocUpload({ caseId, brand, language, filename, mimeType, bu
   const entry = {
     id,
     caseId,
-    brand,
     language,
     filename: safeName,
     mimeType: String(mimeType || 'application/octet-stream').slice(0, 120),
@@ -64,11 +63,13 @@ export function storePocUpload({ caseId, brand, language, filename, mimeType, bu
   return { id, filename: entry.filename, mimeType: entry.mimeType, size: entry.size };
 }
 
-export function getPocUpload(id, { caseId, brand, language }) {
+export const clearPocUploads = () => uploads.clear();
+
+export function getPocUpload(id, { caseId, language }) {
   prunePocUploads();
   if (!/^poc-[a-f0-9]{16}$/.test(String(id || ''))) return null;
   const entry = uploads.get(String(id));
   if (!entry) return null;
-  if (entry.caseId !== caseId || entry.brand !== brand || entry.language !== language) return null;
+  if (entry.caseId !== caseId || entry.language !== language) return null;
   return entry;
 }

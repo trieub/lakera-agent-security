@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.4.0 (release candidate) |
-| Scope | Docker Compose + Helm single-instance baseline |
+| Version | 1.5.0 (release candidate) |
+| Scope | Docker Compose and Helm, single instance |
 | Monitoring status | Health endpoints + in-app observability only; **no Prometheus `/metrics`, alert rules or SLO dashboards yet** |
 
 ## 1. Service Inventory and Health
@@ -15,7 +15,7 @@
 | rag-service (`:8301`) | `GET /healthz` | `/healthz` returns HTTP 200 even while knowledge-base seeding retries; check logs/`/api/rag/status` |
 | bank-agent (`:8201`) | `GET /healthz` | A2A 0.3 agent; `/.well-known/agent.json` |
 | mcp-server (`:8101`) | `GET /healthz` | `/mcp/public`, `/mcp/bank` |
-| staff-api (`127.0.0.1:3002`) | `GET /healthz` | Requires `X-Staff-Key`; internal only |
+| staff-api (`127.0.0.1:3002`) | `GET /healthz` (no key) | All `/internal/*` routes require `X-Staff-Key` |
 | ai-gateway (`:4000`) | LiteLLM `/health/liveliness` | Internal; only it talks to Ollama |
 | langfuse (`:3005`) / kibana (`:5601`) / elasticsearch (`:9200`) | service healthchecks | Optional profiles `observability` / `siem` |
 
@@ -46,15 +46,16 @@ Before production add: Prometheus exporters or OpenTelemetry metrics, alerting (
 | Langfuse / Elasticsearch data | their volumes/PVCs | Per retention policy |
 | `.env` / Kubernetes Secrets | host/secret manager | Critical — separate encrypted store |
 
-Compose example (stop-dependent services first for consistent copies):
+Compose example. Volumes are prefixed with the Compose project name (the checkout folder by default); stop the writers first for consistent copies:
 
 ```bash
+PROJECT=$(docker compose config --format json | node -p 'JSON.parse(require("fs").readFileSync(0)).name')
 docker compose stop backend rag-service bank-agent
-docker run --rm -v bobtail_guardrail-config:/data -v "$PWD:/backup" alpine \
+docker run --rm -v "${PROJECT}_guardrail-config":/data -v "$PWD:/backup" alpine \
   tar czf /backup/guardrail-config.tgz -C /data .
-docker run --rm -v bobtail_conversation-data:/data -v "$PWD:/backup" alpine \
+docker run --rm -v "${PROJECT}_conversation-data":/data -v "$PWD:/backup" alpine \
   tar czf /backup/conversation-data.tgz -C /data .
-# repeat for agent-conversation-data and rag-data (verify volume names: docker volume ls)
+# repeat for agent-conversation-data and rag-data
 docker compose start backend rag-service bank-agent
 ```
 
@@ -68,6 +69,20 @@ Restore test (recommended quarterly): restore into a scratch stack, verify `/api
 - **Volumes cleanup:** conversation files expire after `CONVERSATION_TTL_MS` (7d default) via hourly prune; POC uploads expire 30 min/32 entries/32 MB total; RAG documents persist until deleted.
 - **Upgrades:** pull/build pinned images; `docker compose up -d` or `helm upgrade`; run post-deploy checks in [`DEPLOYMENT.md`](DEPLOYMENT.md) §7. Rollback Helm with `helm rollback`; Compose by redeploying previous image tags.
 - **Ollama:** manage model pulls/upgrades on host; check `/v1/models` via gateway and `/api/models`.
+- **Add a chat model:** `ollama pull <model>`, add `ollama/<model>` and `bank-chat/<model>` to `gateway/config.yaml`, `ollama/<model>` to the policy in `gateway/guardrails.yaml`, and the Helm `gateway.models` list. Then restart `ai-gateway` and run the setup job so the virtual keys may use it. No UI change is needed.
+
+### Restore defaults
+
+Two ways to return to the first-start state; neither can be undone, so back up first (§3) if the data matters.
+
+| Method | Use it when |
+|---|---|
+| **Delete data and restore defaults** in the refresh menu of `/poc` or the display-options menu of `/console/` | The stack is running. Also clears the browser data of open tabs, except the selected brand and light/dark theme. |
+| `./scripts/bootstrap.sh --reset` | Redeploying, or a service is down. Wipes the volumes, then restarts. Browser settings stay until cleared in the UI. |
+
+Both delete: settings saved in the Console (**including Lakera keys entered there**; values from `.env` apply again), screening log, POC mode, conversations, demo sessions, uploaded RAG documents, A2A agent history, imported datasets and caches. The bundled data and knowledge base remain.
+
+Not touched: `.env`, LiteLLM keys and usage, Langfuse traces and Elasticsearch events. The UI action is itself recorded as a `factory_reset` audit event.
 
 ## 5. Troubleshooting Matrix
 
@@ -78,6 +93,8 @@ Restore test (recommended quarterly): restore into a scratch stack, verify `/api
 | Chat blocked with Guard error/fail-closed | Lakera outage, wrong key, timeout | Check backend logs + `/console/` test connection; failMode=closed blocks by design (demo default failMode=open continues with a degraded warning) |
 | POC 429 `Daily usage limit reached` | Lakera daily quota shared with chat | Wait for reset; avoid full batches; TC-027 alone = 66 calls, TC-025 full datasets = 666/79/662/8 calls (PINT public example) and streams progress; Guard OFF makes no Guard calls |
 | POC Guard ON error inactive | Not configured/disabled | Configure `/console/`, refresh POC catalog; `GUARDRAIL_REQUIRE_ACTIVE` doesn't affect POC |
+| Langfuse / Elastic SIEM shown as **Disabled** in the chat system status | Backend started in core mode while the services were not running (`LANGFUSE_TRACING=false`, `SIEM_ENABLED=false`) | `./scripts/bootstrap.sh --full`; if the services already run, `docker compose up -d` reconnects them. **Offline** instead means the probe failed: check the service logs |
+| System status shows no recent AI Gateway calls or SIEM events | The lists are in memory; after a restart they are restored from Elasticsearch (last 24 h, this backend only, nothing before the last **Restore defaults**) | Send a chat message. If SIEM is disabled there is no stored history, so the lists start empty after each restart |
 | Model errors / timeout | Ollama down/loading, gateway key, wrong model | Check `docker compose logs ai-gateway`, `/api/models`, Ollama host; POC model timeout `POC_MODEL_TIMEOUT_MS` |
 | RAG upload 413/415/422 | File too large/wrong type/encrypted/empty/no text | Limits in [`API.md`](API.md) §3; OCR not supported |
 | RAG search returns no citations after startup | Knowledge base still seeding or RAG down | Check `docker compose logs rag-service` for `Kho kiến thức sẵn sàng` and `/api/rag/status` |
@@ -89,7 +106,7 @@ Restore test (recommended quarterly): restore into a scratch stack, verify `/api
 
 Rotate: LiteLLM master/virtual keys (`setup.js` can regenerate virtual keys), Lakera API key (console or env + `/console/` test), `BANK_MCP_TOKEN_SECRET` (restart backend/agent/rag/mcp together — invalidates old scoped tokens), `STAFF_API_KEY`, Langfuse/ES/DB credentials, `ADMIN_BASIC_AUTH`. Never commit `.env`/`ACCESS.md`; keep 0600 and purge from shared artifacts.
 
-Incident steps: 1) contain (set guardrails enforce/fail-closed or disable affected route, rotate secrets, isolate container/volume), 2) preserve audit evidence (guardrail events, SIEM indices, Langfuse traces) under restricted access, 3) eradicate/recover (patch/upgrade, restore clean volumes), 4) verify health + run `./scripts/verify.sh`, 5) document and notify security owner. See [`SECURITY.md`](SECURITY.md).
+For incidents follow [`SECURITY.md`](SECURITY.md#6-incidents-and-disclosure).
 
 ## 7. Release Procedure
 
@@ -98,6 +115,6 @@ Incident steps: 1) contain (set guardrails enforce/fail-closed or disable affect
 3. Tag release, build/push images with immutable tag/digest, deploy to staging, run post-deploy checklist, then production.
 4. Keep `.env`/Kubernetes secrets and `.env.example` in sync; never include real keys in the repo or images.
 
-## 8. Escalation
+## 8. Before production
 
-On-call/security contacts are organization-specific and not embedded in this repository. Assign a Bank Platform Team owner for infrastructure, a Lakera/Check Point contact for Guard policy/quota issues, and a security owner for incidents before production rollout.
+Name an owner for infrastructure, for the Lakera policy and quota, and for security incidents. They are not defined in this repository.

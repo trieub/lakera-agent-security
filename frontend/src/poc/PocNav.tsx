@@ -19,7 +19,6 @@ type Props = {
   measure: NavItem[];
   links: NavItem[];
   guardActive: boolean;
-  guardLabel: string;
   gatewayOnline?: boolean;
 };
 
@@ -62,7 +61,7 @@ function Entry({ item, active }: { item: NavItem; active: boolean }) {
 }
 
 /** Primary navigation: labelled on the overview, an icon rail next to the case list, a tab bar on phones. */
-export function PocNav({ activeId, primary, measure, links, guardActive, guardLabel, gatewayOnline }: Props) {
+export function PocNav({ activeId, primary, measure, links, guardActive, gatewayOnline }: Props) {
   const t = usePocText();
   const brand = usePocBrand();
   const listRef = useRef<HTMLDivElement>(null);
@@ -101,11 +100,11 @@ export function PocNav({ activeId, primary, measure, links, guardActive, guardLa
         </div>
         <div
           className={`poc-nav-status ${guardActive ? 'is-ok' : 'is-off'}`}
-          title={guardActive ? `Lakera Guard: ${guardLabel}` : t.guardOff}
+          title={guardActive ? 'Lakera Guard' : t.guardOff}
         >
           <i aria-hidden="true" />
           <span className="poc-nav-label">
-            <strong>{guardActive ? `Lakera Guard: ${guardLabel}` : t.guardOff}</strong>
+            <strong>{guardActive ? 'Lakera Guard' : t.guardOff}</strong>
             {gatewayOnline == null ? null : gatewayOnline ? t.nav.gatewayOnline : t.nav.gatewayOffline}
           </span>
         </div>

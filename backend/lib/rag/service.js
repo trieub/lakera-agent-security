@@ -3,7 +3,7 @@
 // Nạp:   trích xuất → kiểm duyệt Lakera MỘT lần (tài liệu là nội dung không tin cậy: chống prompt injection gián tiếp)
 //        → chia đoạn → embedding qua LiteLLM (`bank-rag/bge-m3` → Ollama) → lưu vector store.
 // Tra:   embedding câu hỏi → tìm hybrid (cosine + từ khoá) trong phạm vi được phép → trả đoạn kèm trích dẫn.
-// Phạm vi: `public` (kho kiến thức Blue, ai cũng đọc được) và `conversation` (tài liệu khách tải lên trong một
+// Phạm vi: `public` (kho kiến thức ngân hàng, ai cũng đọc được) và `conversation` (tài liệu khách tải lên trong một
 // cuộc hội thoại — chỉ chủ hội thoại đó đọc được).
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -23,7 +23,6 @@ import {
 import { appendEvent, isActive, loadConfig } from '../guardrailStore.js';
 import { evaluateDetection, screenWithLakera } from '../guardrail.js';
 import { scanUntrustedText, stripInvisibleControls } from './security.js';
-import { BRAND_IDS, brandInfo, parseBrand } from '../brand.js';
 
 const MAX_CHARS = () => Number(process.env.RAG_MAX_CHARS) || 150_000;
 const MAX_DOCS_PER_CONVERSATION = () => Number(process.env.RAG_MAX_DOCS_PER_CONVERSATION) || 10;
@@ -33,7 +32,6 @@ const SCREEN_WINDOW = 8000;
 const allowPiiInDocuments = () => process.env.RAG_INGEST_ALLOW_PII !== 'false';
 
 // ---------- Phạm vi truy cập ----------
-const brandOf = (meta) => parseBrand(meta?.brand);
 // Curated POC fixture documents (owner `poc`, pocFixture meta) are test inputs screened by the POC Guard ON
 // workflow before the model; other RAG documents keep the deterministic retrieval re-scan filter.
 const isPocFixture = (meta) => meta?.pocFixture === true && meta?.owner === 'poc';
@@ -46,14 +44,12 @@ const normalizeOwner = (owner) => {
   return `${raw.slice(0, 51)}#${createHash('sha256').update(raw).digest('hex').slice(0, 8)}`;
 };
 
-export const principalOf = ({ owner, conversationId, brand } = {}) => ({
+export const principalOf = ({ owner, conversationId } = {}) => ({
   owner: normalizeOwner(owner),
   conversationId: conversationId ? String(conversationId).slice(0, 512) : null,
-  brand: parseBrand(brand),
 });
 
 function canRead(meta, principal) {
-  if (brandOf(meta) !== parseBrand(principal?.brand)) return false;
   if (meta.scope === 'public') return true;
   return Boolean(
     principal?.owner &&
@@ -70,7 +66,6 @@ const publicMeta = (m) => ({
   type: m.type,
   typeLabel: SUPPORTED_TYPES[m.type] || m.type,
   scope: m.scope,
-  brand: brandOf(m),
   pages: m.pages,
   chunks: m.chunks,
   chars: m.chars,
@@ -217,7 +212,6 @@ export async function ingestDocument(opts) {
     onProgress,
   } = opts;
   const principal = principalOf(opts);
-  const brand = principal.brand;
   // Strip path separators and control characters (Unicode category Cc) from the untrusted filename.
   const safeName = String(filename || 'tai-lieu')
     .replace(/[\\/\p{Cc}]/gu, '_')
@@ -237,13 +231,7 @@ export async function ingestDocument(opts) {
   // (store bỏ qua vector khác số chiều) → cho phép nạp lại và thay thế bản cũ thay vì trả duplicate cũ.
   const readableSameContent = pocFixture
     ? []
-    : storeList(
-        (m) =>
-          m.sha256 === sha256 &&
-          m.scope === scope &&
-          brandOf(m) === brand &&
-          (scope === 'public' || canRead(m, principal))
-      );
+    : storeList((m) => m.sha256 === sha256 && m.scope === scope && (scope === 'public' || canRead(m, principal)));
   const same = readableSameContent.filter((m) => m.embeddingModel === model);
   if (same.length) return { document: publicMeta(same[0]), duplicate: true };
   if (scope === 'conversation') {
@@ -342,7 +330,6 @@ export async function ingestDocument(opts) {
     filename: safeName,
     type,
     scope,
-    brand,
     owner: scope === 'public' ? null : principal.owner,
     conversationId: scope === 'public' ? null : principal.conversationId,
     pages: type === 'pdf' ? pages[pages.length - 1]?.page || pages.length : null,
@@ -405,8 +392,7 @@ export async function searchKnowledge({
     .map((h) => ({
       document_id: h.meta.id,
       title: h.meta.title,
-      source:
-        h.meta.scope === 'public' ? `Kho kiến thức ${brandInfo(brandOf(h.meta)).name}` : 'Tài liệu khách hàng tải lên',
+      source: h.meta.scope === 'public' ? 'Kho kiến thức ngân hàng' : 'Tài liệu khách hàng tải lên',
       scope: h.meta.scope,
       page: h.chunk.page,
       chunk: h.chunk.index,
@@ -454,6 +440,13 @@ export function deleteAccessibleDocument({ documentId, principal }) {
   return publicMeta(doc.meta);
 }
 
+/** Xoá mọi tài liệu khách/agent tải lên; kho kiến thức công khai là trạng thái ban đầu nên được giữ. */
+export function clearUploadedDocuments() {
+  const uploaded = storeList((meta) => meta.scope !== 'public');
+  for (const meta of uploaded) storeDelete(meta.id);
+  return uploaded.length;
+}
+
 // ---------- Kho kiến thức công khai ----------
 // Seed từ thư mục markdown (nội dung nội bộ đáng tin cậy → không gọi Lakera mỗi lần khởi động).
 // id ổn định theo tên file; nội dung đổi (sha khác) → nạp lại.
@@ -462,41 +455,44 @@ export async function seedKnowledgeBase(dir, { signal } = {}) {
   try {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.isFile() && /\.(md|txt)$/i.test(entry.name)) {
-        files.push({ path: path.join(dir, entry.name), name: entry.name, brand: 'blue' });
-      } else if (entry.isDirectory() && BRAND_IDS.includes(entry.name) && entry.name !== 'blue') {
-        const subdir = path.join(dir, entry.name);
-        for (const sub of readdirSync(subdir)) {
-          if (/\.(md|txt)$/i.test(sub)) files.push({ path: path.join(subdir, sub), name: sub, brand: entry.name });
-        }
+        files.push({ path: path.join(dir, entry.name), name: entry.name });
+      } else if (entry.isDirectory()) {
+        console.warn(
+          `[rag] Bỏ qua thư mục con ${entry.name}: kho kiến thức dùng chung chỉ đọc tài liệu ở thư mục gốc.`
+        );
       }
     }
-    files.sort((a, b) => `${a.brand}/${a.name}`.localeCompare(`${b.brand}/${b.name}`));
+    files.sort((a, b) => a.name.localeCompare(b.name));
   } catch {
     return { seeded: 0, skipped: 0 };
   }
   let seeded = 0;
   let skipped = 0;
-  for (const { path: filePath, name, brand } of files) {
+  const ids = new Set();
+  for (const { path: filePath, name } of files) {
     const buffer = readFileSync(filePath);
     const slug = name
       .replace(/\.[^.]+$/, '')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
-    const id = `kb-${brand === 'blue' ? '' : `${brand}-`}${slug}`.slice(0, 80);
+    const id = `kb-${slug}`.slice(0, 80);
+    ids.add(id);
     const sha256 = createHash('sha256').update(buffer).digest('hex');
     const existing = getDocument(id);
-    if (
-      existing?.meta.sha256 === sha256 &&
-      existing.meta.embeddingModel === embeddingModel() &&
-      brandOf(existing.meta) === brand
-    ) {
+    if (existing?.meta.sha256 === sha256 && existing.meta.embeddingModel === embeddingModel()) {
       skipped++;
       continue;
     }
     // Không xoá bản cũ trước khi nạp: nếu embedding lỗi, tài liệu cũ vẫn còn trong store để thử lại sau.
-    await ingestDocument({ buffer, filename: name, scope: 'public', trusted: true, id, brand, signal });
+    await ingestDocument({ buffer, filename: name, scope: 'public', trusted: true, id, signal });
     seeded++;
+  }
+  // The store outlives the folder: drop seeded documents whose source file is gone, or chat would keep citing them.
+  if (ids.size) {
+    for (const meta of storeList((m) => m.scope === 'public' && m.id.startsWith('kb-') && !ids.has(m.id))) {
+      storeDelete(meta.id);
+    }
   }
   return { seeded, skipped };
 }

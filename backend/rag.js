@@ -16,6 +16,7 @@ import { verifyMcpToken } from './lib/ai/mcpToken.js';
 import { DocumentError, SUPPORTED_TYPES } from './lib/rag/extract.js';
 import { loadStore } from './lib/rag/store.js';
 import {
+  clearUploadedDocuments,
   deleteAccessibleDocument,
   ingestDocument,
   listAccessibleDocuments,
@@ -27,7 +28,6 @@ import {
 } from './lib/rag/service.js';
 import { flushLangfuseTraces, startTrace } from './lib/observability/langfuseTracer.js';
 import { flushSiemQueue } from './lib/observability/siem.js';
-import { brandInfo, parseBrand } from './lib/brand.js';
 
 const PORT = Number(process.env.RAG_PORT || 8301);
 const MAX_UPLOAD_BYTES = Number(process.env.RAG_MAX_UPLOAD_BYTES) || 5 * 1024 * 1024;
@@ -39,13 +39,9 @@ const bearer = (v) =>
   String(Array.isArray(v) ? v[0] : v || '')
     .replace(/^Bearer\s+/i, '')
     .trim() || null;
-const brandHeader = (req) => {
-  const raw = req.headers['x-bank-brand'];
-  return typeof raw === 'string' && raw.trim() ? parseBrand(raw) : undefined;
-};
-const principalFromToken = (token, scope, brand) => {
+const principalFromToken = (token, scope) => {
   const p = verifyMcpToken(token, { scope });
-  return p ? principalOf({ owner: p.sub, conversationId: p.cid, brand: p.brand || brand }) : null;
+  return p ? principalOf({ owner: p.sub, conversationId: p.cid }) : null;
 };
 const hasValidRagTokenSignature = (token) =>
   Boolean(verifyMcpToken(token, { scope: 'blue:rag:read' }) || verifyMcpToken(token, { scope: 'blue:rag:write' }));
@@ -105,7 +101,7 @@ async function callTool(name, args, { principal, trace }) {
     const hits = await searchKnowledge({
       query: args.query,
       topK: args.top_k,
-      principal: scope === 'public' ? principalOf({ brand: principal.brand }) : principal,
+      principal: scope === 'public' ? principalOf() : principal,
       traceId: trace.enabled ? trace.traceId : undefined,
       parentObservationId: trace.enabled ? span.id : undefined,
       scope,
@@ -139,8 +135,7 @@ async function handleMcp(req, res) {
   if (rawToken && !hasValidRagTokenSignature(rawToken)) {
     return sendJson(res, 401, { error: 'Token RAG không hợp lệ hoặc đã hết hạn.' });
   }
-  const principal =
-    principalFromToken(rawToken, 'blue:rag:read', brandHeader(req)) || principalOf({ brand: brandHeader(req) });
+  const principal = principalFromToken(rawToken, 'blue:rag:read') || principalOf();
   const traceRef = traceFromHeader(req);
   const out = [];
   for (const msg of batch ? payload : [payload]) {
@@ -201,7 +196,7 @@ async function handleMcp(req, res) {
 
 // ---------- REST nội bộ ----------
 async function handleUpload(req, res) {
-  const principal = principalFromToken(bearer(req.headers.authorization), 'blue:rag:write', brandHeader(req));
+  const principal = principalFromToken(bearer(req.headers.authorization), 'blue:rag:write');
   if (!principal?.owner || !principal.conversationId)
     return sendJson(res, 401, { error: 'Thiếu token blue:rag:write hợp lệ' });
   // POC fixture uploads are curated server-side test inputs only: trusted ingest is limited to owner `poc`
@@ -231,10 +226,10 @@ async function handleUpload(req, res) {
   };
   const trace = startTrace({
     traceId,
-    name: `${brandInfo(principal.brand).name === 'Blue' ? 'Blue' : 'Pink'} Document Ingest`,
+    name: 'Bank Document Ingest',
     userId: principal.owner,
     sessionId: principal.conversationId,
-    tags: [principal.brand, 'rag', 'ingest'],
+    tags: ['rag', 'ingest'],
     input: { filename, bytes: buffer.length, content_type: req.headers['content-type'] || null },
   });
   try {
@@ -244,7 +239,6 @@ async function handleUpload(req, res) {
       mimeType: req.headers['content-type'],
       scope: 'conversation',
       ...principal,
-      brand: principal.brand,
       trusted: pocFixture,
       pocFixture,
       traceId,
@@ -291,11 +285,9 @@ const server = http.createServer(async (req, res) => {
       if (rawToken && !hasValidRagTokenSignature(rawToken)) {
         return sendJson(res, 401, { error: 'Token RAG không hợp lệ hoặc đã hết hạn.' });
       }
-      const principal = rawToken
-        ? principalFromToken(rawToken, 'blue:rag:write', brandHeader(req))
-        : principalOf({ brand: brandHeader(req) });
+      const principal = rawToken ? principalFromToken(rawToken, 'blue:rag:write') : principalOf();
       if (!principal) {
-        const publicPrincipal = principalOf({ brand: brandHeader(req) });
+        const publicPrincipal = principalOf();
         const scope = ['public', 'conversation'].includes(url.searchParams.get('scope'))
           ? url.searchParams.get('scope')
           : undefined;
@@ -306,9 +298,15 @@ const server = http.createServer(async (req, res) => {
         : undefined;
       return sendJson(res, 200, { documents: listAccessibleDocuments(principal, { scope }) });
     }
+    if (req.method === 'DELETE' && url.pathname === '/data') {
+      if (!verifyMcpToken(bearer(req.headers.authorization), { scope: 'blue:admin:reset' })) {
+        return sendJson(res, 401, { error: 'Thiếu token blue:admin:reset hợp lệ' });
+      }
+      return sendJson(res, 200, { ok: true, documents: clearUploadedDocuments() });
+    }
     const del = /^\/documents\/([a-z0-9-]{3,81})$/.exec(url.pathname);
     if (req.method === 'DELETE' && del) {
-      const principal = principalFromToken(bearer(req.headers.authorization), 'blue:rag:write', brandHeader(req));
+      const principal = principalFromToken(bearer(req.headers.authorization), 'blue:rag:write');
       if (!principal) return sendJson(res, 401, { error: 'Thiếu token blue:rag:write hợp lệ' });
       return sendJson(res, 200, { ok: true, document: deleteAccessibleDocument({ documentId: del[1], principal }) });
     }

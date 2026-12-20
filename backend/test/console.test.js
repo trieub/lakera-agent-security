@@ -2,11 +2,17 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createConsoleHandler } from '../lib/consoleServer.js';
-import { recentEvents } from '../lib/guardrailStore.js';
+import { loadConfig, recentEvents } from '../lib/guardrailStore.js';
+import { verifyMcpToken } from '../lib/ai/mcpToken.js';
+import { ensureConversation } from '../lib/chat/conversationStore.js';
+import { getPocMode, setPocMode } from '../lib/poc/mode.js';
+import { createOrgDataset, hasOrgDataset } from '../lib/poc/orgDatasets.js';
+import { getPocSessionId } from '../lib/poc/session.js';
+import { createSession, sessionFromRequest } from '../lib/sessions.js';
 
 const API_KEY = 'sk_console_secret_key_987654';
 const PLATFORM_KEY = 'sk_platform_secret_key_765432';
@@ -121,7 +127,18 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(body, /Guardrail Console/);
   assert.match(body, /data-brand="blue"/);
   assert.match(body, /data-brand-choice="red"/);
+  assert.match(body, /id="brand-suffix">Console</);
+  assert.doesNotMatch(body, /Guard Console/);
+  assert.match(body, /class="topbar" id="console-topbar"/);
+  assert.match(body, /class="topbar-actions"/);
+  assert.match(body, /id="view-crumb"/);
+  assert.match(body, /id="settings-menu"/);
+  assert.match(body, /class="icon-btn"/);
+  assert.match(body, /class="segmented"/);
+  assert.match(body, /class="seg-thumb"/);
+  assert.match(body, /data-lang-choice="en"/);
   assert.match(body, /src="\.\/app\.js"/);
+  assert.match(body, /src="\.\/boot\.js"/);
   assert.match(body, /data-theme="dark"/);
   assert.match(body, /id="theme-toggle"/);
   assert.match(body, /id="theme-toggle-text"/);
@@ -138,21 +155,37 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   const jsText = await js.text();
   assert.match(jsText, /\/console\/api/);
   assert.match(jsText, /sampleMessage/);
-  assert.match(jsText, /Câu hỏi mẫu đã gửi tới Lakera/);
+  assert.match(jsText, /test\.testedAt/);
   assert.match(jsText, /bank-demo-brand/);
   assert.match(jsText, /applyBrand/);
   assert.match(jsText, /Pink/);
   assert.match(jsText, /guardlab-theme/);
+  assert.match(jsText, /guardlab-console-test/);
+  assert.match(jsText, /testedAt/);
+  assert.match(jsText, /connectionTestFingerprint/);
   assert.match(jsText, /dataset\.theme/);
+  const boot = await fetch(`${consoleUrl}/console/boot.js`);
+  assert.equal(boot.status, 200);
+  assert.match(boot.headers.get('content-type'), /javascript/);
+  const bootText = await boot.text();
+  assert.match(bootText, /guardlab-theme/);
+  assert.match(bootText, /guardlab-route-veil/);
   const css = await fetch(`${consoleUrl}/console/styles.css`);
   assert.equal(css.status, 200);
   const cssText = await css.text();
   assert.match(cssText, /\[data-brand='red'\]/);
-  assert.match(cssText, /\.brand-switch/);
+  assert.match(cssText, /\.settings-panel/);
   assert.match(cssText, /\[data-theme='light'\]/);
   assert.match(cssText, /\[data-theme='dark'\]/);
   assert.match(cssText, /@font-face/);
   assert.match(cssText, /\/fonts\/be-vietnam-pro\//);
+  assert.match(cssText, /grid-template-columns:\s*232px minmax\(0, 1fr\)/);
+  assert.match(cssText, /--nav-hover/);
+  assert.match(cssText, /@media \(max-width: 960px\)/);
+  assert.match(cssText, /\.topbar\s*\{[^}]*position:\s*sticky/);
+  assert.match(cssText, /\.console-view\s*\{[^}]*max-width:\s*1360px/);
+  assert.match(cssText, /\.settings-panel\s*\{[^}]*width:\s*296px/);
+  assert.match(cssText, /\.segmented\s*\{/);
   const favicon = await fetch(`${consoleUrl}/console/favicon.svg`);
   assert.equal(favicon.status, 200);
   assert.doesNotMatch(await favicon.text(), /Blue/i);
@@ -167,8 +200,10 @@ test('console UI hỗ trợ VI/EN, dùng chung khóa ngôn ngữ với POC và A
   assert.match(html, /data-i18n-aria-label="policy\.modeAria"/);
   const jsText = await (await fetch(`${consoleUrl}/console/app.js`)).text();
   assert.match(jsText, /guardlab-language/);
+  assert.match(jsText, /data-lang-choice/);
+  assert.match(jsText, /positionSegmentedThumbs/);
   assert.match(jsText, /Configuration needs attention/);
-  assert.match(jsText, /Switch to English/);
+  assert.match(jsText, /Example messages/);
 
   const invalidVi = await jsonReq('/console/api/config', {
     method: 'PUT',
@@ -424,4 +459,80 @@ test('events: đọc nhật ký console, không lộ nội dung/key, xóa đư�
   const after = await jsonReq('/console/api/events', { headers: withKey, useCookie: false });
   assert.deepEqual(after.data.events, []);
   assert.deepEqual(recentEvents(), []);
+});
+
+test('khôi phục mặc định: xoá mọi kho dữ liệu, báo đúng phần lỗi và chặn yêu cầu không xác nhận', async () => {
+  const calls = [];
+  const service = await startMock((req, res) => {
+    calls.push({ method: req.method, url: req.url, authorization: req.headers.authorization });
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end('{"ok":true}');
+  });
+  const conversations = mkdtempSync(path.join(os.tmpdir(), 'bank-reset-conv-'));
+  const env = {
+    RAG_SERVICE_URL: service.url,
+    AGENT_SERVICE_URL: service.url,
+    CONVERSATION_DATA_DIR: conversations,
+    BANK_MCP_TOKEN_SECRET: 'reset-test-secret-123456',
+  };
+  const previous = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, env);
+  try {
+    const saved = await jsonReq('/console/api/config', {
+      method: 'PUT',
+      body: { apiKey: 'sk_saved_in_console_123', projectId: 'project-reset', mode: 'monitor', failMode: 'closed' },
+    });
+    assert.equal(saved.status, 200);
+    setPocMode('off');
+    const session = getPocSessionId();
+    const token = createSession('C001');
+    ensureConversation({ conversationId: 'conv-reset', customerId: 'C001' });
+    const dataset = createOrgDataset({ name: 'Org', samples: [{ prompt: 'Xin chào', label: 'benign' }] });
+
+    // Neither a missing confirmation nor a cross-site "simple" request may delete anything.
+    assert.equal((await jsonReq('/console/api/reset', { method: 'POST', body: {} })).status, 400);
+    const simple = await fetch(`${consoleUrl}/console/api/reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ confirm: 'RESET' }),
+    });
+    assert.equal(simple.status, 400);
+    assert.equal(loadConfig().projectId, 'project-reset');
+    assert.equal(calls.length, 0);
+
+    const reset = () => jsonReq('/console/api/reset', { method: 'POST', body: { confirm: 'RESET' } });
+    const { status, data } = await reset();
+    assert.equal(status, 200);
+    assert.deepEqual(data.failed, []);
+    assert.equal(data.ok, true);
+    assert.equal(loadConfig().mode, 'enforce');
+    assert.equal(loadConfig().failMode, 'open');
+    assert.notEqual(loadConfig().apiKey, 'sk_saved_in_console_123');
+    assert.doesNotMatch(JSON.stringify(data), /sk_saved_in_console_123/);
+    assert.equal(getPocMode(), 'on');
+    assert.notEqual(getPocSessionId(), session);
+    assert.equal(sessionFromRequest({ headers: { authorization: `Bearer ${token}` } }).invalid, true);
+    assert.deepEqual(readdirSync(conversations), []);
+    assert.equal(hasOrgDataset(dataset.id), false);
+    assert.deepEqual((await jsonReq('/console/api/events')).data.events, []);
+    assert.deepEqual(
+      calls.map(({ method, url }) => `${method} ${url}`),
+      ['DELETE /data', 'DELETE /data']
+    );
+    const scope = { scope: 'blue:admin:reset' };
+    for (const call of calls) assert.ok(verifyMcpToken(call.authorization.replace('Bearer ', ''), scope));
+
+    await service.close();
+    const partial = (await reset()).data;
+    assert.equal(partial.ok, false);
+    assert.deepEqual(partial.failed, ['documents', 'agent']);
+    assert.ok(partial.cleared.includes('settings'));
+  } finally {
+    await service.close().catch(() => {});
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    rmSync(conversations, { recursive: true, force: true });
+  }
 });

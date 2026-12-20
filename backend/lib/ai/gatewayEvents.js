@@ -14,6 +14,8 @@ function sanitizeEvent(e) {
     requestId: typeof e.requestId === 'string' ? e.requestId.slice(0, 120) : null,
     conversationId: typeof e.conversationId === 'string' ? e.conversationId.slice(0, 64) : null,
     customerId: typeof e.customerId === 'string' ? e.customerId.slice(0, 40) : null,
+    // Where the call came from: empty for chat, `POC <case>` for the workbench.
+    source: typeof e.source === 'string' && e.source ? e.source.slice(0, 40) : null,
     round: Number.isFinite(Number(e.round)) ? Number(e.round) : null,
     model: typeof e.model === 'string' ? e.model.slice(0, 100) : null,
     responseModel: typeof e.responseModel === 'string' ? e.responseModel.slice(0, 100) : null,
@@ -42,9 +44,51 @@ export function recordGatewayEvent(e = {}) {
   return event;
 }
 
+/** Puts calls found in the SIEM history (newest first) behind the ones made since this process started. */
+export function restoreGatewayEvents(history) {
+  const restored = history
+    .filter(({ action, fields }) => action === 'llm_gateway_call' && fields.gateway)
+    .slice(0, MAX_EVENTS - events.length)
+    .map(({ ts, traceId, conversationId, customerId, fields: { gateway } }) => ({
+      ...sanitizeEvent({
+        traceId,
+        conversationId,
+        customerId: customerId === 'guest' ? null : customerId,
+        requestId: gateway.request_id,
+        source: gateway.source,
+        round: gateway.round ?? undefined,
+        model: gateway.model,
+        responseModel: gateway.response_model,
+        status: gateway.status,
+        httpStatus: gateway.http_status ?? undefined,
+        latencyMs: gateway.latency_ms ?? undefined,
+        promptTokens: gateway.prompt_tokens ?? undefined,
+        completionTokens: gateway.completion_tokens ?? undefined,
+        totalTokens: gateway.total_tokens ?? undefined,
+        toolCalls: gateway.tool_calls ?? undefined,
+        finishReason: gateway.finish_reason,
+        error: gateway.error,
+      }),
+      ts,
+    }));
+  if (!restored.length) return;
+  if (!events.length) {
+    const [latest] = restored;
+    Object.assign(stats, { lastLatencyMs: latest.latencyMs, lastModel: latest.model, lastAt: latest.ts });
+  }
+  events.push(...restored);
+  stats.requests += restored.length;
+  stats.errors += restored.filter(({ status }) => status === 'error').length;
+}
+
 export function recentGatewayEvents(limit = 30) {
   const n = Math.min(Math.max(Number(limit) || 30, 1), MAX_EVENTS);
   return events.slice(0, n);
+}
+
+export function clearGatewayEvents() {
+  events.length = 0;
+  Object.assign(stats, { requests: 0, errors: 0, lastLatencyMs: null, lastModel: null, lastAt: null });
 }
 
 export function gatewayStats() {

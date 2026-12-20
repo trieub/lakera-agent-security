@@ -2,7 +2,6 @@ export type GatewayStatus = {
   provider: string;
   configured: boolean;
   online: boolean;
-  url: string;
   latencyMs: number | null;
   models: string[];
   default: string;
@@ -10,12 +9,12 @@ export type GatewayStatus = {
   mcp?: {
     online: boolean;
     count: number;
-    servers: { name: string; url?: string | null; transport?: string | null }[];
+    servers: { name: string; transport?: string | null }[];
   } | null;
   agents?: {
     online: boolean;
     count: number;
-    agents: { id?: string | null; name?: string | null; url?: string | null }[];
+    agents: { id?: string | null; name?: string | null }[];
   } | null;
   guardrail?: {
     active: boolean;
@@ -27,15 +26,15 @@ export type GatewayStatus = {
     screenOutput?: boolean;
   };
   stats?: GatewayStats;
-  config?: { provider: string; configured: boolean; url: string; timeoutMs: number };
+  config?: { provider: string; configured: boolean; timeoutMs: number };
 };
 
 export type LangfuseStatus = {
   provider: string;
+  enabled?: boolean;
   configured: boolean;
   online: boolean;
-  url: string;
-  internalUrl?: string;
+  url?: string;
   projectId?: string;
   latencyMs: number | null;
   version?: string | null;
@@ -47,10 +46,10 @@ export type SiemStatus = {
   provider: string;
   enabled: boolean;
   online: boolean;
-  url: string;
-  internalUrl?: string;
+  url?: string;
   kibanaUrl?: string | null;
   indexPrefix?: string;
+  currentIndex?: string;
   clusterName?: string | null;
   clusterStatus?: string | null;
   latencyMs: number | null;
@@ -61,7 +60,6 @@ export type SiemStatus = {
 export type RagStatus = {
   online: boolean;
   latencyMs: number | null;
-  url?: string;
   documents?: number;
   chunks?: number;
   embeddingModel?: string;
@@ -87,6 +85,7 @@ export type SiemStats = {
 };
 
 export type GatewayEvent = {
+  source?: string | null;
   ts: string;
   traceId?: string | null;
   requestId?: string | null;

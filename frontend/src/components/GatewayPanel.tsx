@@ -33,7 +33,12 @@ type Props = {
 function fmtTime(iso: string | null | undefined, language: UiLanguage) {
   if (!iso) return '—';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleTimeString(language === 'en' ? 'en-US' : 'vi-VN');
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const locale = language === 'en' ? 'en-US' : 'vi-VN';
+  const time = d.toLocaleTimeString(locale);
+  // Restored entries can be from yesterday: show the date so they do not read as today's.
+  if (d.toDateString() === new Date().toDateString()) return time;
+  return `${time} · ${d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })}`;
 }
 
 function fmtLatency(ms?: number | null) {
@@ -65,6 +70,7 @@ const SIEM_ACTION_LABELS: Record<string, string> = {
   staff_api_auth_failed: 'API nội bộ · xác thực thất bại',
   staff_note_created: 'Tạo ghi chú nội bộ',
   guardrail_config_updated: 'Cập nhật cấu hình guardrail',
+  factory_reset: 'Khôi phục mặc định',
   mcp_gateway_error: 'Lỗi LiteLLM MCP Gateway',
 };
 
@@ -93,6 +99,9 @@ export function GatewayPanel({
   const s = stats || status?.stats;
   const lfOnline = Boolean(langfuse?.online);
   const siemOnline = Boolean(siem?.online);
+  // Switched off on purpose (core mode) is not an outage: say so instead of "offline" with an error.
+  const lfDisabled = langfuse?.enabled === false;
+  const siemDisabled = siem?.enabled === false;
   const ragOnline = Boolean(rag?.online);
   const se = siemStats || siem?.stats;
 
@@ -240,9 +249,7 @@ export function GatewayPanel({
               )}
             </div>
           </div>
-          <div className="gw-url">
-            <code>{status?.url || 'http://ai-gateway:4000'}</code> · {tx.bearerNote}
-          </div>
+          <div className="gw-url">{tx.bearerNote}</div>
         </section>
 
         <section className="gw-section">
@@ -252,15 +259,15 @@ export function GatewayPanel({
                 <Icon name="activity" size={15} />
                 <b>Langfuse</b>
                 <span className={`gw-obs-state ${lfOnline ? 'on' : 'off'}`}>
-                  {lfOnline ? tx.onlineLabel : tx.offlineLabel}
+                  {lfOnline ? tx.onlineLabel : lfDisabled ? tx.disabledLabel : tx.offlineLabel}
                 </span>
               </div>
               <small>
                 LLM tracing · {fmtLatency(langfuse?.latencyMs)}
                 {langfuse?.version ? ` · v${langfuse.version}` : ''}
               </small>
-              {langfuse?.error && <p className="gw-obs-err">{langfuse.error}</p>}
-              {langfuse?.url && (
+              {!lfDisabled && langfuse?.error && <p className="gw-obs-err">{langfuse.error}</p>}
+              {!lfDisabled && langfuse?.url && (
                 <a href={langfuse.url} target="_blank" rel="noreferrer">
                   {tx.openLangfuse}
                 </a>
@@ -271,12 +278,12 @@ export function GatewayPanel({
                 <Icon name="database" size={15} />
                 <b>Elastic SIEM</b>
                 <span className={`gw-obs-state ${siemOnline ? 'on' : 'off'}`}>
-                  {siemOnline ? tx.onlineLabel : tx.offlineLabel}
+                  {siemOnline ? tx.onlineLabel : siemDisabled ? tx.disabledLabel : tx.offlineLabel}
                 </span>
               </div>
               <small>{tx.cluster(siem?.clusterStatus || '—', se?.sent ?? 0, se?.failed ?? 0)}</small>
-              {siem?.error && <p className="gw-obs-err">{siem.error}</p>}
-              {siem?.kibanaUrl && (
+              {!siemDisabled && siem?.error && <p className="gw-obs-err">{siem.error}</p>}
+              {!siemDisabled && siem?.kibanaUrl && (
                 <a href={siem.kibanaUrl} target="_blank" rel="noreferrer">
                   {tx.openKibana}
                 </a>
@@ -319,6 +326,7 @@ export function GatewayPanel({
                     <span>{fmtLatency(e.latencyMs)}</span>
                     {e.totalTokens != null && <span>{e.totalTokens} tokens</span>}
                     {e.toolCalls ? <span>{tx.toolCall(e.toolCalls)}</span> : null}
+                    {e.source && <span>{e.source}</span>}
                     {e.customerId && <span>{e.customerId}</span>}
                     {e.traceId &&
                       (() => {
@@ -349,7 +357,7 @@ export function GatewayPanel({
         <section className="gw-section">
           <div className="gw-section-head">
             <h4>{tx.siemRecent}</h4>
-            <small>{siem?.indexPrefix || 'bank-security'}-YYYY.MM.DD</small>
+            {siem?.currentIndex && !siemDisabled ? <small>{siem.currentIndex}</small> : null}
           </div>
           {siemEvents.length === 0 ? (
             <div className="gw-empty">{tx.noSiem}</div>

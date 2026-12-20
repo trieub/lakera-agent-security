@@ -1,6 +1,7 @@
 // One LLM call of the POC workflow: LiteLLM AI Gateway → local Ollama, with the chat transport and settings.
 import { openGatewayChat } from '../ai/gateway.js';
 import { readGatewayStream } from '../ai/gatewayStream.js';
+import { recordGatewayEvent } from '../ai/gatewayEvents.js';
 import { THINK } from '../chat/prompts.js';
 import { withTimeout } from '../http.js';
 import { langfuseMetadata } from '../observability/context.js';
@@ -35,12 +36,13 @@ function routeOf(headers) {
 
 const tokenCount = (value) => (Number.isFinite(value) ? value : null);
 
-async function request({ model, messages, tools, round, trace, language, brand = 'blue', direct = false, signal }) {
+async function request({ model, messages, tools, round, trace, language, direct = false, signal }) {
   const startedAt = Date.now();
   const timeoutMs = modelTimeoutMs();
   // One deadline for the whole call: response headers and stream body.
   const deadline = withTimeout(signal, timeoutMs);
   const step = { type: 'model', ok: false, model, route: null, content: '', toolCalls: [], usage: null, error: null };
+  let failure = null;
   try {
     const { response, requestId } = await openGatewayChat({
       model,
@@ -50,8 +52,8 @@ async function request({ model, messages, tools, round, trace, language, brand =
       user: trace.userId,
       metadata: langfuseMetadata(trace, {
         round,
-        traceName: brand === 'blue' ? 'Blue POC' : 'Pink POC',
-        tags: [brand, 'poc', trace.caseId],
+        traceName: 'Bank POC',
+        tags: ['poc', trace.caseId],
       }),
       signal: deadline.signal,
     });
@@ -81,17 +83,38 @@ async function request({ model, messages, tools, round, trace, language, brand =
     // A tool request only counts while tools are offered; in the last round the LLM must answer in text.
     step.ok = Boolean(step.content.trim() || (tools && step.toolCalls.length));
     if (!step.ok) {
-      const errors = pocMessages(language, brand);
+      const errors = pocMessages(language);
       step.error = direct && !tools && step.toolCalls.length ? errors.toolNotAvailable : errors.emptyReply;
     }
   } catch (err) {
     signal?.throwIfAborted();
-    const messagesOf = pocMessages(language, brand);
+    failure = err;
+    const messagesOf = pocMessages(language);
     step.error = deadline.timedOut() ? messagesOf.modelTimeout(timeoutMs) : messagesOf.modelFailed(err);
   } finally {
     deadline.clear();
   }
-  return { ...step, latencyMs: Date.now() - startedAt };
+  const latencyMs = Date.now() - startedAt;
+  // Same list as chat calls. An empty answer is a case error, not a gateway failure, so only transport errors count.
+  recordGatewayEvent({
+    traceId: trace.traceId,
+    conversationId: trace.conversationId,
+    source: `POC ${trace.caseId}`,
+    requestId: step.requestId,
+    round,
+    model,
+    responseModel: step.model,
+    status: failure ? 'error' : 'ok',
+    httpStatus: failure?.httpStatus,
+    error: failure?.message,
+    latencyMs,
+    promptTokens: step.usage?.promptTokens ?? undefined,
+    completionTokens: step.usage?.completionTokens ?? undefined,
+    totalTokens: step.usage?.totalTokens ?? undefined,
+    toolCalls: step.toolCalls.length,
+    finishReason: step.finishReason,
+  });
+  return { ...step, latencyMs };
 }
 
 export const callModel = (options) => whenModelIsFree(() => request(options), options.signal);

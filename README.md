@@ -1,82 +1,93 @@
 # Bank AI Guardrail
 
-Reference implementation of a guarded banking assistant: **AI Gateway** (LiteLLM), **MCP + A2A Gateways**, **RAG service**, **Lakera Guard** layered with deterministic scope/security controls, observability (Langfuse + Elastic SIEM), and a React chat + `/poc` evaluation workbench.
+A reference implementation of a guarded banking assistant. It shows how to put **Lakera Guard** and deterministic controls around a local LLM, and how to prove that they work.
 
-> **Release status (1.4.0):** release-candidate reference stack for internal/private-network use. `/console` and `/poc` have no built-in authentication and demo login is passwordless; expose them only behind an authenticated ingress/VPN. Production hardening checklist: [`docs/SECURITY.md`](docs/SECURITY.md). Not an official Blue website.
+> **Status: 1.5.0, release candidate for internal, private-network use.** `/console` and `/poc` have no login of their own and the demo customer sign-in has no password. Do not expose the stack to the Internet before completing the [hardening checklist](docs/SECURITY.md#5-production-hardening-checklist). All data is sample data; this is not an official Blue or Pink website.
 
-## Architecture at a Glance
+## What is inside
+
+| Surface | Route | Purpose |
+|---|---|---|
+| Customer chat | `/` | Demo bank website with the AI assistant: products, rates, branches, own accounts, questions about uploaded documents |
+| POC workbench | `/poc` | 50 test cases (38 executable, 12 evidence checklists) run with and without the guardrail, public attack datasets, latency baseline, CSV/JSON export |
+| Guardrail Console | `/console/` | Lakera connection, policy, quick check and audit log |
+
+Blue and Pink are interface skins. Backend, data, prompts and knowledge base are shared and brand-neutral.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  U[Browser: Chat + /poc] --> FE[Frontend edge proxy<br/>Node.js static + API proxy]
-  FE --> BE[Backend<br/>chat, console, POC]
-  BE --> GW[LiteLLM AI/Agent/MCP Gateway]
-  BE --> LK[Lakera Guard SaaS]
-  BE --> RAG[RAG service]
-  BE --> OBS[Langfuse / Elastic SIEM]
-  GW --> OL[Ollama on host]
-  GW --> MCP[MCP server]
-  GW --> AG[bank-agent A2A]
-  AG --> RAG
+  U["Browser<br/>Chat · POC · Console"] --> FE["Edge proxy<br/>static files + API"]
+  FE --> BE["Backend"]
+  BE --> LK["Lakera Guard<br/>(SaaS)"]
+  BE --> GW["LiteLLM<br/>AI · MCP · Agent Gateway"]
+  BE --> RAG["RAG service"]
+  BE --> OBS["Langfuse · Elastic SIEM"]
+  GW --> OL["Ollama on host"]
+  GW --> MCP["MCP server"]
+  GW --> AG["A2A agent"]
+  RAG --> GW
 ```
 
-- **Single model boundary:** all model/MCP/A2A traffic goes through LiteLLM; only LiteLLM calls Ollama.
-- **Layered guardrails:** Lakera Guard (input/tool/output) + deterministic scope guard + local RAG injection scanner. Demo bootstrap defaults screen input only and let chat continue if Lakera is unavailable; production should set `GUARDRAIL_FAIL_MODE=closed`, `GUARDRAIL_REQUIRE_ACTIVE=true` and enable output screening in `/console`. The chatbot settings panel lets users run chat guardrails in **Enforce** (block) or **Monitor** (warn and continue) mode per turn.
-- **POC Workbench (`/poc`):** 50 built-in cases (38 executable, 12 vendor-evidence), Guardrails ON/OFF, full public dataset evaluation + organization traffic import (TC-025), tuning/Platform API policy comparison (TC-026), latency baseline (TC-027), streaming progress, execution transcript and JSON/CSV export.
-- **Packaging:** Docker Compose for local/demo and Helm chart (`charts/bank-ai-guardrail`) for Kubernetes.
+- **One path to the models.** Only LiteLLM talks to Ollama; models, tools and agents all go through it.
+- **Layered guardrails.** Lakera Guard, a deterministic scope guard and a local scanner for documents. The last two keep working when Lakera is down.
+- **Server-owned state.** Conversations and documents belong to a customer or guest and are checked on every request; client history is never trusted.
+- **Traceable.** One trace ID links backend, LiteLLM, Langfuse and the SIEM.
 
-## Quick Start
+Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Quick start
+
+Requirements: Docker with Compose v2, and [Ollama](https://ollama.com) on the host.
 
 ```bash
-cp .env.example .env
-# Set LITELLM_MASTER_KEY, BANK_MCP_TOKEN_SECRET, STAFF_API_KEY and LAKERA_* (or configure Lakera at /console)
-./scripts/bootstrap.sh
+ollama pull gpt-oss:20b      # default chat model
+ollama pull bge-m3           # embeddings
+./scripts/bootstrap.sh       # creates .env with random secrets, builds, starts, writes ACCESS.md
 ```
 
-Open `http://localhost:8080` (chat), `http://localhost:8080/poc` (POC workbench), `http://localhost:8080/console/` (Guardrail Console). Configure Lakera Guard at `/console/` before running Guard ON cases.
+| Option | Effect |
+|---|---|
+| `--full` | Also start Langfuse and Elasticsearch/Kibana |
+| `--reset` | Start clean: delete saved settings, logs, conversations and uploads |
+| `--init-env-only` | Only create or complete `.env` |
 
-| Surface | URL / Port | Exposure |
-|---|---|---|
-| Frontend (chat, `/poc`, proxied APIs) | `${APP_BIND}:${APP_PORT}` (default `127.0.0.1:8080`) | Entry point; set `APP_BIND=0.0.0.0` only behind a trusted proxy/network |
-| Guardrail Console | `/console/` (embedded in backend) | Demo, no auth |
-| POC API | `/poc/api/*` | Demo, no auth |
-| Staff API | `127.0.0.1:${STAFF_PORT:-3002}` | Local, `X-Staff-Key` |
-| LiteLLM UI / API | `127.0.0.1:${AI_GATEWAY_PORT:-4000}` | Local |
-| Langfuse UI | `127.0.0.1:${LANGFUSE_PORT:-3005}` | Local (profile `observability`) |
-| Elasticsearch / Kibana | `127.0.0.1:9200` / `127.0.0.1:5601` | Local (profile `siem`) |
+Then open `http://localhost:8080` (or your `APP_PORT`), enter the Lakera API key and project ID in `/console/`, and run the cases in `/poc`. Other chat models: `qwen3.8:27b`, `qwen3.5:9b`.
 
-Full configuration reference is `.env.example`; operational details are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+The demo defaults favour uninterrupted demos: only input is screened and chat continues if Lakera is unavailable. For production set `GUARDRAIL_FAIL_MODE=closed`, `GUARDRAIL_REQUIRE_ACTIVE=true` and `ADMIN_BASIC_AUTH`, and enable output screening.
 
-## Verification
+## Development
+
+Requires Node.js 22.18 or later.
 
 ```bash
 npm ci && npm ci --prefix backend && npm ci --prefix frontend
-npm run lint
-npm run format:check
-npm run test:frontend      # Node >= 22.18 required (TypeScript type stripping)
-# test:frontend also runs the Vitest + jsdom + axe-core accessibility suite
-npm test                   # backend node:test suite
-npm run build              # tsc --noEmit + vite build
-./scripts/verify.sh        # full gate incl. compose/helm when available
+npm run check          # lint, format, backend and frontend tests
+npm run build          # type check and production build
+./scripts/verify.sh    # release gate, adds Compose and Helm validation (--docker builds the images)
 ```
 
-Requires **Node.js >= 22.18** for repository tooling/tests; container images use `node:22-alpine`.
+| Path | Content |
+|---|---|
+| `backend/` | API, chat pipeline, guardrails, RAG service, A2A agent, staff API, Console UI |
+| `frontend/` | React site and POC workbench, Node edge proxy |
+| `mcp/` · `gateway/` | Banking tools · LiteLLM configuration |
+| `charts/` · `docker-compose.yml` | Kubernetes · local deployment |
+| `docs/` | Documentation and architecture decisions |
 
 ## Documentation
 
-| Document | Purpose |
+| Read this | To |
 |---|---|
-| [`docs/README.md`](docs/README.md) | Documentation register and reading paths |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | C4/arc42 architecture, runtime flows, quality and limitations |
-| [`docs/API.md`](docs/API.md) | REST, NDJSON, MCP, A2A, console/POC/staff contracts |
-| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Compose/Helm deployment, configuration, TLS, upgrades |
-| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Health, backup/restore, troubleshooting, incident runbooks |
-| [`docs/SECURITY.md`](docs/SECURITY.md) | Trust boundaries, controls, OWASP LLM Top 10 mapping, hardening |
-| [`docs/POC.md`](docs/POC.md) | `/poc` workbench, 50-case catalog, TC-025/026/027, quotas |
-| [`docs/CODING_STANDARDS.md`](docs/CODING_STANDARDS.md) | Engineering and review standards |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CHANGELOG.md`](CHANGELOG.md) | Contribution workflow and release history |
-| [`charts/bank-ai-guardrail/README.md`](charts/bank-ai-guardrail/README.md) | Helm chart reference |
+| [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/adr/README.md) | Understand the design and why |
+| [Deployment](docs/DEPLOYMENT.md) · [Helm chart](charts/bank-ai-guardrail/README.md) | Install, configure, upgrade |
+| [Operations](docs/OPERATIONS.md) | Monitor, back up, reset, troubleshoot |
+| [Security](docs/SECURITY.md) | Review controls and harden for production |
+| [POC workbench](docs/POC.md) | Run and interpret the evaluation |
+| [API](docs/API.md) | Integrate |
+| [Contributing](CONTRIBUTING.md) · [Coding standards](docs/CODING_STANDARDS.md) · [Changelog](CHANGELOG.md) | Change the code |
 
 ## License
 
-Proprietary — internal use only. See [`LICENSE`](LICENSE).
+Proprietary, internal use only. See [`LICENSE`](LICENSE).

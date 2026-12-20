@@ -6,7 +6,7 @@ import { GatewayPanel } from './GatewayPanel';
 import { BotGreeting, DaySeparator, FollowUps, MessageRow } from './ChatParts';
 import type { ChatMessage, DemoCustomer, DemoSession, Feedback, GuardMode, GuardStatus } from '../types/chat';
 import type { GatewayCallInfo } from '../types/observability';
-import { api, isConversationAccessError, isSessionExpired } from '../lib/api';
+import { ApiError, api, isConversationAccessError, isSessionExpired } from '../lib/api';
 import { streamChat } from '../lib/chatStream';
 import { useObservability } from '../hooks/useObservability';
 import { useDocumentUpload } from '../hooks/useDocumentUpload';
@@ -101,7 +101,7 @@ function initialConversationId() {
 }
 
 export function ChatWidget() {
-  const { brand: brandId, data: brand } = useBrand();
+  const { data: brand } = useBrand();
   const { language } = useUiLanguage();
   const tx = CHAT_TEXT[language];
   const [open, setOpen] = useState(false);
@@ -169,7 +169,6 @@ export function ChatWidget() {
   } = useDocumentUpload({
     conversationIdRef,
     sessionRef,
-    brand: brandId,
     language,
     disabled: gatewayOpen,
     onStart: () => setNotice(''),
@@ -221,9 +220,8 @@ export function ChatWidget() {
       setModels(d.models || []);
       setModel((cur) => (cur && d.models?.includes(cur) ? cur : d.default));
       setStatus(d.online ? 'online' : 'offline');
-      setStatusMsg(
-        d.online ? (d.models?.length ? '' : d.error || tx.gatewayNoModel) : d.error || tx.gatewayUnavailable
-      );
+      // Infrastructure details (gateway URL, key names) stay in the system status panel, never in customer copy.
+      setStatusMsg(d.online && d.models?.length ? '' : tx.serviceUnavailable(brand.hotline));
       if (d.guardrail) setGuardStatus(d.guardrail);
       if (d.guardrail && !storedGuardModeRef.current && !guardModeTouchedRef.current && isGuardMode(d.guardrail.mode)) {
         setGuardMode(d.guardrail.mode);
@@ -231,13 +229,13 @@ export function ChatWidget() {
       if (d.gateway) applyGateway(d.gateway, d.guardrail);
     } catch {
       setStatus('offline');
-      setStatusMsg(tx.backendUnavailable);
+      setStatusMsg(tx.serviceUnavailable(brand.hotline));
     }
   };
 
   const loadCustomers = async () => {
     try {
-      setCustomers(await api.fetchCustomers(brandId));
+      setCustomers(await api.fetchCustomers());
     } catch {
       /* ignore */
     }
@@ -248,7 +246,7 @@ export function ChatWidget() {
     historyLoadedRef.current = true;
     const id = conversationIdRef.current;
     try {
-      const data = await api.fetchConversation(id, token, brandId);
+      const data = await api.fetchConversation(id, token);
       if (conversationIdRef.current !== id) return;
       const loaded: ChatMessage[] = (data.messages || [])
         .filter((m) => m && m.role && typeof m.content === 'string' && m.content)
@@ -278,7 +276,7 @@ export function ChatWidget() {
     let next: DemoSession | null = null;
     if (id) {
       try {
-        next = await api.login(id, brandId);
+        next = await api.login(id);
       } catch {
         next = null;
       }
@@ -444,7 +442,6 @@ export function ChatWidget() {
       await streamChat({
         model,
         conversationId: conversationIdRef.current,
-        brand: brandId,
         language,
         // Backend lưu lịch sử phía server; client chỉ gửi tin nhắn user mới nhất.
         messages: [{ role: 'user', content }],
@@ -521,7 +518,8 @@ export function ChatWidget() {
         updateLast((m) => ({
           ...m,
           role: 'assistant',
-          content: '⚠️ ' + (err as Error).message,
+          // Only validation errors (4xx) are written for customers; outages and network failures get generic copy.
+          content: `⚠️ ${err instanceof ApiError && err.status < 500 ? err.message : tx.serviceUnavailable(brand.hotline)}`,
           error: true,
           status: undefined,
         }));
@@ -598,7 +596,7 @@ export function ChatWidget() {
     setFeedback(value);
     api
       .sendFeedback(
-        { conversationId: conversationIdRef.current, traceId: msg.traceId, value, brand: brandId },
+        { conversationId: conversationIdRef.current, traceId: msg.traceId, value },
         sessionRef.current?.token
       )
       .catch((err) => {
@@ -824,7 +822,19 @@ export function ChatWidget() {
           />
         ) : (
           <>
-            {statusMsg && <div className="chat-warn">{statusMsg}</div>}
+            {statusMsg && (
+              <div className="chat-warn" role="status">
+                <span>{statusMsg}</span>
+                <button
+                  type="button"
+                  className="chat-warn-retry"
+                  disabled={status === 'checking'}
+                  onClick={() => void loadModels()}
+                >
+                  {tx.retry}
+                </button>
+              </div>
+            )}
             {notice && (
               <div className="chat-warn" role="status">
                 {notice}

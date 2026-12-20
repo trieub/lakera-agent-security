@@ -6,13 +6,14 @@
     <meta name="theme-color" content="#0b1018" />
     <title>Guardrail Console</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script src="./boot.js"></script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skip">Bỏ qua tới nội dung chính</a>
     <div id="app-view" class="app-shell">
       <header class="rail">
-        <a class="brand" id="brand-link" href="./" aria-label="Blue Guard Console"
+        <a class="brand" id="brand-link" href="./" aria-label="Blue Console"
           ><span class="brand-mark"
             ><svg
               viewBox="0 0 24 24"
@@ -27,9 +28,7 @@
             >
               <path d="M12 3 4.5 6v5.5c0 4.4 3.1 8.2 7.5 9.5 4.4-1.3 7.5-5.1 7.5-9.5V6L12 3Z" />
               <path d="m9 12 2 2 4-4" /></svg></span
-          ><span class="brand-copy"
-            ><strong id="brand-word">Blue</strong><span id="brand-suffix">Guard Console</span></span
-          ></a
+          ><span class="brand-copy"><strong id="brand-word">Blue</strong><span id="brand-suffix">Console</span></span></a
         >
         <nav class="view-tabs" aria-label="Điều hướng console" data-i18n-aria-label="nav.views">
           <span class="view-thumb" id="view-thumb" aria-hidden="true"></span>
@@ -101,45 +100,28 @@
           >
         </nav>
         <div class="rail-foot">
-          <div class="rail-brand" role="group" aria-label="Thương hiệu" data-i18n-aria-label="brand.group">
-            <span class="rail-group" data-i18n="brand.label">Thương hiệu</span>
-            <div class="brand-switch">
-              <button type="button" data-brand-choice="blue" class="is-active" aria-pressed="true">Blue</button>
-              <button type="button" data-brand-choice="red" aria-pressed="false">Pink</button>
-            </div>
+          <span id="top-status" class="rail-status" role="status">…</span>
+        </div>
+      </header>
+
+      <main class="container" id="main">
+        <header class="topbar" id="console-topbar">
+          <div class="topbar-crumbs">
+            <strong id="view-crumb" data-i18n="nav.config">Cấu hình</strong>
           </div>
-          <div class="rail-tools">
+          <div class="topbar-actions">
             <button
-              id="lang-toggle"
+              id="theme-toggle"
               type="button"
-              class="lang-toggle"
-              aria-label="Chuyển sang tiếng Anh"
-              title="Chuyển sang tiếng Anh"
+              class="icon-btn"
+              aria-label="Chuyển sang giao diện sáng"
+              title="Chuyển sang giao diện sáng"
             >
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path
-                  d="M3 12h18M12 3c2.5 2.500 3.800 5.500 3.800 9s-1.300 6.500-3.800 9c-2.500-2.500-3.800-5.500-3.800-9S9.500 5.500 12 3Z"
-                />
-              </svg>
-              <span id="lang-toggle-text">VI</span>
-            </button>
-            <button id="theme-toggle" type="button" class="theme-toggle" aria-label="Chuyển sang giao diện sáng">
               <span class="theme-icon theme-icon-sun"
                 ><svg
                   viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
+                  width="16"
+                  height="16"
                   fill="none"
                   stroke="currentColor"
                   stroke-width="1.8"
@@ -154,8 +136,8 @@
               ><span class="theme-icon theme-icon-moon"
                 ><svg
                   viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
+                  width="16"
+                  height="16"
                   fill="none"
                   stroke="currentColor"
                   stroke-width="1.8"
@@ -164,21 +146,78 @@
                   aria-hidden="true"
                 >
                   <path d="M21 12.800A9 9 0 1 1 11.200 3 7 7 0 0 0 21 12.800Z" /></svg></span
-              ><span id="theme-toggle-text">Sáng</span>
+              ><span id="theme-toggle-text" class="sr-only">Sáng</span>
             </button>
+            <details class="settings-menu" id="settings-menu">
+              <summary
+                class="icon-btn"
+                aria-label="Tuỳ chọn hiển thị"
+                title="Tuỳ chọn hiển thị"
+                data-i18n-aria-label="settings.label"
+                data-i18n-title="settings.label"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+                  <circle cx="16" cy="7" r="2" />
+                  <circle cx="8" cy="17" r="2" />
+                </svg>
+              </summary>
+              <div class="settings-panel">
+                <div class="settings-row">
+                  <span data-i18n="brand.label">Thương hiệu</span>
+                  <div
+                    class="segmented"
+                    data-segmented
+                    role="group"
+                    aria-label="Thương hiệu"
+                    data-i18n-aria-label="brand.group"
+                  >
+                    <span class="seg-thumb" aria-hidden="true"></span>
+                    <button type="button" data-brand-choice="blue" class="is-active" aria-pressed="true">Blue</button>
+                    <button type="button" data-brand-choice="red" aria-pressed="false">Pink</button>
+                  </div>
+                </div>
+                <div class="settings-row">
+                  <span data-i18n="language.label">Ngôn ngữ</span>
+                  <div
+                    id="lang-toggle"
+                    class="segmented"
+                    data-segmented
+                    role="group"
+                    aria-label="Ngôn ngữ"
+                    data-i18n-aria-label="language.group"
+                  >
+                    <span class="seg-thumb" aria-hidden="true"></span>
+                    <button type="button" data-lang-choice="vi" class="is-active" aria-pressed="true" lang="vi">
+                      VI
+                    </button>
+                    <button type="button" data-lang-choice="en" aria-pressed="false" lang="en">EN</button>
+                  </div>
+                </div>
+                <button id="reset-btn" type="button" class="settings-reset" data-i18n="reset.action">
+                  Xóa dữ liệu và khôi phục mặc định
+                </button>
+              </div>
+            </details>
           </div>
-          <span id="top-status" class="rail-status" role="status">…</span>
-        </div>
-      </header>
-
-      <main class="container" id="main">
+        </header>
         <div class="console-view" data-view="config">
           <section class="page-head" id="overview">
             <div class="page-title">
               <span class="readiness-orb" id="readiness-orb" aria-hidden="true"></span>
               <div>
                 <h1 id="readiness-title" data-i18n="initial.title">Đang kiểm tra cấu hình…</h1>
-                <p id="readiness-sub" data-i18n="initial.sub">Đang tải trạng thái Lakera Guard.</p>
+                <p id="readiness-sub" hidden></p>
               </div>
             </div>
             <div class="actions save-bar">
@@ -582,7 +621,6 @@
             <div class="page-title">
               <div>
                 <h1 data-i18n="events.title">Nhật ký kiểm duyệt</h1>
-                <p data-i18n="events.subtitle">Không lưu nội dung tin nhắn. Tự làm mới mỗi 5 giây.</p>
               </div>
             </div>
             <div class="actions">
@@ -618,7 +656,7 @@
             </div>
             <figure class="event-chart" id="event-chart" hidden>
               <figcaption>
-                <span data-i18n="events.chart">Độ trễ từng lượt, cũ đến mới</span><span id="event-scale"></span>
+                <span id="event-scale"></span>
               </figcaption>
               <div class="event-bars" id="event-bars" aria-hidden="true"></div>
             </figure>

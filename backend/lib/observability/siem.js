@@ -21,6 +21,8 @@ let consecutiveFailures = 0;
 const trimSlash = (s) => String(s || '').replace(/\/+$/, '');
 const nowIso = () => new Date().toISOString();
 const daySuffix = () => new Date().toISOString().slice(0, 10).replace(/-/g, '.');
+/** Daily index being written now; the day changes at 00:00 UTC, not at local midnight. */
+const currentIndex = (cfg) => `${cfg.index}-${daySuffix()}`;
 
 function siemConfig() {
   const internalUrl = trimSlash(process.env.ELASTICSEARCH_URL || 'http://elasticsearch:9200');
@@ -170,7 +172,7 @@ async function doFlush() {
     stats.queued = 0;
     return { sent: 0, failed: 0 };
   }
-  const index = `${cfg.index}-${daySuffix()}`;
+  const index = currentIndex(cfg);
   const body =
     batch.flatMap(({ doc }) => [JSON.stringify({ index: { _index: index } }), JSON.stringify(doc)]).join('\n') + '\n';
   const started = Date.now();
@@ -250,7 +252,76 @@ export function recentSiemEvents(limit = 30) {
   return recent.slice(0, n);
 }
 
+const HISTORY_WINDOW = '24h';
+const STARTED_AT = nowIso();
+let historyLoaded = false;
+
+const summaryOf = ({ _source: doc = {} }) => ({
+  ts: doc['@timestamp'],
+  action: String(doc.event?.action || 'event'),
+  outcome: doc.event?.outcome || 'unknown',
+  severity: Number(doc.event?.severity) || 0,
+  level: doc.log?.level || 'info',
+  message: String(doc.message || '').slice(0, MAX_STRING),
+  customerId: doc.user?.id || null,
+  conversationId: doc.session?.id || null,
+  traceId: doc.trace?.id || null,
+  requestId: doc.bank?.gateway?.request_id || null,
+  fields: sanitizeValue(doc.bank || {}) || {},
+});
+
+/**
+ * The on-screen list lives in memory, so a restart empties it while Elasticsearch still has the events. Restores them
+ * once per process and returns what was added. Only this service's own events are read (the panel is customer-facing,
+ * staff audit is not), and nothing older than the last "Restore defaults".
+ */
+export async function loadSiemHistory() {
+  const cfg = siemConfig();
+  if (historyLoaded || !cfg.enabled) return [];
+  historyLoaded = true;
+  const ctrl = new AbortController();
+  const timeout = setTimeout(() => ctrl.abort(), cfg.timeoutMs);
+  try {
+    const res = await fetch(`${cfg.url}/${cfg.index}-*/_search?ignore_unavailable=true&allow_no_indices=true`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        size: MAX_RECENT,
+        sort: [{ '@timestamp': { order: 'desc', unmapped_type: 'date' } }],
+        query: {
+          bool: {
+            filter: [
+              { term: { 'event.module': cfg.serviceName } },
+              { range: { '@timestamp': { gte: `now-${HISTORY_WINDOW}`, lt: STARTED_AT } } },
+            ],
+          },
+        },
+      }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) throw new Error(`Elasticsearch trả về ${res.status}`);
+    const hits = (await res.json())?.hits?.hits ?? [];
+    const history = hits.map(summaryOf);
+    const reset = history.findIndex(({ action }) => action === 'factory_reset');
+    const kept = reset < 0 ? history : history.slice(0, reset + 1);
+    recent.push(...kept.slice(0, Math.max(0, MAX_RECENT - recent.length)));
+    return kept;
+  } catch (err) {
+    historyLoaded = false; // Elasticsearch may still be starting: try again on the next status read.
+    console.warn(`[siem] Chưa nạp được lịch sử sự kiện: ${err.name === 'AbortError' ? 'timeout' : err.message}`);
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export function clearRecentSiemEvents() {
+  recent.length = 0;
+  historyLoaded = true; // a reset must not bring the old events back
+}
+
 export function resetSiemState() {
+  historyLoaded = false;
   queue.length = 0;
   recent.length = 0;
   if (timer) {
@@ -281,6 +352,7 @@ export async function probeSiem({ timeoutMs } = {}) {
     internalUrl: cfg.url,
     kibanaUrl: cfg.kibanaUrl || null,
     indexPrefix: cfg.index,
+    currentIndex: currentIndex(cfg),
     clusterName: null,
     clusterStatus: null,
     latencyMs: null,

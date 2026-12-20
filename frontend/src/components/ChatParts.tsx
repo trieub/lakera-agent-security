@@ -49,9 +49,9 @@ export function BotGreeting({
       <h2>{tx.greetingHello(name)}</h2>
       <p>{session ? tx.greetingCustomerBody : tx.greetingGuestBody}</p>
       <div className="quick-replies" role="group" aria-label={tx.quickRepliesAria}>
-        {replies.map((r) => (
+        {replies.map((r, i) => (
           <button
-            key={r.label}
+            key={i}
             type="button"
             className="quick-reply is-card"
             onClick={() => onPick(r.prompt)}
@@ -89,8 +89,8 @@ export function FollowUps({ items, onPick }: { items: string[]; onPick: (q: stri
   if (!items.length) return null;
   return (
     <div className="follow-ups" role="group" aria-label={CHAT_TEXT[language].followUpsAria}>
-      {items.map((q) => (
-        <button key={q} type="button" className="quick-reply" onClick={() => onPick(q)}>
+      {items.map((q, i) => (
+        <button key={i} type="button" className="quick-reply" onClick={() => onPick(q)}>
           {q}
         </button>
       ))}
@@ -182,7 +182,7 @@ export const MessageRow = memo(function MessageRow({
               </div>
               <ul>
                 {m.citations.map((c, i) => (
-                  <li key={`${c.document_id || c.title}-${c.page ?? 'all'}-${i}`} title={c.source || undefined}>
+                  <li key={`${c.document_id || 'doc'}-${c.page ?? 'all'}-${i}`} title={c.source || undefined}>
                     <span className="msg-citation-title">{c.title}</span>
                     {c.page != null && <span className="msg-citation-page">{tx.citationPage(c.page)}</span>}
                     {c.source && <span className="msg-citation-source"> · {c.source}</span>}

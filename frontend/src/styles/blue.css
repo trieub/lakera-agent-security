@@ -91,16 +91,6 @@
   line-height: 1.45;
   letter-spacing: 0.05px;
 }
-.site[data-brand='blue'] .brand-switch {
-  background: #fff;
-  border-color: #d8e5f5;
-  box-shadow: 0 1px 4px rgba(4, 43, 92, 0.06);
-}
-.site[data-brand='blue'] .brand-switch button.active {
-  background: var(--brand-blue);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(0, 87, 168, 0.25);
-}
 .site[data-brand='blue'] .topbar {
   background: linear-gradient(90deg, #031e42 0%, #073a76 56%, #042b5c 100%);
   color: #d2e2f6;
@@ -858,16 +848,6 @@
 .site[data-brand='blue'] .store:hover {
   background: #000;
   transform: translateY(-2px);
-}
-.site[data-brand='blue'] .qr {
-  width: 68px;
-  height: 68px;
-  padding: 7px;
-  border-radius: 11px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
-}
-.site[data-brand='blue'] .qr i.on {
-  background: #062b5b;
 }
 .site[data-brand='blue'] .phone {
   position: relative;

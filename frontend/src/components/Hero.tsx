@@ -38,7 +38,7 @@ export function Hero() {
           const activeSlide = index === current;
           return (
             <div
-              key={s.tag}
+              key={index}
               className={`hero-slide theme-${s.theme}`}
               aria-hidden={!activeSlide || undefined}
               aria-roledescription="slide"
@@ -114,13 +114,6 @@ export function Hero() {
                     <span className="brand">{data.name}</span>
                     <span className="num">{data.cardNumbers[1]}</span>
                   </div>
-                  <div className="hero-ai-badge">
-                    <span className="hero-ai-pulse" />
-                    <div>
-                      <b>{site.aiAssistant(data.name)}</b>
-                      <small>{site.protectedGuard}</small>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
@@ -134,9 +127,9 @@ export function Hero() {
         <Icon name="chevronRight" />
       </button>
       <div className="hero-dots">
-        {slides.map((s, i) => (
+        {slides.map((_, i) => (
           <button
-            key={s.tag}
+            key={i}
             type="button"
             className={i === current ? 'active' : ''}
             onClick={() => setIdx(i)}

@@ -157,7 +157,7 @@ ${customerRows}
 - Virtual keys (created automatically by setup, stored in \`.env\`):
   - Backend/RAG (AI Gateway + MCP Gateway): alias \`bank-backend\` → \`LITELLM_BACKEND_KEY\` = \`${backendKey}\`
   - A2A Agent (AI Gateway + MCP public/RAG): alias \`bank-agent\` → \`LITELLM_AGENT_KEY\` = \`${agentKey}\`
-  - Models: \`ollama/gpt-oss:20b\`, \`ollama/qwen3.8:27b\`, \`ollama/bge-m3\`, \`bank-rag/bge-m3\`
+  - Models: \`ollama/gpt-oss:20b\`, \`ollama/qwen3.8:27b\`, \`ollama/qwen3.5:9b\`, \`ollama/bge-m3\`, \`bank-rag/bge-m3\`
 - LiteLLM guardrails: \`bank-lakera-guard\` (Lakera v2, pre_call + post_call, monitor) + policy \`bank-ollama-guard-policy\` for public \`ollama/*\` models when \`LAKERA_API_KEY\` + \`LAKERA_PROJECT_ID\` are set in \`.env\`; chatbot uses internal \`bank-chat/*\` models screened by backend (each prompt screened by Lakera once).
 - LiteLLM API debug: ${gatewayUrl}
   - Authorization: \`Bearer ${litellmKey}\`

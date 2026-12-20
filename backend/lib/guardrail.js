@@ -110,7 +110,7 @@ function headerLatency(headers) {
 }
 
 /** Latency reported by Lakera itself when the response carries one (metadata/body field or header). */
-export function extractLakeraReportedLatency(data, headers) {
+function extractLakeraReportedLatency(data, headers) {
   const direct = [
     data?.latency,
     data?.latency_ms,

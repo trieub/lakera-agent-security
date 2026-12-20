@@ -12,21 +12,22 @@ Bank AI Guardrail: guarded banking assistant reference stack (LiteLLM AI/Agent/M
 
 ```bash
 npm ci && npm ci --prefix backend && npm ci --prefix frontend
-npm run lint && npm run format:check
-npm run test:frontend && npm test
+npm run check                # lint, format, frontend and backend tests
 npm run build
 ./scripts/verify.sh          # full gate; --docker builds app images
 ```
 
 ## Architecture Boundaries
 
-- Guardrails are layered: Lakera (external) + deterministic `backend/lib/chat/scopeGuard.js` + local `backend/lib/rag/security.js`. Never weaken fail-closed defaults or remove deterministic controls.
+- Guardrails are layered: Lakera (external) + deterministic `backend/lib/chat/scopeGuard.js` + local `backend/lib/rag/security.js`. Never weaken the production fail-closed path (demo defaults: ADR 0012) or remove deterministic controls.
 - Only LiteLLM talks to Ollama/upstreams; backend/RAG/agent use the AI Gateway and MCP Gateway.
-- RAG documents/history are server-owned and owner-scoped (`customerId`, `guest:<capability>` hashed for audit, `a2a`, conversationId, brand); never trust client history or ids.
+- RAG documents/history are server-owned and owner-scoped (`customerId`, `guest:<capability>` hashed for audit, `a2a`, conversationId); never trust client history or ids.
+- Backend and data are brand-neutral and shared; Blue/Pink is a frontend/console skin only (ADR 0013).
 - Internal notes (`backend/data/internal`) mount only into `staff-api`; never reference them from chat/RAG/MCP.
 - POC `/poc` is a lazy React route with isolated CSS (`frontend/src/poc/*`, `poc.css`/`poc-*`); backend `/poc/api/*` is allowlisted cases only (dataset/update ids, bounded manual prompt ≤4,000 chars, per-case guardMode).
+- Chat, POC and Console share `bank-demo-brand` / `guardlab-language` (and `guardlab-theme` for POC + Console), the 232px rail/display-options pattern and route-veil motion; POC/Console boot scripts (`frontend/public/boot.js`, `backend/console-ui/boot.js`, served no-cache) apply preferences before paint, and shared UI contracts are covered by `frontend/test/rail.test.mjs` + `test-a11y/`.
 - Demo auth: `/console` and `/poc` are unprotected unless ingress or `ADMIN_BASIC_AUTH` is set; document/keep production hardening accurate.
-- Frontend edge proxy (`frontend/server.mjs`) is Node built-ins only (no nginx); static gzip/ETag, CSP `'self'`, self-hosted fonts.
+- Frontend edge proxy (`frontend/server.mjs`) is Node built-ins only (no nginx); static Brotli/gzip + ETag, route preload hints, CSP `'self'`, self-hosted fonts.
 
 ## Verification
 

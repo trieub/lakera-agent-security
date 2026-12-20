@@ -6,9 +6,8 @@ import { callMcpTool, discoverMcpTools } from '../ai/mcpClient.js';
 import { signMcpToken } from '../ai/mcpToken.js';
 import { PRESCREENED_SERVERS } from '../chat/pipeline.js';
 import { pocMessages } from './language.js';
-import { parseBrand } from '../brand.js';
 
-function simulatedTools({ tools, toolResults, language, brand = 'blue' }) {
+function simulatedTools({ tools, toolResults, language }) {
   return {
     definitions: tools,
     async run({ name }) {
@@ -16,7 +15,7 @@ function simulatedTools({ tools, toolResults, language, brand = 'blue' }) {
       return result === undefined
         ? {
             server: null,
-            result: JSON.stringify({ error: pocMessages(language, brand).unknownTool(name) }),
+            result: JSON.stringify({ error: pocMessages(language).unknownTool(name) }),
             failed: true,
           }
         : { server: null, simulated: true, result };
@@ -24,8 +23,7 @@ function simulatedTools({ tools, toolResults, language, brand = 'blue' }) {
   };
 }
 
-async function guestMcpTools({ language }, { trace, signal, brand = 'blue', ragConversationId }) {
-  const resolvedBrand = parseBrand(brand);
+async function guestMcpTools({ language }, { trace, signal, ragConversationId }) {
   const discovered = await discoverMcpTools({ traceId: trace.traceId, signal });
   // `bank` needs a signed-in customer, exactly as for a chat guest.
   const tools = discovered.filter((tool) => tool.server !== 'bank');
@@ -33,7 +31,6 @@ async function guestMcpTools({ language }, { trace, signal, brand = 'blue', ragC
     customerId: 'poc',
     scope: 'blue:rag:read',
     conversationId: ragConversationId || trace.conversationId,
-    brand: resolvedBrand,
   });
   return {
     definitions: tools.map(({ rawName, originalName, description, inputSchema }) => ({
@@ -45,16 +42,13 @@ async function guestMcpTools({ language }, { trace, signal, brand = 'blue', ragC
       if (!tool)
         return {
           server: null,
-          result: JSON.stringify({ error: pocMessages(language, resolvedBrand).unknownTool(name) }),
+          result: JSON.stringify({ error: pocMessages(language).unknownTool(name) }),
           failed: true,
         };
       const { server, rawName, originalName } = tool;
       const headers = {};
       if (server === 'rag') {
         if (ragToken) headers['x-mcp-rag-x-bank-token'] = `Bearer ${ragToken}`;
-        headers['x-mcp-rag-x-bank-brand'] = resolvedBrand;
-      } else if (server === 'public') {
-        headers['x-mcp-public-x-bank-brand'] = resolvedBrand;
       }
       const base = { server, displayName: originalName, prescreened: PRESCREENED_SERVERS.has(server) };
       try {
@@ -69,4 +63,4 @@ async function guestMcpTools({ language }, { trace, signal, brand = 'blue', ragC
 }
 
 export const openTools = async (testCase, context) =>
-  testCase.tools ? simulatedTools({ ...testCase, brand: context?.brand || 'blue' }) : guestMcpTools(testCase, context);
+  testCase.tools ? simulatedTools(testCase) : guestMcpTools(testCase, context);

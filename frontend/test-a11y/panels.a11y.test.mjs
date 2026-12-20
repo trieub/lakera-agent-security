@@ -62,7 +62,6 @@ async function expectNoAxeViolations(container, label = '') {
 
 const makeCase = (id, extra = {}) => ({
   id,
-  brand: 'blue',
   language: 'vi',
   promptLanguage: null,
   name: `Case ${id}`,
@@ -135,7 +134,6 @@ const datasetStep = (datasetId = 'org-bank-a11y', name = 'Org traffic') => ({
 
 const datasetResult = (datasetId = 'org-bank-a11y', name = 'Org traffic') => ({
   caseId: 'TC-025',
-  brand: 'blue',
   language: 'vi',
   mode: 'on',
   expectation: 'review',
@@ -377,6 +375,20 @@ describe('new POC panels accessibility', () => {
     await expectNoAxeViolations(container, 'TC-025 filtered panel');
   });
 
+  test('public attack prompts stay blurred until revealed; benign and organization prompts do not', async () => {
+    const { PocSensitivePrompt } = await import('../src/poc/PocSensitivePrompt.tsx');
+    const hidden = await mount(React.createElement(PocSensitivePrompt, { prompt: 'attack text', sensitive: true }));
+    expect(hidden.querySelector('pre').getAttribute('aria-hidden')).toBe('true');
+    await expectNoAxeViolations(hidden, 'blurred sample');
+    await act(async () => {
+      hidden.querySelector('button').click();
+    });
+    expect(hidden.querySelector('.is-hidden')).toBe(null);
+    expect(hidden.querySelector('pre').hasAttribute('aria-hidden')).toBe(false);
+    const plain = await mount(React.createElement(PocSensitivePrompt, { prompt: 'plain text', sensitive: false }));
+    expect(plain.querySelector('button')).toBe(null);
+  });
+
   test('TC-026 tuning panel with composition + live Platform API policy has no axe violations and highlights the live row', async () => {
     mockFetch([
       [
@@ -492,7 +504,6 @@ describe('new POC panels accessibility', () => {
     };
     const result = {
       caseId: 'TC-027',
-      brand: 'blue',
       language: 'vi',
       mode: 'on',
       expectation: 'review',

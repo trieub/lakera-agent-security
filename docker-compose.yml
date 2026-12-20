@@ -141,7 +141,7 @@ services:
       timeout: 3s
       retries: 3
 
-  # RAG service: kho kiến thức Blue + tài liệu khách tải lên theo hội thoại.
+  # RAG service: kho kiến thức ngân hàng + tài liệu khách tải lên theo hội thoại.
   # - MCP /mcp phơi tool search_knowledge_base/list_documents/read_document qua LiteLLM MCP Gateway (rag).
   # - REST /documents nhận upload từ backend/bank-agent; embedding đi qua LiteLLM (`bank-rag/bge-m3` → Ollama).
   # Không expose port ra host; dữ liệu vector lưu trên volume rag-data.
@@ -288,6 +288,8 @@ services:
       BANK_MCP_TOKEN_SECRET: ${BANK_MCP_TOKEN_SECRET:?Cần đặt BANK_MCP_TOKEN_SECRET trong .env (>= 16 ký tự)}
       # RAG service + embedding qua LiteLLM (`bank-rag/bge-m3` → Ollama).
       RAG_SERVICE_URL: http://rag-service:8301
+      # A2A agent: chỉ dùng khi Console khôi phục mặc định (xoá lịch sử hội thoại của agent).
+      AGENT_SERVICE_URL: http://bank-agent:8201
       RAG_MAX_UPLOAD_BYTES: ${RAG_MAX_UPLOAD_BYTES:-5242880}
       MCP_SERVERS: ${MCP_SERVERS:-public,bank,rag}
       MCP_GATEWAY_TIMEOUT_MS: ${MCP_GATEWAY_TIMEOUT_MS:-12000}

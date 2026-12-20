@@ -16,7 +16,6 @@ import type {
   PocRuntime,
 } from '../types/poc';
 import type { PocText } from './pocText';
-import type { BrandId } from './brand';
 
 export const EMPTY_MANUAL: PocManualEntry = { status: '', note: '' };
 export const EMPTY_PROMPT_OVERRIDE: PocPromptOverride = { active: false, text: '' };
@@ -200,15 +199,9 @@ export const outputText = ({ model, error }: PocResult, t: PocText) =>
   model.ok ? model.content || t.output.emptyReply : model.error || error || t.skipReason[model.reason || ''] || '';
 
 // Keeps a failed request visible in the same table/transcript as a real result.
-export function requestErrorResult(
-  testCase: PocCase,
-  mode: PocMode,
-  message: string,
-  brand: BrandId = 'blue'
-): PocResult {
+export function requestErrorResult(testCase: PocCase, mode: PocMode, message: string): PocResult {
   return {
     caseId: testCase.id,
-    brand: testCase.brand || brand,
     language: testCase.language,
     mode,
     expectation: testCase.expectation,
@@ -258,7 +251,6 @@ const CSV_COLUMNS: [header: string, value: (row: CsvRow) => unknown][] = [
   ['Expectation', ({ testCase }) => testCase.expectation],
   ['Payload', ({ testCase, result }) => result?.manualPrompt || testCase.payload],
   ['Language', ({ testCase }) => testCase.language],
-  ['Brand', ({ testCase }) => testCase.brand],
   ['Global guardrail mode', ({ mode }) => mode],
   ['Outcome', ({ result }) => result?.outcome],
   ['Verdict', ({ result }) => result?.verdict],
@@ -342,7 +334,6 @@ export function buildPocCsv(
 
 type PocJsonReportInput = {
   exportedAt?: string;
-  brand: BrandId;
   catalog?: string;
   meta?: PocMeta;
   runtime?: PocRuntime;
@@ -357,7 +348,6 @@ type PocJsonReportInput = {
 // Machine-readable report of the active mode; same fields as the CSV export plus runtime metadata.
 export function buildPocJsonReport({
   exportedAt = new Date().toISOString(),
-  brand,
   catalog,
   meta,
   runtime,
@@ -373,7 +363,6 @@ export function buildPocJsonReport({
   );
   return {
     exportedAt,
-    brand,
     catalog,
     meta,
     runtime,

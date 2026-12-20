@@ -131,16 +131,6 @@ export const PocDetail = memo(function PocDetail(props: Props) {
                 <Icon name="shield" size={13} />
                 {t.guardMode.label}
               </span>
-              <span className="poc-guard-effect" aria-live="polite">
-                {props.guardMode === 'enforce' ? (
-                  <>
-                    <Icon name="check" size={12} />
-                    {t.guardMode.enforceHint}
-                  </>
-                ) : (
-                  t.guardMode.monitorHint
-                )}
-              </span>
             </div>
             {switching ? (
               <span className="poc-mode-confirm" role="status">

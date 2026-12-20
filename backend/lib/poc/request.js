@@ -6,29 +6,29 @@ const POC_GUARD_MODES = ['enforce', 'monitor'];
 const MAX_MANUAL_PROMPT_CHARS = 4000;
 const isPocGuardMode = (value) => POC_GUARD_MODES.includes(value);
 
-export function normalizeGuardMode(value, language, brand) {
+export function normalizeGuardMode(value, language) {
   if (value === undefined || value === null || value === '') return null;
   const candidate = typeof value === 'string' ? value.trim().toLowerCase() : '';
   if (!isPocGuardMode(candidate)) {
-    throw Object.assign(new Error(pocMessages(language, brand).invalidGuardMode), { status: 400 });
+    throw Object.assign(new Error(pocMessages(language).invalidGuardMode), { status: 400 });
   }
   return candidate;
 }
 
-export function normalizeUploadId(value, language, brand) {
+export function normalizeUploadId(value, language) {
   if (value === undefined || value === null || value === '') return null;
   if (typeof value !== 'string') {
-    throw Object.assign(new Error(pocMessages(language, brand).uploadIdInvalid), { status: 400 });
+    throw Object.assign(new Error(pocMessages(language).uploadIdInvalid), { status: 400 });
   }
   const candidate = value.trim();
   if (!/^poc-[a-f0-9]{16}$/.test(candidate)) {
-    throw Object.assign(new Error(pocMessages(language, brand).uploadIdInvalid), { status: 400 });
+    throw Object.assign(new Error(pocMessages(language).uploadIdInvalid), { status: 400 });
   }
   return candidate;
 }
 
-export function normalizeDataset(value, testCase, language, brand) {
-  const text = pocMessages(language, brand);
+export function normalizeDataset(value, testCase, language) {
+  const text = pocMessages(language);
   if (!testCase.dataset) {
     if (value !== undefined && value !== null && value !== '') {
       throw Object.assign(new Error(text.datasetUnsupported), { status: 400 });
@@ -41,15 +41,15 @@ export function normalizeDataset(value, testCase, language, brand) {
       : typeof value === 'string'
         ? value.trim()
         : '';
-  if (!candidate || !hasPocDataset(candidate, brand)) {
+  if (!candidate || !hasPocDataset(candidate)) {
     throw Object.assign(new Error(text.invalidDataset), { status: 400 });
   }
   return candidate;
 }
 
-export function normalizeManualPrompt(value, language, brand) {
+export function normalizeManualPrompt(value, language) {
   if (value === undefined || value === null) return null;
-  const text = pocMessages(language, brand);
+  const text = pocMessages(language);
   if (typeof value !== 'string' || !value.trim()) {
     throw Object.assign(new Error(text.invalidManualPrompt), { status: 400 });
   }

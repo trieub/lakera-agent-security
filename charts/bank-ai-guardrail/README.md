@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Chart | `bank-ai-guardrail` 1.4.0 (app 1.4.0) |
+| Chart | `bank-ai-guardrail` 1.5.0 (app 1.5.0) |
 | Type | Application (Deployments, Services, ConfigMaps, Secret, PVCs, Ingress, setup Job) |
 | Status | Release-candidate reference stack — apply [`../../docs/SECURITY.md`](../../docs/SECURITY.md) hardening before production |
 
@@ -18,9 +18,9 @@ Resource names use `{{ include "bank.fullname" . }}` + `-<component>` (e.g. rele
 ```bash
 helm upgrade --install bank charts/bank-ai-guardrail \
   --namespace bank-ai-guardrail --create-namespace \
-  --set images.backend.repository=registry.example.com/bank/backend --set images.backend.tag=1.4.0 \
-  --set images.frontend.repository=registry.example.com/bank/frontend --set images.frontend.tag=1.4.0 \
-  --set images.mcpServer.repository=registry.example.com/bank/mcp-server --set images.mcpServer.tag=1.4.0 \
+  --set images.backend.repository=registry.example.com/bank/backend --set images.backend.tag=1.5.0 \
+  --set images.frontend.repository=registry.example.com/bank/frontend --set images.frontend.tag=1.5.0 \
+  --set images.mcpServer.repository=registry.example.com/bank/mcp-server --set images.mcpServer.tag=1.5.0 \
   --set public.ollamaBaseUrl=http://ollama.example.internal:11434 \
   --set public.scheme=https --set public.host=bank.example.com \
   --set frontendProxy.basicAuth=ops:change-me

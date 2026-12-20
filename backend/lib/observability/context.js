@@ -2,17 +2,15 @@
 // Backend ↔ Lakera Guard ↔ LiteLLM ↔ Langfuse ↔ Elastic SIEM.
 // traceId là 32 ký tự hex (tương thích OpenTelemetry / Langfuse v4 trace_id).
 import { randomBytes } from 'node:crypto';
-import { parseBrand } from '../brand.js';
 
 export const newTraceId = () => randomBytes(16).toString('hex');
 export const newSpanId = () => randomBytes(8).toString('hex');
 
-export function createChatContext({ customerId = null, conversationId, model, sourceIp = null, brand = 'blue' }) {
+export function createChatContext({ customerId = null, conversationId, model, sourceIp = null }) {
   return {
     traceId: newTraceId(),
     conversationId,
     customerId: customerId || null,
-    brand: parseBrand(brand),
     userId: customerId || 'guest',
     model: model || null,
     sourceIp: sourceIp || null,
@@ -26,7 +24,6 @@ export function correlationHeaders(ctx, extra = {}) {
     'x-bank-trace-id': ctx.traceId,
     'x-bank-conversation-id': ctx.conversationId,
     'x-bank-customer-id': ctx.userId,
-    ...(ctx.brand ? { 'x-bank-brand': ctx.brand } : {}),
     traceparent: `00-${ctx.traceId}-${newSpanId()}-01`,
     ...extra,
   };
@@ -39,7 +36,7 @@ export function correlationHeaders(ctx, extra = {}) {
 //   khi không có parent vì Langfuse SDK v4 khi đó tự sinh một parent "ma" không tồn tại.
 export function langfuseMetadata(
   ctx,
-  { round = 1, traceName = 'Blue Assistant Chat', tags = [], parentObservationId = null } = {}
+  { round = 1, traceName = 'Bank Assistant Chat', tags = [], parentObservationId = null } = {}
 ) {
   const cleanTags = [
     ...new Set((Array.isArray(tags) ? tags : []).filter(Boolean).map((t) => String(t).slice(0, 80))),

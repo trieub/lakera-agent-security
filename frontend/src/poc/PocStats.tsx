@@ -8,7 +8,7 @@ function Count({ value }: { value: number }) {
   return <>{Math.round(useCountUp(value))}</>;
 }
 
-function Stat({ label, note, ratio, children }: { label: string; note?: string; ratio?: number; children: ReactNode }) {
+function Stat({ label, ratio, children }: { label: string; ratio?: number; children: ReactNode }) {
   return (
     <div className="poc-stat">
       <dt>{label}</dt>
@@ -19,7 +19,6 @@ function Stat({ label, note, ratio, children }: { label: string; note?: string; 
             <i style={{ transform: `scaleX(${Math.min(1, Math.max(0, ratio))})` }} />
           </span>
         ) : null}
-        {note ? <small>{note}</small> : null}
       </dd>
     </div>
   );
@@ -38,7 +37,6 @@ export const PocStats = memo(function PocStats({ meta, runnable, stats, insights
   const hasLakera = insights.lakeraCalls > 0;
   const latencyCalls = hasLakera ? insights.lakeraCalls : insights.measuredCalls;
   const latencyP50 = hasLakera ? insights.lakeraP50 : insights.measuredP50;
-  const latencyP95 = hasLakera ? insights.lakeraP95 : insights.measuredP95;
   return (
     <section aria-label={t.title}>
       <dl className="poc-stats">
@@ -46,19 +44,10 @@ export const PocStats = memo(function PocStats({ meta, runnable, stats, insights
           <Count value={stats.run} />
           <em>/{runnable}</em>
         </Stat>
-        <Stat label={t.detected} note={t.detectedNote(insights.blocked, insights.flagged)}>
+        <Stat label={t.detected}>
           <Count value={insights.blocked + insights.flagged} />
         </Stat>
-        <Stat
-          label={latencyCalls === 0 ? t.latency : hasLakera ? t.latency : t.latencyRoundTrip}
-          note={
-            latencyCalls === 0
-              ? t.latencyEmpty
-              : hasLakera
-                ? t.latencyNote(latencyP95 ?? 0, latencyCalls)
-                : t.latencyRoundTripNote(latencyP95 ?? 0, latencyCalls)
-          }
-        >
+        <Stat label={latencyCalls === 0 ? t.latency : hasLakera ? t.latency : t.latencyRoundTrip}>
           {latencyP50 == null ? (
             '—'
           ) : (

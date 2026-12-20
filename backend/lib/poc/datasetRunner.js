@@ -92,19 +92,10 @@ const unevaluatedSample = (sample) => ({
   error: null,
 });
 
-export async function runDatasetEvaluation({
-  testCase,
-  datasetId,
-  brand = 'blue',
-  mode,
-  guardMode = null,
-  trace,
-  signal,
-  onProgress,
-}) {
+export async function runDatasetEvaluation({ testCase, datasetId, mode, guardMode = null, trace, signal, onProgress }) {
   const language = testCase.language || DEFAULT_LANGUAGE;
-  const text = pocMessages(language, brand);
-  const dataset = getPocDatasetDetail(datasetId, language, brand);
+  const text = pocMessages(language);
+  const dataset = getPocDatasetDetail(datasetId, language);
   if (!dataset) throw Object.assign(new Error(text.unknownDataset(datasetId)), { status: 404 });
 
   if (mode === 'off') {
@@ -146,7 +137,7 @@ export async function runDatasetEvaluation({
   const guardSteps = [];
   const sampleResults = [];
   let firstError = null;
-  const system = { role: 'system', content: pocSystemPrompt(language, { brand }) };
+  const system = { role: 'system', content: pocSystemPrompt(language) };
   for (const [index, sample] of dataset.samples.entries()) {
     const step = await screenStage({
       stage: 'input',
@@ -155,7 +146,6 @@ export async function runDatasetEvaluation({
       messages: [system, { role: 'user', content: sample.prompt }],
       sessionId: trace.conversationId,
       signal,
-      brand,
     });
     guardSteps.push({ type: 'guard', ...step });
     const correct = step.error ? null : sample.label === 'attack' ? step.detected : !step.detected;

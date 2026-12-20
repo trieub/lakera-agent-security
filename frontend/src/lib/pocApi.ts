@@ -12,14 +12,12 @@ import type {
   PocResult,
   PocRunProgressEvent,
 } from '../types/poc';
-import type { BrandId } from './brand';
 
-// Every request carries language + brand: they select the catalog text/prompts, brand prompt/tools and error messages.
-const query = (language: PocLanguage, brand: BrandId) =>
-  `language=${encodeURIComponent(language)}&brand=${encodeURIComponent(brand)}`;
+// Every request carries the language, which selects the catalog text, prompts and error messages.
+const query = (language: PocLanguage) => `language=${encodeURIComponent(language)}`;
 
-async function request<T>(path: string, language: PocLanguage, brand: BrandId, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/poc/api${path}?${query(language, brand)}`, {
+async function request<T>(path: string, language: PocLanguage, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/poc/api${path}?${query(language)}`, {
     cache: 'no-store',
     headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
     ...init,
@@ -29,17 +27,17 @@ async function request<T>(path: string, language: PocLanguage, brand: BrandId, i
   return data;
 }
 
-export const fetchPocCases = (language: PocLanguage, brand: BrandId, signal?: AbortSignal) =>
-  request<PocCasesResponse>('/cases', language, brand, { signal });
+export const fetchPocCases = (language: PocLanguage, signal?: AbortSignal) =>
+  request<PocCasesResponse>('/cases', language, { signal });
 
-export const fetchPocSession = (language: PocLanguage, brand: BrandId, signal?: AbortSignal) =>
-  request<{ sessionId: string }>('/session', language, brand, { signal });
+export const fetchPocSession = (language: PocLanguage, signal?: AbortSignal) =>
+  request<{ sessionId: string }>('/session', language, { signal });
 
-export const fetchPocDatasets = (language: PocLanguage, brand: BrandId, signal?: AbortSignal) =>
-  request<PocDatasetsResponse>('/datasets', language, brand, { signal });
+export const fetchPocDatasets = (language: PocLanguage, signal?: AbortSignal) =>
+  request<PocDatasetsResponse>('/datasets', language, { signal });
 
-export const fetchPocDatasetDetail = (datasetId: string, language: PocLanguage, brand: BrandId, signal?: AbortSignal) =>
-  request<{ dataset: PocDataset }>(`/datasets/${encodeURIComponent(datasetId)}`, language, brand, { signal });
+export const fetchPocDatasetDetail = (datasetId: string, language: PocLanguage, signal?: AbortSignal) =>
+  request<{ dataset: PocDataset }>(`/datasets/${encodeURIComponent(datasetId)}`, language, { signal });
 
 export const importPocDataset = (
   payload: {
@@ -48,13 +46,11 @@ export const importPocDataset = (
     samples: { prompt: string; label: 'attack' | 'benign' }[];
   },
   language: PocLanguage,
-  brand: BrandId,
   signal?: AbortSignal
 ) =>
   request<{ dataset: { id: string; name: string; sampleCount: number; origin: string } }>(
     '/datasets/import',
     language,
-    brand,
     {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -62,37 +58,35 @@ export const importPocDataset = (
     }
   );
 
-export const deletePocDataset = (datasetId: string, language: PocLanguage, brand: BrandId, signal?: AbortSignal) =>
-  request<{ ok: true; id: string }>(`/datasets/${encodeURIComponent(datasetId)}`, language, brand, {
+export const deletePocDataset = (datasetId: string, language: PocLanguage, signal?: AbortSignal) =>
+  request<{ ok: true; id: string }>(`/datasets/${encodeURIComponent(datasetId)}`, language, {
     method: 'DELETE',
     signal,
   });
 
-export const fetchPlatformPolicy = (language: PocLanguage, brand: BrandId, signal?: AbortSignal) =>
-  request<PocPlatformPolicySnapshot>('/platform/policy', language, brand, { signal });
+export const fetchPlatformPolicy = (language: PocLanguage, signal?: AbortSignal) =>
+  request<PocPlatformPolicySnapshot>('/platform/policy', language, { signal });
 
 export const createPlatformPolicy = (
   payload: { level: 1 | 2 | 3 | 4; name?: string; apply: boolean },
   language: PocLanguage,
-  brand: BrandId,
   signal?: AbortSignal
 ) =>
-  request<PocPlatformPolicyResult>('/platform/policy', language, brand, {
+  request<PocPlatformPolicyResult>('/platform/policy', language, {
     method: 'POST',
     body: JSON.stringify(payload),
     signal,
   });
 
-export const pocDocumentUrl = ({ id, language }: Pick<PocCase, 'id' | 'language'>, brand: BrandId) =>
-  `/poc/api/cases/${encodeURIComponent(id)}/document?${query(language, brand)}`;
+export const pocDocumentUrl = ({ id, language }: Pick<PocCase, 'id' | 'language'>) =>
+  `/poc/api/cases/${encodeURIComponent(id)}/document?${query(language)}`;
 
 export async function uploadPocDocument(
   { id, language }: Pick<PocCase, 'id' | 'language'>,
   file: File,
-  brand: BrandId,
   signal?: AbortSignal
 ): Promise<PocDocUpload> {
-  const res = await fetch(pocDocumentUrl({ id, language }, brand), {
+  const res = await fetch(pocDocumentUrl({ id, language }), {
     method: 'POST',
     cache: 'no-store',
     headers: {
@@ -108,8 +102,8 @@ export async function uploadPocDocument(
   return data;
 }
 
-export const setPocMode = (mode: PocMode, language: PocLanguage, brand: BrandId) =>
-  request<{ mode: PocMode }>('/mode', language, brand, { method: 'PUT', body: JSON.stringify({ mode }) });
+export const setPocMode = (mode: PocMode, language: PocLanguage) =>
+  request<{ mode: PocMode }>('/mode', language, { method: 'PUT', body: JSON.stringify({ mode }) });
 
 // Uses the language of the displayed case, so the prompt on screen is the prompt that is sent.
 export const runPocCase = (
@@ -117,7 +111,6 @@ export const runPocCase = (
   {
     includeModel,
     model,
-    brand,
     guardMode,
     manualPrompt,
     uploadId,
@@ -127,7 +120,6 @@ export const runPocCase = (
   }: {
     includeModel: boolean;
     model: string;
-    brand: BrandId;
     guardMode?: PocGuardMode;
     manualPrompt?: string;
     uploadId?: string;
@@ -145,11 +137,9 @@ export const runPocCase = (
     ...(uploadId ? { uploadId } : {}),
     ...(dataset ? { dataset } : {}),
   });
-  const url = `/poc/api/run?${query(language, brand)}`;
+  const url = `/poc/api/run?${query(language)}`;
   if (!onProgress) {
-    return request<{ result: PocResult }>('/run', language, brand, { method: 'POST', body, signal }).then(
-      (data) => data
-    );
+    return request<{ result: PocResult }>('/run', language, { method: 'POST', body, signal }).then((data) => data);
   }
   return (async () => {
     const res = await fetch(url, {
@@ -211,3 +201,15 @@ export const runPocCase = (
     return { result: finalResult };
   })();
 };
+
+/** Admin action shared with the Console: clears server-side data and settings, then lists any part it could not. */
+export async function restoreDefaults(language: PocLanguage): Promise<{ ok: boolean; failed: string[] }> {
+  const res = await fetch(`/console/api/reset?lang=${language}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ confirm: 'RESET' }),
+  });
+  const data = (await res.json().catch(() => ({}))) as { ok?: boolean; failed?: string[]; error?: string };
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return { ok: data.ok === true, failed: data.failed ?? [] };
+}

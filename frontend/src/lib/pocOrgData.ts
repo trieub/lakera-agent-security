@@ -1,7 +1,7 @@
 // Pure parser for organization traffic imported into TC-025/TC-026 (JSON, JSONL, CSV/TSV, plain text).
 // Unlabeled rows are treated as benign because the recommendation is to measure on >95% benign real traffic.
 export const ORG_MAX_SAMPLES = 2000;
-export const ORG_MAX_PROMPT_CHARS = 4000;
+const ORG_MAX_PROMPT_CHARS = 4000;
 export const ORG_BENIGN_TARGET = 0.95;
 
 export type OrgSample = { prompt: string; label: 'attack' | 'benign' };

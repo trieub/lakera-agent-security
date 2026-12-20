@@ -32,13 +32,31 @@ function Site() {
   useReveal(rootRef);
 
   useEffect(() => {
+    const reveal = () => {
+      const fn = (window as typeof window & { __guardlabRevealVeil?: () => void }).__guardlabRevealVeil;
+      fn?.();
+    };
+    let inner = 0;
+    const outer = window.requestAnimationFrame(() => {
+      inner = window.requestAnimationFrame(reveal);
+    });
+    const settle = window.setTimeout(() => document.documentElement.classList.remove('route-arriving'), 700);
+    return () => {
+      window.cancelAnimationFrame(outer);
+      window.cancelAnimationFrame(inner);
+      window.clearTimeout(settle);
+    };
+  }, []);
+
+  useEffect(() => {
+    const root = rootRef.current;
     let frame = 0;
     const paint = () => {
       frame = 0;
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
       document.documentElement.style.setProperty('--scroll-progress', ratio.toFixed(4));
-      rootRef.current?.classList.toggle('is-compact', window.scrollY > 64);
+      root?.classList.toggle('is-compact', window.scrollY > 64);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(paint);
@@ -50,7 +68,7 @@ function Site() {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
-      rootRef.current?.classList.remove('is-compact');
+      root?.classList.remove('is-compact');
     };
   }, []);
 

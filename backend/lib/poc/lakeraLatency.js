@@ -41,7 +41,7 @@ const LATENCY_KEY_RE =
 let logsSupport = { key: null, supported: true, detail: null };
 const regionalBase = new Map();
 
-export function resetLakeraLatencySupportCache() {
+export function resetLakeraLatencyCache() {
   logsSupport = { key: null, supported: true, detail: null };
   regionalBase.clear();
 }
@@ -322,7 +322,7 @@ async function fetchListLatencies(credentials, wanted, latencies, { startedAt, e
  * Looks up Lakera-reported latency for a set of Guard request UUIDs.
  * Returns a Map<requestUuid, latencyMs>; empty when logs/latency are unavailable.
  */
-export async function fetchLakeraGuardLatencies(requestIds, { startedAt, endedAt, signal } = {}) {
+async function fetchLakeraGuardLatencies(requestIds, { startedAt, endedAt, signal } = {}) {
   const ids = [...new Set(Array.from(requestIds || []).filter((id) => typeof id === 'string' && id.trim()))];
   if (!ids.length) return new Map();
   const credentials = platformCredentials();

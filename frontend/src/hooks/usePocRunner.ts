@@ -3,7 +3,6 @@ import { runPocCase } from '../lib/pocApi';
 import { runPool } from '../lib/pocBatch';
 import { errorMessage, requestErrorResult } from '../lib/pocFormat';
 import type { PocCase, PocGuardMode, PocMode, PocProgress, PocResult, PocStreamState } from '../types/poc';
-import type { BrandId } from '../lib/brand';
 
 const BATCH_CONCURRENCY = 3;
 const PROGRESS_LINGER_MS = 3000;
@@ -17,7 +16,6 @@ type PocRunOverrides = {
 
 type Options = {
   mode: PocMode;
-  brand: BrandId;
   includeModel: boolean;
   model: string;
   /** Per-case run overrides; omitted fields fall back to the live config/built-in probe. */
@@ -28,16 +26,7 @@ type Options = {
   notify: (message: string) => void;
 };
 
-export function usePocRunner({
-  mode,
-  brand,
-  includeModel,
-  model,
-  runOptionsFor,
-  onResult,
-  onModeChange,
-  notify,
-}: Options) {
+export function usePocRunner({ mode, includeModel, model, runOptionsFor, onResult, onModeChange, notify }: Options) {
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [progress, setProgress] = useState<PocProgress | null>(null);
   const [streams, setStreams] = useState<Record<string, PocStreamState>>({});
@@ -66,7 +55,6 @@ export function usePocRunner({
         const { result } = await runPocCase(testCase, {
           includeModel,
           model,
-          brand,
           ...runOptionsFor?.(testCase),
           signal: effectiveSignal,
           onProgress: (event) => {
@@ -113,7 +101,7 @@ export function usePocRunner({
       } catch (err) {
         if (effectiveSignal?.aborted) return false;
         const message = errorMessage(err);
-        onResult(requestErrorResult(testCase, mode, message, brand));
+        onResult(requestErrorResult(testCase, mode, message));
         notify(message);
         return true;
       } finally {
@@ -127,7 +115,7 @@ export function usePocRunner({
         setBusyIds((prev) => new Set([...prev].filter((id) => id !== testCase.id)));
       }
     },
-    [brand, includeModel, mode, model, notify, onModeChange, onResult, runOptionsFor]
+    [includeModel, mode, model, notify, onModeChange, onResult, runOptionsFor]
   );
 
   const runBatch = useCallback(

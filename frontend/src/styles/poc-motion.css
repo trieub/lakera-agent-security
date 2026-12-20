@@ -100,8 +100,8 @@ html[data-theme] body.poc-mode {
   }
   .poc-nav-pill[data-ready='true'] {
     transition:
-      top 0.5s var(--ease-lift),
-      left 0.5s var(--ease-lift);
+      top 0.36s var(--ease-lift),
+      left 0.36s var(--ease-lift);
   }
   .poc-nav-item svg {
     transition: transform 0.35s var(--ease-lift);
@@ -183,8 +183,8 @@ html[data-theme] body.poc-mode {
   }
   .poc-thumb[data-ready='true'] {
     transition:
-      transform 0.42s var(--ease-lift),
-      width 0.42s var(--ease-glide);
+      transform 0.32s var(--ease-lift),
+      width 0.32s var(--ease-glide);
   }
   .poc-guard-mode .poc-segmented::after {
     content: '';
@@ -202,8 +202,7 @@ html[data-theme] body.poc-mode {
   .poc-guard-mode.is-switching .poc-mode-confirm {
     animation: poc-mode-confirm 2.2s var(--ease-glide) both;
   }
-  .poc-guard-mode.is-switching .poc-guard-copy .poc-label,
-  .poc-guard-mode.is-switching .poc-guard-effect {
+  .poc-guard-mode.is-switching .poc-guard-copy .poc-label {
     animation: poc-enforce-copy 0.9s ease-out;
   }
   .poc-live-pill i {
@@ -272,17 +271,6 @@ html[data-theme] body.poc-mode {
     animation: poc-from-right 0.6s var(--ease-glide) both;
     animation-delay: calc(560ms + var(--i, 0) * var(--beat) * 1.4);
   }
-  .poc-source-icon {
-    background: linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--gl-accent-soft) 60%, var(--poc-raised)),
-      var(--gl-accent-soft)
-    );
-    box-shadow:
-      inset 0 1px 0 var(--edge),
-      inset 0 0 0 1px color-mix(in srgb, var(--brand-primary) 13%, transparent),
-      0 6px 14px -8px color-mix(in srgb, var(--brand-primary) 70%, transparent);
-  }
   .poc-flow-lines {
     animation: poc-sweep 1.1s var(--ease-glide) 0.2s both;
   }
@@ -301,7 +289,6 @@ html[data-theme] body.poc-mode {
   .poc-core::before {
     content: '';
     position: absolute;
-    inset: -54px;
     border-radius: 50%;
     background: radial-gradient(
       closest-side,
@@ -309,7 +296,6 @@ html[data-theme] body.poc-mode {
       color-mix(in srgb, var(--tone) 12%, transparent) 72%,
       transparent
     );
-    opacity: 0.6;
     animation: poc-glow 5s ease-in-out infinite;
   }
   .poc-core.is-idle::before {
@@ -480,7 +466,7 @@ html[data-theme] body.poc-mode {
     border-image: linear-gradient(90deg, var(--brand-primary), var(--brand-accent)) 1;
   }
   .poc-tab-body > * {
-    animation: poc-tab-in 0.45s var(--ease-glide) both;
+    animation: poc-tab-in 0.24s var(--ease-glide) both;
   }
 
   /* ── Execution path: replayed hop by hop ── */
@@ -566,9 +552,8 @@ html[data-theme] body.poc-mode {
 
   /* ── Overlays ── */
   .poc-menu-panel {
-    background: color-mix(in srgb, var(--gl-panel) 84%, transparent);
-    backdrop-filter: blur(24px) saturate(1.6);
-    animation: poc-menu-in 0.32s var(--ease-lift);
+    background: var(--gl-panel);
+    animation: poc-menu-in 0.16s var(--ease-lift);
   }
   .poc-toast {
     background: color-mix(in srgb, var(--nav-tip) 88%, transparent);
@@ -598,6 +583,30 @@ html[data-theme] body.poc-mode {
   .poc-main {
     view-transition-name: poc-main;
   }
+}
+
+/* Theme switch snapshots the whole page so the pointer-circle reveal covers rail, sidebar and main alike,
+   matching the Guardrail Console light/dark effect. */
+html.vt-theme[data-theme] body.poc-mode .poc-nav,
+html.vt-theme[data-theme] body.poc-mode .poc-sidebar,
+html.vt-theme[data-theme] body.poc-mode .poc-main,
+html.vt-theme[data-theme] body.poc-mode .poc-app.is-detail-open .poc-sidebar {
+  view-transition-name: none;
+}
+
+/* Route arrival from /console: the full-screen veil carries the entrance, so reveal the composed
+   overview instead of replaying the staggered launch choreography under the fade. */
+html.route-arriving[data-theme] body.poc-mode .poc-page-head,
+html.route-arriving[data-theme] body.poc-mode .poc-overview > .poc-panel,
+html.route-arriving[data-theme] body.poc-mode .poc-overview-cols > .poc-panel,
+html.route-arriving[data-theme] body.poc-mode .poc-sources li,
+html.route-arriving[data-theme] body.poc-mode .poc-outcomes li,
+html.route-arriving[data-theme] body.poc-mode .poc-flow-lines,
+html.route-arriving[data-theme] body.poc-mode .poc-donut,
+html.route-arriving[data-theme] body.poc-mode .poc-stat,
+html.route-arriving[data-theme] body.poc-mode .poc-cell,
+html.route-arriving[data-theme] body.poc-mode .poc-latest-row {
+  animation: none;
 }
 
 html[data-theme='dark'] body.poc-mode {
@@ -691,7 +700,7 @@ html[data-theme='dark'] body.poc-mode {
 @keyframes poc-tab-in {
   from {
     opacity: 0;
-    transform: translate(calc(var(--shift, 0) * 28px), calc((1 - var(--shift, 0) * var(--shift, 0)) * 10px));
+    transform: translate(calc(var(--shift, 0) * 18px), calc((1 - var(--shift, 0) * var(--shift, 0)) * 6px));
   }
 }
 @keyframes poc-draw {
@@ -742,7 +751,7 @@ html[data-theme='dark'] body.poc-mode {
 
 /* Overview <-> case: the navigation folds, the list slides out from behind it, the page glides across. */
 :is(.vt-open, .vt-close)::view-transition-group(*) {
-  animation-duration: 0.46s;
+  animation-duration: 0.38s;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 :is(.vt-open, .vt-close)::view-transition-group(poc-nav) {
@@ -760,7 +769,7 @@ html[data-theme='dark'] body.poc-mode {
 }
 /* The wide navigation stays opaque and is clipped to the rail; only the rail's own labels cross-fade. */
 .vt-open::view-transition-new(poc-nav) {
-  animation: 0.28s ease both poc-vt-in;
+  animation: 0.22s ease both poc-vt-in;
 }
 :is(.vt-open, .vt-close)::view-transition-old(poc-main),
 :is(.vt-open, .vt-close)::view-transition-new(poc-main) {
@@ -768,16 +777,16 @@ html[data-theme='dark'] body.poc-mode {
   height: auto;
 }
 :is(.vt-open, .vt-close)::view-transition-old(poc-main) {
-  animation: 0.1s ease both poc-vt-out;
+  animation: 0.08s ease both poc-vt-out;
 }
 :is(.vt-open, .vt-close)::view-transition-new(poc-main) {
-  animation: 0.34s ease 0.1s both poc-vt-in;
+  animation: 0.28s ease 0.08s both poc-vt-in;
 }
 .vt-open::view-transition-new(poc-list) {
-  animation: 0.46s cubic-bezier(0.22, 1, 0.36, 1) both poc-vt-list;
+  animation: 0.38s cubic-bezier(0.22, 1, 0.36, 1) both poc-vt-list;
 }
 .vt-close::view-transition-old(poc-list) {
-  animation: 0.3s cubic-bezier(0.4, 0, 1, 1) both reverse poc-vt-list;
+  animation: 0.24s cubic-bezier(0.4, 0, 1, 1) both reverse poc-vt-list;
 }
 @keyframes poc-vt-out {
   to {
@@ -794,4 +803,12 @@ html[data-theme='dark'] body.poc-mode {
     opacity: 0;
     transform: translateX(-100%);
   }
+}
+
+/* Consistent press feedback across POC controls. */
+.poc-icon-btn:active:not(:disabled),
+.poc-segmented button:active:not(:disabled),
+.poc-live-pill:active:not(:disabled),
+.poc-nav-item:active {
+  transform: scale(0.97);
 }

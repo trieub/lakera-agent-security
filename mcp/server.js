@@ -5,7 +5,6 @@
 import http from 'node:http';
 import { customerTools, publicTools, runTool } from '../backend/lib/tools.js';
 import { verifyMcpToken } from '../backend/lib/ai/mcpToken.js';
-import { parseBrand } from '../backend/lib/brand.js';
 import { handleShutdown, readJson, sendJson } from '../backend/lib/http.js';
 
 const PORT = Number(process.env.MCP_PORT || 8101);
@@ -71,21 +70,16 @@ async function handleRpc(entry, msg, req) {
     const name = msg?.params?.name;
     if (!entry.allowed.has(name)) return rpcError(id, -32602, `Tool không tồn tại hoặc không được phép: ${name}`);
     let customerId = null;
-    let tokenBrand = null;
     if (entry.requiresAuth) {
       const payload = verifyMcpToken(bearerFrom(req));
       if (!payload)
         return Object.assign(rpcError(id, -32001, 'Unauthorized: thiếu hoặc sai token MCP'), { _httpStatus: 401 });
       customerId = payload.sub;
-      tokenBrand = payload.brand || null;
     }
     const args = msg?.params?.arguments && typeof msg.params.arguments === 'object' ? msg.params.arguments : {};
-    const headerBrand = typeof req.headers['x-bank-brand'] === 'string' ? req.headers['x-bank-brand'] : null;
-    // Token brand is authoritative (signed) so a caller cannot switch brand with a header.
-    const brand = parseBrand(tokenBrand || headerBrand);
     let result;
     try {
-      result = runTool(name, args, { customerId, brand });
+      result = runTool(name, args, { customerId });
     } catch (err) {
       result = { error: err.message };
     }

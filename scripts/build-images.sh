@@ -15,12 +15,33 @@ TAG="${2:-latest}"
 NODE_IMAGE="${NODE_IMAGE:-node:22-alpine}"
 
 echo "→ Base Node image: ${NODE_IMAGE}"
+LOG_DIR="$(mktemp -d)"
+trap 'rm -rf "$LOG_DIR"' EXIT
+
+# Ba image độc lập có thể build song song (Docker/ BuildKit tự chia sẻ cache layer).
 echo "→ Build ${REGISTRY}/backend:${TAG}"
-docker build --build-arg "NODE_IMAGE=${NODE_IMAGE}" -t "${REGISTRY}/backend:${TAG}" ./backend
+docker build --build-arg "NODE_IMAGE=${NODE_IMAGE}" -t "${REGISTRY}/backend:${TAG}" ./backend >"$LOG_DIR/backend.log" 2>&1 &
+P_BACKEND=$!
 echo "→ Build ${REGISTRY}/frontend:${TAG}"
-docker build --build-arg "NODE_IMAGE=${NODE_IMAGE}" -t "${REGISTRY}/frontend:${TAG}" ./frontend
+docker build --build-arg "NODE_IMAGE=${NODE_IMAGE}" -t "${REGISTRY}/frontend:${TAG}" ./frontend >"$LOG_DIR/frontend.log" 2>&1 &
+P_FRONTEND=$!
 echo "→ Build ${REGISTRY}/mcp-server:${TAG}"
-docker build --build-arg "NODE_IMAGE=${NODE_IMAGE}" -f mcp/Dockerfile -t "${REGISTRY}/mcp-server:${TAG}" .
+docker build --build-arg "NODE_IMAGE=${NODE_IMAGE}" -f mcp/Dockerfile -t "${REGISTRY}/mcp-server:${TAG}" . \
+  >"$LOG_DIR/mcp-server.log" 2>&1 &
+P_MCP=$!
+
+STATUS=0
+wait "$P_BACKEND" || STATUS=1
+wait "$P_FRONTEND" || STATUS=1
+wait "$P_MCP" || STATUS=1
+for name in backend frontend mcp-server; do
+  echo "── ${name} ──"
+  cat "$LOG_DIR/${name}.log"
+done
+if [ "$STATUS" -ne 0 ]; then
+  echo "✗ Build image thất bại." >&2
+  exit "$STATUS"
+fi
 
 cat <<EOF
 Đã build xong:

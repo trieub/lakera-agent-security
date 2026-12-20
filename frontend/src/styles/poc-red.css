@@ -1,0 +1,272 @@
+/* Pink POC skin: bright logo red / white / warm black overrides layered after the shared POC styles.
+   Tokens live in poc-light.css and poc-guardlab.css; this file paints the brand-specific navigation,
+   primary actions and warm surface details in both themes. */
+
+/* ── Ambient canvas ── */
+html[data-theme='light'] body.poc-mode.poc-brand-red {
+  background:
+    radial-gradient(1100px 540px at 8% -12%, rgba(224, 36, 26, 0.13), transparent 64%),
+    radial-gradient(920px 500px at 96% 2%, rgba(255, 107, 53, 0.14), transparent 62%), var(--poc-canvas);
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] {
+  --edge: rgba(255, 255, 255, 0.96);
+  --lift: 0 1px 2px rgba(160, 20, 20, 0.05), 0 18px 40px -22px rgba(190, 26, 26, 0.24);
+  --sheen: linear-gradient(180deg, #ffffff, #fffaf9);
+  background:
+    radial-gradient(900px 500px at 12% -8%, rgba(224, 36, 26, 0.09), transparent 66%),
+    radial-gradient(820px 460px at 96% 2%, rgba(255, 107, 53, 0.12), transparent 62%), var(--poc-canvas);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red {
+  background:
+    radial-gradient(1100px 540px at 8% -12%, rgba(255, 74, 64, 0.16), transparent 64%),
+    radial-gradient(920px 500px at 96% 2%, rgba(255, 122, 70, 0.12), transparent 62%), var(--poc-canvas);
+}
+html[data-theme='dark'] body.poc-mode .poc-app[data-brand='red'] {
+  --edge: rgba(255, 255, 255, 0.08);
+  --lift: 0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 40px -22px rgba(0, 0, 0, 0.7);
+  --sheen: linear-gradient(180deg, #1f1416, #1a1012);
+  background:
+    radial-gradient(900px 500px at 12% -8%, rgba(255, 74, 64, 0.13), transparent 66%),
+    radial-gradient(820px 460px at 96% 2%, rgba(255, 122, 70, 0.1), transparent 62%), var(--poc-canvas);
+}
+
+/* ── Navigation: white logo plate with a bright red active pill ── */
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] .poc-nav {
+  background:
+    radial-gradient(130% 28% at 0% 0%, rgba(215, 25, 32, 0.1), transparent 72%),
+    radial-gradient(120% 24% at 100% 100%, rgba(255, 107, 53, 0.11), transparent 74%), #fff3f0;
+  box-shadow: inset -1px 0 0 #f2d9d5;
+}
+@media (min-width: 961px) {
+  html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] .poc-nav {
+    box-shadow:
+      inset -1px 0 0 #f2d9d5,
+      12px 0 32px -28px rgba(190, 26, 26, 0.35);
+  }
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] .poc-nav-brand {
+  color: #7a5e62;
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] .poc-nav-brand strong {
+  color: var(--brand-primary);
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] .poc-nav-item {
+  color: #5d4649;
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] .poc-nav-item:hover:not([aria-current]) {
+  background: var(--nav-hover);
+  color: var(--brand-primary-strong);
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] .poc-nav-item[aria-current] {
+  color: #ffffff;
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] .poc-nav-group {
+  color: var(--nav-faint);
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] .poc-nav-status {
+  color: var(--nav-faint);
+  border-top-color: #f4dfdc;
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] .poc-nav-status strong {
+  color: #241a1c;
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] .poc-nav-badge {
+  background: #ffe9e5;
+  box-shadow: inset 0 0 0 1px rgba(215, 25, 32, 0.16);
+  color: var(--brand-primary-strong);
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] .poc-nav-item[aria-current] .poc-nav-badge {
+  background: #ffffff;
+  box-shadow: none;
+  color: var(--brand-primary-strong);
+}
+
+html[data-theme='dark'] body.poc-mode .poc-app[data-brand='red'] .poc-nav {
+  background:
+    radial-gradient(130% 38% at 0% 0%, rgba(255, 82, 72, 0.3), transparent 74%),
+    radial-gradient(120% 30% at 100% 100%, rgba(255, 82, 72, 0.18), transparent 76%), #170e10;
+  box-shadow: inset -1px 0 0 rgba(255, 150, 140, 0.14);
+}
+html[data-theme='dark'] body.poc-mode .poc-app[data-brand='red'] .poc-nav-badge {
+  background: #d71920;
+}
+html[data-theme='dark'] body.poc-mode .poc-app[data-brand='red'] .poc-nav-item[aria-current] .poc-nav-badge {
+  background: #ffffff;
+  color: #b0131a;
+}
+
+body.poc-mode .poc-app[data-brand='red'] .poc-nav-mark {
+  background: linear-gradient(150deg, #f63c30, #d71920 58%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 8px 18px -8px rgba(215, 25, 32, 0.65);
+}
+body.poc-mode .poc-app[data-brand='red'] .poc-nav-pill {
+  background: linear-gradient(135deg, #e0241a, #d71920 65%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 22px -10px rgba(215, 25, 32, 0.55);
+}
+
+/* ── Actions, thumbs and warm surface details ── */
+body.poc-mode .poc-app[data-brand='red'] .poc-btn.primary {
+  background: linear-gradient(135deg, #e0241a, #d71920 58%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 18px -8px rgba(215, 25, 32, 0.6);
+}
+body.poc-mode .poc-app[data-brand='red'] .poc-btn.primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #e0241a, #b8141b 58%);
+}
+body.poc-mode .poc-app[data-brand='red'] .poc-thumb {
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    0 4px 12px -4px rgba(190, 26, 26, 0.22);
+}
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-code {
+  background: #fff9f7;
+  border-top-color: #f4dfdc;
+  color: #4a3337;
+}
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-detail-empty {
+  background: radial-gradient(circle at 50% 0%, rgba(224, 36, 26, 0.08), transparent 58%), #ffffff;
+  border-color: #ecc4bf;
+}
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-dataset-card {
+  background: #fff9f7;
+}
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-detail-empty strong,
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-dataset-option,
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-dataset-option strong,
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-latency-modal,
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-latency-panel,
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-latency-table-card,
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-latency-kpi,
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-latency-reference {
+  color: var(--gl-ink);
+}
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-dataset-prompt {
+  color: #4a3337;
+}
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-dataset-sample-status {
+  background: #fff1ee;
+  border-color: #f4dfdc;
+  color: var(--gl-muted);
+}
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-dataset-option.is-active,
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-latency-option.is-active {
+  box-shadow: 0 0 0 1px rgba(215, 25, 32, 0.24);
+}
+html[data-theme='light'] body.poc-mode.poc-brand-red .poc-latency-json {
+  background: #241618;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+body.poc-mode.poc-brand-red .poc-sidebar-inner {
+  border-right-color: var(--gl-line);
+}
+
+/* ── Dark theme warm panels (replace the shared navy/indigo benchmark surfaces) ── */
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-code {
+  background: #120b0c;
+  border-top-color: var(--gl-line);
+  color: #f0dcdb;
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-detail-empty {
+  background: radial-gradient(circle at 50% 0%, rgba(255, 92, 82, 0.11), transparent 58%), rgba(20, 12, 14, 0.72);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-dataset-card {
+  background: rgba(20, 12, 14, 0.55);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-dataset-option {
+  background: rgba(26, 16, 18, 0.72);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-dataset-option:hover:not(:disabled) {
+  border-color: rgba(255, 92, 82, 0.4);
+  background: rgba(255, 92, 82, 0.09);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-dataset-option.is-active {
+  border-color: var(--brand-primary);
+  background: rgba(255, 92, 82, 0.15);
+  box-shadow: 0 0 0 1px rgba(255, 92, 82, 0.38);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-dataset-sample {
+  background: rgba(20, 12, 14, 0.55);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-dataset-prompt {
+  color: #f2dedd;
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-dataset-sample-status {
+  background: rgba(255, 150, 140, 0.08);
+  border-color: var(--gl-line);
+  color: var(--gl-muted);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-option,
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-kpi,
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-panel,
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-table-card,
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-reference,
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-modal {
+  background: rgba(20, 12, 14, 0.52);
+  border-color: var(--gl-line);
+  color: var(--gl-ink);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-option.is-active {
+  background: rgba(255, 92, 82, 0.14);
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 1px rgba(255, 92, 82, 0.36);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-radio {
+  background: rgba(20, 12, 14, 0.8);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-chip,
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-select,
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-raw summary {
+  background: rgba(20, 12, 14, 0.55);
+  border-color: var(--gl-line);
+  color: #f0dcdb;
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-chip.is-active {
+  background: var(--gl-accent-soft);
+  border-color: rgba(255, 92, 82, 0.38);
+  color: #fff;
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-select option {
+  background: #241618;
+  color: #fff4f2;
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-table-scroll thead th,
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-reference thead th {
+  background: rgba(26, 16, 18, 0.75);
+  color: var(--gl-faint);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-table-scroll table,
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-reference table,
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-row td,
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-reference tbody td {
+  color: #ead7d6;
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-row td,
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-reference tbody td {
+  border-color: rgba(255, 150, 140, 0.09);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-row:hover {
+  background: rgba(255, 92, 82, 0.07);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-row.is-warmup {
+  background: rgba(255, 150, 140, 0.04);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-detail-row td {
+  background: rgba(20, 12, 14, 0.48);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-json {
+  background: #1a1012;
+  color: #f0dcdb;
+  border-color: var(--gl-line);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-backdrop {
+  background: rgba(8, 3, 4, 0.72);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-red .poc-latency-chart {
+  background: rgba(20, 12, 14, 0.3);
+  border-color: var(--gl-line);
+}

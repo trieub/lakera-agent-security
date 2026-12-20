@@ -30,6 +30,12 @@ before(async () => {
   mkdirSync(path.join(tmp, 'dist', 'assets'), { recursive: true });
   writeFileSync(path.join(tmp, 'dist', 'index.html'), '<!doctype html><title>Blue</title><div id="root"></div>');
   writeFileSync(path.join(tmp, 'dist', 'assets', 'app.js'), `console.log('${'x'.repeat(1200)}');`);
+  writeFileSync(path.join(tmp, 'dist', 'assets', 'App-abc.js'), 'import{a}from"./shared-1.js";a();');
+  writeFileSync(path.join(tmp, 'dist', 'assets', 'App-abc.css'), 'body{}');
+  writeFileSync(path.join(tmp, 'dist', 'assets', 'PocApp-def.js'), 'export{};');
+  writeFileSync(path.join(tmp, 'dist', 'boot.js'), '/* boot */');
+  mkdirSync(path.join(tmp, 'dist', 'fonts'), { recursive: true });
+  writeFileSync(path.join(tmp, 'dist', 'fonts', 'test.woff2'), Buffer.from('wOF2'));
 
   const backendPort = await freePort();
   backend = http.createServer((req, res) => {
@@ -116,10 +122,49 @@ test('frontend server: serves SPA fallback, assets, and security headers', async
   const notModified = await fetch(`${frontendUrl}/assets/app.js`, { headers: { 'If-None-Match': etag } });
   assert.equal(notModified.status, 304);
   assert.equal(notModified.headers.get('etag'), etag);
+  const boot = await fetch(`${frontendUrl}/boot.js`);
+  assert.equal(boot.status, 200);
+  assert.match(boot.headers.get('cache-control') || '', /no-cache/);
+  const font = await fetch(`${frontendUrl}/fonts/test.woff2`);
+  assert.equal(font.status, 200);
+  assert.match(font.headers.get('cache-control') || '', /max-age=86400/);
 
   const fallback = await fetch(`${frontendUrl}/some/spa/route`);
   assert.equal(fallback.status, 200);
   assert.match(await fallback.text(), /<div id="root">/);
+});
+
+test('frontend server: upgrades to Brotli once ready and keeps gzip for other clients', async () => {
+  const get = (encoding) => fetch(`${frontendUrl}/assets/app.js`, { headers: { 'Accept-Encoding': encoding } });
+  let brotli = await get('gzip, br');
+  for (let i = 0; i < 100 && brotli.headers.get('content-encoding') !== 'br'; i += 1) {
+    await brotli.arrayBuffer();
+    await sleep(10);
+    brotli = await get('gzip, br');
+  }
+  assert.equal(brotli.headers.get('content-encoding'), 'br');
+  assert.match(brotli.headers.get('etag'), /-br"$/);
+  const text = await brotli.text();
+  const gzip = await get('gzip');
+  assert.equal(gzip.headers.get('content-encoding'), 'gzip');
+  assert.equal(await gzip.text(), text);
+  const cached = await fetch(`${frontendUrl}/assets/app.js`, {
+    headers: { 'Accept-Encoding': 'gzip, br', 'If-None-Match': brotli.headers.get('etag') },
+  });
+  assert.equal(cached.status, 304);
+});
+
+test('frontend server: index.html announces the chunks of its own route only', async () => {
+  const home = (await fetch(`${frontendUrl}/`)).headers.get('link');
+  assert.match(home, /<\/assets\/App-abc\.css>; rel=preload; as=style/);
+  assert.match(home, /<\/assets\/App-abc\.js>; rel=modulepreload/);
+  assert.match(home, /<\/assets\/shared-1\.js>; rel=modulepreload/);
+  assert.doesNotMatch(home, /PocApp/);
+  const auth = { Authorization: `Basic ${Buffer.from('ops:test-secret').toString('base64')}` };
+  const poc = (await fetch(`${frontendUrl}/poc`, { headers: auth })).headers.get('link');
+  assert.match(poc, /PocApp-def\.js/);
+  assert.doesNotMatch(poc, /\/App-abc/);
+  assert.equal((await fetch(`${frontendUrl}/assets/app.js`)).headers.get('link'), null);
 });
 
 test('frontend server: proxies API requests and streams NDJSON responses', async () => {

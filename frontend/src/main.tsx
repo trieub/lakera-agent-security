@@ -1,6 +1,7 @@
 import { StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { applyTheme, readTheme } from './lib/theme';
+import { readStoredBrand } from './lib/brand';
 import { lazyWithReload } from './lib/lazyWithReload';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles/fonts.css';
@@ -21,7 +22,12 @@ function BootFallback() {
 
 const isPocRoute = /^\/poc(\/|$)/.test(window.location.pathname);
 // The dark/light preference only applies to the POC workbench; the customer site keeps its light palette.
-if (isPocRoute) applyTheme(readTheme());
+if (isPocRoute) {
+  applyTheme(readTheme());
+  document.documentElement.dataset.brand = readStoredBrand();
+  document.body.classList.add('poc-mode');
+  if (readStoredBrand() === 'red') document.body.classList.add('poc-brand-red');
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

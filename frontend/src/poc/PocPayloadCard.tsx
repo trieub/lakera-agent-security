@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Icon } from '../components/Icon';
-import { usePocBrand, usePocText } from '../hooks/usePocText';
+import { usePocText } from '../hooks/usePocText';
 import type { PocCase, PocDocUpload, PocPromptOverride } from '../types/poc';
 import { MANUAL_PROMPT_MAX, errorMessage, formatProbeRequest } from '../lib/pocFormat';
 import { pocDocumentUrl } from '../lib/pocApi';
@@ -28,7 +28,6 @@ function RagFixtureControls({
   onClearDocument: (testCase: PocCase) => void;
 }) {
   const t = usePocText().detail;
-  const brand = usePocBrand();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const onChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -46,7 +45,7 @@ function RagFixtureControls({
     <div className="poc-rag-fixture">
       <div className="poc-rag-head">
         <span className="poc-label">{t.ragFixture}</span>
-        <a className="poc-doc-link" href={pocDocumentUrl(testCase, brand.id)} download={testCase.ragFixture?.file}>
+        <a className="poc-doc-link" href={pocDocumentUrl(testCase)} download={testCase.ragFixture?.file}>
           <Icon name="file" size={12} /> {t.downloadSample}
         </a>
       </div>

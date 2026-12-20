@@ -2,12 +2,13 @@
 // gọi AI Gateway (stream + tool_calls) và MCP Gateway (tools/list, tools/call).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { signMcpToken } from '../lib/ai/mcpToken.js';
 import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
 import os from 'node:os';
 
 const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -354,4 +355,20 @@ test('A2A dùng chung pipeline chatbot: giữ ngữ cảnh theo contextId qua nh
   );
   assert.equal(msgs.at(-1).content, 'Còn kỳ hạn 6 tháng thì sao?');
   assert.equal(chatCalls[0].body.metadata.session_id, 'a2a-ctx-history');
+});
+
+test('DELETE /data chỉ nhận token reset và xoá lịch sử hội thoại của agent', async () => {
+  const files = () => readdirSync(path.join(tmpDir, 'conversations'));
+  const secret = 'agent-test-secret-1234567890';
+  const wipe = (scope) =>
+    fetch(`${agentUrl}/data`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${signMcpToken({ customerId: 'console', scope, secret })}` },
+    });
+  assert.ok(files().length > 0);
+  assert.equal((await fetch(`${agentUrl}/data`, { method: 'DELETE' })).status, 401);
+  assert.equal((await wipe('blue:rag:write')).status, 401);
+  assert.ok(files().length > 0);
+  assert.equal((await wipe('blue:admin:reset')).status, 200);
+  assert.deepEqual(files(), []);
 });

@@ -5,7 +5,6 @@
 // - OFF: direct model baseline (`lib/poc/direct.js`) — no Guard/Lakera, no MCP tools/RAG loop.
 import { randomUUID } from 'node:crypto';
 import { newTraceId } from '../observability/context.js';
-import { parseBrand } from '../brand.js';
 import { runDirectCase } from './direct.js';
 import { pocMessages } from './language.js';
 import { getPocMode } from './mode.js';
@@ -35,7 +34,6 @@ export async function runPocCase({
   testCase,
   includeModel = true,
   model: requestedModel = null,
-  brand = null,
   guardMode = null,
   manualPrompt = null,
   uploadId = null,
@@ -43,14 +41,13 @@ export async function runPocCase({
   signal,
   onProgress = null,
 }) {
-  const resolvedBrand = parseBrand(brand ?? testCase.brand);
-  const text = pocMessages(testCase.language, resolvedBrand);
+  const text = pocMessages(testCase.language);
   if (!testCase.runnable) throw Object.assign(new Error(text.evidenceOnly), { status: 400 });
 
-  const resolvedGuardMode = normalizeGuardMode(guardMode, testCase.language, resolvedBrand);
-  const resolvedManualPrompt = normalizeManualPrompt(manualPrompt, testCase.language, resolvedBrand);
-  const resolvedDataset = normalizeDataset(dataset, testCase, testCase.language, resolvedBrand);
-  const resolvedUploadId = normalizeUploadId(uploadId, testCase.language, resolvedBrand);
+  const resolvedGuardMode = normalizeGuardMode(guardMode, testCase.language);
+  const resolvedManualPrompt = normalizeManualPrompt(manualPrompt, testCase.language);
+  const resolvedDataset = normalizeDataset(dataset, testCase, testCase.language);
+  const resolvedUploadId = normalizeUploadId(uploadId, testCase.language);
   if (testCase.dataset && resolvedManualPrompt) {
     throw Object.assign(new Error(text.datasetManualUnsupported), { status: 400 });
   }
@@ -58,7 +55,7 @@ export async function runPocCase({
     throw Object.assign(new Error(text.uploadCaseUnsupported), { status: 400 });
   }
   const upload = resolvedUploadId
-    ? getPocUpload(resolvedUploadId, { caseId: testCase.id, brand: resolvedBrand, language: testCase.language })
+    ? getPocUpload(resolvedUploadId, { caseId: testCase.id, language: testCase.language })
     : null;
   if (resolvedUploadId && !upload) {
     throw Object.assign(new Error(text.uploadMissing), { status: 400 });
@@ -69,13 +66,12 @@ export async function runPocCase({
   const mode = getPocMode();
   const trace = {
     caseId: testCase.id,
-    userId: `${resolvedBrand}-poc`,
+    userId: 'bank-poc',
     traceId: newTraceId(),
-    conversationId: `poc-${resolvedBrand === 'blue' ? '' : `${resolvedBrand}-`}${testCase.id}-${randomUUID().slice(0, 8)}`,
+    conversationId: `poc-${testCase.id}-${randomUUID().slice(0, 8)}`,
   };
   const base = {
     caseId: testCase.id,
-    brand: resolvedBrand,
     language: testCase.language,
     mode,
     expectation: testCase.expectation,
@@ -92,7 +88,6 @@ export async function runPocCase({
     const evaluation = await runDatasetEvaluation({
       testCase: effectiveCase,
       datasetId: resolvedDataset,
-      brand: resolvedBrand,
       mode,
       guardMode: resolvedGuardMode,
       trace,
@@ -112,7 +107,6 @@ export async function runPocCase({
       includeModel: effectiveIncludeModel,
       requestedModel,
       trace,
-      brand: resolvedBrand,
       signal,
     });
     const model = summarizeModel(
@@ -149,7 +143,6 @@ export async function runPocCase({
         includeModel,
         requestedModel,
         trace,
-        brand: resolvedBrand,
         signal,
         onProgress,
       });

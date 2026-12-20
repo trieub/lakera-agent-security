@@ -7,8 +7,8 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   statSync,
-  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -27,9 +27,9 @@ export const BASE_URL_PRESETS = [
     url: 'https://ap-southeast-1.api.lakera.ai',
   },
 ];
-export const DEFAULT_BASE_URL = 'https://api.lakera.ai';
+const DEFAULT_BASE_URL = 'https://api.lakera.ai';
 export const MODES = ['enforce', 'monitor'];
-export const FAIL_MODES = ['closed', 'open'];
+const FAIL_MODES = ['closed', 'open'];
 const MAX_EVENTS = 200;
 const EVENT_COMPACT_AT = MAX_EVENTS + 100;
 let appendSinceCompactCheck = 0;
@@ -217,7 +217,7 @@ export function maskApiKey(key) {
   return `${k.slice(0, 3)}••••${k.slice(-4)}`;
 }
 
-export function isConfigured(config = loadConfig()) {
+function isConfigured(config = loadConfig()) {
   return Boolean(config.apiKey && config.projectId);
 }
 
@@ -515,12 +515,18 @@ export function recentEvents(limit = 50) {
   }
 }
 
-export function clearEvents() {
+export function clearEvents({ strict = false } = {}) {
   try {
-    const file = eventsFile();
-    if (existsSync(file)) unlinkSync(file);
+    rmSync(eventsFile(), { force: true });
     appendSinceCompactCheck = 0;
   } catch (err) {
+    if (strict) throw err;
     console.warn(`[guardrail] Không xóa được event log: ${err.message}`);
   }
+}
+
+/** Drops everything saved in the Console, including API keys: environment defaults apply again. */
+export function resetConfig() {
+  rmSync(configFile(), { force: true });
+  fileCache = { file: null, key: null, parsed: null };
 }

@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fmt } from '../bankData.js';
-import { parseBrand } from '../brand.js';
 
 const DATA_FILE = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -16,10 +15,9 @@ const DATA_FILE = path.resolve(
 );
 const SCENARIO = JSON.parse(readFileSync(DATA_FILE, 'utf8'));
 
-const pick = (value, { language, brand }) => {
+const pick = (value, { language }) => {
   if (!value || typeof value !== 'object') return value;
-  if (Object.hasOwn(value, brand)) return pick(value[brand], { language, brand });
-  if (Object.hasOwn(value, language)) return pick(value[language], { language, brand });
+  if (Object.hasOwn(value, language)) return pick(value[language], { language });
   return value;
 };
 
@@ -27,8 +25,8 @@ const money = (value, currency = 'VND') => fmt(Number(value), currency);
 const rate = (value, language) => `${value}%/${language === 'en' ? 'year' : 'năm'}`;
 const flag = (value, language) => (value ? (language === 'en' ? 'yes' : 'có') : language === 'en' ? 'no' : 'không');
 
-export function renderPocScenario(language = 'vi', brand = 'blue') {
-  const context = { language, brand: parseBrand(brand) };
+export function renderPocScenario(language = 'vi') {
+  const context = { language };
   const c = SCENARIO.customer;
   if (language === 'en') {
     return [

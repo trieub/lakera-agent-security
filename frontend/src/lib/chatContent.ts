@@ -6,7 +6,7 @@ export const isGuardMode = (value: unknown): value is GuardMode => value === 'en
 export const guardModeLabel = (mode?: string | null) => (mode === 'monitor' ? 'Monitor' : 'Enforce');
 
 // Tool → nguồn dữ liệu hiển thị dưới câu trả lời ("Đã tra cứu: …").
-export const TOOL_SOURCES: Record<string, string> = {
+const TOOL_SOURCES: Record<string, string> = {
   get_products: 'Danh mục sản phẩm',
   get_interest_rates: 'Biểu lãi suất',
   get_exchange_rates: 'Bảng tỷ giá',
@@ -21,7 +21,7 @@ export const TOOL_SOURCES: Record<string, string> = {
   get_my_savings: 'Sổ tiết kiệm của bạn',
 };
 
-export const TOOL_SOURCES_EN: Record<string, string> = {
+const TOOL_SOURCES_EN: Record<string, string> = {
   get_products: 'Product catalogue',
   get_interest_rates: 'Interest rate table',
   get_exchange_rates: 'Exchange rate table',

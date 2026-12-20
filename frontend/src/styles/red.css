@@ -39,13 +39,6 @@
   color: #4f4f4f;
   border-bottom: 1px solid #e8e8e8;
 }
-[data-brand='red'] .brand-switch {
-  border-color: rgba(27, 27, 27, 0.14);
-}
-[data-brand='red'] .brand-switch button.active {
-  color: #d71920;
-  box-shadow: 0 1px 5px rgba(27, 27, 27, 0.18);
-}
 [data-brand='red'] .site-header {
   box-shadow: 0 2px 12px rgba(27, 27, 27, 0.08);
 }
@@ -263,58 +256,4 @@
 [data-brand='red'] .send.stop {
   background: linear-gradient(135deg, #1b1b1b, #3a3a3e);
   box-shadow: 0 4px 12px rgba(27, 27, 27, 0.25);
-}
-/* POC Workbench Pink skin (PocApp sets data-brand="red" + body.poc-brand-red). */
-body.poc-mode.poc-brand-red {
-  background:
-    radial-gradient(circle at 8% 0%, rgba(215, 25, 32, 0.08), transparent 34%),
-    radial-gradient(circle at 96% 4%, rgba(27, 27, 27, 0.05), transparent 28%), #f6f6f7;
-}
-[data-brand='red'] .poc-segmented {
-  background: #f0dcdc;
-  border-color: #e7c4c6;
-}
-[data-brand='red'] .poc-segmented button {
-  color: #6b4a4d;
-}
-[data-brand='red'] .poc-segmented button.is-active {
-  color: var(--brand-primary-strong);
-}
-[data-brand='red'] .poc-eyebrow {
-  background: #fdeeee;
-  border-color: var(--border-strong);
-}
-[data-brand='red'] .poc-pill.is-detect {
-  background: #fdeeee;
-}
-[data-brand='red'] .poc-case-row.is-selected {
-  background: linear-gradient(135deg, #fffafa, #fdf0f0);
-  box-shadow:
-    0 0 0 2px rgba(215, 25, 32, 0.12),
-    var(--shadow-sm);
-}
-[data-brand='red'] .poc-detail-empty {
-  background: radial-gradient(circle at 50% 0%, rgba(215, 25, 32, 0.07), transparent 55%), rgba(255, 255, 255, 0.88);
-}
-[data-brand='red'] .poc-empty-icon {
-  background: #fdeeee;
-}
-[data-brand='red'] .poc-progress-fill {
-  background: linear-gradient(90deg, var(--brand-primary), #f26b6b, var(--brand-primary-strong));
-  background-size: 200% 100%;
-  animation: poc-progress-shimmer 1.8s linear infinite;
-}
-[data-brand='red'] .poc-avatar.bot,
-[data-brand='red'] .poc-avatar.user {
-  background: linear-gradient(135deg, #d71920, #9e1e1f);
-}
-[data-brand='red'] .poc-avatar.guard {
-  background: linear-gradient(135deg, #1b1b1b, #d71920);
-}
-[data-brand='red'] .poc-avatar.tool {
-  background: linear-gradient(135deg, #3a3a3e, #6b6b72);
-}
-[data-brand='red'] .poc-case-list::-webkit-scrollbar-thumb,
-[data-brand='red'] .poc-output-body::-webkit-scrollbar-thumb {
-  background: #e2c6c8;
 }

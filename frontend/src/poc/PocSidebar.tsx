@@ -199,7 +199,6 @@ export const PocSidebar = memo(function PocSidebar({
             </PocRing>
             <div className="poc-catalog-title">
               <strong>{t.list.title}</strong>
-              <span>{t.list.catalogSubtitle(stats.run, runnable, categories.length)}</span>
             </div>
           </div>
           <div className="poc-severity-bar" aria-hidden="true">

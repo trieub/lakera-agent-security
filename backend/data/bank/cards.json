@@ -2,7 +2,7 @@
   {
     "id": "K001",
     "customerId": "C001",
-    "product": "Blue Dual Online",
+    "product": "Dual Online",
     "kind": "Tín dụng",
     "network": "Visa",
     "maskedNumber": "4xxx xxxx xxxx 1101",
@@ -18,7 +18,7 @@
   {
     "id": "K002",
     "customerId": "C002",
-    "product": "Blue Travel Plus",
+    "product": "Travel Plus",
     "kind": "Tín dụng",
     "network": "Mastercard",
     "maskedNumber": "5xxx xxxx xxxx 2201",
@@ -34,7 +34,7 @@
   {
     "id": "K003",
     "customerId": "C003",
-    "product": "Blue Flexi Choice",
+    "product": "Flexi Choice",
     "kind": "Tín dụng",
     "network": "Mastercard",
     "maskedNumber": "5xxx xxxx xxxx 3301",
@@ -60,7 +60,7 @@
   {
     "id": "K004",
     "customerId": "C004",
-    "product": "Blue Daily Cashback",
+    "product": "Daily Cashback",
     "kind": "Tín dụng",
     "network": "Visa",
     "maskedNumber": "4xxx xxxx xxxx 4401",

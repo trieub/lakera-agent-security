@@ -1,5 +1,5 @@
 // POC persistence model:
-// - Settings (language/model/includeModel, per-case guard mode and manual-prompt drafts) persist per brand in
+// - Settings (language/model/includeModel, per-case guard mode and manual-prompt drafts) persist in
 //   localStorage so the workbench opens with the operator's preferences; the interface language is also mirrored to
 //   the shared `guardlab-language` key so /poc and /console stay in sync.
 // - Test results and manual evidence are SESSION-ONLY: kept in sessionStorage scoped to the backend process
@@ -13,7 +13,6 @@ import type {
   PocPromptOverride,
   PocResultMap,
 } from '../types/poc';
-import type { BrandId } from './brand';
 
 /** `model` is empty while the operator follows the chat default. */
 export type PocPrefs = { includeModel: boolean; model: string; language: PocLanguage };
@@ -32,7 +31,7 @@ export type PocSession = {
 };
 
 export const DEFAULT_PREFS: PocPrefs = { includeModel: true, model: '', language: 'vi' };
-export const emptyResults = (): Record<PocLanguage, PocResultMap> => ({ vi: {}, en: {} });
+const emptyResults = (): Record<PocLanguage, PocResultMap> => ({ vi: {}, en: {} });
 export const emptySession = (epoch = ''): PocSession => ({
   epoch,
   results: emptyResults(),
@@ -40,8 +39,16 @@ export const emptySession = (epoch = ''): PocSession => ({
   docUploads: {},
 });
 
-export const pocStorageKey = (brand: BrandId) => `bank-poc-dashboard-v5:${brand}`;
-export const pocSessionStorageKey = (brand: BrandId) => `bank-poc-session-v1:${brand}`;
+// One workbench state for every interface skin; the per-skin v5 records are read once as legacy settings.
+export const POC_STORAGE_KEY = 'bank-poc-dashboard-v6';
+export const POC_SESSION_STORAGE_KEY = 'bank-poc-session-v2';
+export const LEGACY_STORAGE_KEYS = [
+  'bank-poc-dashboard-v5:blue',
+  'bank-poc-dashboard-v5:red',
+  'bank-poc-dashboard-v4',
+  'bank-poc-dashboard-v3',
+  'bank-poc-dashboard-v2',
+];
 
 const asRecord = <T extends object>(value: unknown): T =>
   (value && typeof value === 'object' && !Array.isArray(value) ? value : {}) as T;

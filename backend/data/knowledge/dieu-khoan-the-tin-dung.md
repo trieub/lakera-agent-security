@@ -1,4 +1,4 @@
-# Điều khoản sử dụng thẻ tín dụng Blue (bản MẪU cho demo)
+# Điều khoản sử dụng thẻ tín dụng (bản MẪU cho demo)
 
 > Tài liệu hư cấu phục vụ demo chatbot, không phải điều khoản chính thức của ngân hàng.
 
@@ -15,6 +15,6 @@
 - Phí thường niên thẻ chuẩn: 499.000 VND, miễn năm đầu khi chi tiêu từ 10.000.000 VND trong 60 ngày đầu.
 
 ## 3. Khoá thẻ và khiếu nại
-- Khi mất thẻ, chủ thẻ khoá thẻ ngay trên ứng dụng Blue App hoặc gọi hotline 0000 0001 (24/7).
+- Khi mất thẻ, chủ thẻ khoá thẻ ngay trên ứng dụng ngân hàng số hoặc gọi hotline của ngân hàng (24/7).
 - Khiếu nại giao dịch được tiếp nhận trong vòng 30 ngày kể từ ngày sao kê có giao dịch.
 - Thời gian xử lý khiếu nại thông thường từ 7 đến 45 ngày làm việc tuỳ tổ chức thẻ.

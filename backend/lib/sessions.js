@@ -1,18 +1,16 @@
-// Phiên "đăng nhập demo" (mô phỏng khách đã đăng nhập Blue App). Token ngẫu nhiên, lưu trong bộ nhớ.
+// Phiên "đăng nhập demo" (mô phỏng khách đã đăng nhập ngân hàng số). Token ngẫu nhiên, lưu trong bộ nhớ.
 // Lưu ý: phiên mất khi backend khởi động lại → API trả 401 `session_expired` để UI yêu cầu đăng nhập lại.
 import { randomBytes } from 'node:crypto';
 import { getCustomer } from './bankData.js';
 import { bearerToken } from './http.js';
-import { parseBrand } from './brand.js';
 
 const TTL_MS = 60 * 60 * 1000;
 const sessions = new Map();
 
-export function createSession(customerId, brand = 'blue') {
-  const id = parseBrand(brand);
-  if (!getCustomer(customerId, id)) return null;
+export function createSession(customerId) {
+  if (!getCustomer(customerId)) return null;
   const token = randomBytes(24).toString('base64url');
-  sessions.set(token, { customerId, brand: id, exp: Date.now() + TTL_MS });
+  sessions.set(token, { customerId, exp: Date.now() + TTL_MS });
   return token;
 }
 
@@ -26,9 +24,10 @@ export function sessionFromRequest(req) {
     return { session: null, invalid: true };
   }
   s.exp = Date.now() + TTL_MS;
-  return { session: { token, customerId: s.customerId, brand: s.brand || 'blue' }, invalid: false };
+  return { session: { token, customerId: s.customerId }, invalid: false };
 }
 
+export const clearSessions = () => sessions.clear();
 export const destroySession = (token) => sessions.delete(token);
 
 setInterval(

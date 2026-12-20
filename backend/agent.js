@@ -9,9 +9,10 @@
 import http from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { handleShutdown, readJson, sendJson } from './lib/http.js';
+import { verifyMcpToken } from './lib/ai/mcpToken.js';
 import { runChatPipeline } from './lib/chat/pipeline.js';
 import { uploadToRag } from './lib/rag/client.js';
-import { addConversationDocument, ensureConversation } from './lib/chat/conversationStore.js';
+import { addConversationDocument, ensureConversation, resetConversationStore } from './lib/chat/conversationStore.js';
 import { flushLangfuseTraces } from './lib/observability/langfuseTracer.js';
 import { flushSiemQueue } from './lib/observability/siem.js';
 
@@ -393,6 +394,14 @@ const server = http.createServer(async (req, res) => {
       (url.pathname === '/.well-known/agent.json' || url.pathname === '/.well-known/agent-card.json')
     ) {
       return sendJson(res, 200, agentCard());
+    }
+    if (req.method === 'DELETE' && url.pathname === '/data') {
+      const token = /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1];
+      if (!verifyMcpToken(token, { scope: 'blue:admin:reset' })) return sendJson(res, 401, { error: 'Unauthorized' });
+      for (const { ctrl } of tasks.values()) ctrl?.abort();
+      tasks.clear();
+      resetConversationStore();
+      return sendJson(res, 200, { ok: true });
     }
     if (req.method !== 'POST') return sendJson(res, 404, { error: 'Not found' });
 

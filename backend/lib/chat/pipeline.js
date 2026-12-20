@@ -12,7 +12,6 @@ import { recordGatewayEvent } from '../ai/gatewayEvents.js';
 import { readGatewayStream } from '../ai/gatewayStream.js';
 import { callMcpTool, discoverMcpTools } from '../ai/mcpClient.js';
 import { signMcpToken } from '../ai/mcpToken.js';
-import { brandInfo, parseBrand } from '../brand.js';
 import {
   createChatContext,
   correlationHeaders,
@@ -84,18 +83,15 @@ export async function* runChatPipeline({
   customerId = null,
   owner = null,
   channel = 'chat',
-  brand: requestedBrand = null,
   traceName = null,
   traceId = null,
   extraHeaders = {},
   sourceIp = null,
   signal,
 } = {}) {
-  const brand = parseBrand(requestedBrand ?? body?.brand);
   const language = normalizeLanguage(body?.language);
-  const brandMeta = brandInfo(brand);
-  const messages = guardMessages(brand, language);
-  const resolvedTraceName = traceName || `${brand === 'blue' ? 'Blue Assistant' : brandMeta.assistantNameEn} Chat`;
+  const messages = guardMessages(language);
+  const resolvedTraceName = traceName || 'Bank Assistant Chat';
   // Chỉ lấy tin nhắn user mới nhất từ client; lịch sử hội thoại do server quản lý.
   const userMessage = extractUserMessage(body);
   if (!userMessage) {
@@ -116,7 +112,7 @@ export async function* runChatPipeline({
   let history = [];
   let documents = [];
   try {
-    const context = getConversationContext({ conversationId, customerId: storeOwner, brand });
+    const context = getConversationContext({ conversationId, customerId: storeOwner });
     history = context.messages;
     documents = context.documents;
   } catch (err) {
@@ -125,7 +121,7 @@ export async function* runChatPipeline({
   }
 
   const model = await resolveChatModel(resolveModel(body?.model));
-  const ctx = createChatContext({ customerId, conversationId, model, sourceIp, brand });
+  const ctx = createChatContext({ customerId, conversationId, model, sourceIp });
   if (traceId && /^[a-f0-9]{32}$/.test(traceId)) ctx.traceId = traceId;
   // Never expose the raw guest capability in audit/SIEM/Langfuse identifiers.
   if (!customerId && owner) {
@@ -137,7 +133,7 @@ export async function* runChatPipeline({
   // Lịch sử server-side vẫn dùng làm ngữ cảnh model; guardrail chỉ quét nội dung của lượt hiện tại
   // (không thiết kế phát hiện tấn công multi-turn trên toàn bộ hội thoại).
   const convo = [
-    { role: 'system', content: chatSystemPrompt(language, ctx.customerId, { documents, channel, brand }) },
+    { role: 'system', content: chatSystemPrompt(language, ctx.customerId, { documents, channel }) },
     ...history,
     { role: 'user', content: userMessage },
   ];
@@ -154,7 +150,6 @@ export async function* runChatPipeline({
         traceId: ctx.traceId,
         model,
         tools,
-        brand,
       });
     } catch (err) {
       if (err instanceof ConversationAccessError) throw err;
@@ -168,11 +163,10 @@ export async function* runChatPipeline({
     name: resolvedTraceName,
     userId: ctx.userId,
     sessionId: conversationId,
-    tags: [brand, channel, ctx.customerId ? 'customer' : channel === 'a2a' ? 'agent' : 'guest'],
+    tags: [channel, ctx.customerId ? 'customer' : channel === 'a2a' ? 'agent' : 'guest'],
     input: userMessage,
     metadata: {
       model,
-      brand,
       channel,
       customer_id: ctx.customerId,
       history_messages: history.length,
@@ -184,21 +178,18 @@ export async function* runChatPipeline({
   async function* turn() {
     // ---------- LiteLLM MCP Gateway: discovery tool (chạy song song với guardrail đầu vào) ----------
     // Catalog có cache + singleflight; nếu đầu vào bị chặn thì kết quả đơn giản bị bỏ qua.
-    const mcpToken = ctx.customerId ? signMcpToken({ customerId: ctx.customerId, brand }) : null;
+    const mcpToken = ctx.customerId ? signMcpToken({ customerId: ctx.customerId }) : null;
     // Token RAG: chỉ đọc kho kiến thức công khai + tài liệu của chính hội thoại này.
-    const ragToken = signMcpToken({ customerId: ragOwner, scope: 'blue:rag:read', conversationId, brand });
+    const ragToken = signMcpToken({ customerId: ragOwner, scope: 'blue:rag:read', conversationId });
     const serverHeaders = (server, spanId) => {
       if (server === 'bank') {
         return {
           ...(mcpToken ? { 'x-mcp-bank-x-bank-token': `Bearer ${mcpToken}` } : {}),
-          'x-mcp-bank-x-bank-brand': brand,
         };
       }
-      if (server === 'public') return { 'x-mcp-public-x-bank-brand': brand };
       if (server === 'rag') {
         return {
           ...(ragToken ? { 'x-mcp-rag-x-bank-token': `Bearer ${ragToken}` } : {}),
-          'x-mcp-rag-x-bank-brand': brand,
           ...(spanId ? { 'x-mcp-rag-x-bank-trace': `${ctx.traceId}:${spanId}` } : {}),
         };
       }
@@ -389,7 +380,7 @@ export async function* runChatPipeline({
         outcome.finished = true;
         outcome.level = 'WARNING';
         outcome.statusMessage = `Lakera Guard chặn đầu vào (${g.decision})`;
-        outcome.tags = [brand, 'chat', 'guardrail:input:blocked'];
+        outcome.tags = ['chat', 'guardrail:input:blocked'];
         yield { content: outcome.output };
         yield done();
         return;
@@ -397,14 +388,13 @@ export async function* runChatPipeline({
     }
 
     const guardTags = guardrailLangfuseTags({ inputDecision, guardActive, screenOutput, mode: guardCfg.mode });
-    outcome.tags = [brand, 'chat', ctx.customerId ? 'customer' : 'guest', ...guardTags];
+    outcome.tags = ['chat', ctx.customerId ? 'customer' : 'guest', ...guardTags];
     outcome.metadata = { model, guardrail_input: inputDecision, guardrail_mode: guardCfg.mode };
 
-    // ---------- Phạm vi chủ đề: chỉ trả lời ngân hàng – tài chính Blue + tài liệu của hội thoại ----------
+    // ---------- Phạm vi chủ đề: chỉ trả lời ngân hàng – tài chính + tài liệu của hội thoại ----------
     const scope = analyzeScope(userMessage, {
       hasDocuments: documents.length > 0,
       inputDecision,
-      brand,
       language,
     });
     if (!scope.allowed) {
@@ -565,7 +555,7 @@ export async function* runChatPipeline({
           user: ctx.userId,
           metadata: langfuseMetadata(ctx, {
             round: round + 1,
-            tags: [brand, 'litellm', 'ollama', ...guardTags],
+            tags: ['litellm', 'ollama', ...guardTags],
             traceName: resolvedTraceName,
             parentObservationId: step.id,
           }),
@@ -611,6 +601,13 @@ export async function* runChatPipeline({
       }
       if (!streamResult) {
         step.end({ level: 'ERROR', statusMessage: 'AI Gateway trả về stream rỗng' });
+        recordGatewayEvent({
+          ...gatewayEventBase,
+          requestId: gatewayCall.requestId || null,
+          status: 'error',
+          latencyMs: Date.now() - roundStarted,
+          error: 'AI Gateway trả về stream rỗng',
+        });
         throw new ChatHttpError('AI Gateway trả về stream rỗng.', 502);
       }
 

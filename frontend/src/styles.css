@@ -144,36 +144,6 @@ h4 {
   text-align: center;
   padding: 5px 12px;
 }
-.brand-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(10, 42, 92, 0.12);
-}
-.brand-switch-label {
-  padding: 0 6px;
-  font-size: 11px;
-  font-weight: 600;
-  opacity: 0.8;
-}
-.brand-switch button {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: inherit;
-}
-.brand-switch button:hover {
-  background: rgba(255, 255, 255, 0.7);
-}
-.brand-switch button.active {
-  background: #fff;
-  color: var(--blue);
-  box-shadow: 0 1px 5px rgba(10, 42, 92, 0.16);
-}
 .topbar {
   background: var(--navy);
   color: #cfd9ea;
@@ -803,22 +773,6 @@ h4 {
   font-weight: 400;
   opacity: 0.8;
 }
-.qr {
-  width: 64px;
-  height: 64px;
-  background: #fff;
-  border-radius: 8px;
-  padding: 6px;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 1px;
-}
-.qr i {
-  background: #fff;
-}
-.qr i.on {
-  background: var(--navy);
-}
 .phone {
   justify-self: center;
   width: 270px;
@@ -1055,8 +1009,6 @@ h4 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  opacity: 0.9;
 }
 .status i {
   width: 8px;
@@ -1072,23 +1024,6 @@ h4 {
 }
 .status.offline i {
   background: #ff6b6b;
-}
-.send {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, var(--orange), var(--yellow));
-  color: #fff;
-  flex: none;
-}
-.send:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.send.stop {
-  background: var(--navy);
 }
 
 /* AI Gateway panel (trong chat widget) */
@@ -1176,58 +1111,25 @@ h4 {
 
 /* ===== Blue Assistant — giao diện chatbot chuyên nghiệp ===== */
 .send {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
   flex: none;
   display: grid;
   place-items: center;
   color: #fff;
-  background: linear-gradient(135deg, var(--orange), var(--yellow));
-  box-shadow: 0 4px 12px rgba(247, 148, 29, 0.3);
-}
-.send.stop {
-  background: var(--navy);
-  box-shadow: none;
 }
 
 /* ---------- Chat: hội thoại tự nhiên hơn ---------- */
-
-/* Bubble đang soạn: typing + các bước xử lý thật (kiểm tra an toàn → tra cứu → soạn câu trả lời) */
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
 /* Trích dẫn nguồn RAG trong câu trả lời */
 
 /* Tài liệu đính kèm trong composer */
 .attach {
   flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
   display: grid;
   place-items: center;
-  color: var(--blue);
-}
-.attach:hover:not(:disabled) {
-  background: #eef4fc;
 }
 .attach:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-/* Lời mời chủ động + badge trên nút chat */
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 /* ---------- Polish giao diện chatbot (bản chân thực, đồng bộ thương hiệu Blue) ---------- */
@@ -1242,13 +1144,9 @@ h4 {
   border-radius: 11px;
   background: #eef5fd;
   color: var(--blue);
-  transition:
-    background 0.15s,
-    transform 0.15s;
 }
 .attach:hover:not(:disabled) {
   background: #e0eefc;
-  transform: translateY(-1px);
 }
 .send {
   width: 38px;
@@ -1256,13 +1154,9 @@ h4 {
   border-radius: 12px;
   background: linear-gradient(135deg, var(--orange), var(--yellow));
   box-shadow: 0 5px 14px rgba(247, 148, 29, 0.34);
-  transition:
-    transform 0.15s,
-    filter 0.15s;
 }
 .send:hover:not(:disabled) {
   filter: brightness(1.04);
-  transform: translateY(-1px);
 }
 .send:disabled {
   opacity: 0.45;
