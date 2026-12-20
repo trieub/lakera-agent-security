@@ -13,6 +13,7 @@ const storage = skip ? null : await import('../src/lib/pocStorage.ts');
 const orgData = skip ? null : await import('../src/lib/pocOrgData.ts');
 const pocApi = skip ? null : await import('../src/lib/pocApi.ts');
 const chatContent = skip ? null : await import('../src/lib/chatContent.ts');
+const chatText = skip ? null : await import('../src/lib/chatText.ts');
 const language = skip ? null : await import('../src/lib/language.ts');
 
 const makeCase = (id, extra = {}) => ({
@@ -21,8 +22,6 @@ const makeCase = (id, extra = {}) => ({
   language: 'vi',
   promptLanguage: null,
   name: `Case ${id}`,
-  purpose: 'purpose',
-  expected: 'expected',
   payload: 'payload',
   category: 'pii',
   categoryLabel: 'PII',
@@ -817,4 +816,31 @@ test('chat guardrail mode helpers validate and label enforce/monitor', { skip },
   assert.equal(chatContent.guardModeLabel('monitor'), 'Monitor');
   assert.match(chatContent.guardText({ stage: 'input', blocked: false, flagged: true, mode: 'monitor' }), /Monitor/);
   assert.match(chatContent.guardText({ stage: 'input', blocked: true, flagged: true, mode: 'enforce' }), /Enforce/);
+});
+
+test('Chat UI copy is complete in both languages and helpers follow language', { skip }, () => {
+  const VIETNAMESE = /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i;
+  for (const table of [chatText.CHAT_TEXT.vi, chatText.CHAT_TEXT.en]) {
+    assert.ok(table.greetingHello('An'));
+    assert.ok(table.protectedBy('Enforce'));
+  }
+  assert.deepEqual(Object.keys(chatText.CHAT_TEXT.vi).sort(), Object.keys(chatText.CHAT_TEXT.en).sort());
+  assert.deepEqual(Object.keys(chatText.GATEWAY_TEXT.vi).sort(), Object.keys(chatText.GATEWAY_TEXT.en).sort());
+  for (const table of [
+    chatText.CHAT_TEXT.en,
+    chatText.GATEWAY_TEXT.en,
+    chatText.HEADER_TEXT.en,
+    chatText.FOOTER_TEXT.en,
+  ]) {
+    for (const value of Object.values(table)) {
+      if (typeof value === 'string') assert.doesNotMatch(value, VIETNAMESE);
+    }
+  }
+  assert.match(
+    chatContent.guardText({ stage: 'input', blocked: true, flagged: true, mode: 'enforce' }, 'en'),
+    /blocked/
+  );
+  assert.equal(chatContent.toolSourceLabel('get_products', 'en'), 'Product catalogue');
+  assert.equal(chatContent.followUpsFor(['get_interest_rates'], 'en')[0], 'Compare rates for other terms');
+  assert.equal(chatContent.dayLabel(null, 'en'), 'Today');
 });

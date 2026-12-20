@@ -60,10 +60,24 @@ test('cấu hình mặc định chưa có key/project thì chưa active', () => 
   const raw = loadConfig();
   assert.equal(raw.apiKey, '');
   assert.equal(raw.projectId, '');
+  assert.equal(raw.screenInput, true);
+  assert.equal(raw.screenOutput, false);
+  assert.equal(raw.failMode, 'open');
   const p = publicConfig(raw);
   assert.equal(p.configured, false);
   assert.equal(p.active, false);
   assert.deepEqual(statusOf(raw).missing, ['apiKey', 'projectId']);
+});
+
+test('cấu hình mặc định có thể ghi đè failMode closed qua biến môi trường', () => {
+  const prev = process.env.GUARDRAIL_FAIL_MODE;
+  try {
+    process.env.GUARDRAIL_FAIL_MODE = 'closed';
+    assert.equal(loadConfig().failMode, 'closed');
+  } finally {
+    if (prev === undefined) delete process.env.GUARDRAIL_FAIL_MODE;
+    else process.env.GUARDRAIL_FAIL_MODE = prev;
+  }
 });
 
 test('saveConfig yêu cầu API key + Project ID khi bật, che key khi trả ra', () => {

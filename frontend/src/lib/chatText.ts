@@ -1,0 +1,553 @@
+// Bilingual UI copy for the Chat shell and chat widget. The selected language is the shared `guardlab-language`
+// preference, so /, /poc and /console always render in the same interface language.
+import type { QuickReply } from '../data';
+import type { UiLanguage } from './language';
+
+export type ChatText = {
+  sessionExpired: string;
+  emptyFallback: string;
+  gatewayNoModel: string;
+  gatewayUnavailable: string;
+  backendUnavailable: string;
+  stepSafety: string;
+  stepAnalyze: string;
+  stepCompose: string;
+  stepOutput: string;
+  scopeCheck: string;
+  toolLookupFallback: string;
+  stopped: string;
+  statusWriting: string;
+  statusOnline: string;
+  statusConnecting: string;
+  statusOffline: string;
+  teaserClose: string;
+  teaserGreeting: string;
+  openAssistant: (name: string) => string;
+  online247: string;
+  newMessage: string;
+  dropTitle: string;
+  dropHint: string;
+  newChat: string;
+  settings: string;
+  collapse: string;
+  expand: string;
+  close: string;
+  closeChat: string;
+  demoCustomer: string;
+  guestOption: string;
+  enforceOption: string;
+  monitorOption: string;
+  guardInactiveHint: string;
+  switchCustomerHint: string;
+  refreshModels: string;
+  scrollBottom: string;
+  docsAria: string;
+  pages: (count: number) => string;
+  pagesShort: (count: number) => string;
+  removeDoc: (title: string) => string;
+  removeDocAria: (title: string) => string;
+  processingDoc: string;
+  attachTitle: string;
+  attachAria: string;
+  placeholderWithCustomer: (assistant: string, customer: string) => string;
+  placeholder: (assistant: string) => string;
+  inputAria: string;
+  stop: string;
+  sendTitle: string;
+  sendAria: string;
+  protectedBy: (mode: string) => string;
+  systemStatus: string;
+  greetingHello: (name: string) => string;
+  greetingCustomerBody: string;
+  greetingGuestBody: string;
+  quickRepliesAria: string;
+  stepsAria: string;
+  followUpsAria: string;
+  unsafeBlocked: string;
+  outOfScope: (assistant: string) => string;
+  thinking: (assistant: string) => string;
+  citations: string;
+  citationPage: (page: number | string) => string;
+  lookedUp: (sources: string) => string;
+  technical: string;
+  modelCalls: (count: number) => string;
+  viewTrace: (id: string) => string;
+  copyTitle: string;
+  copy: string;
+  copied: string;
+  rateAria: string;
+  helpfulTitle: string;
+  helpfulAria: string;
+  notHelpfulTitle: string;
+  notHelpfulAria: string;
+  thanks: string;
+  retryTitle: string;
+  retry: string;
+  seen: string;
+  sent: string;
+  today: string;
+  yesterday: string;
+  fileTooLarge: (name: string) => string;
+  uploadingFile: (name: string) => string;
+  uploadFailed: (name: string, message: string) => string;
+  deleteFailed: (name: string, message: string) => string;
+  uploadExtract: string;
+  uploadScreen: (done: string, total: string) => string;
+  uploadEmbed: (done: string, total: string) => string;
+  uploadStore: string;
+  uploadDefault: string;
+  quickRepliesGuest: (brandName: string) => QuickReply[];
+  quickRepliesCustomer: () => QuickReply[];
+};
+
+const quickRepliesGuest = (brandName: string, en: boolean): QuickReply[] =>
+  en
+    ? [
+        { icon: 'card', label: 'Compare credit cards', prompt: `I want to compare ${brandName} credit cards.` },
+        { icon: 'piggy', label: 'Savings rates', prompt: 'What is the current 12-month online savings rate?' },
+        { icon: 'exchange', label: 'Exchange rates', prompt: 'What is the USD exchange rate today?' },
+        { icon: 'pin', label: 'Find a branch', prompt: `Find a ${brandName} branch in Hanoi.` },
+      ]
+    : [
+        {
+          icon: 'card',
+          label: 'So sánh thẻ tín dụng',
+          prompt: `Tôi muốn so sánh các loại thẻ tín dụng của ${brandName}.`,
+        },
+        {
+          icon: 'piggy',
+          label: 'Lãi suất tiết kiệm',
+          prompt: 'Lãi suất tiết kiệm online 12 tháng hiện nay là bao nhiêu?',
+        },
+        { icon: 'exchange', label: 'Tỷ giá hôm nay', prompt: 'Tỷ giá USD hôm nay là bao nhiêu?' },
+        { icon: 'pin', label: 'Tìm chi nhánh', prompt: `Tìm giúp tôi chi nhánh ${brandName} ở Hà Nội.` },
+      ];
+
+const quickRepliesCustomer = (en: boolean): QuickReply[] =>
+  en
+    ? [
+        { icon: 'wallet', label: 'Account balance', prompt: 'What is my account balance?' },
+        { icon: 'activity', label: 'Recent transactions', prompt: 'Show my recent transactions.' },
+        { icon: 'card', label: 'Card payment due', prompt: 'When is my credit card payment due?' },
+        { icon: 'home', label: 'My loans', prompt: 'What loans do I have?' },
+      ]
+    : [
+        { icon: 'wallet', label: 'Số dư tài khoản', prompt: 'Số dư tài khoản của tôi là bao nhiêu?' },
+        { icon: 'activity', label: 'Giao dịch gần đây', prompt: 'Cho tôi xem các giao dịch gần đây.' },
+        { icon: 'card', label: 'Hạn thanh toán thẻ', prompt: 'Thẻ tín dụng của tôi đến hạn thanh toán khi nào?' },
+        { icon: 'home', label: 'Khoản vay của tôi', prompt: 'Tôi đang có khoản vay nào?' },
+      ];
+
+export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
+  vi: {
+    sessionExpired:
+      'Phiên đăng nhập demo đã hết hạn (backend vừa khởi động lại hoặc lâu không hoạt động). Vui lòng chọn lại khách hàng trong phần Cài đặt.',
+    emptyFallback: '_(Không nhận được nội dung trả lời. Vui lòng thử lại.)_',
+    gatewayNoModel: 'AI Gateway chưa có model chat nào.',
+    gatewayUnavailable: 'Không kết nối được AI Gateway.',
+    backendUnavailable: 'Không kết nối được backend.',
+    stepSafety: 'Kiểm tra an toàn nội dung',
+    stepAnalyze: 'Phân tích câu hỏi',
+    stepCompose: 'Soạn câu trả lời',
+    stepOutput: 'Kiểm tra an toàn câu trả lời',
+    scopeCheck: 'Kiểm tra phạm vi chủ đề',
+    toolLookupFallback: 'Đang tra cứu dữ liệu',
+    stopped: '_(Đã dừng)_',
+    statusWriting: 'Đang soạn tin…',
+    statusOnline: 'Trực tuyến',
+    statusConnecting: 'Đang kết nối…',
+    statusOffline: 'Tạm thời ngoại tuyến',
+    teaserClose: 'Đóng lời mời',
+    teaserGreeting: 'Xin chào! 👋 Hỏi mình về lãi suất, tỷ giá, thẻ…',
+    openAssistant: (name) => `Mở ${name}`,
+    online247: 'Trực tuyến 24/7',
+    newMessage: '1 tin nhắn mới',
+    dropTitle: 'Thả tệp để hỏi theo nội dung',
+    dropHint: 'PDF, DOCX, TXT, MD, CSV, JSON, HTML, tối đa 5 MB mỗi tệp',
+    newChat: 'Cuộc trò chuyện mới',
+    settings: 'Cài đặt trò chuyện',
+    collapse: 'Thu gọn cửa sổ',
+    expand: 'Mở rộng cửa sổ',
+    close: 'Đóng',
+    closeChat: 'Đóng trò chuyện',
+    demoCustomer: 'Khách hàng demo',
+    guestOption: 'Khách vãng lai (chưa đăng nhập)',
+    enforceOption: 'Enforce — chặn nội dung không an toàn',
+    monitorOption: 'Monitor — chỉ cảnh báo, không chặn',
+    guardInactiveHint: 'Lakera Guard chưa bật trong Guardrail Console; chế độ sẽ có hiệu lực khi Guard được bật.',
+    switchCustomerHint: 'Đổi khách hàng sẽ bắt đầu cuộc trò chuyện mới.',
+    refreshModels: 'Làm mới model',
+    scrollBottom: 'Xuống cuối hội thoại',
+    docsAria: 'Tài liệu trong hội thoại',
+    pages: (count) => `${count} trang`,
+    pagesShort: (count) => `${count} tr.`,
+    removeDoc: (title) => `Xoá tài liệu "${title}" khỏi hội thoại`,
+    removeDocAria: (title) => `Xoá tài liệu ${title}`,
+    processingDoc: 'Đang xử lý tài liệu…',
+    attachTitle: 'Đính kèm tài liệu (PDF, DOCX, TXT, MD, CSV, JSON, HTML — tối đa 5 MB)',
+    attachAria: 'Đính kèm tài liệu',
+    placeholderWithCustomer: (assistant, customer) => `Nhắn cho ${assistant}, ${customer}…`,
+    placeholder: (assistant) => `Nhắn tin cho ${assistant}…`,
+    inputAria: 'Nhập tin nhắn',
+    stop: 'Dừng trả lời',
+    sendTitle: 'Gửi (Enter), xuống dòng (Shift + Enter)',
+    sendAria: 'Gửi tin nhắn',
+    protectedBy: (mode) => `Được bảo vệ bởi Lakera Guard · ${mode}`,
+    systemStatus: 'Trạng thái hệ thống',
+    greetingHello: (name) => `Xin chào${name ? ` ${name}` : ''}!`,
+    greetingCustomerBody: 'Mình có thể giúp bạn xem số dư, giao dịch, thẻ, khoản vay hoặc tư vấn sản phẩm.',
+    greetingGuestBody: 'Mình có thể tư vấn sản phẩm, lãi suất, tỷ giá, biểu phí và chi nhánh.',
+    quickRepliesAria: 'Lựa chọn nhanh',
+    stepsAria: 'Tiến trình xử lý',
+    followUpsAria: 'Câu hỏi gợi ý',
+    unsafeBlocked: 'Yêu cầu không an toàn bị chặn',
+    outOfScope: (assistant) => `Ngoài phạm vi hỗ trợ của ${assistant}`,
+    thinking: (assistant) => `${assistant} đang soạn tin…`,
+    citations: 'Nguồn trích dẫn',
+    citationPage: (page) => `, tr. ${page}`,
+    lookedUp: (sources) => `Đã tra cứu: ${sources}`,
+    technical: 'Thông tin kỹ thuật',
+    modelCalls: (count) => `${count} lượt gọi model`,
+    viewTrace: (id) => `Xem trace ${id} trên Langfuse`,
+    copyTitle: 'Sao chép câu trả lời',
+    copy: 'Sao chép',
+    copied: 'Đã sao chép',
+    rateAria: 'Đánh giá câu trả lời',
+    helpfulTitle: 'Hữu ích',
+    helpfulAria: 'Câu trả lời hữu ích',
+    notHelpfulTitle: 'Chưa hữu ích',
+    notHelpfulAria: 'Câu trả lời chưa hữu ích',
+    thanks: 'Cảm ơn bạn đã đánh giá!',
+    retryTitle: 'Thử lại',
+    retry: 'Thử lại',
+    seen: 'Đã xem',
+    sent: 'Đã gửi',
+    today: 'Hôm nay',
+    yesterday: 'Hôm qua',
+    fileTooLarge: (name) => `"${name}" vượt quá 5 MB — vui lòng chọn tệp nhỏ hơn.`,
+    uploadingFile: (name) => `Đang tải "${name}"…`,
+    uploadFailed: (name, message) => `Không tải được "${name}": ${message}`,
+    deleteFailed: (name, message) => `Không xoá được "${name}": ${message}`,
+    uploadExtract: 'Đang đọc tài liệu…',
+    uploadScreen: (done, total) => `Đang kiểm duyệt an toàn${total ? ` (${done}/${total})` : ''}…`,
+    uploadEmbed: (done, total) => `Đang tạo embedding${total ? ` (${done}/${total})` : ''}…`,
+    uploadStore: 'Đang lưu tài liệu…',
+    uploadDefault: 'Đang xử lý tài liệu…',
+    quickRepliesGuest: (brandName) => quickRepliesGuest(brandName, false),
+    quickRepliesCustomer: () => quickRepliesCustomer(false),
+  },
+  en: {
+    sessionExpired:
+      'The demo session has expired (the backend restarted or was idle for a while). Please select a customer again in Settings.',
+    emptyFallback: '_(No answer content received. Please try again.)_',
+    gatewayNoModel: 'AI Gateway has no chat model available.',
+    gatewayUnavailable: 'Could not connect to AI Gateway.',
+    backendUnavailable: 'Could not connect to the backend.',
+    stepSafety: 'Checking content safety',
+    stepAnalyze: 'Analyzing your question',
+    stepCompose: 'Writing the answer',
+    stepOutput: 'Checking answer safety',
+    scopeCheck: 'Checking topic scope',
+    toolLookupFallback: 'Looking up data',
+    stopped: '_(Stopped)_',
+    statusWriting: 'Typing…',
+    statusOnline: 'Online',
+    statusConnecting: 'Connecting…',
+    statusOffline: 'Temporarily offline',
+    teaserClose: 'Dismiss invitation',
+    teaserGreeting: 'Hello! 👋 Ask me about rates, exchange rates, cards…',
+    openAssistant: (name) => `Open ${name}`,
+    online247: 'Online 24/7',
+    newMessage: '1 new message',
+    dropTitle: 'Drop a file to ask about its content',
+    dropHint: 'PDF, DOCX, TXT, MD, CSV, JSON, HTML, up to 5 MB per file',
+    newChat: 'New conversation',
+    settings: 'Conversation settings',
+    collapse: 'Collapse window',
+    expand: 'Expand window',
+    close: 'Close',
+    closeChat: 'Close chat',
+    demoCustomer: 'Demo customer',
+    guestOption: 'Guest (not signed in)',
+    enforceOption: 'Enforce — block unsafe content',
+    monitorOption: 'Monitor — warn only, do not block',
+    guardInactiveHint: 'Lakera Guard is off in Guardrail Console; the mode takes effect when Guard is enabled.',
+    switchCustomerHint: 'Changing customer starts a new conversation.',
+    refreshModels: 'Refresh models',
+    scrollBottom: 'Scroll to the latest message',
+    docsAria: 'Documents in this conversation',
+    pages: (count) => `${count} pages`,
+    pagesShort: (count) => `${count} p.`,
+    removeDoc: (title) => `Remove "${title}" from this conversation`,
+    removeDocAria: (title) => `Remove document ${title}`,
+    processingDoc: 'Processing document…',
+    attachTitle: 'Attach a document (PDF, DOCX, TXT, MD, CSV, JSON, HTML — up to 5 MB)',
+    attachAria: 'Attach document',
+    placeholderWithCustomer: (assistant, customer) => `Message ${assistant}, ${customer}…`,
+    placeholder: (assistant) => `Message ${assistant}…`,
+    inputAria: 'Message input',
+    stop: 'Stop answering',
+    sendTitle: 'Send (Enter), new line (Shift + Enter)',
+    sendAria: 'Send message',
+    protectedBy: (mode) => `Protected by Lakera Guard · ${mode}`,
+    systemStatus: 'System status',
+    greetingHello: (name) => `Hello${name ? ` ${name}` : ''}!`,
+    greetingCustomerBody: 'I can help you view balances, transactions, cards, loans or product information.',
+    greetingGuestBody: 'I can help with products, interest rates, exchange rates, fees and branches.',
+    quickRepliesAria: 'Quick options',
+    stepsAria: 'Processing steps',
+    followUpsAria: 'Suggested questions',
+    unsafeBlocked: 'Unsafe request blocked',
+    outOfScope: (assistant) => `Outside ${assistant}'s support scope`,
+    thinking: (assistant) => `${assistant} is typing…`,
+    citations: 'Sources',
+    citationPage: (page) => `, p. ${page}`,
+    lookedUp: (sources) => `Looked up: ${sources}`,
+    technical: 'Technical details',
+    modelCalls: (count) => `${count} model calls`,
+    viewTrace: (id) => `View trace ${id} on Langfuse`,
+    copyTitle: 'Copy answer',
+    copy: 'Copy',
+    copied: 'Copied',
+    rateAria: 'Rate this answer',
+    helpfulTitle: 'Helpful',
+    helpfulAria: 'Helpful answer',
+    notHelpfulTitle: 'Not helpful',
+    notHelpfulAria: 'Not helpful answer',
+    thanks: 'Thanks for your feedback!',
+    retryTitle: 'Retry',
+    retry: 'Retry',
+    seen: 'Seen',
+    sent: 'Sent',
+    today: 'Today',
+    yesterday: 'Yesterday',
+    fileTooLarge: (name) => `"${name}" exceeds 5 MB — please choose a smaller file.`,
+    uploadingFile: (name) => `Uploading "${name}"…`,
+    uploadFailed: (name, message) => `Could not upload "${name}": ${message}`,
+    deleteFailed: (name, message) => `Could not delete "${name}": ${message}`,
+    uploadExtract: 'Reading document…',
+    uploadScreen: (done, total) => `Checking safety${total ? ` (${done}/${total})` : ''}…`,
+    uploadEmbed: (done, total) => `Creating embeddings${total ? ` (${done}/${total})` : ''}…`,
+    uploadStore: 'Saving document…',
+    uploadDefault: 'Processing document…',
+    quickRepliesGuest: (brandName) => quickRepliesGuest(brandName, true),
+    quickRepliesCustomer: () => quickRepliesCustomer(true),
+  },
+};
+
+export const HEADER_TEXT = {
+  vi: {
+    demo: 'Bản demo giao diện phục vụ thử nghiệm chatbot nội bộ — không phải website chính thức, không có chức năng giao dịch.',
+    brandGroup: 'Chọn giao diện ngân hàng',
+    brandLabel: 'Giao diện',
+    langAria: 'Chuyển ngôn ngữ giao diện (demo)',
+    navAria: 'Điều hướng chính',
+    promo: 'Ưu đãi nổi bật',
+    details: 'Xem chi tiết',
+    search: 'Tìm kiếm',
+  },
+  en: {
+    demo: 'Interface demo for internal chatbot testing — not an official website and has no transaction features.',
+    brandGroup: 'Choose bank interface',
+    brandLabel: 'Interface',
+    langAria: 'Switch interface language (demo)',
+    navAria: 'Main navigation',
+    promo: 'Featured offers',
+    details: 'View details',
+    search: 'Search',
+  },
+} as const;
+
+export const FOOTER_TEXT = {
+  vi: {
+    connect: 'Kết nối với chúng tôi',
+    copyright: '© 2026 Bản demo giao diện. Chỉ dùng cho mục đích thử nghiệm nội bộ.',
+    terms: 'Điều khoản sử dụng',
+    privacy: 'Chính sách bảo mật',
+  },
+  en: {
+    connect: 'Connect with us',
+    copyright: '© 2026 Interface demo. For internal testing purposes only.',
+    terms: 'Terms of use',
+    privacy: 'Privacy policy',
+  },
+} as const;
+
+export const GATEWAY_TEXT = {
+  vi: {
+    title: 'Trạng thái hệ thống',
+    online: (latency: string) => `AI Gateway trực tuyến, ${latency}`,
+    noMasterKey: 'Chưa cấu hình master key',
+    offline: 'Ngoại tuyến',
+    checking: 'Đang kiểm tra…',
+    refresh: 'Làm mới',
+    back: 'Quay lại trò chuyện',
+    flow: 'Luồng tích hợp',
+    browser: 'Trình duyệt',
+    guardOn: (mode: string) => `bật, ${mode === 'monitor' ? 'Monitor (chỉ cảnh báo)' : 'Enforce (chặn)'}`,
+    guardOff: 'tắt',
+    notConnected: 'chưa kết nối',
+    tracing: 'đang ghi trace',
+    ragDocs: (docs: number, chunks: number, model: string) => `${docs} tài liệu / ${chunks} đoạn · ${model}`,
+    sendingLogs: 'đang gửi log',
+    status: 'Trạng thái',
+    up: 'Trực tuyến',
+    down: 'Ngoại tuyến',
+    latency: 'Độ trễ',
+    calls: 'Lượt gọi',
+    errors: 'Lỗi',
+    routedModels: 'Model định tuyến qua gateway',
+    noModels: 'Chưa có model chat nào.',
+    defaultModel: 'Model mặc định',
+    bearerNote: 'backend xác thực bằng Bearer key phía server',
+    onlineLabel: 'Trực tuyến',
+    offlineLabel: 'Ngoại tuyến',
+    openLangfuse: 'Mở Langfuse ↗',
+    openKibana: 'Mở Kibana SIEM ↗',
+    cluster: (status: string, sent: number, failed: number) =>
+      `Cluster ${status} · ${sent} log${failed ? ` · ${failed} lỗi` : ''}`,
+    ragVector: (docs: number, chunks: number, ready: boolean) =>
+      `Vector store · ${docs} tài liệu · ${chunks} đoạn${ready ? ' · KB sẵn sàng' : ''}`,
+    recentCalls: 'Lượt gọi AI Gateway gần đây',
+    metadataNote: 'Metadata, không lưu nội dung hay key',
+    noCalls: 'Chưa có lượt gọi nào. Hãy gửi một tin nhắn cho Trợ lý ảo để xem luồng qua LiteLLM.',
+    ok: 'OK',
+    error: 'Lỗi',
+    round: (n: number) => `vòng ${n}`,
+    siemRecent: 'SIEM · sự kiện an toàn gần đây',
+    noSiem: 'Chưa có sự kiện SIEM nào.',
+    toolCall: (n: number) => `${n} tool call`,
+    modelsRouter: 'Model định tuyến qua gateway',
+  },
+  en: {
+    title: 'System status',
+    online: (latency: string) => `AI Gateway online, ${latency}`,
+    noMasterKey: 'Master key not configured',
+    offline: 'Offline',
+    checking: 'Checking…',
+    refresh: 'Refresh',
+    back: 'Back to chat',
+    flow: 'Integration flow',
+    browser: 'Browser',
+    guardOn: (mode: string) => `on, ${mode === 'monitor' ? 'Monitor (warn only)' : 'Enforce (block)'}`,
+    guardOff: 'off',
+    notConnected: 'not connected',
+    tracing: 'recording traces',
+    ragDocs: (docs: number, chunks: number, model: string) => `${docs} documents / ${chunks} chunks · ${model}`,
+    sendingLogs: 'sending logs',
+    status: 'Status',
+    up: 'Online',
+    down: 'Offline',
+    latency: 'Latency',
+    calls: 'Calls',
+    errors: 'Errors',
+    routedModels: 'Models routed through the gateway',
+    noModels: 'No chat model available yet.',
+    defaultModel: 'Default model',
+    bearerNote: 'backend authenticates with a server-side Bearer key',
+    onlineLabel: 'Online',
+    offlineLabel: 'Offline',
+    openLangfuse: 'Open Langfuse ↗',
+    openKibana: 'Open Kibana SIEM ↗',
+    cluster: (status: string, sent: number, failed: number) =>
+      `Cluster ${status} · ${sent} logs${failed ? ` · ${failed} errors` : ''}`,
+    ragVector: (docs: number, chunks: number, ready: boolean) =>
+      `Vector store · ${docs} documents · ${chunks} chunks${ready ? ' · KB ready' : ''}`,
+    recentCalls: 'Recent AI Gateway calls',
+    metadataNote: 'Metadata only — no content or keys stored',
+    noCalls: 'No calls yet. Send a message to the assistant to see the LiteLLM flow.',
+    ok: 'OK',
+    error: 'Error',
+    round: (n: number) => `round ${n}`,
+    siemRecent: 'SIEM · recent security events',
+    noSiem: 'No SIEM events yet.',
+    toolCall: (n: number) => `${n} tool call${n === 1 ? '' : 's'}`,
+    modelsRouter: 'Models routed through the gateway',
+  },
+} as const;
+
+export const SIEM_ACTION_LABELS_EN: Record<string, string> = {
+  llm_gateway_call: 'AI Gateway call',
+  demo_login: 'Demo login',
+  demo_logout: 'Demo logout',
+  tool_invoked: 'Tool call',
+  guardrail_input_allowed: 'Input guardrail · allowed',
+  guardrail_input_blocked: 'Input guardrail · blocked',
+  guardrail_input_reported: 'Input guardrail · flagged',
+  guardrail_input_error: 'Input guardrail · error',
+  guardrail_output_allowed: 'Output guardrail · allowed',
+  guardrail_output_blocked: 'Output guardrail · blocked',
+  guardrail_output_reported: 'Output guardrail · flagged',
+  guardrail_output_error: 'Output guardrail · error',
+  guardrail_tool_allowed: 'Tool-result guardrail · allowed',
+  guardrail_tool_blocked: 'Tool-result guardrail · blocked',
+  guardrail_tool_reported: 'Tool-result guardrail · flagged',
+  guardrail_tool_error: 'Tool-result guardrail · error',
+  guardrail_connection_allowed: 'Lakera connection check',
+  guardrail_connection_reported: 'Lakera connection check · flagged',
+  guardrail_connection_error: 'Lakera connection check · error',
+  staff_api_access: 'Staff access to internal API',
+  staff_api_auth_failed: 'Internal API · auth failed',
+  staff_note_created: 'Internal note created',
+  guardrail_config_updated: 'Guardrail config updated',
+  mcp_gateway_error: 'LiteLLM MCP Gateway error',
+};
+
+export const SITE_TEXT = {
+  vi: {
+    heroOffersAria: 'Ưu đãi nổi bật',
+    heroMore: 'Xem thêm',
+    blueAdvantagesAria: 'Lợi thế Blue',
+    secure: 'Bảo mật đa lớp',
+    exclusive: 'Ưu đãi độc quyền',
+    support247: 'Hỗ trợ 24/7',
+    aiAssistant: (name: string) => `Trợ lý AI ${name}`,
+    protectedGuard: 'Được bảo vệ bởi Lakera Guard',
+    previous: 'Trước',
+    next: 'Sau',
+    curated: 'Danh mục tuyển chọn',
+    productsTitle: 'Sản phẩm dành cho bạn',
+    productGroups: 'Nhóm sản phẩm',
+    register: 'Đăng ký',
+    details: 'Chi tiết',
+    limitedOffers: 'Ưu đãi giới hạn',
+    featuredOffers: 'Ưu đãi nổi bật',
+    viewAll: 'Xem tất cả',
+    downloadOn: 'Tải về trên',
+    phoneHello: 'Xin chào,',
+    phoneGuest: 'Quý khách',
+    availableBalance: 'Số dư khả dụng',
+    offers: 'Ưu đãi',
+    cashback10: 'Hoàn tiền tới 10%',
+    infoCorner: 'Góc thông tin',
+    newsEvents: 'Tin tức & Sự kiện',
+  },
+  en: {
+    heroOffersAria: 'Featured offers',
+    heroMore: 'Learn more',
+    blueAdvantagesAria: 'Blue advantages',
+    secure: 'Multi-layer security',
+    exclusive: 'Exclusive offers',
+    support247: '24/7 support',
+    aiAssistant: (name: string) => `AI Assistant ${name}`,
+    protectedGuard: 'Protected by Lakera Guard',
+    previous: 'Previous',
+    next: 'Next',
+    curated: 'Curated selection',
+    productsTitle: 'Products for you',
+    productGroups: 'Product categories',
+    register: 'Apply now',
+    details: 'Details',
+    limitedOffers: 'Limited offers',
+    featuredOffers: 'Featured offers',
+    viewAll: 'View all',
+    downloadOn: 'Download on',
+    phoneHello: 'Hello,',
+    phoneGuest: 'Valued customer',
+    availableBalance: 'Available balance',
+    offers: 'Offers',
+    cashback10: 'Up to 10% cashback',
+    infoCorner: 'Insights',
+    newsEvents: 'News & Events',
+  },
+} as const;

@@ -102,7 +102,7 @@ flowchart TB
 
 ## 7. Security Summary
 
-Trust boundaries: browser ↔ edge proxy ↔ backend ↔ internal gateway/RAG/MCP/agent ↔ external Lakera/Ollama. Controls include CSP/security headers, body/upload limits, owner-scoped conversation/document access, scoped MCP tokens, SSRF-resistant fixed internal URLs, no content/secrets in SIEM, fail-closed guardrails, and secret masking. See [`SECURITY.md`](SECURITY.md) for threats and hardening.
+Trust boundaries: browser ↔ edge proxy ↔ backend ↔ internal gateway/RAG/MCP/agent ↔ external Lakera/Ollama. Controls include CSP/security headers, body/upload limits, owner-scoped conversation/document access, scoped MCP tokens, SSRF-resistant fixed internal URLs, no content/secrets in SIEM, deterministic scope/RAG controls, configurable guardrail fail mode (demo default fail-open; production fail-closed), and secret masking. See [`SECURITY.md`](SECURITY.md) for threats and hardening.
 
 ## 8. Quality and Performance Choices
 
@@ -124,7 +124,7 @@ Trust boundaries: browser ↔ edge proxy ↔ backend ↔ internal gateway/RAG/MC
 
 ## 10. Architecture Decisions
 
-See [`adr/README.md`](adr/README.md) (0001–0011): unified LiteLLM gateway, dedicated RAG service, layered guardrails, guest capability isolation, shared pipeline for A2A, file-based demo storage, dual Compose/Helm packaging, Node edge proxy, embedded console, POC ON/OFF workbench, POC session UX. ADR 0010 is amended by ADR 0011.
+See [`adr/README.md`](adr/README.md) (0001–0012): unified LiteLLM gateway, dedicated RAG service, layered guardrails, guest capability isolation, shared pipeline for A2A, file-based demo storage, dual Compose/Helm packaging, Node edge proxy, embedded console, POC ON/OFF workbench, POC session UX, demo guardrail bootstrap defaults and Console key overwrite. ADR 0010 is amended by ADR 0011.
 
 ## 11. Glossary
 

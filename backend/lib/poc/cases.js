@@ -1,5 +1,6 @@
 // Built-in POC test-case catalog.
-// - `poc-cases.json`: what is tested (category, expectation, expected result, docs, optional payload);
+// - `poc-cases.json`: what is tested (category, expectation, docs, optional payload); concise by design, no prose
+//   descriptions;
 // - `derived-probes.json`: how it is executed (role-specific messages/tools, derived payload, latency samples),
 //   or the manual checklist when a case can only be proven with vendor evidence.
 // Text and prompts are bilingual. A case that tests one specific language declares `promptLanguage` and keeps the

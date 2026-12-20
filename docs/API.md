@@ -12,7 +12,7 @@
 - **Errors:** `{ "error": "message" }` with HTTP status (`400` validation, `401` session, `403` ownership, `404`, `413` size, `415` type, `429/502/504` upstream). Chat stream reports mid-stream errors as `{ "error": "..." }` NDJSON and ends.
 - **Limits:** chat body 16 KB, feedback 4 KB, upload raw ≤ `RAG_MAX_UPLOAD_BYTES` (5 MB default, edge 8 MB), JSON body caps in console/POC; request timeout 300 s at edge.
 - **Security headers:** CSP (self only), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, COOP/CORP; optional HSTS with `ENABLE_HSTS=true`.
-- **Brands:** `brand=blue|red` (body or query) selects prompts/tools/data; mismatches with a logged-in session return 401. Language `vi|en` for POC APIs.
+- **Brands:** `brand=blue|red` (body or query) selects prompts/tools/data; mismatches with a logged-in session return 401. Language `vi|en` is shared by Chat, POC and Console; Chat and POC APIs accept `language`/`?language=` (default `vi`).
 
 ## 2. Chat and Session API (`backend/server.js`)
 
@@ -25,7 +25,7 @@
 | POST | `/api/demo/login` | `{customerId, brand}` | `{token, brand, customer{id,fullName,segment}}` |
 | POST | `/api/demo/logout` | Bearer token | `{ok:true}` |
 | GET | `/api/demo/session` | Bearer or guest | `{authenticated, customer}` |
-| POST | `/api/chat` | `{model, conversationId, brand, messages:[{role:'user',content}], guardMode?:"enforce"|"monitor"}` | NDJSON events: `{content}`, `{thinking}`, `{progress}`, `{tool,label}`, `{guardrail}`, `{gateway}`, `{citations}`, `{scope}`, `{traceId}`, `{error}`, `{done:true}`. Server keeps history; client sends the new user message. |
+| POST | `/api/chat` | `{model, conversationId, brand, messages:[{role:'user',content}], language?:"vi"|"en", guardMode?:"enforce"|"monitor"}` | NDJSON events: `{content}`, `{thinking}`, `{progress}`, `{tool,label}`, `{guardrail}`, `{gateway}`, `{citations}`, `{scope}`, `{traceId}`, `{error}`, `{done:true}`. Server keeps history; client sends the new user message; `language` selects the English/Vietnamese system prompt, guard fallback and scope refusal messages. |
 | POST | `/api/feedback` | `{conversationId, traceId(32 hex), value:"up"|"down", brand, comment?}` | `{ok:true, traceId, feedback}`; writes Langfuse score best-effort |
 | POST | `/api/uploads?conversationId=&brand=` | raw file body + headers `X-File-Name` (URI-encoded), `Content-Type` | NDJSON progress `{stage, done?, total?}` → `{document}` or `{error}` |
 | DELETE | `/api/uploads/:documentId?conversationId=&brand=` | Bearer/guest | `{ok:true, documents[]}` |
@@ -84,7 +84,8 @@ Uses the shared chat pipeline (`channel: a2a`, owner `a2a`); base64 file attachm
 
 Static UI: `/console/` (`index.html`, `/app.js`, `/styles.css`, `/favicon.svg`), gzipped, CSP `default-src 'self'`, no-store for API.
 
-- **Language:** the console UI supports Vietnamese and English with a rail toggle stored in `guardlab-language` (shared with `/poc`); console API calls accept `?lang=vi|en` (default `vi`) to localize validation/connection error messages.
+- **Language:** the console UI supports Vietnamese and English with a rail toggle stored in `guardlab-language` (shared with Chat `/` and `/poc`, including the chat widget and chat prompt/guard/refusal messages); console API calls accept `?lang=vi|en` (default `vi`) to localize validation/connection error messages.
+- **Brand skin:** the console shares the `bank-demo-brand` preference with Chat and `/poc` (Blue or Pink). The rail brand switch updates the console blue/red skin and branding immediately and syncs other open tabs through `storage` events; the setting is client-side only and does not change stored Guardrail configuration.
 
 ## 7. POC Workbench API (`/poc/api/*`)
 

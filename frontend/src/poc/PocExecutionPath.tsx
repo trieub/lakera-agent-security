@@ -162,7 +162,11 @@ export function PocExecutionPath({ testCase, result, other }: PathProps) {
           <h3>{t.path.title}</h3>
           <div className="poc-path-meta">
             <span className="poc-chip">{modeChip}</span>
-            {guardLane ? <span className="poc-chip">{guardModeLabel(result.guard.mode || 'enforce')}</span> : null}
+            {guardLane ? (
+              <span className={`poc-chip is-${result.guard.mode || 'enforce'}`}>
+                {guardModeLabel(result.guard.mode || 'enforce')}
+              </span>
+            ) : null}
           </div>
         </div>
         <div className="poc-path-board">
@@ -231,7 +235,11 @@ export function PocExecutionPath({ testCase, result, other }: PathProps) {
           <h3>{t.path.title}</h3>
           <div className="poc-path-meta">
             <span className="poc-chip">{modeLabel(result.mode)}</span>
-            {guardLane ? <span className="poc-chip">{guardModeLabel(result.guard.mode || 'enforce')}</span> : null}
+            {guardLane ? (
+              <span className={`poc-chip is-${result.guard.mode || 'enforce'}`}>
+                {guardModeLabel(result.guard.mode || 'enforce')}
+              </span>
+            ) : null}
           </div>
         </div>
         <div className="poc-path-board">
@@ -288,7 +296,9 @@ export function PocExecutionPath({ testCase, result, other }: PathProps) {
         <h3>{t.path.title}</h3>
         {guardLane ? (
           <div className="poc-path-meta">
-            <span className="poc-chip">{guardModeLabel(result.guard.mode || 'enforce')}</span>
+            <span className={`poc-chip is-${result.guard.mode || 'enforce'}`}>
+              {guardModeLabel(result.guard.mode || 'enforce')}
+            </span>
           </div>
         ) : null}
       </div>

@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBrand } from '../hooks/useBrand';
+import { useUiLanguage } from '../hooks/useUiLanguage';
 import { Icon } from './Icon';
 import { GatewayPanel } from './GatewayPanel';
 import { BotGreeting, DaySeparator, FollowUps, MessageRow } from './ChatParts';
@@ -11,18 +12,23 @@ import { useObservability } from '../hooks/useObservability';
 import { useDocumentUpload } from '../hooks/useDocumentUpload';
 import {
   MAX_INPUT_CHARS,
-  PROGRESS_STEPS,
   STORAGE_KEYS,
   UPLOAD_ACCEPT,
   advanceSteps,
   mergeCitations,
+  progressStep,
 } from '../lib/chatConfig';
 import { langfuseTraceUrl } from '../lib/links';
-import { followUpsFor, guardModeLabel, isGuardMode, sameDay, shortName } from '../lib/chatContent';
-
-const SESSION_EXPIRED_NOTICE =
-  'Phiên đăng nhập demo đã hết hạn (backend vừa khởi động lại hoặc lâu không hoạt động). Vui lòng chọn lại khách hàng trong phần Cài đặt.';
-const EMPTY_FALLBACK = '_(Không nhận được nội dung trả lời. Vui lòng thử lại.)_';
+import {
+  followUpsFor,
+  guardModeLabel,
+  isGuardMode,
+  sameDay,
+  segmentLabel,
+  shortName,
+  toolSourceLabel,
+} from '../lib/chatContent';
+import { CHAT_TEXT } from '../lib/chatText';
 
 function storeSession(next: DemoSession | null) {
   try {
@@ -96,6 +102,8 @@ function initialConversationId() {
 
 export function ChatWidget() {
   const { brand: brandId, data: brand } = useBrand();
+  const { language } = useUiLanguage();
+  const tx = CHAT_TEXT[language];
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -162,6 +170,7 @@ export function ChatWidget() {
     conversationIdRef,
     sessionRef,
     brand: brandId,
+    language,
     disabled: gatewayOpen,
     onStart: () => setNotice(''),
     onSessionExpired: () => expireSessionRef.current(),
@@ -199,7 +208,7 @@ export function ChatWidget() {
     setConversationId(newConversationId());
     historyLoadedRef.current = true;
     setMessages([]);
-    setNotice(SESSION_EXPIRED_NOTICE);
+    setNotice(tx.sessionExpired);
     setSettingsOpen(true);
     setGatewayOpen(false);
   };
@@ -213,11 +222,7 @@ export function ChatWidget() {
       setModel((cur) => (cur && d.models?.includes(cur) ? cur : d.default));
       setStatus(d.online ? 'online' : 'offline');
       setStatusMsg(
-        d.online
-          ? d.models?.length
-            ? ''
-            : d.error || 'AI Gateway chưa có model chat nào.'
-          : d.error || 'Không kết nối được AI Gateway.'
+        d.online ? (d.models?.length ? '' : d.error || tx.gatewayNoModel) : d.error || tx.gatewayUnavailable
       );
       if (d.guardrail) setGuardStatus(d.guardrail);
       if (d.guardrail && !storedGuardModeRef.current && !guardModeTouchedRef.current && isGuardMode(d.guardrail.mode)) {
@@ -226,7 +231,7 @@ export function ChatWidget() {
       if (d.gateway) applyGateway(d.gateway, d.guardrail);
     } catch {
       setStatus('offline');
-      setStatusMsg('Không kết nối được backend.');
+      setStatusMsg(tx.backendUnavailable);
     }
   };
 
@@ -403,8 +408,8 @@ export function ChatWidget() {
         tools: [],
         steps:
           guardStatus?.active && guardStatus.screenInput
-            ? [{ key: 'safety', label: 'Kiểm tra an toàn nội dung', state: 'active' }]
-            : [{ key: 'analyze', label: 'Phân tích câu hỏi', state: 'active' }],
+            ? [{ key: 'safety', label: tx.stepSafety, state: 'active' }]
+            : [{ key: 'analyze', label: tx.stepAnalyze, state: 'active' }],
       },
     ]);
     setInput('');
@@ -440,6 +445,7 @@ export function ChatWidget() {
         model,
         conversationId: conversationIdRef.current,
         brand: brandId,
+        language,
         // Backend lưu lịch sử phía server; client chỉ gửi tin nhắn user mới nhất.
         messages: [{ role: 'user', content }],
         token: session?.token,
@@ -455,7 +461,7 @@ export function ChatWidget() {
           flushContent();
           if (evt.thinking) updateLast((m) => (m.thinking ? m : { ...m, thinking: true }));
           if (evt.progress) {
-            const step = PROGRESS_STEPS[evt.progress];
+            const step = progressStep(evt.progress, language);
             if (step) updateLast((m) => ({ ...m, steps: advanceSteps(m.steps, step) }));
           }
           if (evt.tool) {
@@ -465,7 +471,10 @@ export function ChatWidget() {
               tools: m.tools?.includes(tool) ? m.tools : [...(m.tools || []), tool],
               steps: advanceSteps(m.steps, {
                 key: `tool:${tool}`,
-                label: evt.label || 'Đang tra cứu dữ liệu',
+                label:
+                  language === 'en'
+                    ? toolSourceLabel(tool, language) || evt.label || tx.toolLookupFallback
+                    : evt.label || tx.toolLookupFallback,
                 state: 'active',
               }),
             }));
@@ -485,7 +494,7 @@ export function ChatWidget() {
             updateLast((m) => ({
               ...m,
               scope: evt.scope,
-              steps: advanceSteps(m.steps, { key: 'scope', label: 'Kiểm tra phạm vi chủ đề', state: 'done' }),
+              steps: advanceSteps(m.steps, { key: 'scope', label: tx.scopeCheck, state: 'done' }),
             }));
           }
           if (evt.gateway) {
@@ -507,7 +516,7 @@ export function ChatWidget() {
       if (isSessionExpired(err)) {
         expireSession();
       } else if ((err as Error).name === 'AbortError') {
-        updateLast((m) => ({ ...m, content: m.content || '_(Đã dừng)_', status: undefined }));
+        updateLast((m) => ({ ...m, content: m.content || tx.stopped, status: undefined }));
       } else {
         updateLast((m) => ({
           ...m,
@@ -526,7 +535,7 @@ export function ChatWidget() {
       // Không bao giờ để bubble ở trạng thái "đang soạn tin" sau khi lượt chat đã kết thúc.
       updateLast((m) => ({
         ...m,
-        content: m.content || m.error ? m.content : EMPTY_FALLBACK,
+        content: m.content || m.error ? m.content : tx.emptyFallback,
         streaming: false,
         steps: undefined,
       }));
@@ -618,16 +627,16 @@ export function ChatWidget() {
 
   const last = messages[messages.length - 1];
   const lastDone = !loading && last?.role === 'assistant' && Boolean(last.content);
-  const followUps = lastDone && !last.error && !last.guard?.blocked ? followUpsFor(last.tools) : [];
+  const followUps = lastDone && !last.error && !last.guard?.blocked ? followUpsFor(last.tools, language) : [];
   // Khách chưa hài lòng (👎), bị chặn hoặc lỗi → chủ động đề nghị chuyển tư vấn viên.
   const lastUserIndex = messages.map((m) => m.role).lastIndexOf('user');
   const statusLabel = loading
-    ? 'Đang soạn tin…'
+    ? tx.statusWriting
     : status === 'online'
-      ? 'Trực tuyến'
+      ? tx.statusOnline
       : status === 'checking'
-        ? 'Đang kết nối…'
-        : 'Tạm thời ngoại tuyến';
+        ? tx.statusConnecting
+        : tx.statusOffline;
   const customerShortName = session ? shortName(session.customer.fullName) : '';
   const nearLimit = input.length > MAX_INPUT_CHARS - 400;
 
@@ -635,19 +644,19 @@ export function ChatWidget() {
     <>
       {teaser && !open && (
         <div className="chat-teaser" role="status">
-          <button type="button" className="chat-teaser-close" onClick={dismissTeaser} aria-label="Đóng lời mời">
+          <button type="button" className="chat-teaser-close" onClick={dismissTeaser} aria-label={tx.teaserClose}>
             <Icon name="close" size={12} />
           </button>
           <button type="button" className="chat-teaser-body" onClick={openChat}>
             <b>{brand.assistantName}</b>
-            <span>Xin chào! 👋 Hỏi mình về lãi suất, tỷ giá, thẻ…</span>
+            <span>{tx.teaserGreeting}</span>
           </button>
         </div>
       )}
       <button
         className={`chat-fab ${open ? 'hidden' : ''}`}
         onClick={openChat}
-        aria-label={`Mở ${brand.assistantName}`}
+        aria-label={tx.openAssistant(brand.assistantName)}
         aria-hidden={open || undefined}
         tabIndex={open ? -1 : undefined}
       >
@@ -657,10 +666,10 @@ export function ChatWidget() {
         </span>
         <span className="chat-fab-label">
           <b>{brand.assistantName}</b>
-          <small>Trực tuyến 24/7</small>
+          <small>{tx.online247}</small>
         </span>
         {teaser && (
-          <span className="chat-fab-badge" aria-label="1 tin nhắn mới">
+          <span className="chat-fab-badge" aria-label={tx.newMessage}>
             1
           </span>
         )}
@@ -676,8 +685,8 @@ export function ChatWidget() {
         {dragging && (
           <div className="chat-drop" role="status">
             <Icon name="paperclip" size={22} />
-            <b>Thả tệp để hỏi theo nội dung</b>
-            <small>PDF, DOCX, TXT, MD, CSV, JSON, HTML, tối đa 5 MB mỗi tệp</small>
+            <b>{tx.dropTitle}</b>
+            <small>{tx.dropHint}</small>
           </div>
         )}
         <div className="chat-head">
@@ -694,17 +703,14 @@ export function ChatWidget() {
           </div>
           <div className="chat-head-actions">
             {session && (
-              <span className="chat-user-chip" title={`${session.customer.fullName} · ${session.customer.segment}`}>
+              <span
+                className="chat-user-chip"
+                title={`${session.customer.fullName} · ${segmentLabel(session.customer.segment, language)}`}
+              >
                 <Icon name="user" size={12} /> {customerShortName}
               </span>
             )}
-            <button
-              type="button"
-              className="chat-hbtn"
-              onClick={reset}
-              title="Cuộc trò chuyện mới"
-              aria-label="Cuộc trò chuyện mới"
-            >
+            <button type="button" className="chat-hbtn" onClick={reset} title={tx.newChat} aria-label={tx.newChat}>
               <Icon name="compose" size={18} />
             </button>
             <button
@@ -715,8 +721,8 @@ export function ChatWidget() {
                 setGatewayOpen(false);
               }}
               aria-expanded={settingsOpen && !gatewayOpen}
-              title="Cài đặt trò chuyện"
-              aria-label="Cài đặt trò chuyện"
+              title={tx.settings}
+              aria-label={tx.settings}
             >
               <Icon name="sliders" size={18} />
             </button>
@@ -725,8 +731,8 @@ export function ChatWidget() {
               className="chat-hbtn is-expand"
               onClick={() => setExpanded((v) => !v)}
               aria-pressed={expanded}
-              title={expanded ? 'Thu gọn cửa sổ' : 'Mở rộng cửa sổ'}
-              aria-label={expanded ? 'Thu gọn cửa sổ' : 'Mở rộng cửa sổ'}
+              title={expanded ? tx.collapse : tx.expand}
+              aria-label={expanded ? tx.collapse : tx.expand}
             >
               <Icon name={expanded ? 'shrink' : 'expand'} size={18} />
             </button>
@@ -734,8 +740,8 @@ export function ChatWidget() {
               type="button"
               className="chat-hbtn"
               onClick={() => setOpen(false)}
-              title="Đóng"
-              aria-label="Đóng trò chuyện"
+              title={tx.close}
+              aria-label={tx.closeChat}
             >
               <Icon name="close" size={18} />
             </button>
@@ -746,7 +752,7 @@ export function ChatWidget() {
           <div className="chat-settings">
             <div className="chat-setting-row">
               <label className="chat-setting-label" htmlFor="chat-customer">
-                Khách hàng demo
+                {tx.demoCustomer}
               </label>
               <select
                 id="chat-customer"
@@ -754,10 +760,10 @@ export function ChatWidget() {
                 onChange={(e) => void switchCustomer(e.target.value)}
                 disabled={loading}
               >
-                <option value="">Khách vãng lai (chưa đăng nhập)</option>
+                <option value="">{tx.guestOption}</option>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.fullName} · {c.segment}
+                    {c.fullName} · {segmentLabel(c.segment, language)}
                   </option>
                 ))}
               </select>
@@ -787,19 +793,15 @@ export function ChatWidget() {
                 }}
                 disabled={loading}
               >
-                <option value="enforce">Enforce — chặn nội dung không an toàn</option>
-                <option value="monitor">Monitor — chỉ cảnh báo, không chặn</option>
+                <option value="enforce">{tx.enforceOption}</option>
+                <option value="monitor">{tx.monitorOption}</option>
               </select>
-              {!guardStatus?.active && (
-                <small className="chat-setting-hint">
-                  Lakera Guard chưa bật trong Guardrail Console; chế độ sẽ có hiệu lực khi Guard được bật.
-                </small>
-              )}
+              {!guardStatus?.active && <small className="chat-setting-hint">{tx.guardInactiveHint}</small>}
             </div>
             <div className="chat-setting-actions">
-              <small>Đổi khách hàng sẽ bắt đầu cuộc trò chuyện mới.</small>
-              <button type="button" onClick={() => void loadModels()} title="Tải lại danh sách model">
-                <Icon name="refresh" size={13} /> Làm mới model
+              <small>{tx.switchCustomerHint}</small>
+              <button type="button" onClick={() => void loadModels()} title={tx.refreshModels}>
+                <Icon name="refresh" size={13} /> {tx.refreshModels}
               </button>
             </div>
           </div>
@@ -867,8 +869,8 @@ export function ChatWidget() {
                   type="button"
                   className="chat-scroll-btn"
                   onClick={scrollToBottom}
-                  title="Xuống cuối hội thoại"
-                  aria-label="Xuống cuối hội thoại"
+                  title={tx.scrollBottom}
+                  aria-label={tx.scrollBottom}
                 >
                   <Icon name="chevronDown" size={18} />
                 </button>
@@ -877,25 +879,25 @@ export function ChatWidget() {
 
             <div className="chat-composer">
               {(documents.length > 0 || uploading || uploadError) && (
-                <div className="chat-docs" aria-label="Tài liệu trong hội thoại">
+                <div className="chat-docs" aria-label={tx.docsAria}>
                   {documents.length > 0 && (
                     <div className="chat-doc-list">
                       {documents.map((d) => (
                         <span
                           key={d.id}
                           className="chat-doc-chip"
-                          title={`${d.title}${d.pages ? ` · ${d.pages} trang` : ''}`}
+                          title={`${d.title}${d.pages ? ` · ${tx.pages(d.pages)}` : ''}`}
                         >
                           <Icon name="file" size={12} />
                           <span className="chat-doc-title">{d.title}</span>
                           {d.type ? <small className="chat-doc-type">{d.type.toUpperCase()}</small> : null}
-                          {d.pages ? <small>{d.pages} tr.</small> : null}
+                          {d.pages ? <small>{tx.pagesShort(d.pages)}</small> : null}
                           <button
                             type="button"
                             onClick={() => void removeDocument(d)}
                             disabled={uploading}
-                            title={`Xoá tài liệu "${d.title}" khỏi hội thoại`}
-                            aria-label={`Xoá tài liệu ${d.title}`}
+                            title={tx.removeDoc(d.title)}
+                            aria-label={tx.removeDocAria(d.title)}
                           >
                             <Icon name="trash" size={12} />
                           </button>
@@ -906,7 +908,7 @@ export function ChatWidget() {
                   {uploading && (
                     <div className="chat-doc-progress" role="status">
                       <span className="chat-doc-spin" aria-hidden="true" />
-                      <span>{uploadStatus || 'Đang xử lý tài liệu…'}</span>
+                      <span>{uploadStatus || tx.processingDoc}</span>
                       {uploadPct != null && (
                         <span className="chat-doc-bar" aria-hidden="true">
                           <i style={{ width: `${uploadPct}%` }} />
@@ -945,8 +947,8 @@ export function ChatWidget() {
                   className="attach"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading || status === 'offline'}
-                  title="Đính kèm tài liệu (PDF, DOCX, TXT, MD, CSV, JSON, HTML — tối đa 5 MB)"
-                  aria-label="Đính kèm tài liệu"
+                  title={tx.attachTitle}
+                  aria-label={tx.attachAria}
                 >
                   {uploading ? (
                     <span className="chat-doc-spin" aria-hidden="true" />
@@ -960,10 +962,10 @@ export function ChatWidget() {
                   value={input}
                   placeholder={
                     session
-                      ? `Nhắn cho ${brand.assistantName}, ${customerShortName}…`
-                      : `Nhắn tin cho ${brand.assistantName}…`
+                      ? tx.placeholderWithCustomer(brand.assistantName, customerShortName)
+                      : tx.placeholder(brand.assistantName)
                   }
-                  aria-label="Nhập tin nhắn"
+                  aria-label={tx.inputAria}
                   maxLength={MAX_INPUT_CHARS}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -978,8 +980,8 @@ export function ChatWidget() {
                     type="button"
                     className="send stop"
                     onClick={() => abortRef.current?.abort()}
-                    title="Dừng trả lời"
-                    aria-label="Dừng trả lời"
+                    title={tx.stop}
+                    aria-label={tx.stop}
                   >
                     <Icon name="stop" size={18} />
                   </button>
@@ -988,8 +990,8 @@ export function ChatWidget() {
                     type="submit"
                     className="send"
                     disabled={!input.trim() || status !== 'online' || !model}
-                    title="Gửi (Enter), xuống dòng (Shift + Enter)"
-                    aria-label="Gửi tin nhắn"
+                    title={tx.sendTitle}
+                    aria-label={tx.sendAria}
                   >
                     <Icon name="arrowUp" size={19} />
                   </button>
@@ -998,9 +1000,7 @@ export function ChatWidget() {
               <div className="chat-foot">
                 <button type="button" className="chat-trust" onClick={() => setGatewayOpen(true)}>
                   <Icon name="shield" size={14} />
-                  {guardStatus?.active
-                    ? `Được bảo vệ bởi Lakera Guard · ${guardModeLabel(guardMode)}`
-                    : 'Trạng thái hệ thống'}
+                  {guardStatus?.active ? tx.protectedBy(guardModeLabel(guardMode)) : tx.systemStatus}
                   <Icon name="chevronRight" size={13} />
                 </button>
                 {nearLimit && (

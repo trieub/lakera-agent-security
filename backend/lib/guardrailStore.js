@@ -76,8 +76,11 @@ function envDefaults() {
     baseUrl: normalizeBaseUrl(baseUrl),
     mode: MODES.includes(process.env.GUARDRAIL_MODE) ? process.env.GUARDRAIL_MODE : 'enforce',
     screenInput: true,
-    screenOutput: true,
-    failMode: FAIL_MODES.includes(process.env.GUARDRAIL_FAIL_MODE) ? process.env.GUARDRAIL_FAIL_MODE : 'closed',
+    // Demo defaults: only screen input; output screening must be enabled explicitly in /console.
+    screenOutput: false,
+    // Demo default: when Lakera is unavailable, continue chat (deterministic scope/RAG controls still apply).
+    // Set GUARDRAIL_FAIL_MODE=closed (and GUARDRAIL_REQUIRE_ACTIVE=true) for production fail-closed use.
+    failMode: FAIL_MODES.includes(process.env.GUARDRAIL_FAIL_MODE) ? process.env.GUARDRAIL_FAIL_MODE : 'open',
     timeoutMs: Number(process.env.GUARDRAIL_TIMEOUT_MS) || 5000,
     breakdown: true,
     // Mặc định bỏ qua pii/name khi quyết định enforce (Lakera hay false-positive tên riêng tiếng Việt).

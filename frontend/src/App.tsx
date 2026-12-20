@@ -4,6 +4,7 @@ import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { AppBanner, News, Products, Promotions, QuickActions } from './components/Sections';
 import { BrandProvider, useBrand } from './hooks/useBrand';
+import { UiLanguageProvider } from './hooks/useUiLanguage';
 import { usePointerGlow } from './hooks/usePointerGlow';
 import { useReveal } from './hooks/useReveal';
 import { lazyWithReload } from './lib/lazyWithReload';
@@ -77,8 +78,10 @@ function Site() {
 
 export default function App() {
   return (
-    <BrandProvider>
-      <Site />
-    </BrandProvider>
+    <UiLanguageProvider>
+      <BrandProvider>
+        <Site />
+      </BrandProvider>
+    </UiLanguageProvider>
   );
 }

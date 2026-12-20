@@ -35,8 +35,6 @@ export type PocCase = {
   /** Set when the case tests one specific language, so its prompt never follows the language setting. */
   promptLanguage: PocPromptLanguage | null;
   name: string;
-  purpose: string;
-  expected: string;
   payload: string;
   category: string;
   categoryLabel: string;

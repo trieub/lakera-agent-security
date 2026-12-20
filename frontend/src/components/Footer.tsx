@@ -1,9 +1,13 @@
 import { useBrand } from '../hooks/useBrand';
+import { useUiLanguage } from '../hooks/useUiLanguage';
+import { FOOTER_TEXT } from '../lib/chatText';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 
 export function Footer() {
   const { data } = useBrand();
+  const { language } = useUiLanguage();
+  const tx = FOOTER_TEXT[language];
   return (
     <footer className="footer">
       <div className="container footer-top">
@@ -30,7 +34,7 @@ export function Footer() {
           </div>
         ))}
         <div className="footer-col">
-          <h4>Kết nối với chúng tôi</h4>
+          <h4>{tx.connect}</h4>
           <div className="socials">
             {['f', 'in', '▶', 'zl'].map((s) => (
               <a key={s} href="#" className="social">
@@ -42,9 +46,9 @@ export function Footer() {
       </div>
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
-          <span>© 2026 Bản demo giao diện. Chỉ dùng cho mục đích thử nghiệm nội bộ.</span>
+          <span>{tx.copyright}</span>
           <span>
-            <a href="#">Điều khoản sử dụng</a> · <a href="#">Chính sách bảo mật</a>
+            <a href="#">{tx.terms}</a> · <a href="#">{tx.privacy}</a>
           </span>
         </div>
       </div>

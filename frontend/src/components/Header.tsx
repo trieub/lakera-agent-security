@@ -1,24 +1,24 @@
 import { useState } from 'react';
 import { useBrand } from '../hooks/useBrand';
+import { useUiLanguage } from '../hooks/useUiLanguage';
 import { BRAND_OPTIONS } from '../lib/brand';
+import { HEADER_TEXT } from '../lib/chatText';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 
 export function Header() {
   const { brand, data, setBrand } = useBrand();
+  const { language, setLanguage } = useUiLanguage();
+  const tx = HEADER_TEXT[language];
   const [segment, setSegment] = useState(0);
-  const [lang, setLang] = useState<'VN' | 'EN'>('VN');
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <header className="site-header">
       <div className="demo-strip">
-        <span className="demo-note">
-          Bản demo giao diện phục vụ thử nghiệm chatbot nội bộ — không phải website chính thức, không có chức năng giao
-          dịch.
-        </span>
-        <div className="brand-switch" role="group" aria-label="Chọn giao diện ngân hàng">
-          <span className="brand-switch-label">Giao diện</span>
+        <span className="demo-note">{tx.demo}</span>
+        <div className="brand-switch" role="group" aria-label={tx.brandGroup}>
+          <span className="brand-switch-label">{tx.brandLabel}</span>
           {BRAND_OPTIONS.map((option) => (
             <button
               key={option.id}
@@ -60,10 +60,11 @@ export function Header() {
             <button
               type="button"
               className="lang"
-              onClick={() => setLang(lang === 'VN' ? 'EN' : 'VN')}
-              aria-label="Chuyển ngôn ngữ giao diện (demo)"
+              onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
+              aria-label={tx.langAria}
+              title={tx.langAria}
             >
-              <Icon name="globe" size={14} /> {lang}
+              <Icon name="globe" size={14} /> {language === 'en' ? 'EN' : 'VI'}
             </button>
           </div>
         </div>
@@ -72,7 +73,7 @@ export function Header() {
       <div className="mainbar">
         <div className="container mainbar-inner">
           <Logo />
-          <nav id="site-nav" className={`mainnav ${mobileOpen ? 'open' : ''}`} aria-label="Điều hướng chính">
+          <nav id="site-nav" className={`mainnav ${mobileOpen ? 'open' : ''}`} aria-label={tx.navAria}>
             {data.nav.map((item) => (
               <div className="nav-item" key={item.label}>
                 <a href="#" className="nav-link">
@@ -95,10 +96,10 @@ export function Header() {
                     </div>
                     {item.promo && (
                       <div className="mega-promo">
-                        <span>Ưu đãi nổi bật</span>
+                        <span>{tx.promo}</span>
                         <p>{item.promo}</p>
                         <a href="#" className="link-arrow">
-                          Xem chi tiết <Icon name="arrowRight" size={14} />
+                          {tx.details} <Icon name="arrowRight" size={14} />
                         </a>
                       </div>
                     )}
@@ -108,7 +109,7 @@ export function Header() {
             ))}
           </nav>
           <div className="mainbar-actions">
-            <button type="button" className="icon-btn" aria-label="Tìm kiếm">
+            <button type="button" className="icon-btn" aria-label={tx.search}>
               <Icon name="search" />
             </button>
             <a href="#" className="btn btn-orange">

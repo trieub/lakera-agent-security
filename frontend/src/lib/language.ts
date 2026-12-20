@@ -1,5 +1,5 @@
-// Shared interface language for the POC Workbench (/poc) and the Guardrail Console (/console).
-// Stored under one origin-wide localStorage key so both admin surfaces stay in sync (including other tabs).
+// Shared interface language for Chat (/), the POC Workbench (/poc) and the Guardrail Console (/console).
+// Stored under one origin-wide localStorage key so every surface stays in sync (including other tabs).
 export type UiLanguage = 'vi' | 'en';
 
 export const LANGUAGE_STORAGE_KEY = 'guardlab-language';

@@ -17,6 +17,7 @@ This stack is an internal reference/demo. Before any production/Internet exposur
 - Sessions, POC uploads and gateway event rings are in-memory; conversations/RAG are single-instance file stores. Multi-replica deployments need shared state and sticky routing or redesign.
 - `.env` and `ACCESS.md` contain secrets; they are gitignored and must remain 0600. Rotate any key accidentally shared. Default demo passwords/keys in `.env.example`/Helm values (`Admin@1234`, DB passwords, encryption salt) must be replaced for non-demo deployments (`./scripts/bootstrap.sh` rotates generated secrets).
 - `POST /api/chat` supports a per-turn optional `guardMode=enforce|monitor` override for demo/comparison (also selectable in the chat settings panel). Omitting it uses the Console policy. Production deployments that require an immutable server-only enforcement policy must authenticate/protect `/api/chat` or remove/ignore the override before exposing the API.
+- **Demo guardrail defaults:** bootstrap config screens input only (`screenOutput=false`) and uses `failMode=open` when Lakera is unavailable; deterministic scope guard and local RAG scanner remain active. Production must set `GUARDRAIL_FAIL_MODE=closed`, `GUARDRAIL_REQUIRE_ACTIVE=true`, and enable output screening; see ADR 0012.
 
 ## 2. Assets and Classification
 
@@ -34,7 +35,7 @@ Browser → edge proxy → backend → internal gateway/RAG/MCP/agent → extern
 | Layer | Controls |
 |---|---|
 | Edge (`frontend/server.mjs`) | CSP `'self'` only (no third-party fonts/scripts), X-Frame-Options DENY, nosniff, no-referrer, Permissions-Policy, COOP/CORP, optional HSTS (`ENABLE_HSTS=true`), optional HTTP Basic auth (`ADMIN_BASIC_AUTH`) for `/console` + `/poc`, per-IP rate limit, upload limit 413, request timeout 300 s, static path traversal guard, no source maps/debug endpoints |
-| Backend | Body size limits, strict validation of ids/upload fields, owner/conversation checks (`customerId`, `guest:<cap>`, `a2a`, brand), read-only internal notes mount, fail-closed guardrail defaults, deterministic scope guard + RAG injection scanner, secret masking, graceful shutdown |
+| Backend | Body size limits, strict validation of ids/upload fields, owner/conversation checks (`customerId`, `guest:<cap>`, `a2a`, brand), read-only internal notes mount, configurable guardrail fail mode (demo default fail-open/input-only; production fail-closed via env), deterministic scope guard + RAG injection scanner, secret masking, graceful shutdown |
 | AI Gateway | Only LiteLLM talks to Ollama; master key server-side; internal chat/embedding model groups excluded from gateway guardrail policy to avoid double screening; browser uses LiteLLM via backend only |
 | MCP | Public tools separate from bank tools; `/mcp/bank` requires HS256 scoped token per customer/brand; unknown tools rejected |
 | Data/RAG | Ingest screened once (Lakera + local scanner), chunked and owner-scoped; retrieval re-filters risky chunks and strips invisible controls; private document ids/owners isolated per brand |
@@ -80,4 +81,4 @@ Other standards/benchmarks (ASVS/ISO/NIST) are **not** formally mapped here; use
 
 ## 7. Verification
 
-`./scripts/verify.sh` runs lint, format check, backend/frontend tests, production build, Compose validation and Helm lint/template. Security-relevant tests cover guardrail decisions, fail-closed behavior, session/ownership isolation, MCP token scoping, upload validation, SIEM sanitization, CSP/security headers and POC dataset/latency error handling.
+`./scripts/verify.sh` runs lint, format check, backend/frontend tests, production build, Compose validation and Helm lint/template. Security-relevant tests cover guardrail decisions, fail-closed/fail-open behavior, session/ownership isolation, MCP token scoping, upload validation, SIEM sanitization, CSP/security headers and POC dataset/latency error handling.

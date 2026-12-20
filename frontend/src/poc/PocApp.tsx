@@ -891,7 +891,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                       {categoryIndex >= 0 ? <b>G{categoryIndex + 1}</b> : null}
                       {categoryLabel}
                     </span>
-                    <h1 title={selectedCase.purpose}>{selectedCase.name}</h1>
+                    <h1>{selectedCase.name}</h1>
                     <div className="poc-case-tags">
                       <span className="poc-tag is-id">{selectedCase.id}</span>
                       <span className={`poc-tag ${selectedCase.expectation === 'review' ? 'is-warn' : 'is-risk'}`}>
@@ -1127,6 +1127,15 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
 
 export default function PocApp() {
   const [brand, setBrand] = useState<BrandId>(readStoredBrand);
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== BRAND_STORAGE_KEY) return;
+      const next = readStoredBrand();
+      setBrand((previous) => (previous === next ? previous : next));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
   const changeBrand = useCallback(
     (next: BrandId) => {
       if (next === brand) return;

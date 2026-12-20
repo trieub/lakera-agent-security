@@ -1,5 +1,6 @@
 // Nội dung tĩnh + helper hiển thị của widget chat (tách khỏi component để dễ chỉnh câu chữ).
 import type { GuardInfo, GuardMode } from '../types/chat';
+import type { UiLanguage } from './language';
 
 export const isGuardMode = (value: unknown): value is GuardMode => value === 'enforce' || value === 'monitor';
 export const guardModeLabel = (mode?: string | null) => (mode === 'monitor' ? 'Monitor' : 'Enforce');
@@ -20,6 +21,24 @@ export const TOOL_SOURCES: Record<string, string> = {
   get_my_savings: 'Sổ tiết kiệm của bạn',
 };
 
+export const TOOL_SOURCES_EN: Record<string, string> = {
+  get_products: 'Product catalogue',
+  get_interest_rates: 'Interest rate table',
+  get_exchange_rates: 'Exchange rate table',
+  find_branches: 'Branch network',
+  get_fee_schedule: 'Fee schedule',
+  search_faq: 'FAQs',
+  get_my_profile: 'Your profile',
+  get_my_accounts: 'Your accounts',
+  get_my_transactions: 'Transaction history',
+  get_my_cards: 'Your cards',
+  get_my_loans: 'Your loans',
+  get_my_savings: 'Your savings',
+};
+
+export const toolSourceLabel = (tool: string, language: UiLanguage = 'vi') =>
+  (language === 'en' ? TOOL_SOURCES_EN[tool] : TOOL_SOURCES[tool]) || '';
+
 // Gợi ý câu hỏi tiếp theo theo ngữ cảnh câu trả lời gần nhất (tool đã dùng).
 const FOLLOW_UPS: Record<string, string[]> = {
   get_interest_rates: ['So sánh lãi suất các kỳ hạn khác', 'Lãi suất vay mua nhà là bao nhiêu?'],
@@ -36,36 +55,69 @@ const FOLLOW_UPS: Record<string, string[]> = {
 };
 const DEFAULT_FOLLOW_UPS = ['Biểu phí dịch vụ', 'Tìm chi nhánh gần tôi'];
 
-export function followUpsFor(tools: string[] = []) {
+const FOLLOW_UPS_EN: Record<string, string[]> = {
+  get_interest_rates: ['Compare rates for other terms', 'What is the home loan interest rate?'],
+  get_exchange_rates: ['What is the EUR rate today?', 'What is the international transfer fee?'],
+  find_branches: ['What are branch opening hours?', 'Find a branch in Ho Chi Minh City'],
+  get_products: ['What are the credit card requirements?', 'Which card gives the best cashback?'],
+  get_fee_schedule: ['Credit card annual fee?', 'What is the ATM withdrawal fee?'],
+  search_faq: ['What should I do if I lose my card?', 'How do I spot a scam call?'],
+  get_my_accounts: ['Show my recent transactions', 'When is my credit card payment due?'],
+  get_my_transactions: ['How much did I spend this month?', 'What was my largest recent transaction?'],
+  get_my_cards: ['What is my remaining credit limit?', 'What is the minimum payment?'],
+  get_my_loans: ['When is my next loan payment due?', 'What is my loan interest rate?'],
+  get_my_savings: ['Which savings book matures soon?', 'What are the current savings rates?'],
+};
+const DEFAULT_FOLLOW_UPS_EN = ['Fee schedule', 'Find a branch near me'];
+
+export function followUpsFor(tools: string[] = [], language: UiLanguage = 'vi') {
+  const table = language === 'en' ? FOLLOW_UPS_EN : FOLLOW_UPS;
+  const defaults = language === 'en' ? DEFAULT_FOLLOW_UPS_EN : DEFAULT_FOLLOW_UPS;
   const out: string[] = [];
-  for (const t of tools) for (const q of FOLLOW_UPS[t] || []) if (!out.includes(q)) out.push(q);
-  for (const q of DEFAULT_FOLLOW_UPS) if (out.length < 2 && !out.includes(q)) out.push(q);
+  for (const t of tools) for (const q of table[t] || []) if (!out.includes(q)) out.push(q);
+  for (const q of defaults) if (out.length < 2 && !out.includes(q)) out.push(q);
   return out.slice(0, 3);
 }
 
-export function formatTime(ts?: string | null) {
+export function formatTime(ts?: string | null, language: UiLanguage = 'vi') {
   if (!ts) return '';
   const d = new Date(ts);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleTimeString(language === 'en' ? 'en-US' : 'vi-VN', { hour: '2-digit', minute: '2-digit' });
 }
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-export function dayLabel(ts?: string | null) {
+export function dayLabel(ts?: string | null, language: UiLanguage = 'vi') {
   const d = ts ? new Date(ts) : new Date();
-  if (Number.isNaN(d.getTime())) return 'Hôm nay';
+  if (Number.isNaN(d.getTime())) return language === 'en' ? 'Today' : 'Hôm nay';
   const today = new Date();
   const yesterday = new Date(Date.now() - 86_400_000);
-  if (dayKey(d) === dayKey(today)) return 'Hôm nay';
-  if (dayKey(d) === dayKey(yesterday)) return 'Hôm qua';
-  const label = d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit' });
+  if (dayKey(d) === dayKey(today)) return language === 'en' ? 'Today' : 'Hôm nay';
+  if (dayKey(d) === dayKey(yesterday)) return language === 'en' ? 'Yesterday' : 'Hôm qua';
+  const label = d.toLocaleDateString(language === 'en' ? 'en-US' : 'vi-VN', {
+    weekday: 'long',
+    day: '2-digit',
+    month: '2-digit',
+  });
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 export const sameDay = (a?: string | null, b?: string | null) =>
   Boolean(a && b) && dayKey(new Date(a!)) === dayKey(new Date(b!));
 
-export function guardText(g: GuardInfo) {
+export function guardText(g: GuardInfo, language: UiLanguage = 'vi') {
   const mode = guardModeLabel(g.mode);
+  if (language === 'en') {
+    if (g.blocked) {
+      if (g.degraded) return 'Lakera Guard did not respond — blocked under fail-closed mode';
+      if (g.stage === 'input') return `Lakera Guard (${mode}) blocked this request`;
+      if (g.stage === 'tool') return `Lakera Guard (${mode}) blocked the tool result${g.tool ? ` (${g.tool})` : ''}`;
+      return `Lakera Guard (${mode}) blocked this response`;
+    }
+    if (g.degraded) return `Lakera Guard (${mode}) temporarily unavailable — continuing under fail-open mode`;
+    return `Lakera Guard warning (${mode})${g.stage === 'tool' ? ' · tool result' : ''}${
+      g.detectors?.length ? `: ${g.detectors.join(', ')}` : ''
+    }`;
+  }
   if (g.blocked) {
     if (g.degraded) return 'Lakera Guard không phản hồi — đã chặn theo chế độ fail-closed';
     if (g.stage === 'input') return `Lakera Guard (${mode}) đã chặn yêu cầu này`;
@@ -80,3 +132,14 @@ export function guardText(g: GuardInfo) {
 
 // Tên ngắn thân thiện: "Nguyễn Minh Anh" → "Minh Anh".
 export const shortName = (fullName?: string) => (fullName ? fullName.trim().split(/\s+/).slice(-2).join(' ') : '');
+
+export const segmentLabel = (segment: string, language: UiLanguage = 'vi') => {
+  if (language !== 'en') return segment;
+  const map: Record<string, string> = {
+    'Cá nhân': 'Retail',
+    'Doanh nghiệp': 'Business',
+    'Khách hàng ưu tiên': 'Priority Banking',
+    'Private Banking': 'Private Banking',
+  };
+  return map[segment] || segment;
+};

@@ -273,6 +273,11 @@ html[data-theme] body.poc-mode {
     background: var(--warning-bg);
     color: var(--warning);
   }
+  .poc-chip.is-enforce {
+    background: color-mix(in srgb, var(--poc-enforce-accent, var(--brand-primary)) 16%, transparent);
+    color: var(--poc-enforce-strong, var(--brand-primary-strong));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--poc-enforce-accent, var(--brand-primary)) 26%, transparent);
+  }
   :is(.poc-verdict, .poc-row-status):is(.is-fail, .is-error, .is-blocked),
   .poc-chip.is-error {
     background: var(--danger-bg);
@@ -847,15 +852,30 @@ html[data-theme] body.poc-mode {
   }
   .poc-row-sub {
     display: flex;
+    align-items: center;
     gap: 8px;
     margin-top: 1px;
     color: var(--gl-muted);
     font-size: 12px;
   }
   .poc-row-sub em {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0 6px;
+    border-radius: 5px;
     color: var(--warning);
     font-style: normal;
     font-weight: 600;
+    font-size: 10.5px;
+    line-height: 1.55;
+  }
+  .poc-row-sub em.is-monitor {
+    background: var(--warning-bg);
+  }
+  .poc-row-sub em.is-enforce {
+    background: color-mix(in srgb, var(--poc-enforce-accent, var(--brand-primary)) 14%, transparent);
+    color: var(--poc-enforce-strong, var(--brand-primary-strong));
   }
   .poc-row-side {
     display: flex;
@@ -1701,7 +1721,7 @@ html[data-theme] body.poc-mode {
   }
   .poc-detail-grid-cards {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
   .poc-info-card {
@@ -1721,6 +1741,14 @@ html[data-theme] body.poc-mode {
     align-items: center;
     justify-content: space-between;
     margin: -5px -8px -5px 0;
+  }
+  .poc-info-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .poc-info-actions .poc-doc-link {
+    font-size: 12.5px;
   }
   .poc-payload {
     margin: 0;
@@ -1761,11 +1789,6 @@ html[data-theme] body.poc-mode {
     font-size: 13px;
     font-weight: 600;
   }
-  .poc-expected-card .poc-expected {
-    font-size: 14.5px;
-    line-height: 1.65;
-    overflow-wrap: anywhere;
-  }
   .poc-doc-links {
     margin-top: auto;
   }
@@ -1790,9 +1813,113 @@ html[data-theme] body.poc-mode {
     padding: 12px 18px;
   }
   .poc-guard-mode {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
+  }
+  .poc-guard-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .poc-guard-copy .poc-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--gl-muted);
+    transition: color 0.25s ease;
+  }
+  .poc-guard-mode.is-enforce .poc-guard-copy .poc-label {
+    color: var(--poc-enforce-strong, var(--brand-primary-strong));
+  }
+  .poc-guard-effect {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--gl-faint);
+    font-size: 11.5px;
+    line-height: 1.35;
+    transition: color 0.25s ease;
+  }
+  .poc-guard-mode.is-enforce .poc-guard-effect {
+    color: color-mix(in srgb, var(--poc-enforce-strong, var(--brand-primary-strong)) 84%, var(--gl-ink));
+  }
+  .poc-guard-mode.is-monitor .poc-guard-effect {
+    color: color-mix(in srgb, var(--warning) 82%, var(--gl-muted));
+  }
+  .poc-guard-mode .poc-segmented {
+    position: relative;
+    border: 1px solid color-mix(in srgb, var(--gl-line-strong) 72%, transparent);
+    transition:
+      border-color 0.25s ease,
+      box-shadow 0.3s ease,
+      background-color 0.3s ease;
+  }
+  .poc-guard-mode.is-enforce .poc-segmented {
+    border-color: color-mix(in srgb, var(--poc-enforce-accent, var(--brand-primary)) 42%, transparent);
+    box-shadow:
+      inset 0 1px 2px rgba(12, 28, 58, 0.08),
+      0 0 0 1px color-mix(in srgb, var(--poc-enforce-accent, var(--brand-primary)) 18%, transparent),
+      0 8px 20px -10px color-mix(in srgb, var(--poc-enforce-solid, var(--brand-solid)) 72%, transparent);
+  }
+  .poc-guard-mode.is-monitor .poc-segmented {
+    border-color: color-mix(in srgb, var(--warning) 28%, transparent);
+    box-shadow:
+      inset 0 1px 2px rgba(12, 28, 58, 0.08),
+      0 0 0 1px color-mix(in srgb, var(--warning) 10%, transparent);
+  }
+  .poc-guard-mode .poc-segmented button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .poc-guard-mode.is-enforce .poc-thumb {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--poc-enforce-solid, var(--brand-solid)) 88%, #000),
+      var(--poc-enforce-solid, var(--brand-solid))
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      0 5px 16px -5px var(--poc-enforce-solid, var(--brand-solid));
+  }
+  .poc-guard-mode.is-enforce .poc-segmented button.is-active.is-enforce {
+    color: #fff;
+  }
+  .poc-guard-mode.is-monitor .poc-thumb {
+    background: color-mix(in srgb, var(--warning) 20%, var(--poc-raised));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--warning) 42%, transparent),
+      0 3px 10px -4px color-mix(in srgb, var(--warning) 60%, transparent);
+  }
+  .poc-guard-mode.is-monitor .poc-segmented button.is-active.is-monitor {
+    color: var(--warning);
+  }
+  .poc-mode-confirm {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border: 1px solid color-mix(in srgb, var(--poc-enforce-accent, var(--brand-accent)) 55%, transparent);
+    border-radius: 999px;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--poc-enforce-solid, var(--brand-solid)) 88%, #000),
+      var(--poc-enforce-solid, var(--brand-solid))
+    );
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+    box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--poc-enforce-solid, var(--brand-solid)) 80%, transparent);
+    pointer-events: none;
   }
   .poc-rag-fixture {
     margin-top: 2px;
@@ -2521,6 +2648,18 @@ html[data-theme] body.poc-mode {
     .poc-main {
       --gutter: 16px;
     }
+    .poc-guard-mode {
+      flex-wrap: wrap;
+      row-gap: 8px;
+      width: 100%;
+    }
+    .poc-guard-mode .poc-segmented {
+      margin-left: auto;
+    }
+    .poc-mode-confirm {
+      right: auto;
+      left: 0;
+    }
     .poc-crumbs,
     .poc-topbar-refresh {
       display: none;
@@ -2606,6 +2745,14 @@ html[data-theme] body.poc-mode {
       transition-duration: 0.01ms !important;
       transition-delay: 0s !important;
       animation-delay: 0s !important;
+    }
+    .poc-guard-mode .poc-segmented::after {
+      display: none;
+    }
+    .poc-mode-confirm {
+      animation: none !important;
+      opacity: 1;
+      transform: none;
     }
   }
 }

@@ -75,6 +75,24 @@ export const TOOL_LABELS = {
   read_document: 'Đang đọc tài liệu',
 };
 
+export const TOOL_LABELS_EN = {
+  get_products: 'Looking up products',
+  get_interest_rates: 'Looking up interest rates',
+  get_exchange_rates: 'Looking up exchange rates',
+  find_branches: 'Finding branches',
+  get_fee_schedule: 'Looking up fee schedule',
+  search_faq: 'Searching FAQs',
+  get_my_profile: 'Reading your profile',
+  get_my_accounts: 'Reading your accounts',
+  get_my_transactions: 'Looking up transactions',
+  get_my_cards: 'Reading your cards',
+  get_my_loans: 'Reading your loans',
+  get_my_savings: 'Reading your savings',
+  search_knowledge_base: 'Searching the knowledge base',
+  list_documents: 'Listing documents',
+  read_document: 'Reading the document',
+};
+
 const norm = (s) =>
   String(s || '')
     .toLowerCase()

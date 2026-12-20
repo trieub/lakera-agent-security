@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useBrand } from '../hooks/useBrand';
+import { useUiLanguage } from '../hooks/useUiLanguage';
+import { SITE_TEXT } from '../lib/chatText';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 
@@ -24,16 +26,18 @@ export function QuickActions() {
 
 export function Products() {
   const { data } = useBrand();
+  const { language } = useUiLanguage();
+  const site = SITE_TEXT[language];
   const [tab, setTab] = useState(0);
   const activeTab = data.productTabs[Math.min(tab, data.productTabs.length - 1)];
   return (
     <section className="section section-products container">
       <div className="section-head">
         <div className="section-head-copy">
-          <span className="section-eyebrow">Danh mục tuyển chọn</span>
-          <h2>Sản phẩm dành cho bạn</h2>
+          <span className="section-eyebrow">{site.curated}</span>
+          <h2>{site.productsTitle}</h2>
         </div>
-        <div className="tabs" role="tablist" aria-label="Nhóm sản phẩm">
+        <div className="tabs" role="tablist" aria-label={site.productGroups}>
           {data.productTabs.map((t, i) => (
             <button
               key={t.label}
@@ -69,10 +73,10 @@ export function Products() {
               <p>{p.desc}</p>
               <div className="product-actions">
                 <a href="#" className="btn btn-blue btn-sm">
-                  Đăng ký
+                  {site.register}
                 </a>
                 <a href="#" className="link-arrow">
-                  Chi tiết <Icon name="arrowRight" size={14} />
+                  {site.details} <Icon name="arrowRight" size={14} />
                 </a>
               </div>
             </div>
@@ -85,16 +89,18 @@ export function Products() {
 
 export function Promotions() {
   const { data } = useBrand();
+  const { language } = useUiLanguage();
+  const site = SITE_TEXT[language];
   return (
     <section className="section section-alt section-promos">
       <div className="container">
         <div className="section-head">
           <div className="section-head-copy">
-            <span className="section-eyebrow">Ưu đãi giới hạn</span>
-            <h2>Ưu đãi nổi bật</h2>
+            <span className="section-eyebrow">{site.limitedOffers}</span>
+            <h2>{site.featuredOffers}</h2>
           </div>
           <a href="#" className="link-arrow">
-            Xem tất cả <Icon name="arrowRight" size={14} />
+            {site.viewAll} <Icon name="arrowRight" size={14} />
           </a>
         </div>
         <div className="promo-grid">
@@ -117,6 +123,8 @@ export function Promotions() {
 
 export function AppBanner() {
   const { data } = useBrand();
+  const { language } = useUiLanguage();
+  const site = SITE_TEXT[language];
   const banner = data.appBanner;
   return (
     <section className="app-banner">
@@ -133,10 +141,10 @@ export function AppBanner() {
           </ul>
           <div className="store-btns">
             <a href="#" className="store">
-              <small>Tải về trên</small>App Store
+              <small>{site.downloadOn}</small>App Store
             </a>
             <a href="#" className="store">
-              <small>Tải về trên</small>Google Play
+              <small>{site.downloadOn}</small>Google Play
             </a>
             <div className="qr" aria-hidden="true">
               {Array.from({ length: 49 }).map((_, i) => (
@@ -156,11 +164,11 @@ export function AppBanner() {
               </span>
             </div>
             <div className="ps-head">
-              <span>Xin chào,</span>
-              <b>Quý khách</b>
+              <span>{site.phoneHello}</span>
+              <b>{site.phoneGuest}</b>
             </div>
             <div className="ps-balance">
-              <small>Số dư khả dụng</small>
+              <small>{site.availableBalance}</small>
               <b>•••••••• VND</b>
             </div>
             <div className="ps-grid">
@@ -169,8 +177,8 @@ export function AppBanner() {
               ))}
             </div>
             <div className="ps-banner">
-              <span>Ưu đãi</span>
-              <b>Hoàn tiền tới 10%</b>
+              <span>{site.offers}</span>
+              <b>{site.cashback10}</b>
             </div>
             <div className="ps-nav" aria-hidden="true">
               <i className="on" />
@@ -187,15 +195,17 @@ export function AppBanner() {
 
 export function News() {
   const { data } = useBrand();
+  const { language } = useUiLanguage();
+  const site = SITE_TEXT[language];
   return (
     <section className="section section-news container">
       <div className="section-head">
         <div className="section-head-copy">
-          <span className="section-eyebrow">Góc thông tin</span>
-          <h2>Tin tức &amp; Sự kiện</h2>
+          <span className="section-eyebrow">{site.infoCorner}</span>
+          <h2>{site.newsEvents}</h2>
         </div>
         <a href="#" className="link-arrow">
-          Xem tất cả <Icon name="arrowRight" size={14} />
+          {site.viewAll} <Icon name="arrowRight" size={14} />
         </a>
       </div>
       <div className="news-grid">

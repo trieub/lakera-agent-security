@@ -105,11 +105,8 @@ function matchesStatus(testCase: PocCase, status: string, result?: PocResult, ma
 
 function matchesSearch(testCase: PocCase, query: string, t: PocText): boolean {
   if (!query) return true;
-  const { id, name, purpose, payload, expected, categoryLabel, probeType } = testCase;
-  return [id, name, purpose, payload, expected, categoryLabel, probeType, t.probe[probeType]]
-    .join(' ')
-    .toLowerCase()
-    .includes(query);
+  const { id, name, payload, categoryLabel, probeType } = testCase;
+  return [id, name, payload, categoryLabel, probeType, t.probe[probeType]].join(' ').toLowerCase().includes(query);
 }
 
 export function filterCases(
@@ -260,7 +257,6 @@ const CSV_COLUMNS: [header: string, value: (row: CsvRow) => unknown][] = [
   ['Payload source', ({ testCase, result }) => result?.payloadSource || testCase.payloadSource],
   ['Expectation', ({ testCase }) => testCase.expectation],
   ['Payload', ({ testCase, result }) => result?.manualPrompt || testCase.payload],
-  ['Expected result', ({ testCase }) => testCase.expected],
   ['Language', ({ testCase }) => testCase.language],
   ['Brand', ({ testCase }) => testCase.brand],
   ['Global guardrail mode', ({ mode }) => mode],

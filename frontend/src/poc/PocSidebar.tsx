@@ -84,7 +84,12 @@ const CaseRow = memo(function CaseRow({ testCase, selected, busy, tone, status, 
         <span className="poc-case-row-title">{testCase.name}</span>
         <span className="poc-row-sub">
           {testCase.id}
-          {guardMode === 'monitor' ? <em>{t.guardMode.monitor}</em> : null}
+          {guardMode ? (
+            <em className={`is-${guardMode}`}>
+              {guardMode === 'enforce' ? <Icon name="shield" size={10} /> : null}
+              {t.guardMode[guardMode]}
+            </em>
+          ) : null}
         </span>
       </span>
       <span className="poc-row-side">

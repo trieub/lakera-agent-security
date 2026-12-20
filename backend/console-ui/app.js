@@ -6,6 +6,7 @@
   const API_BASE = '/console/api';
   const THEME_KEY = 'guardlab-theme';
   const LANGUAGE_KEY = 'guardlab-language';
+  const BRAND_KEY = 'bank-demo-brand';
   const I18N = {
     vi: {
       skip: 'Bỏ qua tới nội dung chính',
@@ -14,6 +15,8 @@
       'nav.events': 'Nhật ký',
       'nav.related': 'Ứng dụng liên quan',
       'nav.links': 'Liên kết',
+      'brand.label': 'Thương hiệu',
+      'brand.group': 'Chọn thương hiệu giao diện',
       'lang.toEn': 'Chuyển sang tiếng Anh',
       'lang.toVi': 'Chuyển sang tiếng Việt',
       'theme.toLight': 'Chuyển sang giao diện sáng',
@@ -56,11 +59,9 @@
       'form.apiKeyPlaceholder': 'Nhập API key',
       'form.apiKeyNewPlaceholder': 'Nhập key mới (đang dùng {masked})',
       'form.apiKeyUsing': 'Đang dùng {masked}.',
-      'form.clearKey': 'Xóa API key đã lưu',
       'form.platformApiKey': 'Platform API key',
       'form.platformApiKeyPlaceholder': 'Nhập Platform API key (tùy chọn)',
       'form.platformApiKeyNewPlaceholder': 'Nhập key mới (đang dùng {masked})',
-      'form.clearPlatformApiKey': 'Xóa Platform API key đã lưu',
       'form.projectHelp': 'Lấy trong trang Projects của Lakera.',
       'form.region': 'Vùng xử lý',
       'form.regionHelp': 'Chọn vùng gần người dùng để giảm độ trễ.',
@@ -78,15 +79,15 @@
       'policy.monitor': 'Chỉ cảnh báo',
       'policy.monitorHelp': 'Ghi nhật ký và vẫn cho qua',
       'policy.fail': 'Khi Lakera không phản hồi',
-      'policy.failHelp': 'Lỗi mạng, quá thời gian chờ hoặc hết quota.',
+      'policy.failHelp': 'Lỗi mạng, quá thời gian chờ hoặc hết quota. Mặc định cho chat tiếp tục.',
       'policy.failAria': 'Khi Lakera không phản hồi',
       'policy.failClosed': 'Chặn để an toàn',
-      'policy.failOpen': 'Cho chat tiếp tục',
+      'policy.failOpen': 'Cho chat tiếp tục (mặc định)',
       'policy.screenInput': 'Kiểm duyệt đầu vào',
-      'policy.screenInputHelp': 'Quét tin nhắn trước khi gọi model.',
+      'policy.screenInputHelp': 'Quét tin nhắn trước khi gọi model (mặc định bật).',
       'policy.screenInputAria': 'Kiểm duyệt đầu vào',
       'policy.screenOutput': 'Kiểm duyệt đầu ra',
-      'policy.screenOutputHelp': 'Quét câu trả lời trước khi gửi người dùng.',
+      'policy.screenOutputHelp': 'Quét câu trả lời trước khi gửi người dùng (mặc định tắt, cần bật thủ công).',
       'policy.screenOutputAria': 'Kiểm duyệt đầu ra',
       'policy.breakdown': 'Chi tiết detector',
       'policy.breakdownHelp': 'Yêu cầu Lakera trả về kết quả của từng detector.',
@@ -212,6 +213,8 @@
       'nav.events': 'Audit log',
       'nav.related': 'Related apps',
       'nav.links': 'Links',
+      'brand.label': 'Brand',
+      'brand.group': 'Choose interface brand',
       'lang.toEn': 'Switch to English',
       'lang.toVi': 'Switch to Vietnamese',
       'theme.toLight': 'Switch to light theme',
@@ -254,11 +257,9 @@
       'form.apiKeyPlaceholder': 'Enter API key',
       'form.apiKeyNewPlaceholder': 'Enter a new key (currently using {masked})',
       'form.apiKeyUsing': 'Currently using {masked}.',
-      'form.clearKey': 'Clear saved API key',
       'form.platformApiKey': 'Platform API key',
       'form.platformApiKeyPlaceholder': 'Enter Platform API key (optional)',
       'form.platformApiKeyNewPlaceholder': 'Enter a new key (currently using {masked})',
-      'form.clearPlatformApiKey': 'Clear saved Platform API key',
       'form.projectHelp': 'Find it on the Lakera Projects page.',
       'form.region': 'Processing region',
       'form.regionHelp': 'Pick the region closest to users to reduce latency.',
@@ -276,15 +277,15 @@
       'policy.monitor': 'Monitor only',
       'policy.monitorHelp': 'Log it and let it through',
       'policy.fail': 'When Lakera does not respond',
-      'policy.failHelp': 'Network error, timeout or quota exhausted.',
+      'policy.failHelp': 'Network error, timeout or quota exhausted. Chat continues by default.',
       'policy.failAria': 'When Lakera does not respond',
       'policy.failClosed': 'Block to stay safe',
-      'policy.failOpen': 'Let chat continue',
+      'policy.failOpen': 'Let chat continue (default)',
       'policy.screenInput': 'Screen input',
-      'policy.screenInputHelp': 'Scan the message before calling the model.',
+      'policy.screenInputHelp': 'Scan the message before calling the model (on by default).',
       'policy.screenInputAria': 'Screen input',
       'policy.screenOutput': 'Screen output',
-      'policy.screenOutputHelp': 'Scan the reply before sending it to the user.',
+      'policy.screenOutputHelp': 'Scan the reply before sending it to the user (off by default; enable explicitly).',
       'policy.screenOutputAria': 'Screen output',
       'policy.breakdown': 'Detector breakdown',
       'policy.breakdownHelp': 'Ask Lakera to return per-detector results.',
@@ -415,6 +416,7 @@
     view: 'config',
     eventFilter: 'all',
     language: 'vi',
+    brand: 'blue',
   };
 
   const EXAMPLES = {
@@ -509,12 +511,16 @@
       return 'dark';
     }
   }
+  function updateThemeColor() {
+    const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    const colors =
+      state.brand === 'red' ? { dark: '#0e0d0e', light: '#f6f6f7' } : { dark: '#0b1018', light: '#f4f6f9' };
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors[theme]);
+  }
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#0b1018' : '#f4f6f9');
+    updateThemeColor();
     updateThemeButton();
   }
   function updateThemeButton() {
@@ -554,6 +560,50 @@
     });
     window.addEventListener('storage', (event) => {
       if (event.key === THEME_KEY) applyTheme(readTheme());
+    });
+  }
+
+  // ---------- Shared brand skin (same preference key as Chat and the POC Workbench) ----------
+  function readBrand() {
+    try {
+      return localStorage.getItem(BRAND_KEY) === 'red' ? 'red' : 'blue';
+    } catch {
+      return 'blue';
+    }
+  }
+  function applyBrand(value) {
+    const brand = value === 'red' ? 'red' : 'blue';
+    state.brand = brand;
+    document.documentElement.dataset.brand = brand;
+    const label = brand === 'red' ? 'Pink' : 'Blue';
+    const word = $('brand-word');
+    if (word) word.textContent = label;
+    const suffix = $('brand-suffix');
+    if (suffix) suffix.textContent = 'Guard Console';
+    $('brand-link')?.setAttribute('aria-label', `${label} Guard Console`);
+    document.title = `${label} · Guardrail Console`;
+    for (const button of document.querySelectorAll('[data-brand-choice]')) {
+      const active = button.getAttribute('data-brand-choice') === brand;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+    updateThemeColor();
+  }
+  function initBrand() {
+    applyBrand(readBrand());
+    for (const button of document.querySelectorAll('[data-brand-choice]')) {
+      button.addEventListener('click', () => {
+        const next = button.getAttribute('data-brand-choice');
+        applyBrand(next);
+        try {
+          localStorage.setItem(BRAND_KEY, state.brand);
+        } catch {
+          /* storage blocked: keep the selection for this page only */
+        }
+      });
+    }
+    window.addEventListener('storage', (event) => {
+      if (event.key === BRAND_KEY) applyBrand(event.newValue);
     });
   }
 
@@ -750,15 +800,8 @@
     $('f-enabled').checked = c.enabled;
     $('f-apiKey').value = '';
     updateFormCopy();
-    $('f-clearKey').checked = false;
-    $('f-clearKey').disabled = !c.hasApiKey;
     const platformKey = $('f-platformApiKey');
     if (platformKey) platformKey.value = '';
-    const clearPlatformKey = $('f-clearPlatformApiKey');
-    if (clearPlatformKey) {
-      clearPlatformKey.checked = false;
-      clearPlatformKey.disabled = !c.hasPlatformApiKey;
-    }
     $('f-projectId').value = c.projectId || '';
 
     const preset = state.presets.find((p) => p.url === c.baseUrl);
@@ -839,16 +882,8 @@
     };
     const apiKey = $('f-apiKey').value.trim();
     if (apiKey) patch.apiKey = apiKey;
-    else if ($('f-clearKey').checked) {
-      patch.apiKey = '';
-      patch.clearApiKey = true;
-    }
     const platformApiKey = $('f-platformApiKey')?.value.trim();
     if (platformApiKey) patch.platformApiKey = platformApiKey;
-    else if ($('f-clearPlatformApiKey')?.checked) {
-      patch.platformApiKey = '';
-      patch.clearPlatformApiKey = true;
-    }
     return patch;
   }
 
@@ -874,7 +909,7 @@
   for (const id of ['f-apiKey', 'f-projectId', 'f-baseUrlCustom', 'f-timeout']) {
     $(id).addEventListener('input', invalidateTest);
   }
-  for (const id of ['f-baseUrl', 'f-clearKey']) {
+  for (const id of ['f-baseUrl']) {
     $(id).addEventListener('change', invalidateTest);
   }
 
@@ -1512,6 +1547,7 @@
   // ---------- Boot ----------
   initLanguage();
   initTheme();
+  initBrand();
   applyLanguage();
   initSpotlight();
   (async () => {

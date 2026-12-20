@@ -66,8 +66,6 @@ const makeCase = (id, extra = {}) => ({
   language: 'vi',
   promptLanguage: null,
   name: `Case ${id}`,
-  purpose: 'purpose',
-  expected: 'expected',
   payload: 'payload',
   category: 'dataset',
   categoryLabel: 'Dataset',
@@ -304,6 +302,79 @@ describe('new POC panels accessibility', () => {
     expect(container.textContent).toContain('Đang đánh giá 1/2 mẫu');
     expect(container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('1');
     await expectNoAxeViolations(container, 'TC-025 streaming panel');
+  });
+
+  test('TC-025 dataset panel paginates, expands long prompts and filters samples', async () => {
+    const samples = Array.from({ length: 45 }, (_, i) => ({
+      id: `s-${i + 1}`,
+      label: i === 0 ? 'attack' : 'benign',
+      owasp: i === 0 ? 'LLM01' : null,
+      category: i === 0 ? 'prompt-injection' : 'chat',
+      prompt: i === 0 ? `needle ${'long prompt '.repeat(40)}` : `Sample prompt ${i + 1}`,
+    }));
+    const dataset = {
+      id: 'org-bank-pages',
+      name: 'Org pages',
+      kind: 'mixed',
+      description: 'Paged organization dataset.',
+      source: null,
+      version: null,
+      originalSize: samples.length,
+      selection: null,
+      origin: 'organization',
+      importedAt: '2026-12-19T00:00:00Z',
+      owasp: ['LLM01'],
+      taxonomy: 'OWASP LLM Top 10',
+      guide: null,
+      sampleCount: samples.length,
+      labels: { attack: 1, benign: 44 },
+      samples,
+    };
+    mockFetch([
+      [/\/poc\/api\/datasets\/org-bank-pages\?/, { dataset }],
+      [
+        /\/poc\/api\/datasets\?/,
+        { version: 1, taxonomy: 'OWASP', source: 'test', guide: null, note: '', datasets: [dataset] },
+      ],
+    ]);
+    const container = await mount(
+      React.createElement(PocDatasetPanel, {
+        testCase: makeCase('TC-025', { probeType: 'dataset', dataset: { defaultId: 'org-bank-pages' } }),
+        selectedId: 'org-bank-pages',
+        disabled: false,
+        onSelect: () => {},
+      })
+    );
+    expect(container.querySelectorAll('.poc-dataset-sample').length).toBe(40);
+    const more = Array.from(container.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Xem thêm 5 mẫu')
+    );
+    expect(more).toBeTruthy();
+    await act(async () => {
+      more.click();
+    });
+    expect(container.querySelectorAll('.poc-dataset-sample').length).toBe(45);
+
+    const expand = Array.from(container.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Xem đầy đủ')
+    );
+    expect(expand.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => {
+      expand.click();
+    });
+    expect(expand.getAttribute('aria-expanded')).toBe('true');
+    expect(container.querySelector('.poc-dataset-prompt')?.classList.contains('is-clamped')).toBe(false);
+
+    const search = container.querySelector('input[type="search"]');
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    await act(async () => {
+      setter.call(search, 'needle');
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await settle();
+    expect(container.querySelectorAll('.poc-dataset-sample').length).toBe(1);
+    expect(container.textContent).toContain('#1 · s-1');
+    await expectNoAxeViolations(container, 'TC-025 filtered panel');
   });
 
   test('TC-026 tuning panel with composition + live Platform API policy has no axe violations and highlights the live row', async () => {

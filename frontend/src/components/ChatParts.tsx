@@ -1,16 +1,19 @@
 // Các khối hiển thị của widget chat (trình bày thuần, không giữ state hội thoại).
 import { memo } from 'react';
 import { useBrand } from '../hooks/useBrand';
+import { useUiLanguage } from '../hooks/useUiLanguage';
 import { Icon } from './Icon';
 import { Markdown } from './Markdown';
 import { shortTrace } from '../lib/links';
-import { TOOL_SOURCES, dayLabel, formatTime, guardText, shortName } from '../lib/chatContent';
+import { CHAT_TEXT } from '../lib/chatText';
+import { dayLabel, formatTime, guardText, shortName, toolSourceLabel } from '../lib/chatContent';
 import type { ChatMessage, ChatStep, DemoSession, Feedback } from '../types/chat';
 
 export function DaySeparator({ ts }: { ts?: string | null }) {
+  const { language } = useUiLanguage();
   return (
     <div className="chat-day" role="separator">
-      <span>{dayLabel(ts)}</span>
+      <span>{dayLabel(ts, language)}</span>
     </div>
   );
 }
@@ -34,20 +37,18 @@ export function BotGreeting({
   onPick: (prompt: string) => void;
 }) {
   const { data: brand } = useBrand();
-  const replies = session ? brand.customerQuickReplies : brand.guestQuickReplies;
+  const { language } = useUiLanguage();
+  const tx = CHAT_TEXT[language];
+  const replies = session ? tx.quickRepliesCustomer() : tx.quickRepliesGuest(brand.name);
   const name = session ? shortName(session.customer.fullName) : '';
   return (
     <div className="chat-greeting">
       <span className="chat-greeting-mark" aria-hidden="true">
         <Icon name="bot" size={30} />
       </span>
-      <h2>Xin chào{name ? ` ${name}` : ''}!</h2>
-      <p>
-        {session
-          ? 'Mình có thể giúp bạn xem số dư, giao dịch, thẻ, khoản vay hoặc tư vấn sản phẩm.'
-          : 'Mình có thể tư vấn sản phẩm, lãi suất, tỷ giá, biểu phí và chi nhánh.'}
-      </p>
-      <div className="quick-replies" role="group" aria-label="Lựa chọn nhanh">
+      <h2>{tx.greetingHello(name)}</h2>
+      <p>{session ? tx.greetingCustomerBody : tx.greetingGuestBody}</p>
+      <div className="quick-replies" role="group" aria-label={tx.quickRepliesAria}>
         {replies.map((r) => (
           <button
             key={r.label}
@@ -68,8 +69,9 @@ export function BotGreeting({
 }
 
 function StepList({ steps }: { steps: ChatStep[] }) {
+  const { language } = useUiLanguage();
   return (
-    <ol className="msg-steps" aria-label="Tiến trình xử lý">
+    <ol className="msg-steps" aria-label={CHAT_TEXT[language].stepsAria}>
       {steps.map((s) => (
         <li key={s.key} className={s.state}>
           <span className="msg-step-dot" aria-hidden="true">
@@ -83,9 +85,10 @@ function StepList({ steps }: { steps: ChatStep[] }) {
 }
 
 export function FollowUps({ items, onPick }: { items: string[]; onPick: (q: string) => void }) {
+  const { language } = useUiLanguage();
   if (!items.length) return null;
   return (
-    <div className="follow-ups" role="group" aria-label="Câu hỏi gợi ý">
+    <div className="follow-ups" role="group" aria-label={CHAT_TEXT[language].followUpsAria}>
       {items.map((q) => (
         <button key={q} type="button" className="quick-reply" onClick={() => onPick(q)}>
           {q}
@@ -116,13 +119,15 @@ export const MessageRow = memo(function MessageRow({
   traceHref: (traceId?: string | null) => string | null;
 }) {
   const { data: brand } = useBrand();
-  const time = formatTime(m.ts);
+  const { language } = useUiLanguage();
+  const tx = CHAT_TEXT[language];
+  const time = formatTime(m.ts, language);
   const isBot = m.role === 'assistant';
   const pending = isBot && !m.content && !m.error;
   const blocked = Boolean(m.guard?.blocked);
   const finished = isBot && Boolean(m.content) && !m.streaming && !m.error;
   const canRate = finished && !blocked && Boolean(m.traceId);
-  const sources = (m.tools || []).map((t) => TOOL_SOURCES[t]).filter(Boolean);
+  const sources = (m.tools || []).map((t) => toolSourceLabel(t, language)).filter(Boolean);
   const href = traceHref(m.traceId);
   const gwTitle = [
     m.gw?.requestId ? `LiteLLM request: ${m.gw.requestId}` : null,
@@ -142,16 +147,14 @@ export const MessageRow = memo(function MessageRow({
               title={m.guard.detectors?.length ? `Detector: ${m.guard.detectors.join(', ')}` : undefined}
             >
               <Icon name="shield" size={13} />
-              <span>{guardText(m.guard)}</span>
+              <span>{guardText(m.guard, language)}</span>
             </div>
           )}
           {m.scope?.blocked && (
             <div className="msg-scope" title={m.scope.reason || 'scope'}>
               <Icon name="shield" size={13} />
               <span>
-                {m.scope.reason === 'prompt_injection'
-                  ? 'Yêu cầu không an toàn bị chặn'
-                  : `Ngoài phạm vi hỗ trợ của ${brand.assistantName}`}
+                {m.scope.reason === 'prompt_injection' ? tx.unsafeBlocked : tx.outOfScope(brand.assistantName)}
               </span>
             </div>
           )}
@@ -166,22 +169,22 @@ export const MessageRow = memo(function MessageRow({
                   <i />
                   <i />
                 </span>
-                <span className="thinking-label">{brand.assistantName} đang soạn tin…</span>
+                <span className="thinking-label">{tx.thinking(brand.assistantName)}</span>
               </span>
               {m.steps?.length ? <StepList steps={m.steps} /> : null}
             </div>
           ) : null}
 
           {isBot && m.citations && m.citations.length > 0 && (
-            <div className="msg-citations" aria-label="Nguồn trích dẫn">
+            <div className="msg-citations" aria-label={tx.citations}>
               <div className="msg-citations-head">
-                <Icon name="file" size={12} /> Nguồn trích dẫn
+                <Icon name="file" size={12} /> {tx.citations}
               </div>
               <ul>
                 {m.citations.map((c, i) => (
                   <li key={`${c.document_id || c.title}-${c.page ?? 'all'}-${i}`} title={c.source || undefined}>
                     <span className="msg-citation-title">{c.title}</span>
-                    {c.page != null && <span className="msg-citation-page">, tr. {c.page}</span>}
+                    {c.page != null && <span className="msg-citation-page">{tx.citationPage(c.page)}</span>}
                     {c.source && <span className="msg-citation-source"> · {c.source}</span>}
                   </li>
                 ))}
@@ -192,14 +195,14 @@ export const MessageRow = memo(function MessageRow({
           {finished && sources.length > 0 && (
             <div className="msg-sources">
               <Icon name="database" size={11} />
-              <span>Đã tra cứu: {[...new Set(sources)].join(', ')}</span>
+              <span>{tx.lookedUp([...new Set(sources)].join(', '))}</span>
             </div>
           )}
 
           {finished && (m.gw || m.traceId) && (
             <details className="msg-tech">
               <summary>
-                <Icon name="gateway" size={12} /> Thông tin kỹ thuật
+                <Icon name="gateway" size={12} /> {tx.technical}
               </summary>
               <div className="msg-tech-body">
                 {m.gw && (
@@ -208,13 +211,13 @@ export const MessageRow = memo(function MessageRow({
                     LiteLLM · {(m.gw.responseModel || m.gw.model || 'model').replace(/^[\w.-]+\//, '')}
                     {m.gw.latencyMs != null ? ` · ${(m.gw.latencyMs / 1000).toFixed(1)} s` : ''}
                     {m.gw.tokens?.total != null ? ` · ${m.gw.tokens.total} tokens` : ''}
-                    {m.gw.round && m.gw.round > 1 ? ` · ${m.gw.round} lượt gọi model` : ''}
+                    {m.gw.round && m.gw.round > 1 ? ` · ${tx.modelCalls(m.gw.round)}` : ''}
                   </span>
                 )}
                 {m.traceId &&
                   (href ? (
                     <a className="msg-trace-link" href={href} target="_blank" rel="noreferrer">
-                      Xem trace {shortTrace(m.traceId)} trên Langfuse
+                      {tx.viewTrace(shortTrace(m.traceId))}
                     </a>
                   ) : (
                     <span className="msg-trace-id">trace {shortTrace(m.traceId)}</span>
@@ -227,24 +230,19 @@ export const MessageRow = memo(function MessageRow({
         {(finished || m.error || (m.role === 'user' && time)) && (
           <div className="msg-actions">
             {isBot && finished && (
-              <button
-                type="button"
-                onClick={() => onCopy(index)}
-                title="Sao chép câu trả lời"
-                aria-label="Sao chép câu trả lời"
-              >
+              <button type="button" onClick={() => onCopy(index)} title={tx.copyTitle} aria-label={tx.copyTitle}>
                 <Icon name={copied ? 'check' : 'copy'} size={13} />
-                <span>{copied ? 'Đã sao chép' : 'Sao chép'}</span>
+                <span>{copied ? tx.copied : tx.copy}</span>
               </button>
             )}
             {canRate && (
-              <span className="msg-rate" role="group" aria-label="Đánh giá câu trả lời">
+              <span className="msg-rate" role="group" aria-label={tx.rateAria}>
                 <button
                   type="button"
                   className={m.feedback === 'up' ? 'on' : ''}
                   aria-pressed={m.feedback === 'up'}
-                  title="Hữu ích"
-                  aria-label="Câu trả lời hữu ích"
+                  title={tx.helpfulTitle}
+                  aria-label={tx.helpfulAria}
                   onClick={() => onFeedback(index, 'up')}
                 >
                   <Icon name="thumbUp" size={13} />
@@ -253,26 +251,26 @@ export const MessageRow = memo(function MessageRow({
                   type="button"
                   className={m.feedback === 'down' ? 'on down' : ''}
                   aria-pressed={m.feedback === 'down'}
-                  title="Chưa hữu ích"
-                  aria-label="Câu trả lời chưa hữu ích"
+                  title={tx.notHelpfulTitle}
+                  aria-label={tx.notHelpfulAria}
                   onClick={() => onFeedback(index, 'down')}
                 >
                   <Icon name="thumbDown" size={13} />
                 </button>
-                {m.feedback && <span className="msg-rate-thanks">Cảm ơn bạn đã đánh giá!</span>}
+                {m.feedback && <span className="msg-rate-thanks">{tx.thanks}</span>}
               </span>
             )}
             {m.error && (
-              <button type="button" onClick={() => onRetry(index)} title="Thử lại">
+              <button type="button" onClick={() => onRetry(index)} title={tx.retryTitle}>
                 <Icon name="refresh" size={13} />
-                <span>Thử lại</span>
+                <span>{tx.retry}</span>
               </button>
             )}
             {time && <span className="msg-time">{time}</span>}
             {m.role === 'user' && showDelivery && m.delivery && (
               <span className={`msg-delivery ${m.delivery}`}>
                 <Icon name={m.delivery === 'seen' ? 'checks' : 'check'} size={12} />
-                {m.delivery === 'seen' ? 'Đã xem' : 'Đã gửi'}
+                {m.delivery === 'seen' ? tx.seen : tx.sent}
               </span>
             )}
           </div>

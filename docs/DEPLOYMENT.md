@@ -21,7 +21,7 @@
 |---|---|
 | Publishing | `APP_PORT=8080`, `APP_BIND=127.0.0.1` (set `0.0.0.0` only behind a trusted proxy), `BIND_ADDRESS=127.0.0.1`, `PUBLIC_SCHEME/HOST`, `FRONTEND_MAX_UPLOAD_BYTES`, `PROXY_TIMEOUT_MS`, `ENABLE_HSTS`, **`ADMIN_BASIC_AUTH=user:pass`** (protects `/console` + `/poc`), `RATE_LIMIT_PER_MINUTE=600` (per-IP edge limit) |
 | Gateway / models | `LITELLM_MASTER_KEY` (required), `LITELLM_BACKEND_KEY`, `LITELLM_AGENT_KEY`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `CHAT_MODEL_PREFIX`, `RAG_MODEL_PREFIX`, `AI_GATEWAY_TIMEOUT_MS`, `MODELS_PROBE_CACHE_MS`, `POC_GATEWAY_CACHE_MS` |
-| Guardrails | `LAKERA_API_KEY`, `LAKERA_PROJECT_ID`, `LAKERA_BASE_URL` (`*.api.lakera.ai`), `GUARDRAIL_MODE`, `GUARDRAIL_FAIL_MODE`, `GUARDRAIL_TIMEOUT_MS`, `GUARDRAIL_IGNORED_DETECTORS`, **`GUARDRAIL_REQUIRE_ACTIVE=true`** (production), `LAKERA_ALLOWED_HOSTS` + `LAKERA_ALLOW_HTTP_BASE_URL=true` only for self-hosted Lakera, `SYSTEM_PROMPT`, `LAKERA_PLATFORM_URL`/`LAKERA_PLATFORM_API_KEY` (TC-026 Platform API and POC per-request Lakera latency; use a Platform API key from Dashboard → API Access; also configurable masked in `/console`; Guard-key fallback kept for compatibility) |
+| Guardrails | `LAKERA_API_KEY`, `LAKERA_PROJECT_ID`, `LAKERA_BASE_URL` (`*.api.lakera.ai`), `GUARDRAIL_MODE`, `GUARDRAIL_FAIL_MODE` (demo default `open`; production `closed`), `GUARDRAIL_TIMEOUT_MS`, `GUARDRAIL_IGNORED_DETECTORS`, **`GUARDRAIL_REQUIRE_ACTIVE=true`** (production), `LAKERA_ALLOWED_HOSTS` + `LAKERA_ALLOW_HTTP_BASE_URL=true` only for self-hosted Lakera, `SYSTEM_PROMPT`, `LAKERA_PLATFORM_URL`/`LAKERA_PLATFORM_API_KEY` (TC-026 Platform API and POC per-request Lakera latency; use a Platform API key from Dashboard → API Access; also configurable masked in `/console`; Guard-key fallback kept for compatibility) |
 | RAG | `RAG_EMBEDDING_MODEL`, `RAG_EMBED_BATCH`, `RAG_EMBED_TIMEOUT_MS`, `RAG_MAX_UPLOAD_BYTES`, `RAG_MAX_CHARS`, `RAG_MAX_DOCS_PER_CONVERSATION`, `RAG_MIN_SCORE`, `RAG_INGEST_ALLOW_PII`, `RAG_SEED_KNOWLEDGE` |
 | MCP / A2A | `BANK_MCP_TOKEN_SECRET` (required, ≥16 chars), `MCP_SERVERS`, `MCP_GATEWAY_TIMEOUT_MS`, `MCP_TOOLS_CACHE_TTL_MS`, `AGENT_MODEL`, `AGENT_TIMEOUT_MS` |
 | Observability | `LANGFUSE_*`, `SIEM_INDEX`, `SIEM_TIMEOUT_MS`, `STATUS_CACHE_TTL_MS`, `ELASTICSEARCH_URL` |
@@ -94,7 +94,7 @@ helm upgrade --install bank charts/bank-ai-guardrail \
 
 1. `curl -fsS http://<host>/healthz` and `/api/ping` return 200; backend `/api/guardrail/status` shows active after console configuration.
 2. `docker compose ps` (or `kubectl get pods`) all healthy; RAG knowledge base seeded (`/api/rag/status` online; check logs `Kho kiến thức sẵn sàng`).
-3. Configure Lakera in `/console/` (or env), test connection, verify `mode`/`failMode` and `GUARDRAIL_REQUIRE_ACTIVE=true` for production.
+3. Configure Lakera in `/console/` (or env), test connection, verify `mode`/`failMode` and `GUARDRAIL_REQUIRE_ACTIVE=true` for production; enable **Screen output** explicitly if required (demo default only screens input).
 4. Run one chat turn with a banking question and one upload (PDF/TXT) to verify Guard + RAG citations; check `/api/observability/status`.
 5. Verify admin auth/ingress restriction on `/console`, `/poc`; confirm `.env`/secret files are 0600 and excluded from backups shared broadly.
 6. Run `./scripts/verify.sh` on the release tag/commit before rollout.

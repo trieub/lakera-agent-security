@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createConsoleHandler } from '../lib/consoleServer.js';
@@ -119,7 +119,8 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(html.headers.get('content-security-policy'), /default-src 'self'/);
   const body = await html.text();
   assert.match(body, /Guardrail Console/);
-  assert.doesNotMatch(body, /Blue/i);
+  assert.match(body, /data-brand="blue"/);
+  assert.match(body, /data-brand-choice="red"/);
   assert.match(body, /src="\.\/app\.js"/);
   assert.match(body, /data-theme="dark"/);
   assert.match(body, /id="theme-toggle"/);
@@ -130,6 +131,7 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(body, /class="skip-link"/);
   assert.match(body, /class="actions save-bar"/);
   assert.doesNotMatch(body, /class="sidebar"/);
+  assert.doesNotMatch(body, /f-clearKey|f-clearPlatformApiKey|clearKey|clearPlatformApiKey/);
   const js = await fetch(`${consoleUrl}/console/app.js`);
   assert.equal(js.status, 200);
   assert.match(js.headers.get('content-type'), /javascript/);
@@ -137,13 +139,16 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(jsText, /\/console\/api/);
   assert.match(jsText, /sampleMessage/);
   assert.match(jsText, /Câu hỏi mẫu đã gửi tới Lakera/);
-  assert.doesNotMatch(jsText, /Blue/);
+  assert.match(jsText, /bank-demo-brand/);
+  assert.match(jsText, /applyBrand/);
+  assert.match(jsText, /Pink/);
   assert.match(jsText, /guardlab-theme/);
   assert.match(jsText, /dataset\.theme/);
   const css = await fetch(`${consoleUrl}/console/styles.css`);
   assert.equal(css.status, 200);
   const cssText = await css.text();
-  assert.doesNotMatch(cssText, /Blue/i);
+  assert.match(cssText, /\[data-brand='red'\]/);
+  assert.match(cssText, /\.brand-switch/);
   assert.match(cssText, /\[data-theme='light'\]/);
   assert.match(cssText, /\[data-theme='dark'\]/);
   assert.match(cssText, /@font-face/);
@@ -189,6 +194,9 @@ test('console UI hỗ trợ VI/EN, dùng chung khóa ngôn ngữ với POC và A
 test('bỏ qua đăng nhập: API console mở không cần cookie/key; UI không có màn hình đăng nhập', async () => {
   const unauth = await jsonReq('/console/api/config');
   assert.equal(unauth.status, 200);
+  assert.equal(unauth.data.config.screenInput, true);
+  assert.equal(unauth.data.config.screenOutput, false);
+  assert.equal(unauth.data.config.failMode, 'open');
   const me = await jsonReq('/console/api/me');
   assert.equal(me.status, 200);
   assert.equal(me.data.authenticated, true);
@@ -249,6 +257,24 @@ test('lưu cấu hình: bắt buộc API key + Project ID, không bao giờ tr�
   assert.equal(loaded.data.config.projectId, 'project-console-001');
   assert.ok(Array.isArray(loaded.data.presets));
   assert.equal(loaded.data.status.active, true);
+
+  // Nhập key mới rồi lưu sẽ ghi đè key cũ, không cần checkbox xóa key.
+  const NEW_API_KEY = 'sk_console_overwrite_222222';
+  const NEW_PLATFORM_KEY = 'sk_platform_overwrite_333333';
+  const overwritten = await jsonReq('/console/api/config', {
+    method: 'PUT',
+    headers: withKey,
+    useCookie: false,
+    body: { apiKey: NEW_API_KEY, platformApiKey: NEW_PLATFORM_KEY },
+  });
+  assert.equal(overwritten.status, 200);
+  assert.equal(overwritten.data.config.apiKeyMasked, 'sk_••••2222');
+  assert.equal(overwritten.data.config.platformApiKeyMasked, 'sk_••••3333');
+  assert.ok(!JSON.stringify(overwritten.data).includes(NEW_API_KEY));
+  assert.ok(!JSON.stringify(overwritten.data).includes(NEW_PLATFORM_KEY));
+  const rawSaved = JSON.parse(readFileSync(path.join(configDir, 'config.json'), 'utf8'));
+  assert.equal(rawSaved.apiKey, NEW_API_KEY);
+  assert.equal(rawSaved.platformApiKey, NEW_PLATFORM_KEY);
 
   // Đổi chế độ không cần nhập lại key.
   const changed = await jsonReq('/console/api/config', {

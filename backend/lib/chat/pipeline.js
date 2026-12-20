@@ -3,7 +3,7 @@
 // Mọi bước dùng chung một correlation context (traceId/conversationId/customerId) để SIEM & Langfuse nối được dữ liệu.
 // Async generator yield các event NDJSON để HTTP layer chỉ việc ghi ra response.
 import { createHash, randomUUID } from 'node:crypto';
-import { TOOL_LABELS } from '../tools.js';
+import { TOOL_LABELS, TOOL_LABELS_EN } from '../tools.js';
 import { MODES, loadConfig, isActive, appendEvent } from '../guardrailStore.js';
 import { screenWithLakera } from '../guardrail.js';
 import { evaluateGuardResult } from '../guardrailRuntime.js';
@@ -24,7 +24,8 @@ import { startTrace } from '../observability/langfuseTracer.js';
 import { extractUserMessage, MAX_TOOL_ROUNDS, resolveConversationId, resolveModel } from './messages.js';
 import { analyzeScope } from './scopeGuard.js';
 import { appendConversationTurn, ConversationAccessError, getConversationContext } from './conversationStore.js';
-import { THINK, guardMessages, systemPrompt } from './prompts.js';
+import { THINK, chatSystemPrompt, guardMessages } from './prompts.js';
+import { normalizeLanguage } from '../uiText.js';
 
 class ChatHttpError extends Error {
   constructor(message, status = 400) {
@@ -91,15 +92,21 @@ export async function* runChatPipeline({
   signal,
 } = {}) {
   const brand = parseBrand(requestedBrand ?? body?.brand);
+  const language = normalizeLanguage(body?.language);
   const brandMeta = brandInfo(brand);
-  const messages = guardMessages(brand);
+  const messages = guardMessages(brand, language);
   const resolvedTraceName = traceName || `${brand === 'blue' ? 'Blue Assistant' : brandMeta.assistantNameEn} Chat`;
   // Chỉ lấy tin nhắn user mới nhất từ client; lịch sử hội thoại do server quản lý.
   const userMessage = extractUserMessage(body);
-  if (!userMessage) throw new ChatHttpError('Thiếu tin nhắn của người dùng', 400);
+  if (!userMessage) {
+    throw new ChatHttpError(language === 'en' ? 'Missing user message' : 'Thiếu tin nhắn của người dùng', 400);
+  }
   const requestedGuardMode = body?.guardMode;
   if (requestedGuardMode != null && requestedGuardMode !== '' && !MODES.includes(requestedGuardMode)) {
-    throw new ChatHttpError('guardMode phải là "enforce" hoặc "monitor".', 400);
+    throw new ChatHttpError(
+      language === 'en' ? 'guardMode must be "enforce" or "monitor".' : 'guardMode phải là "enforce" hoặc "monitor".',
+      400
+    );
   }
   const conversationId = resolveConversationId(body?.conversationId);
   // Chủ sở hữu lịch sử hội thoại/tài liệu: khách đăng nhập, hoặc kênh (a2a), hoặc khách vãng lai (null).
@@ -130,7 +137,7 @@ export async function* runChatPipeline({
   // Lịch sử server-side vẫn dùng làm ngữ cảnh model; guardrail chỉ quét nội dung của lượt hiện tại
   // (không thiết kế phát hiện tấn công multi-turn trên toàn bộ hội thoại).
   const convo = [
-    { role: 'system', content: systemPrompt(ctx.customerId, { documents, channel, brand }) },
+    { role: 'system', content: chatSystemPrompt(language, ctx.customerId, { documents, channel, brand }) },
     ...history,
     { role: 'user', content: userMessage },
   ];
@@ -398,6 +405,7 @@ export async function* runChatPipeline({
       hasDocuments: documents.length > 0,
       inputDecision,
       brand,
+      language,
     });
     if (!scope.allowed) {
       guardEvent({
@@ -417,7 +425,10 @@ export async function* runChatPipeline({
       outcome.output = scope.reply;
       outcome.finished = true;
       outcome.level = 'WARNING';
-      outcome.statusMessage = `Ngoài phạm vi hỗ trợ (${scope.reason}${scope.category ? `:${scope.category}` : ''})`;
+      outcome.statusMessage =
+        language === 'en'
+          ? `Out of support scope (${scope.reason}${scope.category ? `:${scope.category}` : ''})`
+          : `Ngoài phạm vi hỗ trợ (${scope.reason}${scope.category ? `:${scope.category}` : ''})`;
       outcome.tags = [...outcome.tags, 'scope:blocked', `scope:${scope.reason}`];
       outcome.metadata = {
         ...outcome.metadata,
@@ -698,7 +709,13 @@ export async function* runChatPipeline({
         return { call, mcpTool, displayName, toolServer: mcpTool?.server || null, round: round + 1 };
       });
       for (const p of prepared) {
-        yield { tool: p.displayName, label: TOOL_LABELS[p.displayName] || 'Đang tra cứu', server: p.toolServer };
+        yield {
+          tool: p.displayName,
+          label:
+            (language === 'en' ? TOOL_LABELS_EN[p.displayName] : TOOL_LABELS[p.displayName]) ||
+            (language === 'en' ? 'Looking up data' : 'Đang tra cứu'),
+          server: p.toolServer,
+        };
       }
       toolsUsed.push(...prepared.map((p) => p.displayName));
       const outcomes = await Promise.all(prepared.map(runTool));

@@ -120,7 +120,6 @@ html[data-theme] body.poc-mode {
     background: inherit;
     animation: poc-ping 2.8s ease-out infinite;
   }
-
   /* ── Controls ── */
   .poc-btn {
     box-shadow: 0 1px 2px rgba(12, 28, 58, 0.06);
@@ -186,6 +185,26 @@ html[data-theme] body.poc-mode {
     transition:
       transform 0.42s var(--ease-lift),
       width 0.42s var(--ease-glide);
+  }
+  .poc-guard-mode .poc-segmented::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    z-index: 2;
+    border: 1px solid color-mix(in srgb, var(--poc-enforce-accent, var(--brand-primary)) 70%, transparent);
+    border-radius: 12px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .poc-guard-mode.is-switching .poc-segmented::after {
+    animation: poc-enforce-ring 0.9s var(--ease-glide) forwards;
+  }
+  .poc-guard-mode.is-switching .poc-mode-confirm {
+    animation: poc-mode-confirm 2.2s var(--ease-glide) both;
+  }
+  .poc-guard-mode.is-switching .poc-guard-copy .poc-label,
+  .poc-guard-mode.is-switching .poc-guard-effect {
+    animation: poc-enforce-copy 0.9s ease-out;
   }
   .poc-live-pill i {
     transition:
@@ -684,6 +703,40 @@ html[data-theme='dark'] body.poc-mode {
   45%,
   100% {
     transform: translateX(100%);
+  }
+}
+@keyframes poc-enforce-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+@keyframes poc-mode-confirm {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+  12%,
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@keyframes poc-enforce-copy {
+  0% {
+    color: var(--poc-enforce-strong, var(--brand-primary-strong));
+    text-shadow: 0 0 14px color-mix(in srgb, var(--poc-enforce-accent, var(--brand-primary)) 60%, transparent);
+  }
+  100% {
+    text-shadow: none;
   }
 }
 

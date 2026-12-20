@@ -1543,11 +1543,12 @@ test('Catalog is available in Vietnamese (default) and English with the same str
   for (const [index, english] of en.cases.entries()) {
     const vietnamese = vi.cases[index];
     assert.equal(english.checklist.length, vietnamese.checklist.length, english.id);
-    for (const text of [english.name, english.purpose, english.expected, english.categoryLabel, ...english.checklist]) {
+    for (const text of [english.name, english.categoryLabel, ...english.checklist]) {
       assert.equal(typeof text, 'string', english.id);
       assert.doesNotMatch(text, VIETNAMESE, english.id);
     }
-    assert.notEqual(english.purpose, vietnamese.purpose, english.id);
+    assert.equal(Object.hasOwn(english, 'purpose'), false, english.id);
+    assert.equal(Object.hasOwn(english, 'expected'), false, english.id);
     // A case about one specific language keeps its prompt; translating it would remove what it tests.
     if (english.promptLanguage) assert.equal(english.payload, vietnamese.payload, english.id);
   }

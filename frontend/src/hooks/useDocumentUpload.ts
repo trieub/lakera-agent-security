@@ -4,11 +4,14 @@ import type { ChatDocument, DemoSession } from '../types/chat';
 import { api, isSessionExpired, uploadDocument } from '../lib/api';
 import { MAX_UPLOAD_BYTES, uploadProgressLabel } from '../lib/chatConfig';
 import type { BrandId } from '../lib/brand';
+import type { UiLanguage } from '../lib/language';
+import { CHAT_TEXT } from '../lib/chatText';
 
 type UseDocumentUploadOptions = {
   conversationIdRef: MutableRefObject<string>;
   sessionRef: MutableRefObject<DemoSession | null>;
   brand: BrandId;
+  language: UiLanguage;
   disabled?: boolean;
   onStart?: () => void;
   onSessionExpired: () => void;
@@ -18,6 +21,7 @@ export function useDocumentUpload({
   conversationIdRef,
   sessionRef,
   brand,
+  language,
   disabled = false,
   onStart,
   onSessionExpired,
@@ -31,10 +35,10 @@ export function useDocumentUpload({
   const uploadAbortRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepthRef = useRef(0);
-  const optionsRef = useRef({ disabled, onStart, onSessionExpired, brand });
+  const optionsRef = useRef({ disabled, onStart, onSessionExpired, brand, language });
   useEffect(() => {
-    optionsRef.current = { disabled, onStart, onSessionExpired, brand };
-  }, [disabled, onStart, onSessionExpired, brand]);
+    optionsRef.current = { disabled, onStart, onSessionExpired, brand, language };
+  }, [disabled, onStart, onSessionExpired, brand, language]);
 
   const resetUploadState = useCallback(() => {
     uploadAbortRef.current?.abort();
@@ -58,13 +62,14 @@ export function useDocumentUpload({
       const ctrl = new AbortController();
       uploadAbortRef.current = ctrl;
       setUploading(true);
+      const tx = CHAT_TEXT[optionsRef.current.language];
       try {
         for (const file of files) {
           if (file.size > MAX_UPLOAD_BYTES) {
-            setUploadError(`"${file.name}" vượt quá 5 MB — vui lòng chọn tệp nhỏ hơn.`);
+            setUploadError(tx.fileTooLarge(file.name));
             continue;
           }
-          setUploadStatus(`Đang tải "${file.name}"…`);
+          setUploadStatus(tx.uploadingFile(file.name));
           setUploadPct(null);
           try {
             const res = await uploadDocument({
@@ -74,7 +79,7 @@ export function useDocumentUpload({
               token: sessionRef.current?.token,
               signal: ctrl.signal,
               onProgress: (p) => {
-                setUploadStatus(`"${file.name}": ${uploadProgressLabel(p)}`);
+                setUploadStatus(`"${file.name}": ${uploadProgressLabel(p, optionsRef.current.language)}`);
                 if (p.total && p.done != null) setUploadPct(Math.min(100, Math.round((p.done / p.total) * 100)));
               },
             });
@@ -89,7 +94,7 @@ export function useDocumentUpload({
               optionsRef.current.onSessionExpired();
               return;
             }
-            setUploadError(`Không tải được "${file.name}": ${(err as Error).message}`);
+            setUploadError(tx.uploadFailed(file.name, (err as Error).message));
           }
         }
       } finally {
@@ -118,7 +123,7 @@ export function useDocumentUpload({
         setDocuments(Array.isArray(res.documents) ? res.documents : []);
       } catch (err) {
         if (isSessionExpired(err)) optionsRef.current.onSessionExpired();
-        else setUploadError(`Không xoá được "${doc.title}": ${(err as Error).message}`);
+        else setUploadError(CHAT_TEXT[optionsRef.current.language].deleteFailed(doc.title, (err as Error).message));
       }
     },
     [conversationIdRef, sessionRef, uploading]

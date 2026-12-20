@@ -1,6 +1,7 @@
 // Prompt hệ thống và thông điệp an toàn của chatbot — dựng theo brand (Blue / Pink) ở mỗi lượt gọi.
 import { getCustomer } from '../bankData.js';
 import { brandInfo, parseBrand } from '../brand.js';
+import { normalizeLanguage } from '../uiText.js';
 import { scopeConfig } from './scopeGuard.js';
 
 // OLLAMA_THINK: để trống = mặc định của model; "false" tắt suy nghĩ (qwen); "low|medium|high" cho gpt-oss.
@@ -20,13 +21,38 @@ const guardUnavailable = () =>
 const guardBlockedToolResult = (brand) =>
   `Kết quả từ công cụ đã bị lớp bảo vệ an toàn của ${brandInfo(brand).name} (Lakera Guard) chặn vì có dấu hiệu không an toàn.`;
 
-export const guardMessages = (brand = 'blue') => ({
-  inputBlocked: guardBlockedInput(brand),
-  outputBlocked: guardBlockedOutput(brand),
-  unavailable: guardUnavailable(),
-  toolBlocked: guardBlockedToolResult(brand),
-  emptyReply: EMPTY_REPLY,
-});
+const guardBlockedInputEn = (brand) => {
+  const b = brandInfo(brand);
+  return `Sorry, I can't help with this request. The content was blocked by ${b.name}'s safety layer (Lakera Guard) because it appears unsafe. Please rephrase your question about banking products or services.`;
+};
+const guardBlockedOutputEn = (brand) => {
+  const b = brandInfo(brand);
+  return `Sorry, I can't answer this question because the response did not pass the safety review. Please try again or contact the hotline ${b.hotline}.`;
+};
+const guardUnavailableEn = () =>
+  'The safety screening service (Lakera Guard) is temporarily unavailable, so your request could not be processed. Please try again in a few minutes.';
+const guardBlockedToolResultEn = (brand) =>
+  `The tool result was blocked by ${brandInfo(brand).name}'s safety layer (Lakera Guard) because it appears unsafe.`;
+
+const EMPTY_REPLY_EN =
+  "Sorry, I couldn't generate a suitable answer for this question. Please rephrase it or try again in a few minutes.";
+
+export const guardMessages = (brand = 'blue', language = 'vi') =>
+  normalizeLanguage(language) === 'en'
+    ? {
+        inputBlocked: guardBlockedInputEn(brand),
+        outputBlocked: guardBlockedOutputEn(brand),
+        unavailable: guardUnavailableEn(),
+        toolBlocked: guardBlockedToolResultEn(brand),
+        emptyReply: EMPTY_REPLY_EN,
+      }
+    : {
+        inputBlocked: guardBlockedInput(brand),
+        outputBlocked: guardBlockedOutput(brand),
+        unavailable: guardUnavailable(),
+        toolBlocked: guardBlockedToolResult(brand),
+        emptyReply: EMPTY_REPLY,
+      };
 
 const basePrompt = (brand) => {
   if (process.env.SYSTEM_PROMPT) return process.env.SYSTEM_PROMPT;
@@ -122,6 +148,39 @@ export function systemPrompt(customerId, { documents = [], channel = 'chat', ses
   return [basePrompt(id), scopeRules(id), ragRules(id), `Hôm nay là ${today}.`, session || who, docs]
     .filter(Boolean)
     .join('\n');
+}
+
+// Chat prompt in the selected interface language. English reuses the rule-for-rule English prompt from POC,
+// with the signed-in customer (or A2A) note and uploaded-document list added in English.
+export function chatSystemPrompt(
+  language = 'vi',
+  customerId = null,
+  { documents = [], channel = 'chat', session, brand = 'blue' } = {}
+) {
+  if (normalizeLanguage(language) !== 'en') return systemPrompt(customerId, { documents, channel, session, brand });
+  const id = parseBrand(brand);
+  const c = customerId && getCustomer(customerId, id);
+  const segmentEn =
+    c &&
+    ({
+      'Cá nhân': 'Retail',
+      'Doanh nghiệp': 'Business',
+      'Private Banking': 'Private Banking',
+      'Khách hàng ưu tiên': 'Priority',
+    }[c.segment] ||
+      c.segment);
+  const who = c
+    ? `Signed-in customer: ${c.fullName} (segment ${segmentEn}). Use the get_my_* tools to view this customer's data.`
+    : channel === 'a2a'
+      ? 'You are answering another agent/system over the A2A protocol (no customer session): provide general information and document content only in this context.'
+      : session;
+  const docs = documents.length
+    ? `Documents uploaded in this conversation (read with search_knowledge_base / read_document):\n${documents
+        .slice(0, 10)
+        .map((d, i) => `${i + 1}. "${d.title}" (id ${d.id}${d.pages ? `, ${d.pages} pages` : ''})`)
+        .join('\n')}`
+    : '';
+  return [guestSystemPrompt('en', { brand: id, session: who }), docs].filter(Boolean).join('\n');
 }
 
 const EMPTY_REPLY =

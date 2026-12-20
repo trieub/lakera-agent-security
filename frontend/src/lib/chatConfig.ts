@@ -1,6 +1,8 @@
 // Centralized chat UI configuration and pure helpers (keeps ChatWidget focused on orchestration).
 import type { ChatCitation, ChatStep } from '../types/chat';
 import type { UploadProgress } from './api';
+import type { UiLanguage } from './language';
+import { CHAT_TEXT } from './chatText';
 
 export const STORAGE_KEYS = {
   session: 'bank-demo-session',
@@ -24,18 +26,27 @@ export const PROGRESS_STEPS: Record<string, ChatStep> = {
   output_check: { key: 'output', label: 'Kiểm tra an toàn câu trả lời', state: 'active' },
 };
 
+export function progressStep(key: string, language: UiLanguage = 'vi'): ChatStep | undefined {
+  const tx = CHAT_TEXT[language];
+  if (key === 'input_checked') return { key: 'analyze', label: tx.stepAnalyze, state: 'active' };
+  if (key === 'compose') return { key: 'compose', label: tx.stepCompose, state: 'active' };
+  if (key === 'output_check') return { key: 'output', label: tx.stepOutput, state: 'active' };
+  return undefined;
+}
+
 export function advanceSteps(steps: ChatStep[] = [], next?: ChatStep): ChatStep[] {
   const done = steps.map((s) => (s.state === 'active' ? { ...s, state: 'done' as const } : s));
   if (!next || done.some((s) => s.key === next.key)) return done;
   return [...done, next];
 }
 
-export function uploadProgressLabel(p: UploadProgress): string {
-  if (p.stage === 'extract') return 'Đang đọc tài liệu…';
-  if (p.stage === 'screen') return `Đang kiểm duyệt an toàn${p.total ? ` (${p.done || 0}/${p.total})` : ''}…`;
-  if (p.stage === 'embed') return `Đang tạo embedding${p.total ? ` (${p.done || 0}/${p.total})` : ''}…`;
-  if (p.stage === 'store') return 'Đang lưu tài liệu…';
-  return 'Đang xử lý tài liệu…';
+export function uploadProgressLabel(p: UploadProgress, language: UiLanguage = 'vi'): string {
+  const tx = CHAT_TEXT[language];
+  if (p.stage === 'extract') return tx.uploadExtract;
+  if (p.stage === 'screen') return tx.uploadScreen(String(p.done || 0), p.total ? String(p.total) : '');
+  if (p.stage === 'embed') return tx.uploadEmbed(String(p.done || 0), p.total ? String(p.total) : '');
+  if (p.stage === 'store') return tx.uploadStore;
+  return tx.uploadDefault;
 }
 
 export function mergeCitations(cur: ChatCitation[] = [], next: ChatCitation[] = []): ChatCitation[] {

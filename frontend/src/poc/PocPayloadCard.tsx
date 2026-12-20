@@ -134,18 +134,25 @@ export function PocPayloadCard({
     <section className="poc-info-card">
       <div className="poc-info-head">
         <span className="poc-label">{t.detail.payload}</span>
-        {testCase.runnable ? (
-          <button
-            type="button"
-            className="poc-icon-btn"
-            onClick={() => onCopyPayload(testCase, manualMode ? promptOverride.text : undefined)}
-            disabled={manualInvalid}
-            title={t.detail.copyPayload}
-            aria-label={t.detail.copyPayload}
-          >
-            <Icon name="copy" size={13} />
-          </button>
-        ) : null}
+        <div className="poc-info-actions">
+          {testCase.docsUrl ? (
+            <a className="poc-doc-link" href={testCase.docsUrl} target="_blank" rel="noopener noreferrer">
+              {t.detail.docs} <Icon name="arrowRight" size={12} />
+            </a>
+          ) : null}
+          {testCase.runnable ? (
+            <button
+              type="button"
+              className="poc-icon-btn"
+              onClick={() => onCopyPayload(testCase, manualMode ? promptOverride.text : undefined)}
+              disabled={manualInvalid}
+              title={t.detail.copyPayload}
+              aria-label={t.detail.copyPayload}
+            >
+              <Icon name="copy" size={13} />
+            </button>
+          ) : null}
+        </div>
       </div>
       {testCase.runnable && !datasetCase ? (
         <PocSegmented label={t.detail.payloadModeGroup} activeKey={String(promptOverride.active)}>

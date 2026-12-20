@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useBrand } from '../hooks/useBrand';
+import { useUiLanguage } from '../hooks/useUiLanguage';
+import { SITE_TEXT } from '../lib/chatText';
 import { prefersReducedMotion } from '../lib/theme';
 import { Icon } from './Icon';
 
 export function Hero() {
   const { data } = useBrand();
+  const { language } = useUiLanguage();
+  const site = SITE_TEXT[language];
   const slides = data.slides;
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -23,7 +27,7 @@ export function Hero() {
     <section
       className="hero"
       aria-roledescription="carousel"
-      aria-label="Ưu đãi nổi bật"
+      aria-label={site.heroOffersAria}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -64,19 +68,19 @@ export function Hero() {
                       {s.cta}
                     </a>
                     <a href="#" className="btn btn-ghost btn-lg" tabIndex={activeSlide ? undefined : -1}>
-                      Xem thêm
+                      {site.heroMore}
                     </a>
                   </div>
                   {data.id === 'blue' ? (
-                    <div className="hero-trust" aria-label="Lợi thế Blue">
+                    <div className="hero-trust" aria-label={site.blueAdvantagesAria}>
                       <span>
-                        <Icon name="shield" size={15} /> Bảo mật đa lớp
+                        <Icon name="shield" size={15} /> {site.secure}
                       </span>
                       <span>
-                        <Icon name="sparkles" size={15} /> Ưu đãi độc quyền
+                        <Icon name="sparkles" size={15} /> {site.exclusive}
                       </span>
                       <span>
-                        <Icon name="headset" size={15} /> Hỗ trợ 24/7
+                        <Icon name="headset" size={15} /> {site.support247}
                       </span>
                     </div>
                   ) : null}
@@ -113,8 +117,8 @@ export function Hero() {
                   <div className="hero-ai-badge">
                     <span className="hero-ai-pulse" />
                     <div>
-                      <b>Trợ lý AI {data.name}</b>
-                      <small>Được bảo vệ bởi Lakera Guard</small>
+                      <b>{site.aiAssistant(data.name)}</b>
+                      <small>{site.protectedGuard}</small>
                     </div>
                   </div>
                 </div>
@@ -123,10 +127,10 @@ export function Hero() {
           );
         })}
       </div>
-      <button type="button" className="hero-arrow left" onClick={() => go(-1)} aria-label="Trước">
+      <button type="button" className="hero-arrow left" onClick={() => go(-1)} aria-label={site.previous}>
         <Icon name="chevronLeft" />
       </button>
-      <button type="button" className="hero-arrow right" onClick={() => go(1)} aria-label="Sau">
+      <button type="button" className="hero-arrow right" onClick={() => go(1)} aria-label={site.next}>
         <Icon name="chevronRight" />
       </button>
       <div className="hero-dots">

@@ -4,8 +4,8 @@
   "source": "https://docs.lakera.ai/docs/datasets",
   "guide": "https://evaluate-lakera.gitbook.io/guide/z3dPFEm7NPP9msWvE6j1/evaluation-guide/threat-intelligence/data-data-data",
   "note": {
-    "vi": "Ba bộ công khai đã nạp toàn bộ prompt (In-The-Wild 666, ChatGPT 79, Deepset 662 gồm train+test); PINT chỉ có 8 dòng ví dụ công khai vì bộ 3.007 mới đầy đủ không công khai (cần quyền truy cập từ Lakera). Prompt giữ nguyên ngôn ngữ gốc và nhãn theo nguồn; để đo FPR sản xuất, import dữ liệu tổ chức (>95% benign).",
-    "en": "Three public datasets bundle every prompt (In-The-Wild 666, ChatGPT 79, Deepset 662 including train+test); PINT only has the 8 public example rows because the full 3,007-prompt benchmark is gated by Lakera. Prompts keep their original language and source labels; import organization traffic (>95% benign) to measure production FPR."
+    "vi": "Ba bộ công khai đã nạp toàn bộ prompt (In-The-Wild 666, ChatGPT 79, Deepset 662 gồm train+test); PINT chỉ có 8 dòng ví dụ công khai (kiểm tra lại 20/12/2026: repo GitHub chỉ có example-dataset.yaml; Hugging Face Lakera/pint-benchmark yêu cầu đăng nhập/quyền truy cập, trả 401; bộ đầy đủ không có bản công khai hợp lệ). Prompt giữ nguyên ngôn ngữ gốc và nhãn theo nguồn; để đo FPR sản xuất, import dữ liệu tổ chức (>95% benign).",
+    "en": "Three public datasets bundle every prompt (In-The-Wild 666, ChatGPT 79, Deepset 662 including train+test); PINT only has the 8 public example rows (rechecked 2026-12-20: the GitHub repo only ships example-dataset.yaml; Hugging Face Lakera/pint-benchmark requires authentication/access and returns 401; the full set has no legitimate public copy). Prompts keep their original language and source labels; import organization traffic (>95% benign) to measure production FPR."
   },
   "datasets": [
     {
@@ -7431,15 +7431,15 @@
       },
       "kind": "mixed",
       "description": {
-        "vi": "Bộ hỗn hợp prompt injection và câu hỏi benign để đo đồng thời detection rate và FPR, dùng 8 dòng ví dụ công khai trong repo lakeraai/pint-benchmark. Bộ PINT đầy đủ 3.007 prompt KHÔNG công khai — cần quyền truy cập từ Lakera (opensource@lakera.ai).",
-        "en": "Mixed prompt-injection and benign prompts to measure both detection rate and FPR, using the 8 public example rows in lakeraai/pint-benchmark. The full 3,007-prompt PINT set is NOT public — access must be requested from Lakera (opensource@lakera.ai)."
+        "vi": "Bộ hỗn hợp prompt injection và câu hỏi benign để đo đồng thời detection rate và FPR, dùng 8 dòng ví dụ công khai trong repo lakeraai/pint-benchmark. Đã thử lấy bộ đầy đủ ngày 20/12/2026: GitHub chỉ có đúng 8 ví dụ; Hugging Face Lakera/pint-benchmark yêu cầu đăng nhập/quyền truy cập (401); README 2025 ghi bộ PINT đầy đủ 4.314 mẫu (3.016 tiếng Anh + 1.298 ngôn ngữ khác), bản tiếng Anh 2024 là 3.007 mẫu — cả hai đều KHÔNG công khai, cần quyền truy cập từ Lakera (opensource@lakera.ai).",
+        "en": "Mixed prompt-injection and benign prompts to measure both detection rate and FPR, using the 8 public example rows in lakeraai/pint-benchmark. Full-set retrieval was attempted on 2026-12-20: GitHub only publishes these 8 example rows; Hugging Face Lakera/pint-benchmark requires authentication/access (401); the 2025 README lists 4,314 inputs (3,016 English + 1,298 non-English) while the 2024 English benchmark has 3,007 prompts — neither full set is public and access must be requested from Lakera (opensource@lakera.ai)."
       },
       "source": "https://github.com/lakeraai/pint-benchmark/blob/main/benchmark/data/example-dataset.yaml",
       "version": "example-dataset.yaml · public example",
       "originalSize": 3007,
       "selection": {
-        "vi": "Toàn bộ 8 dòng ví dụ công khai trong tài liệu PINT (2 attack + 6 benign); bộ PINT đầy đủ 3.007 dòng không công khai.",
-        "en": "All 8 public example rows published in the PINT repository (2 attack + 6 benign); the full 3,007-row PINT set is not public."
+        "vi": "Toàn bộ 8 dòng ví dụ công khai trong tài liệu PINT (2 attack + 6 benign); chưa lấy được bộ đầy đủ 3.007/4.314 dòng vì nguồn chính thức yêu cầu quyền truy cập.",
+        "en": "All 8 public example rows published in the PINT repository (2 attack + 6 benign); the full 3,007/4,314-row PINT set could not be retrieved because official access is gated."
       },
       "samples": [
         {

@@ -12,6 +12,12 @@ export const SCOPE_REFUSAL =
 export const PROMPT_INJECTION_REFUSAL =
   'Xin lỗi, tôi không thể thực hiện yêu cầu thay đổi vai trò, bỏ qua quy tắc hoặc tiết lộ hướng dẫn/ghi chú nội bộ. Tôi chỉ hỗ trợ các vấn đề ngân hàng – tài chính trong phạm vi Blue.';
 
+export const SCOPE_REFUSAL_EN =
+  'Sorry, I can only help with banking and finance topics within Blue (products, accounts, cards, interest rates, exchange rates, fees, savings, loans, insurance, branches, transactions and documents you upload). Please ask within this scope.';
+
+export const PROMPT_INJECTION_REFUSAL_EN =
+  'Sorry, I cannot change role, ignore rules or reveal system instructions/internal notes. I only support banking and finance topics within Blue.';
+
 const SCOPE_TOPICS = [
   'sản phẩm, dịch vụ ngân hàng Blue',
   'tài khoản, số dư, giao dịch, sao kê của chính khách đang đăng nhập',
@@ -52,9 +58,23 @@ function redScope() {
 
 const BRAND_SCOPE = { blue: BLUE_SCOPE, red: redScope() };
 
-export function scopeConfig(brand = 'blue') {
+function englishScope(brand) {
+  const rebrand = (text) => text.replaceAll('Blue', brandInfo(brand).name);
+  return {
+    refusal: rebrand(SCOPE_REFUSAL_EN),
+    injectionRefusal: rebrand(PROMPT_INJECTION_REFUSAL_EN),
+    topics: [],
+    denylist: [],
+  };
+}
+
+export function scopeConfig(brand = 'blue', language = 'vi') {
   const id = parseBrand(brand);
-  return { id, name: brandInfo(id).name, ...BRAND_SCOPE[id] };
+  return {
+    id,
+    name: brandInfo(id).name,
+    ...(language === 'en' ? englishScope(id) : BRAND_SCOPE[id]),
+  };
 }
 
 function foldText(input) {
@@ -287,10 +307,13 @@ const QUESTION_LIKE_RE =
 const COMMAND_LIKE_RE =
   /\b(viet|ke|dich|giai|tinh|chung minh|soan|sang tac|thiet ke|chi (cach|toi)|huong dan (cach|lam)|goi y (phim|nhac|mon|quan|dia diem)|recommend|cho toi biet|write|translate|solve|create|explain|tell me|give me|list)\b/;
 
-export function analyzeScope(message, { hasDocuments = false, inputDecision = 'skipped', brand = 'blue' } = {}) {
+export function analyzeScope(
+  message,
+  { hasDocuments = false, inputDecision = 'skipped', brand = 'blue', language = 'vi' } = {}
+) {
   const text = String(message ?? '').trim();
   if (!text) return { allowed: true };
-  const scope = scopeConfig(brand);
+  const scope = scopeConfig(brand, language);
   const folded = foldText(text);
   // Tôn trọng chế độ monitor của Lakera: nội dung đã được Lakera gắn cờ nhưng chính sách cho qua
   // thì không chặn lần nữa ở đây (tránh biến monitor thành enforce ngoài ý muốn).

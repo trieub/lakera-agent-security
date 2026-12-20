@@ -1,4 +1,6 @@
 import { Icon } from './Icon';
+import { useUiLanguage } from '../hooks/useUiLanguage';
+import { GATEWAY_TEXT, SIEM_ACTION_LABELS_EN } from '../lib/chatText';
 import type {
   GatewayEvent,
   GatewayStats,
@@ -11,6 +13,7 @@ import type {
 } from '../types/observability';
 import { langfuseTraceUrl, shortTrace } from '../lib/links';
 import type { GuardMode } from '../types/chat';
+import type { UiLanguage } from '../lib/language';
 
 type Props = {
   status: GatewayStatus | null;
@@ -27,10 +30,10 @@ type Props = {
   onClose: () => void;
 };
 
-function fmtTime(iso?: string | null) {
+function fmtTime(iso: string | null | undefined, language: UiLanguage) {
   if (!iso) return '—';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleTimeString('vi-VN');
+  return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleTimeString(language === 'en' ? 'en-US' : 'vi-VN');
 }
 
 function fmtLatency(ms?: number | null) {
@@ -65,7 +68,8 @@ const SIEM_ACTION_LABELS: Record<string, string> = {
   mcp_gateway_error: 'Lỗi LiteLLM MCP Gateway',
 };
 
-const siemActionLabel = (action: string) => SIEM_ACTION_LABELS[action] || action;
+const siemActionLabel = (action: string, language: UiLanguage) =>
+  (language === 'en' ? SIEM_ACTION_LABELS_EN[action] : SIEM_ACTION_LABELS[action]) || action;
 
 export function GatewayPanel({
   status,
@@ -81,6 +85,8 @@ export function GatewayPanel({
   onRefresh,
   onClose,
 }: Props) {
+  const { language } = useUiLanguage();
+  const tx = GATEWAY_TEXT[language];
   const online = Boolean(status?.online);
   const guard = status?.guardrail;
   const activeGuardMode = guardMode || guard?.mode;
@@ -96,23 +102,23 @@ export function GatewayPanel({
         <div className="gw-title">
           <span className={`gw-dot ${online ? 'on' : status ? 'off' : ''}`} />
           <div>
-            <b>Trạng thái hệ thống</b>
+            <b>{tx.title}</b>
             <small>
               {status
                 ? online
-                  ? `AI Gateway trực tuyến, ${fmtLatency(status.latencyMs)}`
+                  ? tx.online(fmtLatency(status.latencyMs))
                   : status.configured === false
-                    ? 'Chưa cấu hình master key'
-                    : 'Ngoại tuyến'
-                : 'Đang kiểm tra…'}
+                    ? tx.noMasterKey
+                    : tx.offline
+                : tx.checking}
             </small>
           </div>
         </div>
         <div className="gw-actions">
-          <button type="button" onClick={onRefresh} title="Làm mới" aria-label="Làm mới" disabled={loading}>
+          <button type="button" onClick={onRefresh} title={tx.refresh} aria-label={tx.refresh} disabled={loading}>
             <Icon name="refresh" size={15} />
           </button>
-          <button type="button" onClick={onClose} title="Quay lại trò chuyện" aria-label="Quay lại trò chuyện">
+          <button type="button" onClick={onClose} title={tx.back} aria-label={tx.back}>
             <Icon name="close" size={16} />
           </button>
         </div>
@@ -120,13 +126,13 @@ export function GatewayPanel({
 
       {status?.error && <div className="chat-warn">{status.error}</div>}
 
-      <div className="gw-body" tabIndex={0} role="region" aria-label="Trạng thái hệ thống">
+      <div className="gw-body" tabIndex={0} role="region" aria-label={tx.title}>
         <section className="gw-section">
-          <h4>Luồng tích hợp</h4>
+          <h4>{tx.flow}</h4>
           <div className="gw-flow">
             <div className="gw-node">
               <Icon name="chat" size={14} />
-              <span>Trình duyệt</span>
+              <span>{tx.browser}</span>
               <small>UI chat</small>
             </div>
             <Icon name="chevronRight" size={13} />
@@ -157,12 +163,7 @@ export function GatewayPanel({
           <div className="gw-branches">
             <div className={`gw-branch ${guard?.active ? 'on' : ''}`}>
               <Icon name="shield" size={13} />
-              <span>
-                Lakera Guard:{' '}
-                {guard?.active
-                  ? `bật, ${activeGuardMode === 'monitor' ? 'Monitor (chỉ cảnh báo)' : 'Enforce (chặn)'}`
-                  : 'tắt'}
-              </span>
+              <span>Lakera Guard: {guard?.active ? tx.guardOn(activeGuardMode || 'enforce') : tx.guardOff}</span>
             </div>
             <div className={`gw-branch ${status?.mcp?.online ? 'on' : 'off'}`}>
               <Icon name="server" size={13} />
@@ -170,7 +171,7 @@ export function GatewayPanel({
                 LiteLLM MCP Gateway:{' '}
                 {status?.mcp?.online
                   ? `${status.mcp.count} server (${status.mcp.servers.map((s) => s.name).join(', ') || '—'})`
-                  : 'chưa kết nối'}
+                  : tx.notConnected}
               </span>
             </div>
             <div className={`gw-branch ${status?.agents?.online ? 'on' : 'off'}`}>
@@ -179,25 +180,25 @@ export function GatewayPanel({
                 LiteLLM Agent Gateway (A2A):{' '}
                 {status?.agents?.online
                   ? `${status.agents.count} agent${status.agents.count ? ` (${status.agents.agents.map((a) => a.name || a.id).join(', ')})` : ''}`
-                  : 'chưa kết nối'}
+                  : tx.notConnected}
               </span>
             </div>
             <div className={`gw-branch ${lfOnline ? 'on' : 'off'}`}>
               <Icon name="activity" size={13} />
-              <span>LiteLLM → Langfuse: {lfOnline ? 'đang ghi trace' : 'chưa kết nối'}</span>
+              <span>LiteLLM → Langfuse: {lfOnline ? tx.tracing : tx.notConnected}</span>
             </div>
             <div className={`gw-branch ${ragOnline ? 'on' : 'off'}`}>
               <Icon name="search" size={13} />
               <span>
                 RAG service:{' '}
                 {ragOnline
-                  ? `${rag?.documents ?? 0} tài liệu / ${rag?.chunks ?? 0} đoạn · ${rag?.embeddingModel || 'embedding'}`
-                  : 'chưa kết nối'}
+                  ? tx.ragDocs(rag?.documents ?? 0, rag?.chunks ?? 0, rag?.embeddingModel || 'embedding')
+                  : tx.notConnected}
               </span>
             </div>
             <div className={`gw-branch ${siemOnline ? 'on' : 'off'}`}>
               <Icon name="database" size={13} />
-              <span>Backend/Console → Elastic SIEM: {siemOnline ? 'đang gửi log' : 'chưa kết nối'}</span>
+              <span>Backend/Console → Elastic SIEM: {siemOnline ? tx.sendingLogs : tx.notConnected}</span>
             </div>
           </div>
         </section>
@@ -205,44 +206,42 @@ export function GatewayPanel({
         <section className="gw-section">
           <div className="gw-stats">
             <div>
-              <span>Trạng thái</span>
-              <b className={online ? 'on' : status ? 'off' : ''}>
-                {online ? 'Trực tuyến' : status ? 'Ngoại tuyến' : '…'}
-              </b>
+              <span>{tx.status}</span>
+              <b className={online ? 'on' : status ? 'off' : ''}>{online ? tx.up : status ? tx.down : '…'}</b>
             </div>
             <div>
-              <span>Độ trễ</span>
+              <span>{tx.latency}</span>
               <b>{fmtLatency(status?.latencyMs)}</b>
             </div>
             <div>
-              <span>Lượt gọi</span>
+              <span>{tx.calls}</span>
               <b>{s?.requests ?? 0}</b>
             </div>
             <div>
-              <span>Lỗi</span>
+              <span>{tx.errors}</span>
               <b className={s?.errors ? 'off' : ''}>{s?.errors ?? 0}</b>
             </div>
           </div>
           <div className="gw-models">
-            <span className="gw-label">Model định tuyến qua gateway</span>
+            <span className="gw-label">{tx.routedModels}</span>
             <div className="gw-chips">
               {status?.models?.length ? (
                 status.models.map((m) => (
                   <span
                     key={m}
                     className={`gw-chip ${m === status.default ? 'default' : ''}`}
-                    title={m === status.default ? 'Model mặc định' : m}
+                    title={m === status.default ? tx.defaultModel : m}
                   >
                     {m}
                   </span>
                 ))
               ) : (
-                <em>Chưa có model chat nào.</em>
+                <em>{tx.noModels}</em>
               )}
             </div>
           </div>
           <div className="gw-url">
-            <code>{status?.url || 'http://ai-gateway:4000'}</code> · backend xác thực bằng Bearer key phía server
+            <code>{status?.url || 'http://ai-gateway:4000'}</code> · {tx.bearerNote}
           </div>
         </section>
 
@@ -253,7 +252,7 @@ export function GatewayPanel({
                 <Icon name="activity" size={15} />
                 <b>Langfuse</b>
                 <span className={`gw-obs-state ${lfOnline ? 'on' : 'off'}`}>
-                  {lfOnline ? 'Trực tuyến' : 'Ngoại tuyến'}
+                  {lfOnline ? tx.onlineLabel : tx.offlineLabel}
                 </span>
               </div>
               <small>
@@ -263,7 +262,7 @@ export function GatewayPanel({
               {langfuse?.error && <p className="gw-obs-err">{langfuse.error}</p>}
               {langfuse?.url && (
                 <a href={langfuse.url} target="_blank" rel="noreferrer">
-                  Mở Langfuse ↗
+                  {tx.openLangfuse}
                 </a>
               )}
             </div>
@@ -272,16 +271,14 @@ export function GatewayPanel({
                 <Icon name="database" size={15} />
                 <b>Elastic SIEM</b>
                 <span className={`gw-obs-state ${siemOnline ? 'on' : 'off'}`}>
-                  {siemOnline ? 'Trực tuyến' : 'Ngoại tuyến'}
+                  {siemOnline ? tx.onlineLabel : tx.offlineLabel}
                 </span>
               </div>
-              <small>
-                Cluster {siem?.clusterStatus || '—'} · {se?.sent ?? 0} log{se?.failed ? ` · ${se.failed} lỗi` : ''}
-              </small>
+              <small>{tx.cluster(siem?.clusterStatus || '—', se?.sent ?? 0, se?.failed ?? 0)}</small>
               {siem?.error && <p className="gw-obs-err">{siem.error}</p>}
               {siem?.kibanaUrl && (
                 <a href={siem.kibanaUrl} target="_blank" rel="noreferrer">
-                  Mở Kibana SIEM ↗
+                  {tx.openKibana}
                 </a>
               )}
             </div>
@@ -290,13 +287,10 @@ export function GatewayPanel({
                 <Icon name="search" size={15} />
                 <b>RAG service</b>
                 <span className={`gw-obs-state ${ragOnline ? 'on' : 'off'}`}>
-                  {ragOnline ? 'Trực tuyến' : 'Ngoại tuyến'}
+                  {ragOnline ? tx.onlineLabel : tx.offlineLabel}
                 </span>
               </div>
-              <small>
-                Vector store · {rag?.documents ?? 0} tài liệu · {rag?.chunks ?? 0} đoạn
-                {rag?.knowledgeBase?.ready ? ' · KB sẵn sàng' : ''}
-              </small>
+              <small>{tx.ragVector(rag?.documents ?? 0, rag?.chunks ?? 0, Boolean(rag?.knowledgeBase?.ready))}</small>
               {rag?.error && <p className="gw-obs-err">{rag.error}</p>}
             </div>
           </div>
@@ -304,29 +298,27 @@ export function GatewayPanel({
 
         <section className="gw-section">
           <div className="gw-section-head">
-            <h4>Lượt gọi AI Gateway gần đây</h4>
-            <small>Metadata, không lưu nội dung hay key</small>
+            <h4>{tx.recentCalls}</h4>
+            <small>{tx.metadataNote}</small>
           </div>
           {events.length === 0 ? (
-            <div className="gw-empty">
-              Chưa có lượt gọi nào. Hãy gửi một tin nhắn cho Trợ lý ảo để xem luồng qua LiteLLM.
-            </div>
+            <div className="gw-empty">{tx.noCalls}</div>
           ) : (
             <div className="gw-events">
               {events.map((e, i) => (
                 <div key={`${e.ts}-${e.requestId || i}`} className={`gw-event ${e.status === 'error' ? 'error' : ''}`}>
                   <div className="gw-event-head">
                     <span className={`gw-badge ${e.status === 'error' ? 'error' : 'ok'}`}>
-                      {e.status === 'error' ? 'Lỗi' : 'OK'}
+                      {e.status === 'error' ? tx.error : tx.ok}
                     </span>
                     <b title={e.model || ''}>{e.model || '—'}</b>
-                    {e.round ? <small>vòng {e.round}</small> : null}
-                    <span className="gw-event-time">{fmtTime(e.ts)}</span>
+                    {e.round ? <small>{tx.round(e.round)}</small> : null}
+                    <span className="gw-event-time">{fmtTime(e.ts, language)}</span>
                   </div>
                   <div className="gw-event-meta">
                     <span>{fmtLatency(e.latencyMs)}</span>
                     {e.totalTokens != null && <span>{e.totalTokens} tokens</span>}
-                    {e.toolCalls ? <span>{e.toolCalls} tool call</span> : null}
+                    {e.toolCalls ? <span>{tx.toolCall(e.toolCalls)}</span> : null}
                     {e.customerId && <span>{e.customerId}</span>}
                     {e.traceId &&
                       (() => {
@@ -356,19 +348,19 @@ export function GatewayPanel({
 
         <section className="gw-section">
           <div className="gw-section-head">
-            <h4>SIEM · sự kiện an toàn gần đây</h4>
+            <h4>{tx.siemRecent}</h4>
             <small>{siem?.indexPrefix || 'bank-security'}-YYYY.MM.DD</small>
           </div>
           {siemEvents.length === 0 ? (
-            <div className="gw-empty">Chưa có sự kiện SIEM nào.</div>
+            <div className="gw-empty">{tx.noSiem}</div>
           ) : (
             <div className="gw-events">
               {siemEvents.slice(0, 8).map((e, i) => (
                 <div key={`${e.ts}-${e.action}-${i}`} className={`gw-siem-event sev-${e.level}`}>
                   <div className="gw-event-head">
                     <span className={`gw-sev ${e.level}`}>{e.severity}</span>
-                    <b title={e.action}>{siemActionLabel(e.action)}</b>
-                    <span className="gw-event-time">{fmtTime(e.ts)}</span>
+                    <b title={e.action}>{siemActionLabel(e.action, language)}</b>
+                    <span className="gw-event-time">{fmtTime(e.ts, language)}</span>
                   </div>
                   <div className="gw-event-meta">
                     <span>{e.outcome}</span>

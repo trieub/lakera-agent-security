@@ -21,7 +21,7 @@ flowchart LR
 ```
 
 - **Single model boundary:** all model/MCP/A2A traffic goes through LiteLLM; only LiteLLM calls Ollama.
-- **Layered guardrails:** Lakera Guard (input/tool/output) + deterministic scope guard + local RAG injection scanner; fail-closed defaults. The chatbot settings panel lets users run chat guardrails in **Enforce** (block) or **Monitor** (warn and continue) mode per turn.
+- **Layered guardrails:** Lakera Guard (input/tool/output) + deterministic scope guard + local RAG injection scanner. Demo bootstrap defaults screen input only and let chat continue if Lakera is unavailable; production should set `GUARDRAIL_FAIL_MODE=closed`, `GUARDRAIL_REQUIRE_ACTIVE=true` and enable output screening in `/console`. The chatbot settings panel lets users run chat guardrails in **Enforce** (block) or **Monitor** (warn and continue) mode per turn.
 - **POC Workbench (`/poc`):** 50 built-in cases (38 executable, 12 vendor-evidence), Guardrails ON/OFF, full public dataset evaluation + organization traffic import (TC-025), tuning/Platform API policy comparison (TC-026), latency baseline (TC-027), streaming progress, execution transcript and JSON/CSV export.
 - **Packaging:** Docker Compose for local/demo and Helm chart (`charts/bank-ai-guardrail`) for Kubernetes.
 

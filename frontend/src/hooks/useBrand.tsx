@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BRANDS, type BrandData } from '../data';
+import { BRANDS_EN } from '../dataEn';
 import { api, resetGuestIdentity } from '../lib/api';
 import { BRAND_STORAGE_KEY, readStoredBrand, type BrandId } from '../lib/brand';
 import { STORAGE_KEYS } from '../lib/chatConfig';
+import { useUiLanguage } from './useUiLanguage';
 
 type BrandValue = { brand: BrandId; data: BrandData; setBrand: (brand: BrandId) => void };
 
@@ -28,7 +30,8 @@ function resetChatClientState() {
 // The skin is a per-browser demo preference; every component reads the selected brand's content from here.
 export function BrandProvider({ children }: { children: ReactNode }) {
   const [brand, setBrandState] = useState<BrandId>(readStoredBrand);
-  const data = BRANDS[brand];
+  const { language } = useUiLanguage();
+  const data = (language === 'en' ? BRANDS_EN : BRANDS)[brand];
 
   useEffect(() => {
     try {
@@ -38,6 +41,18 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     }
     document.title = data.pageTitle;
   }, [brand, data.pageTitle]);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== BRAND_STORAGE_KEY) return;
+      const next = readStoredBrand();
+      if (next === brand) return;
+      resetChatClientState();
+      setBrandState(next);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [brand]);
 
   const setBrand = useMemo(
     () => (next: BrandId) => {

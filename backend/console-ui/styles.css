@@ -3477,3 +3477,138 @@ textarea {
     right: calc(50% + 25px);
   }
 }
+
+/* ==========================================================================
+   Brand skin — Blue (default blue) / Pink (red / charcoal) shared with Chat + POC.
+   ========================================================================== */
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.15;
+}
+.brand-copy strong {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+}
+.brand-copy #brand-suffix {
+  color: var(--nav-ink);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  opacity: 0.78;
+}
+html[data-brand='red'] .brand-copy strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+html[data-brand='red'] .brand-mark {
+  background:
+    radial-gradient(100% 100% at 22% 0%, rgba(255, 255, 255, 0.46), transparent 54%),
+    linear-gradient(150deg, #f24a44, #cb171c 62%);
+}
+.rail-brand {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.rail-brand .rail-group {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.brand-switch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--nav-ink) 8%, transparent);
+}
+.brand-switch button {
+  height: 27px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--nav-ink);
+  font:
+    600 11.5px 'Be Vietnam Pro',
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.brand-switch button:hover {
+  color: #fff;
+}
+.brand-switch button.is-active {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--nav-mark) 78%, white), var(--nav-mark) 62%);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 6px 14px -8px var(--nav-mark);
+}
+.brand-switch button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+/* Pink — light */
+html[data-brand='red'] {
+  --nav-bg: #201d1f;
+  --nav-ink: #c9c3c5;
+  --nav-faint: #9b9396;
+  --nav-mark: #e0201f;
+  --canvas: #f6f6f7;
+  --panel: #ffffff;
+  --panel-sheen: linear-gradient(180deg, #ffffff, #fdfafa);
+  --soft: #f2eeee;
+  --ink: #1b1b1b;
+  --muted: #616166;
+  --line: #e8e4e5;
+  --line-strong: #d6c9ca;
+  --brand: #e01922;
+  --brand-ink: #ba1019;
+  --brand-soft: #fdeaea;
+  --accent: #ff7a1a;
+  --edge: rgba(255, 255, 255, 0.9);
+  --shadow: 0 1px 2px rgba(27, 27, 27, 0.05), 0 14px 34px -18px rgba(27, 27, 27, 0.2);
+}
+html[data-theme='dark'][data-brand='red'] {
+  --nav-bg: #161315;
+  --nav-ink: #c2bbbe;
+  --nav-faint: #948b8f;
+  --nav-mark: #e63930;
+  --canvas: #0e0d0e;
+  --panel: #171516;
+  --panel-sheen: linear-gradient(180deg, #201b1d, #151314 56%);
+  --soft: #251f21;
+  --ink: #f3eded;
+  --muted: #b1a7aa;
+  --line: #2d2628;
+  --line-strong: #403538;
+  --brand: #ff5c57;
+  --brand-ink: #ffa39e;
+  --brand-soft: #451e21;
+  --accent: #ff8a3d;
+  --idle: #5a4f52;
+  --edge: rgba(255, 255, 255, 0.07);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 22px 44px -24px rgba(0, 0, 0, 0.85);
+}
+@media (max-width: 860px) {
+  .rail-brand {
+    display: none;
+  }
+}
