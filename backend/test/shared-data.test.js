@@ -1,4 +1,4 @@
-// Một backend + một bộ dữ liệu dùng chung: không chỗ nào phân biệt Blue / Pink, chỉ giao diện khác nhau.
+// Một backend + một bộ dữ liệu dùng chung: không chỗ nào phân biệt thương hiệu, chỉ giao diện khác nhau.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -22,6 +22,19 @@ test('data files form one neutral set: no per-bank folders and no bank names', (
       assert.doesNotMatch(readFileSync(new URL(entry.name, dir), 'utf8'), BANK_NAME, `${kind}/${entry.name}`);
     }
   }
+});
+
+test('backend code uses neutral identifiers; only the scope guard knows bank names', () => {
+  const root = new URL('../', import.meta.url);
+  const files = [
+    ...readdirSync(root).filter((name) => name.endsWith('.js')),
+    ...readdirSync(new URL('lib/', root), { recursive: true })
+      .filter((name) => name.endsWith('.js'))
+      .map((name) => `lib/${name}`),
+  ].filter((name) => name !== 'lib/chat/scopeGuard.js');
+  assert.ok(files.length > 20);
+  for (const name of files)
+    assert.doesNotMatch(readFileSync(new URL(name, root), 'utf8'), /blue[-_:]|x-blue|red/i, name);
 });
 
 test('every shared tool returns neutral data and ignores any interface hint', () => {

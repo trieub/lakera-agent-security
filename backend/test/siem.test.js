@@ -85,7 +85,7 @@ test('SIEM gửi bulk NDJSON tới Elasticsearch, tạo ECS event và loại b�
     }
     if (req.method === 'GET' && req.url === '/_cluster/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ cluster_name: 'bank-es', status: 'green', number_of_nodes: 1 }));
+      res.end(JSON.stringify({ cluster_name: 'demo-es', status: 'green', number_of_nodes: 1 }));
       return;
     }
     res.writeHead(404).end();
@@ -152,7 +152,7 @@ test('SIEM gửi bulk NDJSON tới Elasticsearch, tạo ECS event và loại b�
     const status = await probeSiem();
     assert.equal(status.enabled, true);
     assert.equal(status.online, true);
-    assert.equal(status.clusterName, 'bank-es');
+    assert.equal(status.clusterName, 'demo-es');
     assert.equal(status.clusterStatus, 'green');
     assert.equal(status.kibanaUrl, 'http://localhost:5601');
     assert.equal(status.url, es.url);

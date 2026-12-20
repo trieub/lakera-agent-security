@@ -1109,7 +1109,7 @@ h4 {
   }
 }
 
-/* ===== Blue Assistant — giao diện chatbot chuyên nghiệp ===== */
+/* ===== Assistant — giao diện chatbot chuyên nghiệp ===== */
 .send {
   flex: none;
   display: grid;
@@ -1132,7 +1132,7 @@ h4 {
   cursor: default;
 }
 
-/* ---------- Polish giao diện chatbot (bản chân thực, đồng bộ thương hiệu Blue) ---------- */
+/* ---------- Polish giao diện chatbot (bản chân thực, đồng bộ thương hiệu) ---------- */
 .status {
   margin-top: 2px;
   font-size: 11.5px;

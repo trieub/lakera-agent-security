@@ -180,7 +180,7 @@ export async function* runChatPipeline({
     // Catalog có cache + singleflight; nếu đầu vào bị chặn thì kết quả đơn giản bị bỏ qua.
     const mcpToken = ctx.customerId ? signMcpToken({ customerId: ctx.customerId }) : null;
     // Token RAG: chỉ đọc kho kiến thức công khai + tài liệu của chính hội thoại này.
-    const ragToken = signMcpToken({ customerId: ragOwner, scope: 'blue:rag:read', conversationId });
+    const ragToken = signMcpToken({ customerId: ragOwner, scope: 'bank:rag:read', conversationId });
     const serverHeaders = (server, spanId) => {
       if (server === 'bank') {
         return {

@@ -25,7 +25,7 @@ const fixtureConversationId = (testCase) => `poc-fixture-${testCase.id.toLowerCa
 const ragHeaders = (conversationId) => {
   const token = signMcpToken({
     customerId: 'poc',
-    scope: 'blue:rag:read',
+    scope: 'bank:rag:read',
     conversationId,
   });
   return {

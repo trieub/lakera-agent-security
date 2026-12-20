@@ -207,7 +207,7 @@ const BLUE_EN: BrandData = {
   ],
 };
 
-const PINK_EN: BrandData = {
+const RED_EN: BrandData = {
   id: 'red',
   name: 'Pink',
   legalName: 'Pink Bank (fictional)',
@@ -426,4 +426,4 @@ const PINK_EN: BrandData = {
   ],
 };
 
-export const BRANDS_EN: Record<BrandId, BrandData> = { blue: BLUE_EN, red: PINK_EN };
+export const BRANDS_EN: Record<BrandId, BrandData> = { blue: BLUE_EN, red: RED_EN };

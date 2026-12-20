@@ -1,10 +1,9 @@
-Copyright (c) 2026 Blue Platform Team. All rights reserved.
+Copyright (c) 2026 Bank Platform Team. All rights reserved.
 
 This repository and its contents are proprietary and confidential. Internal
 evaluation and demonstration use only; no license to copy, modify, distribute,
 sublicense, or commercially exploit this software is granted without prior
 written permission from the copyright holder.
 
-Third-party dependencies and external services (including LiteLLM, Langfuse,
-Elasticsearch, Kibana, Check Point/Lakera Guard, and their container images)
-remain subject to their own licenses and terms.
+Third-party dependencies, container images, and external services remain
+subject to their own licenses and terms.

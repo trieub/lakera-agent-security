@@ -1,5 +1,5 @@
 // Guards the shared left navigation rail contract between the Guardrail Console (/console) and the POC
-// workbench (/poc): same width, rhythm, brand/theme tokens and Pink skin so switching surfaces is seamless.
+// workbench (/poc): same width, rhythm, brand/theme tokens and red skin so switching surfaces is seamless.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
@@ -12,7 +12,7 @@ const pocShell = read('../src/styles/poc-shell.css');
 const pocMotion = read('../src/styles/poc-motion.css');
 const pocLight = read('../src/styles/poc-light.css');
 const pocDark = read('../src/styles/poc-guardlab.css');
-const pocPink = read('../src/styles/poc-red.css');
+const pocSkinRed = read('../src/styles/poc-skin-red.css');
 const pocHtml = read('../index.html');
 const pocBoot = read('../public/boot.js');
 const pocApp = read('../src/poc/PocApp.tsx');
@@ -45,7 +45,7 @@ test('console and POC rails share the same width, padding and control sizes', ()
   assert.match(pocShell, /@media \(max-width: 960px\)/);
 });
 
-test('console and POC use identical Blue and Pink nav tokens in both themes', () => {
+test('console and POC use identical blue and red nav tokens in both themes', () => {
   const blueLight = {
     'nav-bg': '#0a2347',
     'nav-ink': '#b9c7dc',
@@ -84,20 +84,20 @@ test('console and POC use identical Blue and Pink nav tokens in both themes', ()
     'nav-tip': '#3a2427',
   };
   for (const [name, value] of Object.entries(blueLight)) {
-    expectToken(pocLight, name, value, 'POC Blue light');
-    expectToken(consoleCss, name, value, 'Console Blue light');
+    expectToken(pocLight, name, value, 'POC blue light');
+    expectToken(consoleCss, name, value, 'Console blue light');
   }
   for (const [name, value] of Object.entries(blueDark)) {
-    expectToken(pocDark, name, value, 'POC Blue dark');
-    expectToken(consoleCss, name, value, 'Console Blue dark');
+    expectToken(pocDark, name, value, 'POC blue dark');
+    expectToken(consoleCss, name, value, 'Console blue dark');
   }
   for (const [name, value] of Object.entries(redLight)) {
-    expectToken(pocLight, name, value, 'POC Pink light');
-    expectToken(consoleCss, name, value, 'Console Pink light');
+    expectToken(pocLight, name, value, 'POC red light');
+    expectToken(consoleCss, name, value, 'Console red light');
   }
   for (const [name, value] of Object.entries(redDark)) {
-    expectToken(pocDark, name, value, 'POC Pink dark');
-    expectToken(consoleCss, name, value, 'Console Pink dark');
+    expectToken(pocDark, name, value, 'POC red dark');
+    expectToken(consoleCss, name, value, 'Console red dark');
   }
   for (const shared of [
     'rgba(215, 25, 32, 0.1)',
@@ -113,7 +113,7 @@ test('console and POC use identical Blue and Pink nav tokens in both themes', ()
     'linear-gradient(135deg, #e0241a, #d71920 65%)',
   ]) {
     assert.ok(consoleCss.includes(shared), `console rail skin includes ${shared}`);
-    assert.ok(pocPink.includes(shared), `POC Pink skin includes ${shared}`);
+    assert.ok(pocSkinRed.includes(shared), `POC red skin includes ${shared}`);
   }
 });
 

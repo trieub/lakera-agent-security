@@ -2,7 +2,7 @@
 
 A reference implementation of a guarded banking assistant. It shows how to put **Lakera Guard** and deterministic controls around a local LLM, and how to prove that they work.
 
-> **Status: 1.5.0, release candidate for internal, private-network use.** `/console` and `/poc` have no login of their own and the demo customer sign-in has no password. Do not expose the stack to the Internet before completing the [hardening checklist](docs/SECURITY.md#5-production-hardening-checklist). All data is sample data; this is not an official Blue or Pink website.
+> **Status: 1.5.0, release candidate for internal, private-network use.** `/console` and `/poc` have no login of their own and the demo customer sign-in has no password. Do not expose the stack to the Internet before completing the [hardening checklist](docs/SECURITY.md#5-production-hardening-checklist). All data is sample data; this is not the website of any real bank.
 
 ## What is inside
 
@@ -12,7 +12,7 @@ A reference implementation of a guarded banking assistant. It shows how to put *
 | POC workbench | `/poc` | 50 test cases (38 executable, 12 evidence checklists) run with and without the guardrail, public attack datasets, latency baseline, CSV/JSON export |
 | Guardrail Console | `/console/` | Lakera connection, policy, quick check and audit log |
 
-Blue and Pink are interface skins. Backend, data, prompts and knowledge base are shared and brand-neutral.
+The interface ships with two bank skins. Backend, data, prompts and knowledge base are shared and brand-neutral.
 
 ## Architecture
 

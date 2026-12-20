@@ -29,7 +29,7 @@ async function guestMcpTools({ language }, { trace, signal, ragConversationId })
   const tools = discovered.filter((tool) => tool.server !== 'bank');
   const ragToken = signMcpToken({
     customerId: 'poc',
-    scope: 'blue:rag:read',
+    scope: 'bank:rag:read',
     conversationId: ragConversationId || trace.conversationId,
   });
   return {

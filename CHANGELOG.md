@@ -10,9 +10,10 @@ Upgrade steps: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#upgrading-from-140).
 
 ### Breaking
 
-- **One backend and one data set for both skins (ADR 0013).** Blue and Pink differ only in the interface. `backend/data/{bank,public,knowledge}` holds one brand-neutral set; the `brand` request parameter, the `x-bank-brand` header and the `brand` response fields are gone. Switching skin keeps the chat, demo session and POC results.
-- **Runtime names use `bank-` instead of `bank-`:** A2A service and key aliases (`bank-agent`, `bank-backend`), model groups (`bank-chat/*`, `bank-rag/*`), Langfuse project, SIEM index prefix (`bank-security*`), guardrail names, Helm chart and images.
-- **MCP tool names drop the `bank_` prefix:** servers are `public`, `bank` and `rag` (`public-get_products`, `bank-get_my_profile`, `rag-search_knowledge_base`).
+- **One backend and one data set for both skins (ADR 0013).** The two skins differ only in the interface. `backend/data/{bank,public,knowledge}` holds one brand-neutral set; the `brand` request parameter, request header and response fields are gone. Switching skin keeps the chat, demo session and POC results.
+- **Runtime names use the neutral `bank-` prefix:** A2A service and key aliases (`bank-agent`, `bank-backend`), model groups (`bank-chat/*`, `bank-rag/*`), Langfuse project, SIEM index prefix (`bank-security*`), guardrail names, Helm chart and images.
+- **MCP tool names drop the brand prefix:** servers are `public`, `bank` and `rag` (`public-get_products`, `bank-get_my_profile`, `rag-search_knowledge_base`).
+- **Internal headers, token scopes and skin ids are neutral:** `x-bank-*` headers, `bank:customer:read`, `bank:rag:read|write` and `bank:admin:reset` scopes, skin ids `blue` and `red`. Services from 1.4.0 and 1.5.0 reject each other's tokens.
 
 ### Added
 
@@ -40,7 +41,8 @@ Upgrade steps: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#upgrading-from-140).
 - `./scripts/bootstrap.sh` without `--full` no longer disconnects Langfuse and Elasticsearch that are already running. A switched-off integration shows **Disabled** instead of an error.
 - A custom `SYSTEM_PROMPT` no longer removes the scope and document rules from the English prompt.
 - The RAG service removes seeded documents whose source file no longer exists.
-- Vietnamese marks are no longer clipped in hero headings, the Pink header stays inside the page, and the demo notice is visible on phones.
+- Vietnamese marks are no longer clipped in hero headings, the header of the second skin stays inside the page, and the demo notice is visible on phones.
+- Hero arrows no longer cover the slide text on screens up to 1320px wide, and the logo label for screen readers follows the selected language.
 - Switching language no longer remounts content or shifts the layout.
 
 ### Security

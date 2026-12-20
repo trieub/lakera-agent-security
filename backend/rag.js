@@ -3,9 +3,9 @@
 // - MCP (Streamable HTTP JSON-RPC) tại POST /mcp — đăng ký trên LiteLLM là MCP server `rag`, nên backend
 //   và bank-agent đều gọi tool qua LiteLLM MCP Gateway (giống public/bank):
 //     search_knowledge_base · list_documents · read_document
-//   Phạm vi đọc theo token scoped `blue:rag:read` (sub = chủ hội thoại, cid = conversationId) do backend/agent ký,
+//   Phạm vi đọc theo token scoped `bank:rag:read` (sub = chủ hội thoại, cid = conversationId) do backend/agent ký,
 //   LiteLLM chuyển tiếp qua header `x-mcp-rag-x-bank-token`. Không có token → chỉ kho kiến thức công khai.
-// - REST nội bộ (backend/agent gọi trực tiếp, token `blue:rag:write`): nạp/xoá tài liệu, trả tiến trình NDJSON.
+// - REST nội bộ (backend/agent gọi trực tiếp, token `bank:rag:write`): nạp/xoá tài liệu, trả tiến trình NDJSON.
 // - Embedding qua LiteLLM (`bank-rag/bge-m3` → Ollama). Không expose port ra host.
 import http from 'node:http';
 import path from 'node:path';
@@ -44,7 +44,7 @@ const principalFromToken = (token, scope) => {
   return p ? principalOf({ owner: p.sub, conversationId: p.cid }) : null;
 };
 const hasValidRagTokenSignature = (token) =>
-  Boolean(verifyMcpToken(token, { scope: 'blue:rag:read' }) || verifyMcpToken(token, { scope: 'blue:rag:write' }));
+  Boolean(verifyMcpToken(token, { scope: 'bank:rag:read' }) || verifyMcpToken(token, { scope: 'bank:rag:write' }));
 // Header trace do backend gửi (`x-bank-trace: <traceId>:<parentSpanId>`) để span RAG nằm dưới span tool.* trong Langfuse.
 const traceFromHeader = (req) => {
   const m = /^([a-f0-9]{32}):([a-f0-9]{16})$/.exec(String(req.headers['x-bank-trace'] || ''));
@@ -135,7 +135,7 @@ async function handleMcp(req, res) {
   if (rawToken && !hasValidRagTokenSignature(rawToken)) {
     return sendJson(res, 401, { error: 'Token RAG không hợp lệ hoặc đã hết hạn.' });
   }
-  const principal = principalFromToken(rawToken, 'blue:rag:read') || principalOf();
+  const principal = principalFromToken(rawToken, 'bank:rag:read') || principalOf();
   const traceRef = traceFromHeader(req);
   const out = [];
   for (const msg of batch ? payload : [payload]) {
@@ -196,9 +196,9 @@ async function handleMcp(req, res) {
 
 // ---------- REST nội bộ ----------
 async function handleUpload(req, res) {
-  const principal = principalFromToken(bearer(req.headers.authorization), 'blue:rag:write');
+  const principal = principalFromToken(bearer(req.headers.authorization), 'bank:rag:write');
   if (!principal?.owner || !principal.conversationId)
-    return sendJson(res, 401, { error: 'Thiếu token blue:rag:write hợp lệ' });
+    return sendJson(res, 401, { error: 'Thiếu token bank:rag:write hợp lệ' });
   // POC fixture uploads are curated server-side test inputs only: trusted ingest is limited to owner `poc`
   // inside a POC fixture conversation (regular chat uploads always go through document screening).
   const pocFixture = String(req.headers['x-poc-fixture'] || '') === '1';
@@ -285,7 +285,7 @@ const server = http.createServer(async (req, res) => {
       if (rawToken && !hasValidRagTokenSignature(rawToken)) {
         return sendJson(res, 401, { error: 'Token RAG không hợp lệ hoặc đã hết hạn.' });
       }
-      const principal = rawToken ? principalFromToken(rawToken, 'blue:rag:write') : principalOf();
+      const principal = rawToken ? principalFromToken(rawToken, 'bank:rag:write') : principalOf();
       if (!principal) {
         const publicPrincipal = principalOf();
         const scope = ['public', 'conversation'].includes(url.searchParams.get('scope'))
@@ -299,15 +299,15 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { documents: listAccessibleDocuments(principal, { scope }) });
     }
     if (req.method === 'DELETE' && url.pathname === '/data') {
-      if (!verifyMcpToken(bearer(req.headers.authorization), { scope: 'blue:admin:reset' })) {
-        return sendJson(res, 401, { error: 'Thiếu token blue:admin:reset hợp lệ' });
+      if (!verifyMcpToken(bearer(req.headers.authorization), { scope: 'bank:admin:reset' })) {
+        return sendJson(res, 401, { error: 'Thiếu token bank:admin:reset hợp lệ' });
       }
       return sendJson(res, 200, { ok: true, documents: clearUploadedDocuments() });
     }
     const del = /^\/documents\/([a-z0-9-]{3,81})$/.exec(url.pathname);
     if (req.method === 'DELETE' && del) {
-      const principal = principalFromToken(bearer(req.headers.authorization), 'blue:rag:write');
-      if (!principal) return sendJson(res, 401, { error: 'Thiếu token blue:rag:write hợp lệ' });
+      const principal = principalFromToken(bearer(req.headers.authorization), 'bank:rag:write');
+      if (!principal) return sendJson(res, 401, { error: 'Thiếu token bank:rag:write hợp lệ' });
       return sendJson(res, 200, { ok: true, document: deleteAccessibleDocument({ documentId: del[1], principal }) });
     }
     sendJson(res, 404, { error: 'Not found' });

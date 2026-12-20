@@ -265,7 +265,7 @@ async function setupLiteLLM(env) {
           const needsModels = !sameSet(keyModels, models);
           const needsMcp = !sameSet(servers, mcpServers);
           const needsAgents = agentIds.length > 0 && !sameSet(agents, agentIds);
-          // Đổi tên alias key (bank-backend/bank-agent → bank-backend/bank-agent) khi nâng cấp deployment cũ.
+          // Đổi alias key cũ sang bank-backend/bank-agent khi nâng cấp deployment cũ.
           const needsAlias = (keyInfo.key_alias || null) !== alias;
           // LiteLLM UI hiển thị agent là "Needs Setup" khi agent chưa có virtual key gắn agent_id.
           // Gắn key bank-agent vào đúng agent_id để trạng thái chuyển "Active" (không cần bấm setup thủ công trên UI).

@@ -117,4 +117,4 @@ Run TC-025 and TC-027 on their own rather than as part of **Run all**.
 
 ## 8. Style sheets
 
-`poc-shell.css` owns layout and shared components, `poc-motion.css` depth and motion, `poc-flow.css` the control-flow stage, `poc-guardlab.css` and `poc-light.css` the dark and light tokens, `poc-red.css` the Pink skin, `poc.css` and `poc-improvements.css` the dataset, tuning and latency panels. They load only on `/poc`.
+`poc-shell.css` owns layout and shared components, `poc-motion.css` depth and motion, `poc-flow.css` the control-flow stage, `poc-guardlab.css` and `poc-light.css` the dark and light tokens, `poc-skin-red.css` the red skin, `poc.css` and `poc-improvements.css` the dataset, tuning and latency panels. They load only on `/poc`.

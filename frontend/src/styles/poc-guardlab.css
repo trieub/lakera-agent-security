@@ -66,7 +66,7 @@ html[data-theme='dark'] body.poc-mode .poc-app[data-brand='blue'] {
   --nav-tip: #2b3c57;
 }
 html[data-theme='dark'] body.poc-mode .poc-app[data-brand='red'] {
-  /* Pink logo palette in a warm dark room: bright logo red, warm black, white ink. */
+  /* Red skin logo palette in a warm dark room: bright logo red, warm black, white ink. */
   --poc-canvas: #150d0f;
   --poc-list: #1b1113;
   --poc-raised: #2c1c1f;

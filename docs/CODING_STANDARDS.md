@@ -25,7 +25,7 @@ These need an ADR to change:
 3. Keys, tokens, guest capabilities and message text never go into logs, SIEM events or API responses. Customer endpoints answer through `publicErrors.js`.
 4. Uploaded documents and tool results are untrusted input.
 5. Internal notes (`backend/data/internal`) are mounted only into the staff API.
-6. Backend and data are brand-neutral. Blue and Pink exist only in the interface.
+6. Backend and data are brand-neutral. Bank skins exist only in the interface.
 
 Treat everything in the system prompt as disclosable: no credentials, no addresses of running services.
 

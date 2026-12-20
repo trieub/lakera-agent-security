@@ -367,8 +367,8 @@ test('DELETE /data chỉ nhận token reset và xoá lịch sử hội thoại c
     });
   assert.ok(files().length > 0);
   assert.equal((await fetch(`${agentUrl}/data`, { method: 'DELETE' })).status, 401);
-  assert.equal((await wipe('blue:rag:write')).status, 401);
+  assert.equal((await wipe('bank:rag:write')).status, 401);
   assert.ok(files().length > 0);
-  assert.equal((await wipe('blue:admin:reset')).status, 200);
+  assert.equal((await wipe('bank:admin:reset')).status, 200);
   assert.deepEqual(files(), []);
 });

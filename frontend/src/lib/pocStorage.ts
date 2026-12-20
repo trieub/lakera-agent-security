@@ -42,12 +42,16 @@ export const emptySession = (epoch = ''): PocSession => ({
 // One workbench state for every interface skin; the per-skin v5 records are read once as legacy settings.
 export const POC_STORAGE_KEY = 'bank-poc-dashboard-v6';
 export const POC_SESSION_STORAGE_KEY = 'bank-poc-session-v2';
-export const LEGACY_STORAGE_KEYS = [
-  'bank-poc-dashboard-v5:blue',
-  'bank-poc-dashboard-v5:red',
-  'bank-poc-dashboard-v4',
-  'bank-poc-dashboard-v3',
-  'bank-poc-dashboard-v2',
+const PER_SKIN_V5_PREFIX = 'bank-poc-dashboard-v5:';
+const LEGACY_STORAGE_KEYS = ['bank-poc-dashboard-v4', 'bank-poc-dashboard-v3', 'bank-poc-dashboard-v2'];
+
+/** Older settings records present in `keys`, newest format first. */
+export const legacyStorageKeys = (keys: string[]): string[] => [
+  ...keys
+    .filter((key) => key.startsWith(PER_SKIN_V5_PREFIX))
+    .sort()
+    .reverse(),
+  ...LEGACY_STORAGE_KEYS.filter((key) => keys.includes(key)),
 ];
 
 const asRecord = <T extends object>(value: unknown): T =>

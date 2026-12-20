@@ -67,8 +67,8 @@ test('probeLangfuse gọi /api/public/health và không trả secret key', async
   try {
     process.env.LANGFUSE_HOST = mock.url;
     process.env.LANGFUSE_PUBLIC_URL = 'http://localhost:3005';
-    process.env.LANGFUSE_PUBLIC_KEY = 'pk-lf-bank-test-public';
-    process.env.LANGFUSE_SECRET_KEY = 'sk-lf-bank-test-super-secret';
+    process.env.LANGFUSE_PUBLIC_KEY = 'pk-lf-demo-test-public';
+    process.env.LANGFUSE_SECRET_KEY = 'sk-lf-demo-test-super-secret';
     process.env.LANGFUSE_TIMEOUT_MS = '1000';
     const status = await probeLangfuse();
     assert.equal(status.online, true);
@@ -77,11 +77,11 @@ test('probeLangfuse gọi /api/public/health và không trả secret key', async
     assert.equal(status.url, 'http://localhost:3005');
     assert.equal(status.configured, true);
     assert.ok(status.latencyMs >= 0);
-    assert.ok(!JSON.stringify(status).includes('sk-lf-bank-test-super-secret'));
+    assert.ok(!JSON.stringify(status).includes('sk-lf-demo-test-super-secret'));
     const pub = langfusePublicInfo();
     assert.equal(pub.keysConfigured, true);
-    assert.ok(!JSON.stringify(pub).includes('sk-lf-bank-test-super-secret'));
-    assert.match(pub.publicKeyMasked, /^pk-lf-vi/);
+    assert.ok(!JSON.stringify(pub).includes('sk-lf-demo-test-super-secret'));
+    assert.match(pub.publicKeyMasked, /^pk-lf-de/);
   } finally {
     await mock.close();
   }

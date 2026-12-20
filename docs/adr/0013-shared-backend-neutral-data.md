@@ -5,17 +5,17 @@
 
 ## Context
 
-Blue and Pink had separate demo data, prompts, knowledge bases and scoping, selected by a `brand` value carried through every API, token and store. The two data sets were near copies, every change had to be made twice, and a missing `brand` silently fell back to Blue.
+The two bank skins had separate demo data, prompts, knowledge bases and scoping, selected by a `brand` value carried through every API, token and store. The two data sets were near copies, every change had to be made twice, and a missing `brand` silently fell back to the first bank.
 
 ## Decision
 
 - The backend has no notion of brand. One data set, tool set, prompt, knowledge base and POC catalog serve every client, worded without bank names, apps or hotlines.
-- Blue/Pink is a presentation preference in the frontend and console (`bank-demo-brand`): colours, logo, marketing copy, assistant display name and hotline.
+- The skin is a presentation preference in the frontend and console (`bank-demo-brand`): colours, logo, marketing copy, assistant display name and hotline.
 - Access control is unchanged: conversations and documents stay scoped by customer, guest capability or `a2a`, plus conversationId.
 - The knowledge-base seeder deletes seeded (`kb-*`, public) documents whose source file is gone.
 
 ## Consequences
 
 - Switching skin keeps the demo session, chat history and POC results.
-- The assistant answers with neutral product names and figures, which can differ from the marketing cards on the Pink page.
+- The assistant answers with neutral product names and figures, which can differ from the marketing cards of a skin.
 - Serving two banks with genuinely different data needs separate deployments, not a request parameter.

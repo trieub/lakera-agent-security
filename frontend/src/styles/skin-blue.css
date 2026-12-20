@@ -1,43 +1,43 @@
 /* Blue skin polish — visual refinement only (brand-inspired layout, no real banking functions are cloned). */
 .site[data-brand='blue'] {
-  --brand-blue: #0057a8;
-  --brand-blue-deep: #043f7c;
-  --brand-navy: #042b5c;
-  --brand-orange: #f58220;
-  --brand-orange-deep: #dc6d0d;
-  --brand-gold: #ffc20e;
-  --brand-ink: #152238;
-  --brand-muted: #62708a;
-  --brand-line: #e3ebf6;
-  --brand-mist: #f4f8fe;
+  --bank-blue: #0057a8;
+  --bank-blue-deep: #043f7c;
+  --bank-navy: #042b5c;
+  --bank-orange: #f58220;
+  --bank-orange-deep: #dc6d0d;
+  --bank-gold: #ffc20e;
+  --bank-ink: #152238;
+  --bank-muted: #62708a;
+  --bank-line: #e3ebf6;
+  --bank-mist: #f4f8fe;
 
-  --blue: var(--brand-blue);
-  --blue-dark: var(--brand-blue-deep);
-  --navy: var(--brand-navy);
-  --orange: var(--brand-orange);
-  --orange-dark: var(--brand-orange-deep);
-  --yellow: var(--brand-gold);
-  --ink: var(--brand-ink);
-  --muted: var(--brand-muted);
-  --line: var(--brand-line);
-  --bg-alt: var(--brand-mist);
-  --brand-primary: var(--brand-blue);
-  --brand-primary-strong: var(--brand-blue-deep);
-  --brand-navy: var(--brand-navy);
-  --brand-accent: var(--brand-orange);
-  --text-primary: var(--brand-ink);
-  --text-muted: var(--brand-muted);
+  --blue: var(--bank-blue);
+  --blue-dark: var(--bank-blue-deep);
+  --navy: var(--bank-navy);
+  --orange: var(--bank-orange);
+  --orange-dark: var(--bank-orange-deep);
+  --yellow: var(--bank-gold);
+  --ink: var(--bank-ink);
+  --muted: var(--bank-muted);
+  --line: var(--bank-line);
+  --bg-alt: var(--bank-mist);
+  --brand-primary: var(--bank-blue);
+  --brand-primary-strong: var(--bank-blue-deep);
+  --brand-navy: var(--bank-navy);
+  --brand-accent: var(--bank-orange);
+  --text-primary: var(--bank-ink);
+  --text-muted: var(--bank-muted);
   --surface-1: #f8fbff;
   --surface-2: #eef5fe;
-  --border-subtle: var(--brand-line);
+  --border-subtle: var(--bank-line);
   --border-strong: #c4d9f2;
 
   background: #fff;
-  color: var(--brand-ink);
+  color: var(--bank-ink);
 }
 .site[data-brand='blue'] ::selection {
   background: rgba(0, 87, 168, 0.16);
-  color: var(--brand-navy);
+  color: var(--bank-navy);
 }
 .site[data-brand='blue'] .section-head h2 {
   position: relative;
@@ -50,7 +50,7 @@
   width: 44px;
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--brand-blue), var(--brand-orange));
+  background: linear-gradient(90deg, var(--bank-blue), var(--bank-orange));
 }
 .site[data-brand='blue'] .section-head {
   margin-bottom: 34px;
@@ -105,10 +105,10 @@
   color: #fff;
 }
 .site[data-brand='blue'] .segments button.active::after {
-  background: linear-gradient(90deg, var(--brand-gold), var(--brand-orange));
+  background: linear-gradient(90deg, var(--bank-gold), var(--bank-orange));
 }
 .site[data-brand='blue'] .hotline {
-  color: var(--brand-gold);
+  color: var(--bank-gold);
   background: rgba(255, 194, 14, 0.1);
   border: 1px solid rgba(255, 194, 14, 0.22);
   border-radius: 999px;
@@ -138,13 +138,13 @@
   bottom: 17px;
   height: 2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--brand-blue), var(--brand-orange));
+  background: linear-gradient(90deg, var(--bank-blue), var(--bank-orange));
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--motion-base) var(--ease-standard);
 }
 .site[data-brand='blue'] .nav-item:hover .nav-link {
-  color: var(--brand-blue);
+  color: var(--bank-blue);
   border-bottom-color: transparent;
 }
 .site[data-brand='blue'] .nav-item:hover .nav-link::after {
@@ -158,7 +158,7 @@
   padding-bottom: 30px;
 }
 .site[data-brand='blue'] .mega-col h4 {
-  color: var(--brand-blue);
+  color: var(--bank-blue);
   letter-spacing: 0.55px;
 }
 .site[data-brand='blue'] .mega-col a {
@@ -167,7 +167,7 @@
   transition: color var(--motion-fast) var(--ease-standard);
 }
 .site[data-brand='blue'] .mega-col a:hover {
-  color: var(--brand-blue);
+  color: var(--bank-blue);
 }
 .site[data-brand='blue'] .mega-promo {
   position: relative;
@@ -188,7 +188,7 @@
   pointer-events: none;
 }
 .site[data-brand='blue'] .mega-promo span {
-  color: var(--brand-gold);
+  color: var(--bank-gold);
   letter-spacing: 0.6px;
 }
 .site[data-brand='blue'] .mega-promo p {
@@ -199,7 +199,7 @@
 .site[data-brand='blue'] .logo-blue {
   flex: none;
 }
-.site[data-brand='blue'] .logo-bank-img {
+.site[data-brand='blue'] .logo-blue-img {
   display: block;
   width: auto;
   height: 40px;
@@ -209,15 +209,15 @@
   height: 42px;
   border-radius: 12px;
   background: #f2f7fd;
-  color: var(--brand-blue);
+  color: var(--bank-blue);
   border: 1px solid #e1edf9;
 }
 .site[data-brand='blue'] .mainbar-actions .icon-btn:hover {
   background: #e7f1fc;
-  color: var(--brand-blue-deep);
+  color: var(--bank-blue-deep);
 }
 .site[data-brand='blue'] .btn-orange {
-  background: linear-gradient(135deg, #ff9b2f 0%, var(--brand-orange) 55%, #e96f10 100%);
+  background: linear-gradient(135deg, #ff9b2f 0%, var(--bank-orange) 55%, #e96f10 100%);
   color: #fff;
   box-shadow: 0 8px 20px rgba(245, 130, 32, 0.32);
   border-radius: 999px;
@@ -228,14 +228,14 @@
   box-shadow: 0 10px 24px rgba(245, 130, 32, 0.38);
 }
 .site[data-brand='blue'] .btn-blue {
-  background: linear-gradient(135deg, var(--brand-blue), #0a65c4);
+  background: linear-gradient(135deg, var(--bank-blue), #0a65c4);
   box-shadow: 0 5px 14px rgba(0, 87, 168, 0.22);
   border-radius: 999px;
 }
 
 /* Hero */
 .site[data-brand='blue'] .hero {
-  background: var(--brand-navy);
+  background: var(--bank-navy);
 }
 .site[data-brand='blue'] .hero-slide {
   position: relative;
@@ -305,7 +305,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--brand-gold);
+  background: var(--bank-gold);
   box-shadow: 0 0 10px rgba(255, 194, 14, 0.7);
 }
 .site[data-brand='blue'] .hero h1 {
@@ -334,7 +334,7 @@
 }
 .site[data-brand='blue'] .btn-ghost:hover {
   background: #fff;
-  color: var(--brand-navy);
+  color: var(--bank-navy);
   border-color: #fff;
 }
 .site[data-brand='blue'] .theme-orange .btn-orange {
@@ -358,7 +358,7 @@
   gap: 6px;
 }
 .site[data-brand='blue'] .hero-trust svg {
-  color: var(--brand-gold);
+  color: var(--bank-gold);
   filter: drop-shadow(0 1px 4px rgba(255, 194, 14, 0.35));
 }
 .site[data-brand='blue'] .hero-art {
@@ -414,7 +414,7 @@
 .site[data-brand='blue'] .art-card-2 {
   top: 124px;
   left: 184px;
-  background: linear-gradient(135deg, #ff9f2e, var(--brand-orange) 54%, #ffc20e);
+  background: linear-gradient(135deg, #ff9f2e, var(--bank-orange) 54%, #ffc20e);
   box-shadow: 0 26px 52px rgba(55, 26, 0, 0.32);
 }
 .site[data-brand='blue'] .art-card .brand {
@@ -456,7 +456,7 @@
 }
 .site[data-brand='blue'] .hero-arrow:hover {
   background: #fff;
-  color: var(--brand-blue);
+  color: var(--bank-blue);
   border-color: #fff;
 }
 .site[data-brand='blue'] .hero-dots {
@@ -470,7 +470,7 @@
 }
 .site[data-brand='blue'] .hero-dots button.active {
   width: 30px;
-  background: var(--brand-gold);
+  background: var(--bank-gold);
 }
 
 /* Quick actions */
@@ -497,20 +497,20 @@
   border-radius: 16px;
   background: linear-gradient(180deg, #f6faff, #e8f2fd);
   border: 1px solid #d8e7f8;
-  color: var(--brand-blue);
+  color: var(--bank-blue);
   box-shadow:
     inset 0 1px 0 #fff,
     0 3px 10px rgba(0, 87, 168, 0.08);
 }
 .site[data-brand='blue'] .quick-item:hover .quick-icon {
-  background: linear-gradient(135deg, var(--brand-blue), #0b6bd4);
+  background: linear-gradient(135deg, var(--bank-blue), #0b6bd4);
   color: #fff;
   border-color: transparent;
   box-shadow: 0 10px 22px rgba(0, 87, 168, 0.26);
   transform: translateY(-3px);
 }
 .site[data-brand='blue'] .quick-item:hover {
-  color: var(--brand-blue);
+  color: var(--bank-blue);
 }
 
 /* Products */
@@ -559,7 +559,7 @@
   background: linear-gradient(135deg, #0a5bb0, #1e7dde 55%, #3d9af0);
 }
 .site[data-brand='blue'] .c2 {
-  background: linear-gradient(135deg, var(--brand-orange), #ffb133 60%, var(--brand-gold));
+  background: linear-gradient(135deg, var(--bank-orange), #ffb133 60%, var(--bank-gold));
 }
 .site[data-brand='blue'] .c3 {
   background: linear-gradient(135deg, #042b5c, #0b4d91 55%, #1a6cc0);
@@ -613,7 +613,7 @@
   padding: 18px 18px 20px;
 }
 .site[data-brand='blue'] .product-body h3 {
-  color: var(--brand-navy);
+  color: var(--bank-navy);
   font-size: 17px;
   font-weight: 750;
   line-height: 1.3;
@@ -627,11 +627,11 @@
   font-weight: 700;
 }
 .site[data-brand='blue'] .link-arrow {
-  color: var(--brand-blue);
+  color: var(--bank-blue);
   font-weight: 700;
 }
 .site[data-brand='blue'] .link-arrow:hover {
-  color: var(--brand-orange-deep);
+  color: var(--bank-orange-deep);
 }
 
 /* Tabs */
@@ -644,7 +644,7 @@
   font-weight: 650;
 }
 .site[data-brand='blue'] .tabs button.active {
-  background: linear-gradient(135deg, var(--brand-blue), #0a65c4);
+  background: linear-gradient(135deg, var(--bank-blue), #0a65c4);
   color: #fff;
   box-shadow: 0 4px 12px rgba(0, 87, 168, 0.22);
 }
@@ -712,7 +712,7 @@
   transform: rotate(-6deg);
 }
 .site[data-brand='blue'] .p1 {
-  background: linear-gradient(135deg, #f58220, var(--brand-gold));
+  background: linear-gradient(135deg, #f58220, var(--bank-gold));
 }
 .site[data-brand='blue'] .p2 {
   background: linear-gradient(135deg, #063d7a, #0b6bd2 68%, #3ea2f5);
@@ -726,7 +726,7 @@
 }
 .site[data-brand='blue'] .promo-body h3,
 .site[data-brand='blue'] .news-body h3 {
-  color: var(--brand-ink);
+  color: var(--bank-ink);
   font-weight: 700;
 }
 .site[data-brand='blue'] .promo-body small {
@@ -766,7 +766,7 @@
   background: linear-gradient(135deg, #b42318, #e04b42 60%, #ff8a7a);
 }
 .site[data-brand='blue'] .n3 {
-  background: linear-gradient(135deg, var(--brand-orange), var(--brand-gold));
+  background: linear-gradient(135deg, var(--bank-orange), var(--bank-gold));
 }
 .site[data-brand='blue'] .news-cat {
   display: inline-flex;
@@ -832,7 +832,7 @@
   font-size: 14.5px;
 }
 .site[data-brand='blue'] .app-text li svg {
-  color: var(--brand-gold);
+  color: var(--bank-gold);
   filter: drop-shadow(0 1px 4px rgba(255, 194, 14, 0.35));
 }
 .site[data-brand='blue'] .store {
@@ -886,7 +886,7 @@
 }
 .site[data-brand='blue'] .ps-head b {
   font-size: 18px;
-  color: var(--brand-navy);
+  color: var(--bank-navy);
 }
 .site[data-brand='blue'] .ps-balance {
   position: relative;
@@ -931,7 +931,7 @@
   position: relative;
   overflow: hidden;
   border-radius: 16px;
-  background: linear-gradient(120deg, #ff9b2f, var(--brand-gold));
+  background: linear-gradient(120deg, #ff9b2f, var(--bank-gold));
   box-shadow: 0 8px 20px rgba(245, 130, 32, 0.28);
 }
 .site[data-brand='blue'] .ps-banner::after {
@@ -956,7 +956,7 @@
   background: #d5e0ef;
 }
 .site[data-brand='blue'] .ps-nav i.on {
-  background: var(--brand-blue);
+  background: var(--bank-blue);
 }
 
 /* Footer */
@@ -974,14 +974,14 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--brand-blue), #2b8ce8 45%, var(--brand-gold) 75%, var(--brand-orange));
+  background: linear-gradient(90deg, var(--bank-blue), #2b8ce8 45%, var(--bank-gold) 75%, var(--bank-orange));
 }
 .site[data-brand='blue'] .footer-top {
   gap: 30px;
   padding-top: 60px;
   padding-bottom: 42px;
 }
-.site[data-brand='blue'] .footer .logo-bank-img {
+.site[data-brand='blue'] .footer .logo-blue-img {
   height: 46px;
 }
 .site[data-brand='blue'] .footer-name {
@@ -1027,7 +1027,7 @@
     transform var(--motion-fast) var(--ease-standard);
 }
 .site[data-brand='blue'] .social:hover {
-  background: linear-gradient(135deg, var(--brand-orange), var(--brand-gold));
+  background: linear-gradient(135deg, var(--bank-orange), var(--bank-gold));
   border-color: transparent;
   transform: translateY(-2px);
 }
@@ -1036,7 +1036,7 @@
   font-size: 12.5px;
 }
 
-/* Chat widget (Blue) */
+/* Chat widget */
 
 /* Responsive */
 @media (max-width: 1080px) {

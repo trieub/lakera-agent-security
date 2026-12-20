@@ -7,7 +7,7 @@ import {
   parseSession,
   parseSettings,
   POC_SESSION_STORAGE_KEY,
-  LEGACY_STORAGE_KEYS,
+  legacyStorageKeys,
   POC_STORAGE_KEY,
   serializeSession,
   serializeSettings,
@@ -22,7 +22,7 @@ const SESSION_SAVE_DELAY_MS = 300;
 function readSettings(): PocSettings {
   let settings: PocSettings;
   try {
-    const legacy = LEGACY_STORAGE_KEYS.map((key) => localStorage.getItem(key)).find((value) => value !== null) ?? null;
+    const legacy = legacyStorageKeys(Object.keys(localStorage)).map((key) => localStorage.getItem(key))[0] ?? null;
     settings = parseSettings(localStorage.getItem(POC_STORAGE_KEY), legacy);
   } catch {
     settings = { prefs: { ...DEFAULT_PREFS }, guardModes: {}, promptOverrides: {} };
@@ -56,7 +56,7 @@ function writeSettings(settings: PocSettings) {
 // The current key is written by the settings effect; older records (and the results they held) are dropped here.
 function removeLegacyStorage() {
   try {
-    for (const key of LEGACY_STORAGE_KEYS) localStorage.removeItem(key);
+    for (const key of legacyStorageKeys(Object.keys(localStorage))) localStorage.removeItem(key);
   } catch {
     /* storage blocked */
   }

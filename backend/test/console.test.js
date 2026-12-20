@@ -519,7 +519,7 @@ test('khôi phục mặc định: xoá mọi kho dữ liệu, báo đúng phần
       calls.map(({ method, url }) => `${method} ${url}`),
       ['DELETE /data', 'DELETE /data']
     );
-    const scope = { scope: 'blue:admin:reset' };
+    const scope = { scope: 'bank:admin:reset' };
     for (const call of calls) assert.ok(verifyMcpToken(call.authorization.replace('Bearer ', ''), scope));
 
     await service.close();

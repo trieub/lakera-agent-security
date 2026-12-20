@@ -1,5 +1,5 @@
 /* TC-025 / TC-026 / TC-027 enhancements: dataset metrics, tuning workbench and latency evidence.
-   Uses the shared GuardLab theme variables so light, dark, Blue and Pink all stay consistent. */
+   Uses the shared GuardLab theme variables so light, dark and both bank skins stay consistent. */
 
 /* ---------- TC-025 dataset panel ---------- */
 .poc-dataset-head > div:first-child {

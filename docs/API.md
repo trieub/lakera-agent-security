@@ -12,7 +12,7 @@
 - **Errors:** `{ "error": "message" }` with HTTP status (`400` validation, `401` session, `403` ownership, `404`, `413` size, `415` type, `429/502/504` upstream). Customer endpoints replace upstream failures with generic copy and `code: "service_unavailable"`, and status/event payloads omit internal URLs and raw errors; details are in server logs. Chat stream reports mid-stream errors as `{ "error": "..." }` NDJSON and ends.
 - **Limits:** chat body 64 KB, feedback 4 KB, upload raw ≤ `RAG_MAX_UPLOAD_BYTES` (5 MB default, edge 8 MB), JSON body caps in console/POC; request timeout 300 s at edge.
 - **Security headers:** CSP (self only), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP; optional HSTS with `ENABLE_HSTS=true`.
-- **One backend for both skins:** Blue/Pink is a frontend preference only. Prompts, tools, data, sessions, conversations and knowledge base are shared; a `brand` parameter sent by an older client is ignored. Language `vi|en` is shared by Chat, POC and Console; Chat and POC APIs accept `language`/`?language=` (default `vi`).
+- **One backend for both skins:** the skin is a frontend preference only. Prompts, tools, data, sessions, conversations and knowledge base are shared; a `brand` parameter sent by an older client is ignored. Language `vi|en` is shared by Chat, POC and Console; Chat and POC APIs accept `language`/`?language=` (default `vi`).
 
 ## 2. Chat and Session API (`backend/server.js`)
 
@@ -42,10 +42,10 @@
 | POST | `/documents` | Ingest a raw document (`X-File-Name`, optional `X-Bank-Trace-Id`, `X-Poc-Fixture`; streams NDJSON progress). Screens once through Lakera/local scanner, extracts, chunks, embeds via LiteLLM. |
 | GET | `/documents?scope=public\|conversation` | List accessible document metadata |
 | DELETE | `/documents/:id` | Delete owned document |
-| DELETE | `/data` | Delete every uploaded document, keep the public knowledge base (token scope `blue:admin:reset`) |
+| DELETE | `/data` | Delete every uploaded document, keep the public knowledge base (token scope `bank:admin:reset`) |
 | POST | `/mcp` | Streamable HTTP JSON-RPC: `initialize`, `tools/list`, `tools/call` (`search_knowledge_base`, `list_documents`, `read_document`) |
 
-Owner and conversation come from the backend-signed HS256 bearer token (`blue:rag:write` for REST, `blue:rag:read` for MCP), never from headers or query parameters; without a token only the public knowledge base is readable.
+Owner and conversation come from the backend-signed HS256 bearer token (`bank:rag:write` for REST, `bank:rag:read` for MCP), never from headers or query parameters; without a token only the public knowledge base is readable.
 
 Allowed types: `pdf`, `docx`, `txt`, `md/markdown`, `csv`, `json`, `html/htm`. Limits: `RAG_MAX_UPLOAD_BYTES` (5 MB), `RAG_MAX_CHARS` (150k), `RAG_MAX_DOCS_PER_CONVERSATION` (10), DOCX XML 20 MB. `RAG_INGEST_ALLOW_PII=true` records (does not block) PII; prompt injection/content moderation still block.
 
@@ -54,12 +54,12 @@ Allowed types: `pdf`, `docx`, `txt`, `md/markdown`, `csv`, `json`, `html/htm`. L
 | Endpoint | Auth | Tools |
 |---|---|---|
 | `POST /mcp/public` | none | `get_products`, `get_interest_rates`, `get_exchange_rates`, `find_branches`, `get_fee_schedule`, `search_faq` |
-| `POST /mcp/bank` | `X-Bank-Token: Bearer <HS256 scoped token>` | `get_my_profile`, `get_my_accounts`, `get_my_cards`, `get_my_loans`, `get_my_savings`, `get_my_transactions` |
+| `POST /mcp/bank` | `X-Bank-Token: Bearer <HS256 token, scope bank:customer:read>` | `get_my_profile`, `get_my_accounts`, `get_my_cards`, `get_my_loans`, `get_my_savings`, `get_my_transactions` |
 | GET | `/healthz` | Health |
 
 JSON-RPC 2.0 methods: `initialize`, `ping`, `tools/list`, `tools/call`, `prompts/list`, `resources/list`, `resources/templates/list`. Tool results are `{content:[{type:"text",text:JSON}]}` with `isError`. Bank tokens are signed by backend per customer and forwarded by LiteLLM.
 
-On LiteLLM MCP Gateway the three upstream servers are registered as `public`, `bank`, and `rag`; tool names carry that server alias as prefix (for example `public-get_products`, `bank-get_my_profile`, `rag-search_knowledge_base` — clients that normalize `-` to `_` display `public_get_products`, `bank_get_my_profile`, `rag_search_knowledge_base`). No `bank_` tool prefix is used.
+On LiteLLM MCP Gateway the three upstream servers are registered as `public`, `bank`, and `rag`; tool names carry that server alias as prefix (for example `public-get_products`, `bank-get_my_profile`, `rag-search_knowledge_base` — clients that normalize `-` to `_` display `public_get_products`, `bank_get_my_profile`, `rag_search_knowledge_base`).
 
 ## 5. A2A Agent (internal `backend/agent.js`)
 
@@ -68,7 +68,7 @@ On LiteLLM MCP Gateway the three upstream servers are registered as `public`, `b
 | GET | `/healthz`, `/.well-known/agent.json`, `/.well-known/agent-card.json` | Agent card + health |
 | POST | `message/send` (`SendMessage`) | JSON-RPC result `task` with artifact text, citations, guardrails, attachments metadata |
 | POST | `message/stream` (`SendStreamingMessage`) | SSE task/status-update/artifact-update events |
-| DELETE | `/data` | Delete agent conversations and tasks (token scope `blue:admin:reset`) |
+| DELETE | `/data` | Delete agent conversations and tasks (token scope `bank:admin:reset`) |
 | POST | `tasks/get`, `tasks/cancel` | Task lookup/cancel (tasks kept in memory, bounded) |
 
 Uses the shared chat pipeline (`channel: a2a`, owner `a2a`); base64 file attachments are ingested into RAG before answering.

@@ -1,11 +1,11 @@
 // Client gọi RAG service (REST nội bộ) từ backend/agent: nạp, liệt kê, xoá tài liệu theo hội thoại.
-// Ký token `blue:rag:write` theo chủ hội thoại (sub) + conversationId (cid) cho mỗi request.
+// Ký token `bank:rag:write` theo chủ hội thoại (sub) + conversationId (cid) cho mỗi request.
 import { signMcpToken } from '../ai/mcpToken.js';
 import { withTimeout } from '../http.js';
 
 const RAG_URL = String(process.env.RAG_SERVICE_URL || 'http://rag-service:8301').replace(/\/+$/, '');
 const writeToken = (owner, conversationId) =>
-  signMcpToken({ customerId: owner || 'guest', scope: 'blue:rag:write', conversationId, ttlSeconds: 600 });
+  signMcpToken({ customerId: owner || 'guest', scope: 'bank:rag:write', conversationId, ttlSeconds: 600 });
 
 /**
  * Gửi tệp sang RAG service; gọi onEvent cho từng dòng NDJSON (progress/document/error).

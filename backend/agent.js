@@ -397,7 +397,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'DELETE' && url.pathname === '/data') {
       const token = /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1];
-      if (!verifyMcpToken(token, { scope: 'blue:admin:reset' })) return sendJson(res, 401, { error: 'Unauthorized' });
+      if (!verifyMcpToken(token, { scope: 'bank:admin:reset' })) return sendJson(res, 401, { error: 'Unauthorized' });
       for (const { ctrl } of tasks.values()) ctrl?.abort();
       tasks.clear();
       resetConversationStore();

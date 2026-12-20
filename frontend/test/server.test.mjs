@@ -28,7 +28,7 @@ let backendSeen;
 
 before(async () => {
   mkdirSync(path.join(tmp, 'dist', 'assets'), { recursive: true });
-  writeFileSync(path.join(tmp, 'dist', 'index.html'), '<!doctype html><title>Blue</title><div id="root"></div>');
+  writeFileSync(path.join(tmp, 'dist', 'index.html'), '<!doctype html><title>Bank</title><div id="root"></div>');
   writeFileSync(path.join(tmp, 'dist', 'assets', 'app.js'), `console.log('${'x'.repeat(1200)}');`);
   writeFileSync(path.join(tmp, 'dist', 'assets', 'App-abc.js'), 'import{a}from"./shared-1.js";a();');
   writeFileSync(path.join(tmp, 'dist', 'assets', 'App-abc.css'), 'body{}');
@@ -105,7 +105,7 @@ after(async () => {
 test('frontend server: serves SPA fallback, assets, and security headers', async () => {
   const res = await fetch(`${frontendUrl}/`);
   assert.equal(res.status, 200);
-  assert.match(await res.text(), /<title>Blue<\/title>/);
+  assert.match(await res.text(), /<title>Bank<\/title>/);
   assert.equal(res.headers.get('x-frame-options'), 'DENY');
   assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(res.headers.get('cross-origin-opener-policy'), 'same-origin');
@@ -201,7 +201,7 @@ test('frontend server: proxies API requests and streams NDJSON responses', async
   for (const pathname of ['/poc', '/poc/']) {
     const pocSpa = await fetch(`${frontendUrl}${pathname}`, { headers: adminAuth });
     assert.equal(pocSpa.status, 200);
-    assert.match(await pocSpa.text(), /<title>Blue<\/title>/);
+    assert.match(await pocSpa.text(), /<title>Bank<\/title>/);
     assert.equal(backendSeen.url, '/poc/api/cases');
   }
 

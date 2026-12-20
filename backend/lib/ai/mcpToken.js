@@ -1,20 +1,20 @@
 // Token scoped ngắn hạn giữa các service nội bộ (HS256, không phụ thuộc thư viện ngoài).
-// - `blue:bank:read`: backend ký theo customerId của phiên; LiteLLM MCP Gateway chuyển tiếp tới /mcp/bank.
-// - `blue:rag:read`:  quyền tra cứu RAG trong phạm vi (sub = chủ hội thoại, cid = conversationId).
-// - `blue:rag:write`: quyền nạp/xoá tài liệu RAG (backend/agent gọi trực tiếp RAG service).
-// - `blue:admin:reset`: xoá toàn bộ dữ liệu của RAG service/agent khi Console khôi phục mặc định.
+// - `bank:customer:read`: backend ký theo customerId của phiên; LiteLLM MCP Gateway chuyển tiếp tới /mcp/bank.
+// - `bank:rag:read`:  quyền tra cứu RAG trong phạm vi (sub = chủ hội thoại, cid = conversationId).
+// - `bank:rag:write`: quyền nạp/xoá tài liệu RAG (backend/agent gọi trực tiếp RAG service).
+// - `bank:admin:reset`: xoá toàn bộ dữ liệu của RAG service/agent khi Console khôi phục mặc định.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const b64u = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const fromB64u = (value) => JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
 const signature = (data, secret) => createHmac('sha256', secret).update(data).digest('base64url');
-const SCOPES = ['blue:bank:read', 'blue:rag:read', 'blue:rag:write', 'blue:admin:reset'];
+const SCOPES = ['bank:customer:read', 'bank:rag:read', 'bank:rag:write', 'bank:admin:reset'];
 
 export function signMcpToken({
   customerId,
   secret = process.env.BANK_MCP_TOKEN_SECRET,
   ttlSeconds = 300,
-  scope = 'blue:bank:read',
+  scope = 'bank:customer:read',
   conversationId,
 } = {}) {
   if (!customerId || typeof secret !== 'string' || secret.length < 16 || !SCOPES.includes(scope)) return null;
@@ -31,7 +31,10 @@ export function signMcpToken({
   return `${data}.${signature(data, secret)}`;
 }
 
-export function verifyMcpToken(token, { secret = process.env.BANK_MCP_TOKEN_SECRET, scope = 'blue:bank:read' } = {}) {
+export function verifyMcpToken(
+  token,
+  { secret = process.env.BANK_MCP_TOKEN_SECRET, scope = 'bank:customer:read' } = {}
+) {
   if (!token || typeof secret !== 'string' || secret.length < 16) return null;
   const parts = String(token).split('.');
   if (parts.length !== 3) return null;

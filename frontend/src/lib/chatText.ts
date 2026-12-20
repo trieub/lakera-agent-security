@@ -494,9 +494,10 @@ export const SIEM_ACTION_LABELS_EN: Record<string, string> = {
 
 export const SITE_TEXT = {
   vi: {
+    homeAria: 'Trang chủ',
     heroOffersAria: 'Ưu đãi nổi bật',
     heroMore: 'Xem thêm',
-    blueAdvantagesAria: 'Lợi thế Blue',
+    advantagesAria: 'Lợi thế Blue',
     secure: 'Bảo mật đa lớp',
     exclusive: 'Ưu đãi độc quyền',
     support247: 'Hỗ trợ 24/7',
@@ -517,9 +518,10 @@ export const SITE_TEXT = {
     newsEvents: 'Tin tức & Sự kiện',
   },
   en: {
+    homeAria: 'Home:',
     heroOffersAria: 'Featured offers',
     heroMore: 'Learn more',
-    blueAdvantagesAria: 'Blue advantages',
+    advantagesAria: 'Blue advantages',
     secure: 'Multi-layer security',
     exclusive: 'Exclusive offers',
     support247: '24/7 support',

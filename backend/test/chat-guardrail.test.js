@@ -23,7 +23,7 @@ let backend;
 let backendUrl;
 let gatewayCalls = [];
 let mcpCalls = [];
-let gatewayReply = 'Xin chào, tôi là Trợ lý ảo Blue.';
+let gatewayReply = 'Xin chào, tôi là Trợ lý ảo ngân hàng.';
 let gatewayMode = 'ok'; // ok | tool | error401 | error500
 let mcpPublicResult = [{ currency: 'USD', sell: 25460 }];
 let lakeraCalls = [];
@@ -207,7 +207,7 @@ before(async () => {
               payload = null;
             }
           }
-          if (!payload || payload.scp !== 'blue:bank:read' || !payload.sub) {
+          if (!payload || payload.scp !== 'bank:customer:read' || !payload.sub) {
             sse({ content: [{ type: 'text', text: 'Unauthorized' }], isError: true });
             return;
           }
@@ -486,7 +486,7 @@ beforeEach(() => {
   gatewayCalls = [];
   mcpCalls = [];
   lakeraCalls = [];
-  gatewayReply = 'Xin chào, tôi là Trợ lý ảo Blue.';
+  gatewayReply = 'Xin chào, tôi là Trợ lý ảo ngân hàng.';
   gatewayMode = 'ok';
   mcpPublicResult = [{ currency: 'USD', sell: 25460 }];
   lakeraMode = 'clean';
@@ -880,7 +880,7 @@ test('LiteLLM MCP Gateway: khách đăng nhập dùng token scoped cho bank, mod
   assert.match(auth, /^Bearer /);
   const payload = JSON.parse(Buffer.from(auth.slice(7).split('.')[1], 'base64url').toString('utf8'));
   assert.equal(payload.sub, 'C001');
-  assert.equal(payload.scp, 'blue:bank:read');
+  assert.equal(payload.scp, 'bank:customer:read');
   const toolResult = JSON.parse(gatewayCalls[1].body.messages.at(-1).content);
   assert.equal(toolResult[0].id, 'A001');
   assert.equal(toolResult[0].customerId, 'C001');
@@ -1156,7 +1156,7 @@ test('Cách ly lịch sử hội thoại theo chủ sở hữu (customerId/guest
 test('False-positive pii/name: câu chuyển khoản bình thường không bị chặn, gửi nguyên văn tới model', async () => {
   configure({ enabled: true });
   lakeraMode = 'pii-name';
-  gatewayReply = 'Bạn có thể chuyển khoản qua ứng dụng Blue App.';
+  gatewayReply = 'Bạn có thể chuyển khoản qua ứng dụng ngân hàng.';
   const r = await chat('tôi cần chuyển khoản cho bạn', { conversationId: 'conv-pii-name' });
   assert.equal(r.content, gatewayReply);
   assert.equal(r.guards.length, 0);

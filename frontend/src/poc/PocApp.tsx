@@ -54,7 +54,7 @@ import '../styles/poc-shell.css';
 import '../styles/poc-improvements.css';
 import '../styles/poc-motion.css';
 import '../styles/poc-flow.css';
-import '../styles/poc-red.css';
+import '../styles/poc-skin-red.css';
 
 type DetailTab = 'overview' | 'result' | 'dataset' | 'latency' | 'evidence';
 

@@ -460,8 +460,16 @@ test('POC and Guard Console share one persisted language preference', { skip }, 
 
 test('POC state is shared by every skin; per-skin records are only read as legacy', { skip }, () => {
   assert.equal(storage.POC_STORAGE_KEY, 'bank-poc-dashboard-v6');
-  assert.equal(storage.LEGACY_STORAGE_KEYS[0], 'bank-poc-dashboard-v5:blue');
-  assert.ok(storage.LEGACY_STORAGE_KEYS.includes('bank-poc-dashboard-v5:red'));
+  assert.deepEqual(
+    storage.legacyStorageKeys([
+      'bank-poc-dashboard-v3',
+      'bank-poc-dashboard-v5:a',
+      storage.POC_STORAGE_KEY,
+      'other',
+      'bank-poc-dashboard-v5:b',
+    ]),
+    ['bank-poc-dashboard-v5:b', 'bank-poc-dashboard-v5:a', 'bank-poc-dashboard-v3']
+  );
   assert.equal('brand' in format.requestErrorResult(makeCase('TC-1'), 'on', 'boom'), false);
 });
 
@@ -668,7 +676,7 @@ test('POC API client streams NDJSON progress events and returns the final result
     {
       type: 'dataset-sample',
       caseId: 'TC-025',
-      datasetId: 'org-bank-1',
+      datasetId: 'org-demo-1',
       name: 'Org',
       index: 0,
       total: 1,
@@ -704,7 +712,7 @@ test('POC API client streams NDJSON progress events and returns the final result
   globalThis.fetch = async (url, init) => {
     assert.match(String(url), /\/poc\/api\/run\?/);
     assert.equal(init.headers.Accept, 'application/x-ndjson');
-    assert.equal(JSON.parse(init.body).dataset, 'org-bank-1');
+    assert.equal(JSON.parse(init.body).dataset, 'org-demo-1');
     return new Response(body, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } });
   };
   try {
@@ -714,7 +722,7 @@ test('POC API client streams NDJSON progress events and returns the final result
       {
         includeModel: false,
         model: 'test-model',
-        dataset: 'org-bank-1',
+        dataset: 'org-demo-1',
         onProgress: (event) => seen.push(event),
       }
     );

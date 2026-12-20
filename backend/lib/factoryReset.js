@@ -22,7 +22,7 @@ const serviceUrl = (value, fallback) => String(value || fallback).replace(/\/+$/
 
 /** RAG service and A2A agent keep their own volumes; both wipe them only for a token signed for this purpose. */
 async function clearService(baseUrl) {
-  const token = signMcpToken({ customerId: 'console', scope: 'blue:admin:reset', ttlSeconds: 60 });
+  const token = signMcpToken({ customerId: 'console', scope: 'bank:admin:reset', ttlSeconds: 60 });
   if (!token) throw new Error('BANK_MCP_TOKEN_SECRET is not configured');
   const link = withTimeout(undefined, SERVICE_TIMEOUT_MS);
   try {

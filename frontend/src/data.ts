@@ -1,4 +1,4 @@
-// Nội dung tĩnh cho hai giao diện demo (Blue / Pink) — chỉ hiển thị, không có chức năng giao dịch thật.
+// Nội dung tĩnh cho hai giao diện demo — chỉ hiển thị, không có chức năng giao dịch thật.
 import type { IconName } from './components/Icon';
 import type { BrandId } from './lib/brand';
 
@@ -37,7 +37,7 @@ export type BrandData = {
   customerQuickReplies: QuickReply[];
 };
 
-const Blue: BrandData = {
+const BLUE: BrandData = {
   id: 'blue',
   name: 'Blue',
   legalName: 'Blue Bank (fictional)',
@@ -234,7 +234,7 @@ const Blue: BrandData = {
   ],
 };
 
-const PINK: BrandData = {
+const RED: BrandData = {
   id: 'red',
   name: 'Pink',
   legalName: 'Pink Bank (fictional)',
@@ -446,4 +446,4 @@ const PINK: BrandData = {
   ],
 };
 
-export const BRANDS: Record<BrandId, BrandData> = { blue: Blue, red: PINK };
+export const BRANDS: Record<BrandId, BrandData> = { blue: BLUE, red: RED };

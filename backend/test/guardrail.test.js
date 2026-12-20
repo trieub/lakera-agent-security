@@ -93,7 +93,7 @@ test('saveConfig yêu cầu API key + Project ID khi bật, che key khi trả ra
   const raw = saveConfig({
     enabled: true,
     apiKey: 'sk_lakera_secret_key_9999',
-    projectId: 'project-bank-001',
+    projectId: 'project-demo-001',
     mode: 'enforce',
     screenInput: true,
     screenOutput: true,
@@ -102,7 +102,7 @@ test('saveConfig yêu cầu API key + Project ID khi bật, che key khi trả ra
     breakdown: true,
   });
   assert.equal(raw.apiKey, 'sk_lakera_secret_key_9999');
-  assert.equal(raw.projectId, 'project-bank-001');
+  assert.equal(raw.projectId, 'project-demo-001');
 
   const loaded = loadConfig();
   assert.equal(loaded.apiKey, 'sk_lakera_secret_key_9999');

@@ -11,8 +11,8 @@ import { lazyWithReload } from './lib/lazyWithReload';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles.css';
 import './styles/polish.css';
-import './styles/red.css';
-import './styles/blue.css';
+import './styles/skin-red.css';
+import './styles/skin-blue.css';
 import './styles/chat.css';
 import './styles/premium.css';
 

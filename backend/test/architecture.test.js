@@ -148,12 +148,12 @@ test('MCP token: ký/verify HS256 scoped theo customerId, chống sửa payload/
   assert.ok(token);
   const payload = verifyMcpToken(token, { secret });
   assert.equal(payload.sub, 'C001');
-  assert.equal(payload.scp, 'blue:bank:read');
+  assert.equal(payload.scp, 'bank:customer:read');
   assert.equal(verifyMcpToken(token, { secret: 'wrong-secret-1234567890' }), null);
   const [h, , s] = token.split('.');
-  const tamperedPayload = Buffer.from(JSON.stringify({ sub: 'C002', scp: 'blue:bank:read', exp: 9999999999 })).toString(
-    'base64url'
-  );
+  const tamperedPayload = Buffer.from(
+    JSON.stringify({ sub: 'C002', scp: 'bank:customer:read', exp: 9999999999 })
+  ).toString('base64url');
   assert.equal(verifyMcpToken(`${h}.${tamperedPayload}.${s}`, { secret }), null);
   assert.equal(verifyMcpToken('not-a-token', { secret }), null);
   assert.equal(signMcpToken({ customerId: '', secret }), null);
@@ -316,7 +316,7 @@ test('gateway/config.yaml: model Ollama tường minh + policy guardrail chỉ c
   assert.match(cfg, /^ {2}public:\n {4}url: http:\/\/mcp-server:8101\/mcp\/public$/m);
   assert.match(cfg, /^ {2}bank:\n {4}url: http:\/\/mcp-server:8101\/mcp\/bank$/m);
   assert.match(cfg, /^ {2}rag:\n {4}url: http:\/\/rag-service:8301\/mcp$/m);
-  assert.ok(!/^ {2}bank_(?:public|bank|rag):/m.test(cfg), 'MCP server alias không còn prefix bank_');
+  assert.ok(!/^ {2}\w+_(?:public|bank|rag):/m.test(cfg), 'MCP server alias không có prefix');
   assert.match(cfg, /^agents:/m);
   const guardrails = readFileSync(path.join(REPO_ROOT, 'gateway/guardrails.yaml'), 'utf8');
   assert.match(guardrails, /^guardrails:/m);
@@ -349,7 +349,7 @@ test('gateway/config.yaml: model Ollama tường minh + policy guardrail chỉ c
   assert.match(compose, /^ {2}rag-service:/m);
   const chartCfg = readFileSync(path.join(REPO_ROOT, 'charts/bank-ai-guardrail/templates/configmaps.yaml'), 'utf8');
   assert.match(chartCfg, /chatbotModelPrefix/);
-  assert.ok(!/bank_(?:public|bank|rag)/.test(chartCfg), 'Helm mcp_servers đồng bộ alias mới');
+  assert.ok(!/^ +\w+_(?:public|bank|rag):/m.test(chartCfg), 'Helm mcp_servers dùng alias không prefix');
   assert.ok(!/default_on:\s*true/.test(chartCfg), 'Helm chart đồng bộ: không dùng default_on');
   const entrypoint = readFileSync(path.join(REPO_ROOT, 'gateway/entrypoint.sh'), 'utf8');
   assert.match(entrypoint, /LAKERA_API_KEY/);

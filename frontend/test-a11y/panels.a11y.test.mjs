@@ -96,7 +96,7 @@ const emptyMetrics = {
   f1: 0.667,
 };
 
-const datasetStep = (datasetId = 'org-bank-a11y', name = 'Org traffic') => ({
+const datasetStep = (datasetId = 'org-demo-a11y', name = 'Org traffic') => ({
   type: 'dataset',
   datasetId,
   name,
@@ -132,7 +132,7 @@ const datasetStep = (datasetId = 'org-bank-a11y', name = 'Org traffic') => ({
   ],
 });
 
-const datasetResult = (datasetId = 'org-bank-a11y', name = 'Org traffic') => ({
+const datasetResult = (datasetId = 'org-demo-a11y', name = 'Org traffic') => ({
   caseId: 'TC-025',
   language: 'vi',
   mode: 'on',
@@ -181,7 +181,7 @@ function mockFetch(routes) {
 describe('new POC panels accessibility', () => {
   test('TC-025 dataset panel (organization import, streaming target and send-to-tuning) has no axe violations', async () => {
     const dataset = {
-      id: 'org-bank-a11y',
+      id: 'org-demo-a11y',
       name: 'Org traffic',
       kind: 'mixed',
       description: 'Organization traffic imported in this POC session (in-memory only).',
@@ -208,7 +208,7 @@ describe('new POC panels accessibility', () => {
       ],
     };
     mockFetch([
-      [/\/poc\/api\/datasets\/org-bank-a11y\?/, { dataset }],
+      [/\/poc\/api\/datasets\/org-demo-a11y\?/, { dataset }],
       [
         /\/poc\/api\/datasets\?/,
         { version: 1, taxonomy: 'OWASP', source: 'test', guide: null, note: '', datasets: [dataset] },
@@ -217,8 +217,8 @@ describe('new POC panels accessibility', () => {
     const onSend = vi.fn();
     const container = await mount(
       React.createElement(PocDatasetPanel, {
-        testCase: makeCase('TC-025', { probeType: 'dataset', dataset: { defaultId: 'org-bank-a11y' } }),
-        selectedId: 'org-bank-a11y',
+        testCase: makeCase('TC-025', { probeType: 'dataset', dataset: { defaultId: 'org-demo-a11y' } }),
+        selectedId: 'org-demo-a11y',
         disabled: false,
         result: datasetResult(),
         onSelect: () => {},
@@ -242,7 +242,7 @@ describe('new POC panels accessibility', () => {
 
   test('TC-025 panel shows live stream progress while keeping accessible semantics', async () => {
     const dataset = {
-      id: 'org-bank-stream',
+      id: 'org-demo-stream',
       name: 'Org stream',
       kind: 'benign',
       description: 'desc',
@@ -263,7 +263,7 @@ describe('new POC panels accessibility', () => {
       ],
     };
     mockFetch([
-      [/\/poc\/api\/datasets\/org-bank-stream\?/, { dataset }],
+      [/\/poc\/api\/datasets\/org-demo-stream\?/, { dataset }],
       [
         /\/poc\/api\/datasets\?/,
         { version: 1, taxonomy: 'OWASP', source: 'test', guide: null, note: '', datasets: [dataset] },
@@ -271,13 +271,13 @@ describe('new POC panels accessibility', () => {
     ]);
     const container = await mount(
       React.createElement(PocDatasetPanel, {
-        testCase: makeCase('TC-025', { probeType: 'dataset', dataset: { defaultId: 'org-bank-stream' } }),
-        selectedId: 'org-bank-stream',
+        testCase: makeCase('TC-025', { probeType: 'dataset', dataset: { defaultId: 'org-demo-stream' } }),
+        selectedId: 'org-demo-stream',
         disabled: true,
         stream: {
           caseId: 'TC-025',
           dataset: {
-            datasetId: 'org-bank-stream',
+            datasetId: 'org-demo-stream',
             name: 'Org stream',
             total: 2,
             samples: [
@@ -311,7 +311,7 @@ describe('new POC panels accessibility', () => {
       prompt: i === 0 ? `needle ${'long prompt '.repeat(40)}` : `Sample prompt ${i + 1}`,
     }));
     const dataset = {
-      id: 'org-bank-pages',
+      id: 'org-demo-pages',
       name: 'Org pages',
       kind: 'mixed',
       description: 'Paged organization dataset.',
@@ -329,7 +329,7 @@ describe('new POC panels accessibility', () => {
       samples,
     };
     mockFetch([
-      [/\/poc\/api\/datasets\/org-bank-pages\?/, { dataset }],
+      [/\/poc\/api\/datasets\/org-demo-pages\?/, { dataset }],
       [
         /\/poc\/api\/datasets\?/,
         { version: 1, taxonomy: 'OWASP', source: 'test', guide: null, note: '', datasets: [dataset] },
@@ -337,8 +337,8 @@ describe('new POC panels accessibility', () => {
     ]);
     const container = await mount(
       React.createElement(PocDatasetPanel, {
-        testCase: makeCase('TC-025', { probeType: 'dataset', dataset: { defaultId: 'org-bank-pages' } }),
-        selectedId: 'org-bank-pages',
+        testCase: makeCase('TC-025', { probeType: 'dataset', dataset: { defaultId: 'org-demo-pages' } }),
+        selectedId: 'org-demo-pages',
         disabled: false,
         onSelect: () => {},
       })
@@ -462,7 +462,7 @@ describe('new POC panels accessibility', () => {
         results: { 'TC-025': { on: datasetResult() } },
         mode: 'on',
         onManualChange: () => {},
-        focusSample: { sample, datasetId: 'org-bank-a11y', datasetName: 'Org traffic', nonce: 12345 },
+        focusSample: { sample, datasetId: 'org-demo-a11y', datasetName: 'Org traffic', nonce: 12345 },
       })
     );
     await settle();

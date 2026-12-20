@@ -1,4 +1,4 @@
-// Unit tests for the selectable demo bank interface (Blue / Pink). Modules are TypeScript without runtime imports,
+// Unit tests for the selectable demo bank interface. Modules are TypeScript without runtime imports,
 // loaded through Node's built-in type stripping (Node >= 22.18); older runtimes skip instead of failing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ const skip = process.features.typescript ? false : 'cần Node >= 22.18 (type st
 const { BRANDS } = skip ? {} : await import('../src/data.ts');
 const { BRAND_OPTIONS, BRAND_STORAGE_KEY, parseBrand } = skip ? {} : await import('../src/lib/brand.ts');
 
-test('brand selector accepts Blue or Pink and falls back to Blue', { skip }, () => {
+test('brand selector accepts both skins and falls back to blue', { skip }, () => {
   assert.equal(parseBrand('red'), 'red');
   assert.equal(parseBrand('blue'), 'blue');
   assert.equal(parseBrand('unknown'), 'blue');

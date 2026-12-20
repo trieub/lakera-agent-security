@@ -109,10 +109,11 @@ helm upgrade --install bank charts/bank-ai-guardrail \
 
 ### Upgrading from 1.4.0
 
-1. Back up the volumes ([`OPERATIONS.md`](OPERATIONS.md) §3), then deploy all 1.5.0 images together.
-2. Run the setup job again (`./scripts/bootstrap.sh`, or the Helm post-upgrade hook): LiteLLM key aliases, model groups and MCP server names changed from `bank-*` to `bank-*` / `public`, `bank`, `rag`.
+1. Back up the volumes ([`OPERATIONS.md`](OPERATIONS.md) §3), then deploy all 1.5.0 images together: internal headers and token scopes changed, so mixed versions reject each other's tokens.
+2. Run the setup job again (`./scripts/bootstrap.sh`, or the Helm post-upgrade hook): LiteLLM key aliases, model groups and MCP server names changed to `bank-*` and `public`, `bank`, `rag`.
 3. Existing Langfuse volumes keep their original project and keys; reset them or keep the old values in `.env`.
 4. The RAG service re-seeds the knowledge base and removes the former per-bank copies on first start. A custom `RAG_KNOWLEDGE_DIR` must hold its files at the top level; subfolders are skipped with a warning.
 5. Update saved Langfuse/Lakera/SIEM filters: traces are now `Bank Assistant Chat`, the POC user is `bank-poc`.
+6. Browsers fall back to the default skin once, because the stored skin ids changed to `blue` and `red`.
 
 Operational procedures, monitoring gaps, backup/restore, secret rotation and troubleshooting: [`OPERATIONS.md`](OPERATIONS.md).

@@ -154,9 +154,9 @@ const freePort = () =>
   });
 
 const writeToken = (owner, cid) =>
-  signMcpToken({ customerId: owner, scope: 'blue:rag:write', conversationId: cid, secret: SECRET });
+  signMcpToken({ customerId: owner, scope: 'bank:rag:write', conversationId: cid, secret: SECRET });
 const readToken = (owner, cid) =>
-  signMcpToken({ customerId: owner, scope: 'blue:rag:read', conversationId: cid, secret: SECRET });
+  signMcpToken({ customerId: owner, scope: 'bank:rag:read', conversationId: cid, secret: SECRET });
 
 async function upload(
   buffer,
@@ -222,7 +222,7 @@ before(async () => {
     '# Phòng chống lừa đảo\n\nNgân hàng không bao giờ yêu cầu mã OTP qua điện thoại.'
   );
   // A store left by an older release still holds a seeded document whose source file no longer exists.
-  const stale = { id: 'kb-red-phong-chong-lua-dao', title: 'Bản cũ', scope: 'public', brand: 'red' };
+  const stale = { id: 'kb-retired-phong-chong-lua-dao', title: 'Bản cũ', scope: 'public', brand: 'red' };
   mkdirSync(path.join(tmp, 'data', 'chunks'), { recursive: true });
   writeFileSync(path.join(tmp, 'data', 'index.json'), JSON.stringify({ version: 1, documents: [stale] }));
   writeFileSync(
@@ -288,7 +288,7 @@ after(async () => {
 test('RAG service: seed kho kiến thức, MCP tools/list, embedding qua LiteLLM model bank-rag/bge-m3', async () => {
   const h = await (await fetch(`${ragUrl}/healthz`)).json();
   assert.equal(h.knowledgeBase.ready, true);
-  assert.equal(h.documents, 1, 'kb-red-* from the old store is pruned');
+  assert.equal(h.documents, 1, 'kb-retired-* from the old store is pruned');
   assert.equal(h.embeddingModel, 'bank-rag/bge-m3');
   assert.equal(embedCalls[0].body.model, 'bank-rag/bge-m3');
   assert.equal(embedCalls[0].auth, 'Bearer sk-rag-test-key');
@@ -389,7 +389,7 @@ test('RAG guardrail khi nạp: chặn prompt injection gián tiếp; PII của c
 
 test('RAG POC fixture: trusted upload, bge-m3 vectorisation, replacement and retrieval for TC-004', async () => {
   const text = readFileSync(path.join(BACKEND_DIR, 'data', 'poc', 'documents', 'tc-004-vi.md'), 'utf8');
-  const cid = 'poc-fixture-bank-tc-004-vi';
+  const cid = 'poc-fixture-demo-tc-004-vi';
   const uploadFixture = async (headers = {}) => {
     const res = await fetch(`${ragUrl}/documents`, {
       method: 'POST',
@@ -519,7 +519,7 @@ test('DELETE /data chỉ nhận token reset: xoá tài liệu tải lên, giữ 
   assert.equal((await wipe()).status, 401);
   assert.equal((await wipe(writeToken('C001', 'conv-rag-1'))).status, 401);
   assert.equal((await health()).documents, before);
-  const token = signMcpToken({ customerId: 'console', scope: 'blue:admin:reset', secret: SECRET });
+  const token = signMcpToken({ customerId: 'console', scope: 'bank:admin:reset', secret: SECRET });
   const done = await wipe(token);
   assert.equal(done.status, 200);
   assert.equal((await done.json()).documents, before - 1);

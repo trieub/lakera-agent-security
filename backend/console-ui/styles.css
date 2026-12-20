@@ -1948,9 +1948,9 @@ td code {
 }
 
 /* ==========================================================================
-   Brand skin — Blue (default blue) / Pink (red / white) shared with Chat + POC.
+   Brand skin — blue (default) / red shared with Chat + POC.
    The navigation rail mirrors the POC workbench: same 232px width, paddings,
-   item heights, gradients and Pink skin, so moving between /console and
+   item heights, gradients and red skin, so moving between /console and
    /poc keeps the left bar in place.
    ========================================================================== */
 .brand-copy {
@@ -1975,7 +1975,7 @@ td code {
   opacity: 1;
 }
 
-/* Pink — palette matches the POC Pink skin (warm white / rose light, warm dark room). */
+/* Red skin — palette matches the POC red skin (warm white / rose light, warm dark room). */
 html[data-brand='red'] {
   --nav-bg: #fff3f0;
   --nav-ink: #5d4649;
@@ -2047,7 +2047,7 @@ html[data-theme='dark'][data-brand='red'] {
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 44px -22px rgba(0, 0, 0, 0.7);
 }
 
-/* Pink rail skin (mirrors poc-red.css). */
+/* Red rail skin (mirrors poc-skin-red.css). */
 html[data-theme='light'][data-brand='red'] .rail {
   background:
     radial-gradient(130% 28% at 0% 0%, rgba(215, 25, 32, 0.1), transparent 72%),
