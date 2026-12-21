@@ -293,7 +293,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     ? resolvePromptOverride(promptOverrides, selectedCase.id)
     : EMPTY_PROMPT_OVERRIDE;
   const selectedResult = selectedCase && results[selectedCase.id]?.[mode];
-  const otherResult = selectedCase && results[selectedCase.id]?.[mode === 'on' ? 'off' : 'on'];
   const selectedUploadKey = selectedCase ? `${selectedCase.id}:${selectedCase.language}` : '';
   const selectedDocUpload = selectedUploadKey ? docUploads[selectedUploadKey] : undefined;
   const selectedDocUploading = Boolean(selectedUploadKey && docUploading[selectedUploadKey]);
@@ -1073,9 +1072,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                       />
                     ) : activeTab === 'result' ? (
                       <>
-                        {selectedResult ? (
-                          <PocExecutionPath testCase={selectedCase} result={selectedResult} other={otherResult} />
-                        ) : null}
+                        {selectedResult ? <PocExecutionPath testCase={selectedCase} result={selectedResult} /> : null}
                         <PocOutputPanel
                           testCase={selectedCase}
                           result={selectedResult}

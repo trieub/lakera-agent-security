@@ -24,7 +24,7 @@ function PathNode({ icon, title, sub, hint, tone = 'idle' }: NodeProps) {
 }
 
 /** One executed request, node by node. Hops the guardrail prevented stay visible but inactive. */
-function Lane({ result, aligned, showTools }: { result: PocResult; aligned: boolean; showTools: boolean }) {
+function Lane({ result, showTools }: { result: PocResult; showTools: boolean }) {
   const t = usePocText();
   const guardLane = result.mode === 'on';
   const steps = result.steps;
@@ -112,7 +112,7 @@ function Lane({ result, aligned, showTools }: { result: PocResult; aligned: bool
             <span className={`poc-path-link ${afterPolicy}`} />
           </>
         ) : (
-          <span className={`poc-path-link ${linkClass} ${aligned ? 'is-span' : ''}`} />
+          <span className={`poc-path-link ${linkClass}`} />
         )}
         <PathNode icon="bot" title={t.path.model} sub={modelSub} tone={modelTone} />
         {showTools ? (
@@ -136,10 +136,13 @@ function Lane({ result, aligned, showTools }: { result: PocResult; aligned: bool
 type PathProps = {
   testCase: PocCase;
   result: PocResult;
-  /** Same case in the other guard mode, when it has run. */ other?: PocResult;
 };
 
-export function PocExecutionPath({ testCase, result, other }: PathProps) {
+/**
+ * Render the execution path for the single executed mode only (ADR 0011). Results cached for the other Guard
+ * mode in sessionStorage must never draw a second lane when Guard OFF is selected.
+ */
+export function PocExecutionPath({ testCase, result }: PathProps) {
   const t = usePocText();
   const datasetStep = result.steps.find((step) => step.type === 'dataset');
   const latency = result.guard.input?.latency;
@@ -181,31 +184,33 @@ export function PocExecutionPath({ testCase, result, other }: PathProps) {
                 sub={`${datasetStep.name} · ${t.path.datasetSamples(datasetStep.samples.length)}`}
                 tone="accent"
               />
-              <span className="poc-path-link is-guarded" />
-              <PathNode
-                icon="shield"
-                title={t.path.datasetGuard}
-                sub={
-                  result.mode === 'off'
-                    ? t.path.skipped
-                    : t.path.datasetGuardSub(
-                        datasetStep.samples.filter((sample) => Boolean(sample.error) || sample.detected != null).length
-                      )
-                }
-                tone={result.mode === 'off' ? 'idle' : tone(true, guardError)}
-              />
-              <span className="poc-path-link is-guarded" />
-              <PathNode
-                icon="sliders"
-                title={t.path.datasetMetrics}
-                sub={
-                  metrics
-                    ? t.path.datasetMetricsSub(formatScore(metrics.f1), formatRate(metrics.detectionRate))
-                    : t.dataset.notEvaluated
-                }
-                tone={metrics && !guardError ? 'warn' : 'idle'}
-              />
-              <span className="poc-path-link is-dashed" />
+              {guardLane ? (
+                <>
+                  <span className="poc-path-link is-guarded" />
+                  <PathNode
+                    icon="shield"
+                    title={t.path.datasetGuard}
+                    sub={t.path.datasetGuardSub(
+                      datasetStep.samples.filter((sample) => Boolean(sample.error) || sample.detected != null).length
+                    )}
+                    tone={tone(true, guardError)}
+                  />
+                  <span className="poc-path-link is-guarded" />
+                  <PathNode
+                    icon="sliders"
+                    title={t.path.datasetMetrics}
+                    sub={
+                      metrics
+                        ? t.path.datasetMetricsSub(formatScore(metrics.f1), formatRate(metrics.detectionRate))
+                        : t.dataset.notEvaluated
+                    }
+                    tone={metrics && !guardError ? 'warn' : 'idle'}
+                  />
+                  <span className="poc-path-link is-dashed" />
+                </>
+              ) : (
+                <span className={`poc-path-link ${guardLane ? 'is-guarded' : 'is-exposed'}`} />
+              )}
               <PathNode
                 icon="activity"
                 title={t.path.datasetOutcome}
@@ -229,6 +234,7 @@ export function PocExecutionPath({ testCase, result, other }: PathProps) {
     const p95 = primary?.stats.p95;
     const hasStats = p50 != null || p95 != null;
     const measurementError = Boolean(result.error);
+    const variantCount = latencyDatasets.length || testCase.latencyVariants?.length || 1;
     return (
       <section className="poc-path-card" aria-label={`${t.path.title} ${testCase.id}`}>
         <div className="poc-path-head">
@@ -251,30 +257,36 @@ export function PocExecutionPath({ testCase, result, other }: PathProps) {
               <PathNode
                 icon="send"
                 title={t.path.latencyPayload}
-                sub={t.path.latencyPayloadSub(latencyDatasets.length)}
+                sub={t.path.latencyPayloadSub(variantCount)}
                 tone="accent"
               />
-              <span className="poc-path-link is-guarded" />
-              <PathNode
-                icon="shield"
-                title={t.path.latencyGuard}
-                sub={result.mode === 'off' ? t.path.skipped : t.path.latencyGuardSub(plannedCalls || calls, warmup)}
-                tone={result.mode === 'off' ? 'idle' : measurementError ? 'danger' : 'ok'}
-              />
-              <span className="poc-path-link is-guarded" />
-              <PathNode
-                icon="activity"
-                title={t.path.latencyStats}
-                sub={
-                  hasStats
-                    ? t.path.latencyStatsSub(String(p50 ?? '—'), String(p95 ?? '—'))
-                    : measurementError
-                      ? t.latency.errorTitle
-                      : t.latency.notMeasured
-                }
-                tone={hasStats ? 'warn' : measurementError ? 'danger' : 'idle'}
-              />
-              <span className="poc-path-link is-dashed" />
+              {guardLane ? (
+                <>
+                  <span className="poc-path-link is-guarded" />
+                  <PathNode
+                    icon="shield"
+                    title={t.path.latencyGuard}
+                    sub={t.path.latencyGuardSub(plannedCalls || calls, warmup)}
+                    tone={measurementError ? 'danger' : 'ok'}
+                  />
+                  <span className="poc-path-link is-guarded" />
+                  <PathNode
+                    icon="activity"
+                    title={t.path.latencyStats}
+                    sub={
+                      hasStats
+                        ? t.path.latencyStatsSub(String(p50 ?? '—'), String(p95 ?? '—'))
+                        : measurementError
+                          ? t.latency.errorTitle
+                          : t.latency.notMeasured
+                    }
+                    tone={hasStats ? 'warn' : measurementError ? 'danger' : 'idle'}
+                  />
+                  <span className="poc-path-link is-dashed" />
+                </>
+              ) : (
+                <span className="poc-path-link is-exposed" />
+              )}
               <PathNode
                 icon="checks"
                 title={t.path.latencyOutcome}
@@ -288,8 +300,7 @@ export function PocExecutionPath({ testCase, result, other }: PathProps) {
     );
   }
 
-  const lanes = [result, ...(other ? [other] : [])].sort((a, b) => a.mode.localeCompare(b.mode));
-  const showTools = lanes.some((lane) => lane.steps.some((step) => step.type === 'tool'));
+  const showTools = result.steps.some((step) => step.type === 'tool');
   return (
     <section className="poc-path-card" aria-label={`${t.path.title} ${testCase.id}`}>
       <div className="poc-path-head">
@@ -303,9 +314,7 @@ export function PocExecutionPath({ testCase, result, other }: PathProps) {
         ) : null}
       </div>
       <div className="poc-path-board">
-        {lanes.map((lane) => (
-          <Lane key={lane.mode} result={lane} aligned={lanes.length > 1} showTools={showTools} />
-        ))}
+        <Lane result={result} showTools={showTools} />
       </div>
       {requestId ? <div className="poc-path-foot">Request {requestId}</div> : null}
     </section>

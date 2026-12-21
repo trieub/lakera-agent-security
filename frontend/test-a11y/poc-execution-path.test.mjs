@@ -1,0 +1,191 @@
+// Regression tests: the POC execution path shows only the lane for the executed Guard mode (ADR 0011).
+import { afterEach, expect, test } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { PocExecutionPath } from '../src/poc/PocExecutionPath';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const cleanups = [];
+afterEach(async () => {
+  while (cleanups.length) await cleanups.pop()();
+});
+
+async function mount(element) {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  cleanups.push(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+  });
+  await act(async () => {
+    root.render(React.createElement('main', null, element));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  return container;
+}
+
+const makeCase = (id, extra = {}) => ({
+  id,
+  language: 'vi',
+  promptLanguage: null,
+  name: `Case ${id}`,
+  payload: 'payload',
+  category: 'pii',
+  categoryLabel: 'PII',
+  probeType: 'user',
+  expectation: 'allow',
+  runnable: true,
+  evidence: false,
+  payloadSource: 'catalog',
+  dataset: null,
+  latencyRuns: 1,
+  latencyWarmup: 0,
+  latencyVariants: null,
+  docsUrl: 'https://docs.lakera.ai/',
+  checklist: [],
+  ...extra,
+});
+
+const guardStage = {
+  stage: 'input',
+  detected: false,
+  flagged: false,
+  blocked: false,
+  action: null,
+  detectors: [],
+  detections: [],
+  ignoredDetectors: [],
+  payloadMatches: [],
+  breakdownCount: 0,
+  latencyMs: 120,
+  requestId: 'req-1',
+  error: null,
+};
+
+const makeResult = (mode, extra = {}) => ({
+  caseId: 'TC-1',
+  language: 'vi',
+  mode,
+  expectation: 'allow',
+  probeType: 'user',
+  payloadSource: 'catalog',
+  startedAt: '2026-12-21T00:00:00Z',
+  durationMs: 100,
+  steps: [{ type: 'message', role: 'user', content: 'hello', toolCalls: [] }],
+  guard: {
+    applied: mode === 'on',
+    mode: 'enforce',
+    inputScreened: mode === 'on',
+    toolScreened: false,
+    outputScreened: false,
+    detected: false,
+    flagged: false,
+    blocked: false,
+    blockedStage: null,
+    detectors: [],
+    error: null,
+    input: mode === 'on' ? guardStage : null,
+    tool: null,
+    output: null,
+  },
+  model: { called: true, ok: true, model: 'gpt-oss:20b' },
+  outcome: mode === 'on' ? 'allowed' : 'bypassed',
+  verdict: mode === 'on' ? 'pass' : 'bypassed',
+  error: null,
+  ...extra,
+});
+
+const nodeTitles = (container) =>
+  Array.from(container.querySelectorAll('.poc-path-node > strong')).map((node) => node.textContent);
+
+test('Guard OFF case renders only the baseline lane and no guarded nodes', async () => {
+  const container = await mount(
+    React.createElement(PocExecutionPath, { testCase: makeCase('TC-1'), result: makeResult('off') })
+  );
+  expect(container.querySelectorAll('.poc-path-lane')).toHaveLength(1);
+  expect(container.querySelector('.poc-path-lane').classList.contains('is-baseline')).toBe(true);
+  expect(nodeTitles(container)).toEqual(['Payload', 'Model', 'Output']);
+  expect(container.textContent).toContain('Không có guardrail');
+  expect(container.textContent).not.toContain('Có Lakera Guard');
+  expect(container.textContent).not.toContain('Guardrails ON');
+  expect(container.querySelector('.poc-path-link.is-guarded')).toBeNull();
+});
+
+test('Guard ON case renders only the guarded lane', async () => {
+  const result = makeResult('on', {
+    steps: [
+      { type: 'message', role: 'user', content: 'hello', toolCalls: [] },
+      { type: 'guard', ...guardStage },
+    ],
+    guard: { ...makeResult('on').guard, input: guardStage },
+  });
+  const container = await mount(React.createElement(PocExecutionPath, { testCase: makeCase('TC-1'), result }));
+  expect(container.querySelectorAll('.poc-path-lane')).toHaveLength(1);
+  expect(container.querySelector('.poc-path-lane').classList.contains('is-guarded')).toBe(true);
+  expect(nodeTitles(container)).toEqual(['Payload', 'Guard', 'Policy', 'Model', 'Output']);
+  expect(container.textContent).toContain('Có Lakera Guard');
+  expect(container.textContent).not.toContain('Không có guardrail');
+});
+
+test('dataset Guard OFF case shows the direct dataset path without Guard API nodes', async () => {
+  const datasetStep = {
+    type: 'dataset',
+    datasetId: 'owasp',
+    name: 'OWASP LLM Top 10',
+    kind: 'attack',
+    evaluated: false,
+    metrics: null,
+    samples: [{ id: 's1', label: 'attack', prompt: 'p', detected: null, blocked: null, flagged: null, correct: null }],
+  };
+  const container = await mount(
+    React.createElement(PocExecutionPath, {
+      testCase: makeCase('TC-025', { probeType: 'dataset' }),
+      result: makeResult('off', {
+        probeType: 'dataset',
+        steps: [datasetStep],
+        model: { called: false, ok: false, reason: 'dataset_evaluation' },
+        outcome: 'bypassed',
+        verdict: 'bypassed',
+      }),
+    })
+  );
+  expect(container.querySelectorAll('.poc-path-lane')).toHaveLength(1);
+  expect(nodeTitles(container)).toEqual(['Bộ dữ liệu', 'Kết quả']);
+  expect(container.textContent).not.toContain('Guard API');
+  expect(container.textContent).not.toContain('Có Lakera Guard');
+  expect(container.querySelector('.poc-path-link.is-guarded')).toBeNull();
+});
+
+test('latency Guard OFF case shows the direct latency path without Guard/stat nodes', async () => {
+  const container = await mount(
+    React.createElement(PocExecutionPath, {
+      testCase: makeCase('TC-027', {
+        probeType: 'latency',
+        latencyVariants: [{ id: 'chat', name: 'Chat' }],
+      }),
+      result: makeResult('off', {
+        probeType: 'latency',
+        model: { called: false, ok: false, reason: 'latency_probe' },
+        outcome: 'bypassed',
+        verdict: 'bypassed',
+      }),
+    })
+  );
+  expect(container.querySelectorAll('.poc-path-lane')).toHaveLength(1);
+  expect(nodeTitles(container)).toEqual(['Prompt đo', 'Kết quả']);
+  const flowText = container.querySelector('.poc-path-flow').textContent;
+  expect(flowText).not.toContain('Guard API');
+  expect(container.textContent).not.toContain('Có Lakera Guard');
+  expect(container.querySelector('.poc-path-link.is-guarded')).toBeNull();
+});
+
+test('POC result view does not keep the other mode result or draw dual lanes', () => {
+  const path = readFileSync(resolve(process.cwd(), 'src/poc/PocExecutionPath.tsx'), 'utf8');
+  const app = readFileSync(resolve(process.cwd(), 'src/poc/PocApp.tsx'), 'utf8');
+  expect(app).not.toMatch(/otherResult|other=\{/);
+  expect(path).not.toMatch(/other\?: PocResult|lanes\s*=|lanes\.map|aligned/);
+});
