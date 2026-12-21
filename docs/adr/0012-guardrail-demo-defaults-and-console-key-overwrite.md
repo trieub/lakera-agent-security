@@ -43,3 +43,9 @@ The workspace guidance prefers fail-closed defaults and explicit approval for we
 - **Keep fail-closed/output-on defaults and only hide the checkboxes:** safe by default but conflicts with the requested demo workflow.
 - **Remove the backend clear flags entirely:** reduces rotation flexibility for scripts/operations; keeping them behind the API avoids a UI footgun.
 - **Hard-code fail-open without env override:** removes production hardening path; rejected in favour of `GUARDRAIL_FAIL_MODE=closed`.
+
+### Addendum — Chat Enforce/Monitor switch is local to Chat (2026-12-21)
+
+- **Context:** The Chat settings previously followed or overrode the Guardrail Console mode, which made the applied policy ambiguous. The product decision is that Chat offers its own two-option guardrail switch.
+- **Decision:** Chat settings expose only Enforce and Monitor (no "Follow Guardrail Console" option). The choice is saved in `sessionStorage` `bank-demo-guard-mode` (default `enforce`), sent as `guardMode` on every `POST /api/chat`, and does not change when the Console mode changes. Console still owns `enabled`, credentials, `screenInput`, `screenOutput`, `failMode` and remains the default policy for API clients that omit `guardMode`.
+- **Consequences:** The Chat footer and per-turn events show the Chat-selected mode; Monitor shows a hint that flagged content is still answered. Changing Console mode affects API/POC defaults but not the open Chat selection. Because a browser user can select Monitor (and API clients can send `guardMode`), this is documented in `docs/SECURITY.md` §1 and must be removed or constrained for production policy enforcement.

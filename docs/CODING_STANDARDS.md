@@ -14,7 +14,8 @@ Node.js 22.18 or later, ES modules, no build step for backend code. React 18, Vi
 - Never report success for something that failed. Collect partial failures and name them.
 - Validate IDs, types and ownership at the boundary. Never trust client state.
 - Use design tokens instead of fixed colours, keep POC styles on `/poc`, load no external fonts or scripts, and respect `prefers-reduced-motion`.
-- Use stable keys for translated lists so that switching language does not remount content.
+- Use stable keys for translated lists so that switching language does not remount content. Keep the shared preferences (`bank-demo-brand`, `guardlab-language`, POC/Console `guardlab-theme`) independent; writing one preference must not overwrite another.
+- Chat's Enforce/Monitor choice is local to Chat (`bank-demo-guard-mode` in `sessionStorage`) and is sent as `guardMode` on every chat request. Do not silently sync it from the Guardrail Console mode; keep the Console policy default for API clients that omit `guardMode`.
 
 ## 3. Security rules
 
@@ -25,7 +26,7 @@ These need an ADR to change:
 3. Keys, tokens, guest capabilities and message text never go into logs, SIEM events or API responses. Customer endpoints answer through `publicErrors.js`.
 4. Uploaded documents and tool results are untrusted input.
 5. Internal notes (`backend/data/internal`) are mounted only into the staff API.
-6. Backend and data are brand-neutral. Bank skins exist only in the interface.
+6. Backend and data are brand-neutral. Bank skins (`blue`, `red`, `green`) exist only in the interface.
 
 Treat everything in the system prompt as disclosable: no credentials, no addresses of running services.
 
@@ -34,6 +35,7 @@ Treat everything in the system prompt as disclosable: no credentials, no address
 - Backend: `node:test` against mock Lakera, LiteLLM, Langfuse and Elasticsearch servers; integration tests start the real processes.
 - Frontend: logic and interface contracts with `node:test`, accessibility with Vitest and axe-core.
 - A fix comes with a test that fails without it. Tests are offline, deterministic and fast.
+- CI (`.github/workflows/ci.yml`) runs a production dependency audit, CycloneDX SBOM generation, secret scan, lint/format, `./scripts/verify.sh` and a release image build smoke on pull requests and pushes to `main`/`master`.
 
 ## 5. Configuration and packaging
 
@@ -47,4 +49,4 @@ Treat everything in the system prompt as disclosable: no credentials, no address
 - [ ] The change has a regression test
 - [ ] Ownership, limits and error paths are covered
 - [ ] No secret, personal data or internal address is exposed
-- [ ] Documentation and changelog match the code
+- [ ] Documentation, chart README and changelog match the code

@@ -33,25 +33,26 @@ helm upgrade --install bank charts/bank-ai-guardrail \
 
 | Area | Values |
 |---|---|
-| Images | `images.backend/frontend/mcpServer.{repository,tag}`, `imagePullSecrets`, `imagePullPolicy` |
-| Public/LLM | `public.*` (`scheme`, `host`, `ollamaBaseUrl`, `ollamaModel`, `pocModelTimeoutMs`, Langfuse/ES/Kibana URLs), `gateway.models`, `gateway.chatbotModelPrefix`, `gateway.ragModelPrefix`, `gateway.mcpGatewayTimeoutMs`, `gateway.modelsProbeCacheMs`, `gateway.pocGatewayCacheMs` |
-| Frontend proxy | `frontendProxy.maxUploadBytes`, `proxyTimeoutMs`, `hsts`, `basicAuth` (HTTP Basic for `/console` + `/poc`), `rateLimitPerMinute` (per-IP edge limit) |
-| Secrets | `secrets.*` (empty → generated and retained via `lookup`), `secrets.existingSecret`, `secrets.lakeraApiKey/lakeraProjectId/lakeraApiBase`, `secrets.guardrailIgnoredDetectors`, `secrets.litellmUi*/langfuseUser*/...` |
-| Guardrails | `guardrail.{mode,failMode,timeoutMs,systemPrompt,requireActive,allowedHosts,allowHttpBaseUrl,platformUrl}` (bootstrap until `/console` saves config; Platform API key falls back to the Guard key), `gateway.guardrails` (LiteLLM policy) |
+| Images | `images.backend/frontend/mcpServer.{repository,tag}`, third-party `images.aiGateway/postgres/clickhouse/redis/minio/langfuseWeb/langfuseWorker/elasticsearch/kibana.{repository,tag}`, `imagePullSecrets`, `imagePullPolicy` |
+| Public / LLM endpoints | `public.{scheme,host,langfuseUrl,elasticsearchUrl,kibanaUrl,litellmUrl,frontendUrl,ollamaBaseUrl,ollamaApiKey,ollamaModel,ollamaThink,pocModelTimeoutMs}`, `gateway.models`, `gateway.chatbotModelPrefix`, `gateway.ragModelPrefix`, `gateway.mcpGatewayTimeoutMs`, `gateway.modelsProbeCacheMs`, `gateway.pocGatewayCacheMs`, `gateway.mcpDisabledCapabilities`, `gateway.enableMcpRegistry`, `siem.{index,timeoutMs}` |
+| Frontend proxy | `frontendProxy.maxUploadBytes`, `frontendProxy.proxyTimeoutMs`, `frontendProxy.hsts`, `frontendProxy.basicAuth` (HTTP Basic for `/console` + `/poc`), `frontendProxy.rateLimitPerMinute` (per-IP edge limit) |
+| Secrets | `secrets.existingSecret`, and generated/retained values `secrets.litellmMasterKey`, `litellmBackendKey`, `litellmAgentKey`, `litellmSaltKey`, `litellmUiUsername/Password`, `staffApiKey`, `bankMcpTokenSecret`, `litellmPostgres*`, `langfusePostgres*`, `langfuseClickhouse*`, `langfuseRedisPassword`, `langfuseMinio*`, `langfuseEncryptionKey/Salt/NextauthSecret`, Langfuse project/org/user init values, `secrets.lakeraApiKey`, `lakeraPlatformApiKey`, `lakeraProjectId`, `lakeraApiBase`, `guardrailIgnoredDetectors` |
+| Guardrails | `guardrail.{mode,failMode,timeoutMs,systemPrompt,requireActive,allowedHosts,allowHttpBaseUrl,platformUrl}` (bootstrap until `/console` saves config; Platform API key falls back to the Guard key), `gateway.guardrails.{enabled,mode,onFlagged,breakdown}` (LiteLLM policy for public `ollama/*` models) |
 | RAG | `rag.{maxUploadBytes,maxChars,maxDocsPerConversation,minScore,embedBatch,embedTimeoutMs,ingestAllowPii,seedKnowledge}` |
-| Persistence | `persistence.{enabled,storageClass,guardrailSize,conversationSize,ragSize}` → PVCs `*-guardrail`, `*-conversations`, `*-agent-conversations`, `*-rag` |
-| Ingress | `ingress.*` (main app), `adminIngress.*` (LiteLLM/Langfuse/Kibana/Staff) — restrict admin hosts |
+| Persistence | `persistence.{enabled,storageClass,guardrailSize,conversationSize,ragSize,litellmPostgresSize,langfusePostgresSize,langfuseClickhouseSize,langfuseRedisSize,langfuseMinioSize,elasticsearchSize}` → PVCs `*-guardrail`, `*-conversations`, `*-agent-conversations`, `*-rag` plus infrastructure PVCs |
+| Resources | `resources.<component>.{requests,limits}` for frontend, backend, staffApi, agent, mcpServer, rag, aiGateway and optional infrastructure components |
+| Ingress | `ingress.{enabled,className,annotations,host,path,pathType,tls}` (main app), `adminIngress.{enabled,className,annotations,tls,hosts.{litellm,langfuse,kibana,staff}}` — restrict admin hosts |
 | Setup | `setup.{enabled,waitTimeoutMs,backoffLimit,activeDeadlineSeconds,resources}` |
 
 ## Setup Job and Rollout
 
-With `setup.enabled=true`, a post-install/post-upgrade hook (`setup-job.yaml`) runs `node setup.js`: creates/updates LiteLLM virtual keys (`bank-backend`, `bank-agent`), verifies Langfuse, configures Elasticsearch index template/Kibana Data View, patches the Secret and rolls `backend`, `rag-service`, `bank-agent`. RBAC (`setup-rbac.yaml`) grants get/patch/update on exactly those three Deployments, the release Secret and the setup ServiceAccount. Set `setup.enabled=false` to manage keys/observability manually.
+With `setup.enabled=true`, a post-install/post-upgrade hook (`setup-job.yaml`) runs `node setup.js`: creates/updates LiteLLM virtual keys (`bank-backend`, `bank-agent`), verifies Langfuse, configures Elasticsearch index template/Kibana Data View, patches the Secret and rolls `backend`, `rag-service`, `bank-agent`. RBAC (`setup-rbac.yaml`) grants get/patch/update on exactly those three Deployments and the release Secret (plus its ServiceAccount). Set `setup.enabled=false` to manage keys/observability manually.
 
-Pods mount `guardrail` PVC (shared config/events), backend `conversations`, agent `agent-conversations`, RAG `rag`; `persistence.enabled=false` uses `emptyDir` (ephemeral). Single replica per component is the default; file-backed conversations/RAG and in-memory sessions are not shared across replicas.
+Pods mount `guardrail` PVC (shared config/events), backend `conversations`, agent `agent-conversations`, RAG `rag`; `persistence.enabled=false` uses `emptyDir` (ephemeral). Single replica per component is the default; file-backed conversations/RAG, POC uploads/org datasets and in-memory sessions are not shared across replicas.
 
 ## Operations, Upgrade and Rollback
 
-- Post-install: check `/healthz`, configure Lakera at `https://<host>/console/` (protected by `frontendProxy.basicAuth` if set), verify `/api/guardrail/status` active, run a chat + upload.
+- Post-install: check `/healthz`, configure Lakera at `https://<host>/console/` (protected by `frontendProxy.basicAuth` if set), verify `/api/guardrail/status` active and the Lakera project detectors/policy, run a chat + upload. Chat's Enforce/Monitor selector is local to Chat and independent from Console `mode`.
 - Upgrade: change image tags/chart version, `helm upgrade`, watch setup Job; rollback with `helm rollback bank <revision> -n bank-ai-guardrail`.
 - Admin hosts: restrict `adminIngress.hosts` to internal networks/VPN; do not expose LiteLLM/Langfuse/Kibana/Staff publicly.
 - Monitoring/backup/secret rotation/troubleshooting: [`../../docs/OPERATIONS.md`](../../docs/OPERATIONS.md). Deployment details: [`../../docs/DEPLOYMENT.md`](../../docs/DEPLOYMENT.md).

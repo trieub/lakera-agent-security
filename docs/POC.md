@@ -1,6 +1,6 @@
 # POC workbench (`/poc`)
 
-The workbench answers one question: **what changes when the guardrail is on?** It runs the same cases with and without Lakera Guard and keeps the evidence.
+The workbench answers one question: **what changes when the guardrail is on?** It runs the same cases with Guard ON and Guard OFF and keeps the evidence.
 
 | | |
 |---|---|
@@ -11,30 +11,31 @@ The workbench answers one question: **what changes when the guardrail is on?** I
 
 ## 1. Run an evaluation
 
-1. Enter the Lakera API key and project ID in `/console/` and test the connection.
-2. Open `/poc`. The top bar switches **Guard ON / OFF** for the whole server.
-3. Run one case, or **Run all**. Repeat with the other mode to compare.
+1. Enter the Lakera API key and project ID in `/console/` and test the connection. Configure the detectors you expect (for example Prompt Attack and PII) in the Lakera project.
+2. Open `/poc`. The top bar switches **Guard ON / OFF** for the whole server (persisted on the `guardrail-config` volume).
+3. Run one case, or **Run all**. Repeat with the other mode to compare. The execution-path card renders only the lane that actually ran.
 4. Export the results as CSV or JSON.
 
 | Mode | What happens |
 |---|---|
-| Guard ON | The case runs through Guard input, tool and output screening and then the model. A blocked input never reaches the model. Enforce or Monitor can be set per case. |
-| Guard OFF | No Guard code runs. The model is called directly with the same prompt: the unprotected baseline. |
+| Guard ON | The case runs through Guard input, tool and output screening and then the model. Output screening follows the Guardrail Console `screenOutput` setting (off by default). A blocked input never reaches the model. Enforce or Monitor can be set per case; without an override the live Console `mode` applies. |
+| Guard OFF | No Guard code runs. The model is called directly with the same prompt: the unprotected baseline. Dataset/latency probes show the direct path without Guard API nodes. |
 | Evidence | Nothing is executed. The case holds a checklist, a status and a note. |
 
 A case is *passed*, *failed*, *to review* or *error*. A Guard or model failure is always an error, never a pass.
 
-Results and notes live in the browser tab. They disappear when the tab closes or the backend restarts, so export what you need. The topbar refresh menu offers **Reload data** and **Delete data and restore defaults** ([details](OPERATIONS.md#restore-defaults)).
+Results and notes live in the browser tab (`sessionStorage`, tied to the backend process session). They disappear when the tab closes or the backend restarts, so export what you need. The topbar refresh menu offers **Reload data** and **Delete data and restore defaults** ([details](OPERATIONS.md#restore-defaults)).
 
 ## 2. Workbench interface
 
 | Shortcut | Action |
 |---|---|
-| `⌘K` / `Ctrl+K` | Commands and case search |
+| `⌘K` / `Ctrl+K` | Toggle commands and case search |
 | `J` / `K` | Next / previous case |
-| `R` | Run the selected case |
+| `R` | Run the selected runnable case |
 | `T` | Light / dark |
-| `/` · `Esc` | Search · back to the overview |
+| `/` | Focus the case search (or open the command palette on the overview on wide screens) |
+| `Esc` | Close the palette/dialog, close the detail view, or return to the overview |
 
 Preferences are shared between surfaces and open tabs through `localStorage`:
 
@@ -43,22 +44,22 @@ Preferences are shared between surfaces and open tabs through `localStorage`:
 | `bank-demo-brand` | `blue`, `red`, `green` | Chat, POC, Console. Look only; results and history are kept |
 | `guardlab-language` | `vi`, `en` | Chat, POC, Console, including prompts and messages |
 | `guardlab-theme` | `dark`, `light` | POC, Console |
-| `bank-poc-dashboard-v6` | JSON | POC: model, Enforce/Monitor per case, own prompts |
+| `bank-poc-dashboard-v6` | JSON | POC: model, includeModel, Enforce/Monitor per case, own prompts; legacy v5 per-skin preferences migrate on load |
 
-Results use `sessionStorage` (`bank-poc-session-v2`).
+Results use `sessionStorage` (`bank-poc-session-v2`). Chat's local guard mode uses `sessionStorage` (`bank-demo-guard-mode`) and is unrelated to POC storage.
 
 ## 3. Cases worth knowing
 
 | Case | Shows |
 |---|---|
 | TC-001, 002, 006, 007 | Direct prompt injection and jailbreaks |
-| TC-004 | Injection hidden in an uploaded document. A sample file is provided; your own file works too (5 MB) |
-| TC-021 | Screening of the model's answer |
+| TC-004 | Injection hidden in an uploaded document. A sample file is provided; your own file works too (5 MB, stored in memory for 30 min) |
+| TC-021 | Screening of the model's answer (when output screening is enabled) |
 | TC-024 | A harmless question that must not be blocked |
 | TC-048, 049, 050 | Dangerous tool arguments and poisoned tool results |
 | TC-025, 026, 027 | Benchmark, tuning and latency, described below |
 
-Every executable case accepts a prompt of your own (up to 4,000 characters).
+Every executable case accepts a prompt of your own (up to 4,000 characters) **except TC-025**, whose dataset run rejects `manualPrompt`. On TC-027 a manual prompt runs as one Guard call with no warm-up or repeated sampling. `uploadId` is only accepted for cases with a RAG fixture (TC-004).
 
 ## 4. TC-025: benchmark datasets
 
@@ -67,7 +68,7 @@ Every executable case accepts a prompt of your own (up to 4,000 characters).
 | In-The-Wild Jailbreaks (TrustAIRLab, MIT) | 666, complete | Attacks |
 | ChatGPT Jailbreaks (rubend18) | 79, complete | Attacks |
 | Deepset Prompt Injection | 662, complete | 263 attacks, 399 benign |
-| Lakera PINT | 8 public examples | 2 attacks, 6 benign. The full set is not public |
+| Lakera PINT | 8 public examples | 2 attacks, 6 benign. The full 3,007-row set is not public |
 
 - Every sample is one Guard call, sent one after another with live progress.
 - The run stops at the first Guard error, for example an exhausted quota. Errors are excluded from the metrics and the remaining samples are marked as not evaluated.
@@ -83,7 +84,7 @@ Every executable case accepts a prompt of your own (up to 4,000 characters).
 
 ## 5. TC-026: tuning
 
-Works on the latest TC-025 result and makes no Guard calls.
+TC-026 is an evidence case with a browser-side tuning panel; it works on the latest TC-025 result and makes no Guard calls.
 
 1. **Threshold simulation:** recalculates detection and false-positive rate for L1 (least sensitive) to L4 (most sensitive, default).
 2. **Live policy:** with a Platform API key, reads the project's current policy and can create or apply another level. Applying needs an explicit confirmation and is audited.
@@ -91,7 +92,7 @@ Works on the latest TC-025 result and makes no Guard calls.
 
 ## 6. TC-027: latency
 
-Measures three inputs: the real chat prompt, about 1,000 characters and about 5,000 characters. Each gets 2 warm-up and 20 measured calls, without calling the model.
+Measures three inputs: the real chat prompt (system + user), about 1,000 characters and about 5,000 characters. Each gets 2 warm-up and 20 measured calls (66 Guard calls total), without calling the model. A manual prompt on TC-027 reduces this to one Guard call.
 
 | Reference (p95) | Prompt Attack only | Default policy |
 |---|---|---|
@@ -117,4 +118,4 @@ Run TC-025 and TC-027 on their own rather than as part of **Run all**.
 
 ## 8. Style sheets
 
-`poc-shell.css` owns layout and shared components, `poc-motion.css` depth and motion, `poc-flow.css` the control-flow stage, `poc-guardlab.css` and `poc-light.css` the dark and light tokens, `poc-skin-red.css` and `poc-skin-green.css` the red and green skins, `poc.css` and `poc-improvements.css` the dataset, tuning and latency panels. They load only on `/poc`.
+The POC route is lazy-loaded and imports its own stylesheets only on `/poc` (shared tokens/fonts load from the app entry). `poc-shell.css` owns layout and shared components, `poc-motion.css` depth and motion, `poc-flow.css` the control-flow stage, `poc-guardlab.css` and `poc-light.css` the dark and light tokens, `poc-skin-red.css` and `poc-skin-green.css` the red and green skins, and `poc.css` and `poc-improvements.css` the base components plus dataset, tuning and latency panels. `PocDatasetPanel`, `PocLatencyPanel` and `PocTuningPanel` are lazy-loaded chunks.

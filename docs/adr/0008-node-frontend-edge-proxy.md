@@ -18,11 +18,11 @@ The backend, RAG service, A2A agent, MCP server, console, staff API, and setup j
 ## Decision
 
 1. Replace the nginx runtime stage with a small **Node.js edge server** (`frontend/server.mjs`) using only Node built-ins; the frontend image now builds and runs from the same configurable `NODE_IMAGE` (`ARG NODE_IMAGE=node:22-alpine`) as all other application services.
-2. Feature parity for the edge proxy:
-   - static SPA serving with SPA fallback, MIME types, text gzip compression, immutable `/assets/*` caching, `index.html` no-cache, path-traversal protection;
-   - security headers and CSP matching the previous nginx configuration on every response;
-   - streaming reverse proxy for `/api/*` (including NDJSON chat/upload streams) with no request/response buffering, `X-Real-IP`/`X-Forwarded-For` propagation, client-abort propagation, upstream timeout, and 8 MB `Content-Length` limit returning clean `413`;
-   - `/healthz` endpoint, non-root `node` user, configurable `PORT` (default `8080`), `BACKEND_URL`, `MAX_UPLOAD_BYTES`;
+2. Feature parity for the edge proxy (current implementation also includes later hardening):
+   - static SPA serving with SPA fallback, MIME types, Brotli/gzip compression, ETag/304 revalidation, immutable `/assets/*` caching, route preload hints, `index.html` no-cache, path-traversal protection;
+   - security headers and CSP matching the previous nginx configuration on every response, optional HSTS (`ENABLE_HSTS`);
+   - streaming reverse proxy for `/api/*`, `/console/*` and `/poc/api/*` (including NDJSON chat/upload streams) with no request/response buffering, `X-Real-IP`/`X-Forwarded-For` propagation, client-abort propagation, upstream timeout, and 8 MB `Content-Length` limit returning clean `413`; optional per-IP rate limit and HTTP Basic auth for `/console` + `/poc` (`ADMIN_BASIC_AUTH`);
+   - `/healthz` endpoint, non-root `node` user, configurable `PORT` (default `8080`), `BACKEND_URL`, `MAX_UPLOAD_BYTES`, `PROXY_TIMEOUT_MS`, `RATE_LIMIT_PER_MINUTE`;
    - graceful SIGTERM/SIGINT shutdown.
 3. Parameterize base images for all application Dockerfiles (`NODE_IMAGE`) and wire through Compose build args, `scripts/build-images.sh`, `scripts/bootstrap.sh`, and `.env.example`; document private-registry/mirror/offline usage.
 4. Helm frontend Deployment runs the same image on container port 8080 with `/healthz` probes; the nginx ConfigMap/mount and Service targetPort are updated; `frontendProxy.maxUploadBytes` value added.

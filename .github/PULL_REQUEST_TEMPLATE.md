@@ -15,10 +15,11 @@
 
 - [ ] `npm run lint` passes
 - [ ] `npm run format:check` passes
-- [ ] `./scripts/verify.sh` passes (backend + frontend tests, frontend build, Compose config, Helm lint/template)
-- [ ] Added/updated regression tests for behavior changes
+- [ ] `./scripts/verify.sh` passes (backend 204 + frontend 52 tests, UI/accessibility tests, frontend build, Compose config, Helm lint/template)
+- [ ] Added/updated regression tests for behaviour changes
 - [ ] Updated docs (`README.md`, `docs/*`, chart README, `CHANGELOG.md`) as needed
 - [ ] Added/updated ADR for architecture-affecting decisions
+- [ ] Checked Chat Enforce/Monitor ↔ Guardrail Console policy behavior if guardrail flow changed
 
 ## Security review
 

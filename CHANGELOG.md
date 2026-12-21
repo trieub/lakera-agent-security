@@ -12,6 +12,7 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 - Compact assistant chat layout and typography: a 408px panel, smaller message/table/citation/composer text, denser settings and system-status panels, and the signed-in customer chip moved into the header subtitle so the assistant name is no longer truncated.
 - Chat guardrail mode is its own two-option switch (Enforce/Monitor, saved per browser session) and is sent on every chat request, independent from the Guardrail Console policy.
+- Documentation refreshed to match the current code: three-skin interface, chat-local Enforce/Monitor switch, POC storage/manual-prompt rules, API endpoint list, Helm values and ADR details.
 
 ### Fixed
 

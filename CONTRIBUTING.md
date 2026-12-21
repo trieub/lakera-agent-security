@@ -2,7 +2,7 @@
 
 ## Workflow
 
-1. Create a branch from `main`.
+1. Create a branch from the repository default branch (`bobtail` in this repository).
 2. Install and check:
 
    ```bash
@@ -14,6 +14,8 @@
 3. Make one focused change with a regression test. Follow the [coding standards](docs/CODING_STANDARDS.md).
 4. Update the documentation and [`CHANGELOG.md`](CHANGELOG.md) in the same change.
 5. Run `./scripts/verify.sh` and open a pull request. The template lists what reviewers look for.
+
+CI (`.github/workflows/ci.yml`) runs on pull requests, pushes to `main`/`master`, and manual dispatch: production dependency audit, CycloneDX SBOMs, secret scan, lint/format, `./scripts/verify.sh`, and a release image build smoke.
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`.
 

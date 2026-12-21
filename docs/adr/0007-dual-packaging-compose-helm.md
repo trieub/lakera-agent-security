@@ -14,7 +14,7 @@ The system must be reproducible for local demos/single-host deployments and for 
 Maintain two packaging paths sharing the same application images and setup logic:
 
 1. **Docker Compose:** `./scripts/bootstrap.sh` creates `.env` secrets, validates config, builds/starts the stack, runs idempotent `setup` container, and recreates key-consuming services. The frontend Node.js edge proxy (shared across Compose and Helm) provides equivalent security headers/CSP and upload limits in both environments.
-2. **Helm chart (`charts/bank-ai-guardrail`, v1.3.0):** Deployments/StatefulSets, Services, ConfigMaps, Secret generation/lookup, PVCs, optional Ingress/admin Ingress, and post-install/post-upgrade Setup Job with minimal RBAC (patch chart Secret + rollout backend/bank-agent/rag-service).
+2. **Helm chart (`charts/bank-ai-guardrail`, v1.5.0):** Deployments/StatefulSets, Services, ConfigMaps, Secret generation/lookup, PVCs, optional Ingress/admin Ingress, and post-install/post-upgrade Setup Job with minimal RBAC (patch chart Secret + rollout backend/bank-agent/rag-service).
 3. **Release gate:** `scripts/verify.sh` validates shell/Node syntax, backend + frontend test suites, frontend production build, `docker compose config`, `helm lint/template`; `--docker` builds the three release images (`backend`, `frontend`, `mcp-server`; backend image shared by RAG/agent/console/staff/setup).
 
 ## Consequences
