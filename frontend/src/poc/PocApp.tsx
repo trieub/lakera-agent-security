@@ -55,6 +55,7 @@ import '../styles/poc-improvements.css';
 import '../styles/poc-motion.css';
 import '../styles/poc-flow.css';
 import '../styles/poc-skin-red.css';
+import '../styles/poc-skin-green.css';
 
 type DetailTab = 'overview' | 'result' | 'dataset' | 'latency' | 'evidence';
 
@@ -325,10 +326,11 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   useEffect(() => {
     document.body.classList.add('poc-mode');
     document.body.classList.toggle('poc-brand-red', brand === 'red');
+    document.body.classList.toggle('poc-brand-green', brand === 'green');
     document.documentElement.dataset.brand = brand;
     document.title = `${brandData.name} · Lakera Guardrail POC`;
     return () => {
-      document.body.classList.remove('poc-mode', 'poc-brand-red');
+      document.body.classList.remove('poc-mode', 'poc-brand-red', 'poc-brand-green');
       delete document.documentElement.dataset.brand;
     };
   }, [brand, brandData.name]);
@@ -715,7 +717,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   );
   const settingsMenu = (
     <PocMenu label={t.nav.settings} icon="sliders">
-      <div className="poc-menu-row">
+      <div className="poc-menu-row is-brand">
         <span>{t.nav.brand}</span>
         <PocSegmented label={t.brandGroup} activeKey={brand}>
           {BRAND_OPTIONS.map(({ id, label }) => (

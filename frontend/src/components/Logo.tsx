@@ -24,6 +24,27 @@ export function Logo({ light = false }: { light?: boolean }) {
       </a>
     );
   }
+  if (brand === 'green') {
+    return (
+      <a href="#" className={`logo logo-green${light ? ' is-light' : ''}`} aria-label={homeLabel}>
+        <svg className="logo-green-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <defs>
+            <linearGradient id="green-logo-gradient" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#8cc63f" />
+              <stop offset="0.55" stopColor="#0a8a52" />
+              <stop offset="1" stopColor="#005030" />
+            </linearGradient>
+          </defs>
+          <path
+            fillRule="evenodd"
+            fill="url(#green-logo-gradient)"
+            d="M12 12h24v24H12Z"
+          />
+        </svg>
+        <span className="logo-green-word">Green</span>
+      </a>
+    );
+  }
   return (
     <a href="#" className={`logo logo-blue${light ? ' is-light' : ''}`} aria-label={homeLabel}>
       <img

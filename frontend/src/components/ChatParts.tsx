@@ -21,7 +21,7 @@ export function DaySeparator({ ts }: { ts?: string | null }) {
 function BotAvatar() {
   return (
     <div className="msg-avatar" aria-hidden="true">
-      <Icon name="bot" size={17} />
+      <Icon name="bot" size={15} />
     </div>
   );
 }
@@ -44,7 +44,7 @@ export function BotGreeting({
   return (
     <div className="chat-greeting">
       <span className="chat-greeting-mark" aria-hidden="true">
-        <Icon name="bot" size={30} />
+        <Icon name="bot" size={22} />
       </span>
       <h2>{tx.greetingHello(name)}</h2>
       <p>{session ? tx.greetingCustomerBody : tx.greetingGuestBody}</p>

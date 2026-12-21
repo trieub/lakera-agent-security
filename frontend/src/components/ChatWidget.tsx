@@ -689,7 +689,7 @@ export function ChatWidget() {
         )}
         <div className="chat-head">
           <div className="chat-avatar">
-            <Icon name="bot" size={22} />
+            <Icon name="bot" size={19} />
             <span className={`chat-online-dot ${status}`} />
           </div>
           <div className="chat-title">
@@ -697,17 +697,17 @@ export function ChatWidget() {
             <small className={`status ${status}`}>
               <i />
               {statusLabel}
+              {session && (
+                <span
+                  className="chat-user-inline"
+                  title={`${session.customer.fullName} · ${segmentLabel(session.customer.segment, language)}`}
+                >
+                  <Icon name="user" size={11} /> <span>{customerShortName}</span>
+                </span>
+              )}
             </small>
           </div>
           <div className="chat-head-actions">
-            {session && (
-              <span
-                className="chat-user-chip"
-                title={`${session.customer.fullName} · ${segmentLabel(session.customer.segment, language)}`}
-              >
-                <Icon name="user" size={12} /> {customerShortName}
-              </span>
-            )}
             <button type="button" className="chat-hbtn" onClick={reset} title={tx.newChat} aria-label={tx.newChat}>
               <Icon name="compose" size={18} />
             </button>
@@ -963,7 +963,7 @@ export function ChatWidget() {
                   {uploading ? (
                     <span className="chat-doc-spin" aria-hidden="true" />
                   ) : (
-                    <Icon name="paperclip" size={18} />
+                    <Icon name="paperclip" size={16} />
                   )}
                 </button>
                 <textarea
@@ -993,7 +993,7 @@ export function ChatWidget() {
                     title={tx.stop}
                     aria-label={tx.stop}
                   >
-                    <Icon name="stop" size={18} />
+                    <Icon name="stop" size={16} />
                   </button>
                 ) : (
                   <button
@@ -1003,12 +1003,19 @@ export function ChatWidget() {
                     title={tx.sendTitle}
                     aria-label={tx.sendAria}
                   >
-                    <Icon name="arrowUp" size={19} />
+                    <Icon name="arrowUp" size={17} />
                   </button>
                 )}
               </form>
               <div className="chat-foot">
-                <button type="button" className="chat-trust" onClick={() => setGatewayOpen(true)}>
+                <button
+                  type="button"
+                  className="chat-trust"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    setGatewayOpen(true);
+                  }}
+                >
                   <Icon name="shield" size={14} />
                   {guardStatus?.active ? tx.protectedBy(guardModeLabel(guardMode)) : tx.systemStatus}
                   <Icon name="chevronRight" size={13} />

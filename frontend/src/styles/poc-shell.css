@@ -1,6 +1,6 @@
 /* POC workbench shell: navigation, case list, overview, case view and the shared primitives (buttons, chips, tabs).
    Single owner of these classes. Theme values come from poc-guardlab.css (dark) and poc-light.css (light); brand
-   overrides live in poc-skin-red.css; benchmark panels (dataset, tuning, latency) live in poc.css and
+   overrides live in poc-skin-red.css and poc-skin-green.css; benchmark panels (dataset, tuning, latency) live in poc.css and
    poc-improvements.css; light, depth and motion in poc-motion.css. */
 
 html[data-theme] body.poc-mode {
@@ -1046,6 +1046,11 @@ html[data-theme] body.poc-mode {
     align-items: center;
     justify-content: space-between;
     font-size: 13.5px;
+  }
+  .poc-menu-row.is-brand {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
   }
 
   .poc-menu-reset {

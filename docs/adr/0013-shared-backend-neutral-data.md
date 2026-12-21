@@ -1,4 +1,4 @@
-# ADR 0013: One backend and one neutral data set for both skins
+# ADR 0013: One backend and one neutral data set for every skin
 
 - **Status:** Accepted
 - **Date:** 2026-12-20
@@ -10,7 +10,7 @@ The two bank skins had separate demo data, prompts, knowledge bases and scoping,
 ## Decision
 
 - The backend has no notion of brand. One data set, tool set, prompt, knowledge base and POC catalog serve every client, worded without bank names, apps or hotlines.
-- The skin is a presentation preference in the frontend and console (`bank-demo-brand`): colours, logo, marketing copy, assistant display name and hotline.
+- The skin is a presentation preference in the frontend and console (`bank-demo-brand`): colours, logo, marketing copy, assistant display name and hotline. Adding another skin only adds presentation assets, never a backend branch or data set.
 - Access control is unchanged: conversations and documents stay scoped by customer, guest capability or `a2a`, plus conversationId.
 - The knowledge-base seeder deletes seeded (`kb-*`, public) documents whose source file is gone.
 
@@ -18,4 +18,4 @@ The two bank skins had separate demo data, prompts, knowledge bases and scoping,
 
 - Switching skin keeps the demo session, chat history and POC results.
 - The assistant answers with neutral product names and figures, which can differ from the marketing cards of a skin.
-- Serving two banks with genuinely different data needs separate deployments, not a request parameter.
+- Serving banks with genuinely different data needs separate deployments, not a request parameter.

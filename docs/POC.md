@@ -40,7 +40,7 @@ Preferences are shared between surfaces and open tabs through `localStorage`:
 
 | Key | Values | Applies to |
 |---|---|---|
-| `bank-demo-brand` | `blue`, `red` | Chat, POC, Console. Look only; results and history are kept |
+| `bank-demo-brand` | `blue`, `red`, `green` | Chat, POC, Console. Look only; results and history are kept |
 | `guardlab-language` | `vi`, `en` | Chat, POC, Console, including prompts and messages |
 | `guardlab-theme` | `dark`, `light` | POC, Console |
 | `bank-poc-dashboard-v6` | JSON | POC: model, Enforce/Monitor per case, own prompts |
@@ -117,4 +117,4 @@ Run TC-025 and TC-027 on their own rather than as part of **Run all**.
 
 ## 8. Style sheets
 
-`poc-shell.css` owns layout and shared components, `poc-motion.css` depth and motion, `poc-flow.css` the control-flow stage, `poc-guardlab.css` and `poc-light.css` the dark and light tokens, `poc-skin-red.css` the red skin, `poc.css` and `poc-improvements.css` the dataset, tuning and latency panels. They load only on `/poc`.
+`poc-shell.css` owns layout and shared components, `poc-motion.css` depth and motion, `poc-flow.css` the control-flow stage, `poc-guardlab.css` and `poc-light.css` the dark and light tokens, `poc-skin-red.css` and `poc-skin-green.css` the red and green skins, `poc.css` and `poc-improvements.css` the dataset, tuning and latency panels. They load only on `/poc`.

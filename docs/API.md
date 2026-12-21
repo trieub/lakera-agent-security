@@ -12,7 +12,7 @@
 - **Errors:** `{ "error": "message" }` with HTTP status (`400` validation, `401` session, `403` ownership, `404`, `413` size, `415` type, `429/502/504` upstream). Customer endpoints replace upstream failures with generic copy and `code: "service_unavailable"`, and status/event payloads omit internal URLs and raw errors; details are in server logs. Chat stream reports mid-stream errors as `{ "error": "..." }` NDJSON and ends.
 - **Limits:** chat body 64 KB, feedback 4 KB, upload raw ≤ `RAG_MAX_UPLOAD_BYTES` (5 MB default, edge 8 MB), JSON body caps in console/POC; request timeout 300 s at edge.
 - **Security headers:** CSP (self only), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP; optional HSTS with `ENABLE_HSTS=true`.
-- **One backend for both skins:** the skin is a frontend preference only. Prompts, tools, data, sessions, conversations and knowledge base are shared; a `brand` parameter sent by an older client is ignored. Language `vi|en` is shared by Chat, POC and Console; Chat and POC APIs accept `language`/`?language=` (default `vi`).
+- **One backend for all skins:** the skin is a frontend preference only. Prompts, tools, data, sessions, conversations and knowledge base are shared; a `brand` parameter sent by an older client is ignored. Language `vi|en` is shared by Chat, POC and Console; Chat and POC APIs accept `language`/`?language=` (default `vi`).
 
 ## 2. Chat and Session API (`backend/server.js`)
 

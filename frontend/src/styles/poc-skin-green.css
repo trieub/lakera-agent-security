@@ -1,0 +1,280 @@
+/* Green POC skin: deep green / lime / white overrides layered after the shared POC styles.
+   Tokens live in poc-light.css and poc-guardlab.css; this file paints the brand-specific navigation,
+   primary actions and green surface details in both themes. */
+
+/* ── Ambient canvas ── */
+html[data-theme='light'] body.poc-mode.poc-brand-green {
+  background:
+    radial-gradient(1100px 540px at 8% -12%, rgba(0, 107, 63, 0.11), transparent 64%),
+    radial-gradient(920px 500px at 96% 2%, rgba(140, 198, 63, 0.14), transparent 62%), var(--poc-canvas);
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] {
+  --edge: rgba(255, 255, 255, 0.96);
+  --lift: 0 1px 2px rgba(6, 60, 34, 0.05), 0 18px 40px -22px rgba(0, 92, 54, 0.24);
+  --sheen: linear-gradient(180deg, #ffffff, #f9fdf9);
+  background:
+    radial-gradient(900px 500px at 12% -8%, rgba(0, 107, 63, 0.09), transparent 66%),
+    radial-gradient(820px 460px at 96% 2%, rgba(140, 198, 63, 0.12), transparent 62%), var(--poc-canvas);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green {
+  background:
+    radial-gradient(1100px 540px at 8% -12%, rgba(95, 208, 142, 0.15), transparent 64%),
+    radial-gradient(920px 500px at 96% 2%, rgba(140, 198, 63, 0.1), transparent 62%), var(--poc-canvas);
+}
+html[data-theme='dark'] body.poc-mode .poc-app[data-brand='green'] {
+  --edge: rgba(255, 255, 255, 0.08);
+  --lift: 0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 40px -22px rgba(0, 0, 0, 0.7);
+  --sheen: linear-gradient(180deg, #172a20, #12221a);
+  background:
+    radial-gradient(900px 500px at 12% -8%, rgba(95, 208, 142, 0.12), transparent 66%),
+    radial-gradient(820px 460px at 96% 2%, rgba(140, 198, 63, 0.09), transparent 62%), var(--poc-canvas);
+}
+
+/* ── Navigation: deep green rail with a bright green active pill ── */
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] .poc-nav {
+  background:
+    radial-gradient(130% 28% at 0% 0%, rgba(140, 198, 63, 0.16), transparent 72%),
+    radial-gradient(120% 24% at 100% 100%, rgba(0, 107, 63, 0.32), transparent 74%), #043d27;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.1);
+}
+@media (min-width: 961px) {
+  html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] .poc-nav {
+    box-shadow:
+      inset -1px 0 0 rgba(255, 255, 255, 0.1),
+      12px 0 32px -28px rgba(0, 60, 35, 0.4);
+  }
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] .poc-nav-brand {
+  color: #c7e2d2;
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] .poc-nav-brand strong {
+  color: #ffffff;
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] .poc-nav-item {
+  color: #c7e2d2;
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] .poc-nav-item:hover:not([aria-current]) {
+  background: var(--nav-hover);
+  color: #ffffff;
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] .poc-nav-item[aria-current] {
+  color: #ffffff;
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] .poc-nav-group {
+  color: var(--nav-faint);
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] .poc-nav-status {
+  color: var(--nav-faint);
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] .poc-nav-status strong {
+  color: #ffffff;
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] .poc-nav-badge {
+  background: rgba(140, 198, 63, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(140, 198, 63, 0.35);
+  color: #d9f0b0;
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] .poc-nav-item[aria-current] .poc-nav-badge {
+  background: #ffffff;
+  box-shadow: none;
+  color: #00522f;
+}
+
+html[data-theme='dark'] body.poc-mode .poc-app[data-brand='green'] .poc-nav {
+  background:
+    radial-gradient(130% 38% at 0% 0%, rgba(126, 214, 160, 0.2), transparent 74%),
+    radial-gradient(120% 30% at 100% 100%, rgba(140, 198, 63, 0.13), transparent 76%), #052a1c;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.08);
+}
+html[data-theme='dark'] body.poc-mode .poc-app[data-brand='green'] .poc-nav-badge {
+  background: #1e9b62;
+  color: #ffffff;
+}
+html[data-theme='dark'] body.poc-mode .poc-app[data-brand='green'] .poc-nav-item[aria-current] .poc-nav-badge {
+  background: #ffffff;
+  color: #00522f;
+}
+
+body.poc-mode .poc-app[data-brand='green'] .poc-nav-brand {
+  gap: 9px;
+  font-size: 12.5px;
+}
+body.poc-mode .poc-app[data-brand='green'] .poc-nav-brand strong {
+  letter-spacing: -0.2px;
+}
+body.poc-mode .poc-app[data-brand='green'] .poc-nav-mark {
+  background: linear-gradient(150deg, #a6d95b, #0a8a52 60%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 8px 18px -8px rgba(0, 107, 63, 0.65);
+}
+body.poc-mode .poc-app[data-brand='green'] .poc-nav-pill {
+  background: linear-gradient(135deg, #0a8a52, #006b3f 65%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 22px -10px rgba(0, 107, 63, 0.55);
+}
+
+/* ── Actions, thumbs and green surface details ── */
+body.poc-mode .poc-app[data-brand='green'] .poc-btn.primary {
+  background: linear-gradient(135deg, #0a8a52, #006b3f 58%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 18px -8px rgba(0, 107, 63, 0.6);
+}
+body.poc-mode .poc-app[data-brand='green'] .poc-btn.primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0a8a52, #00522f 58%);
+}
+body.poc-mode .poc-app[data-brand='green'] .poc-thumb {
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    0 4px 12px -4px rgba(0, 92, 54, 0.22);
+}
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-code {
+  background: #f7fcf8;
+  border-top-color: #dfe8e0;
+  color: #3f5548;
+}
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-detail-empty {
+  background: radial-gradient(circle at 50% 0%, rgba(0, 107, 63, 0.08), transparent 58%), #ffffff;
+  border-color: #c5d5c8;
+}
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-dataset-card {
+  background: #f9fdf9;
+}
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-detail-empty strong,
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-dataset-option,
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-dataset-option strong,
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-latency-modal,
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-latency-panel,
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-latency-table-card,
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-latency-kpi,
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-latency-reference {
+  color: var(--gl-ink);
+}
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-dataset-prompt {
+  color: #3f5548;
+}
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-dataset-sample-status {
+  background: #f0f8f2;
+  border-color: #dfe8e0;
+  color: var(--gl-muted);
+}
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-dataset-option.is-active,
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-latency-option.is-active {
+  box-shadow: 0 0 0 1px rgba(0, 107, 63, 0.24);
+}
+html[data-theme='light'] body.poc-mode.poc-brand-green .poc-latency-json {
+  background: #12271c;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+body.poc-mode.poc-brand-green .poc-sidebar-inner {
+  border-right-color: var(--gl-line);
+}
+
+/* ── Dark theme green panels (replace the shared navy/indigo benchmark surfaces) ── */
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-code {
+  background: #08120d;
+  border-top-color: var(--gl-line);
+  color: #d8ecdf;
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-detail-empty {
+  background: radial-gradient(circle at 50% 0%, rgba(126, 214, 160, 0.11), transparent 58%), rgba(10, 20, 16, 0.72);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-dataset-card {
+  background: rgba(12, 22, 17, 0.55);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-dataset-option {
+  background: rgba(16, 28, 22, 0.72);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-dataset-option:hover:not(:disabled) {
+  border-color: rgba(126, 214, 160, 0.4);
+  background: rgba(126, 214, 160, 0.09);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-dataset-option.is-active {
+  border-color: var(--brand-primary);
+  background: rgba(126, 214, 160, 0.15);
+  box-shadow: 0 0 0 1px rgba(126, 214, 160, 0.38);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-dataset-sample {
+  background: rgba(12, 22, 17, 0.55);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-dataset-prompt {
+  color: #cfe6d8;
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-dataset-sample-status {
+  background: rgba(180, 220, 195, 0.08);
+  border-color: var(--gl-line);
+  color: var(--gl-muted);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-option,
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-kpi,
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-panel,
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-table-card,
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-reference,
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-modal {
+  background: rgba(12, 22, 17, 0.52);
+  border-color: var(--gl-line);
+  color: var(--gl-ink);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-option.is-active {
+  background: rgba(126, 214, 160, 0.14);
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 1px rgba(126, 214, 160, 0.36);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-radio {
+  background: rgba(12, 22, 17, 0.8);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-chip,
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-select,
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-raw summary {
+  background: rgba(12, 22, 17, 0.55);
+  border-color: var(--gl-line);
+  color: #d8ecdf;
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-chip.is-active {
+  background: var(--gl-accent-soft);
+  border-color: rgba(126, 214, 160, 0.38);
+  color: #ffffff;
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-select option {
+  background: #13221a;
+  color: #e9f5ee;
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-table-scroll thead th,
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-reference thead th {
+  background: rgba(16, 28, 22, 0.75);
+  color: var(--gl-faint);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-table-scroll table,
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-reference table,
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-row td,
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-reference tbody td {
+  color: #cfe6d8;
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-row td,
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-reference tbody td {
+  border-color: rgba(160, 214, 180, 0.09);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-row:hover {
+  background: rgba(126, 214, 160, 0.07);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-row.is-warmup {
+  background: rgba(160, 214, 180, 0.04);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-detail-row td {
+  background: rgba(12, 22, 17, 0.48);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-json {
+  background: #0f1c15;
+  color: #d8ecdf;
+  border-color: var(--gl-line);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-backdrop {
+  background: rgba(2, 8, 5, 0.72);
+}
+html[data-theme='dark'] body.poc-mode.poc-brand-green .poc-latency-chart {
+  background: rgba(12, 22, 17, 0.3);
+  border-color: var(--gl-line);
+}

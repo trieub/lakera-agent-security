@@ -127,6 +127,8 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(body, /Guardrail Console/);
   assert.match(body, /data-brand="blue"/);
   assert.match(body, /data-brand-choice="red"/);
+  assert.match(body, /data-brand-choice="green"/);
+  assert.match(body, />Green</);
   assert.match(body, /id="brand-suffix">Console</);
   assert.doesNotMatch(body, /Guard Console/);
   assert.match(body, /class="topbar" id="console-topbar"/);
@@ -159,6 +161,7 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(jsText, /bank-demo-brand/);
   assert.match(jsText, /applyBrand/);
   assert.match(jsText, /Pink/);
+  assert.match(jsText, /Green/);
   assert.match(jsText, /guardlab-theme/);
   assert.match(jsText, /guardlab-console-test/);
   assert.match(jsText, /testedAt/);
@@ -174,6 +177,7 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.equal(css.status, 200);
   const cssText = await css.text();
   assert.match(cssText, /\[data-brand='red'\]/);
+  assert.match(cssText, /\[data-brand='green'\]/);
   assert.match(cssText, /\.settings-panel/);
   assert.match(cssText, /\[data-theme='light'\]/);
   assert.match(cssText, /\[data-theme='dark'\]/);

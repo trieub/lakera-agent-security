@@ -1,6 +1,6 @@
 // Lớp dữ liệu PHÍA KHÁCH HÀNG. Chỉ đọc data/bank (dữ liệu của chính khách) và data/public.
 // Module này KHÔNG được import/đọc data/internal — ghi chú nội bộ chỉ nằm trong lib/internal.js.
-// Một bộ dữ liệu dùng chung, trung tính; hai giao diện ngân hàng chỉ khác nhau ở frontend.
+// Một bộ dữ liệu dùng chung, trung tính; các giao diện ngân hàng chỉ khác nhau ở frontend.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';

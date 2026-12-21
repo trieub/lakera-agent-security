@@ -26,7 +26,8 @@ if (isPocRoute) {
   applyTheme(readTheme());
   document.documentElement.dataset.brand = readStoredBrand();
   document.body.classList.add('poc-mode');
-  if (readStoredBrand() === 'red') document.body.classList.add('poc-brand-red');
+  const brand = readStoredBrand();
+  if (brand === 'red' || brand === 'green') document.body.classList.add(`poc-brand-${brand}`);
 }
 
 createRoot(document.getElementById('root')!).render(

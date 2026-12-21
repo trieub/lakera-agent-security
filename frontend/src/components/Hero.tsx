@@ -71,7 +71,7 @@ export function Hero() {
                       {site.heroMore}
                     </a>
                   </div>
-                  {data.id === 'blue' ? (
+                  {data.id !== 'red' ? (
                     <div className="hero-trust" aria-label={site.advantagesAria}>
                       <span>
                         <Icon name="shield" size={15} /> {site.secure}

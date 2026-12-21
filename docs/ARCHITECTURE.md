@@ -134,4 +134,4 @@ Files are written atomically with mode `0600`.
 | Enforce / Monitor | Block a detection, or only record it |
 | Fail open / closed | Continue or block when Lakera does not answer |
 | L1–L4 | Lakera confidence thresholds, from least to most sensitive |
-| Skin | One of two bank looks of the interface; no effect on the backend |
+| Skin | One of the selectable bank looks of the interface; no effect on the backend |

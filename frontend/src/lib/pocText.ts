@@ -12,7 +12,7 @@ import type {
 
 const vi = {
   language: 'Ngôn ngữ giao diện và prompt',
-  brandGroup: 'Chọn giao diện POC: Blue hoặc Pink',
+  brandGroup: 'Chọn giao diện POC: Blue, Pink hoặc Green',
   navigation: 'Điều hướng',
   guardOff: 'Guard chưa bật',
   refresh: 'Làm mới',
@@ -723,7 +723,7 @@ export type PocText = typeof vi;
 
 const en: PocText = {
   language: 'Interface and prompt language',
-  brandGroup: 'Choose POC interface: Blue or Pink',
+  brandGroup: 'Choose POC interface: Blue, Pink or Green',
   navigation: 'Navigation',
   guardOff: 'Guard is off',
   refresh: 'Refresh',

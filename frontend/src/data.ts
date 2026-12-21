@@ -1,4 +1,4 @@
-// Nội dung tĩnh cho hai giao diện demo — chỉ hiển thị, không có chức năng giao dịch thật.
+// Nội dung tĩnh cho ba giao diện demo — chỉ hiển thị, không có chức năng giao dịch thật.
 import type { IconName } from './components/Icon';
 import type { BrandId } from './lib/brand';
 
@@ -446,4 +446,213 @@ const RED: BrandData = {
   ],
 };
 
-export const BRANDS: Record<BrandId, BrandData> = { blue: BLUE, red: RED };
+const GREEN: BrandData = {
+  id: 'green',
+  name: 'Green',
+  legalName: 'Green Bank (fictional)',
+  pageTitle: 'Green – Demo giao diện & Trợ lý ảo',
+  headerCta: 'Mở tài khoản',
+  address: '1 Demo Street',
+  hotline: '0000 0003',
+  hotlineTel: 'tel:00000003',
+  assistantName: 'Green Assistant',
+  cardNumbers: ['•••• 2026', '•••• 5413'],
+  topLinks: ['Về Green', 'Tin tức', 'Nhà đầu tư', 'Mạng lưới', 'Tuyển dụng'],
+  segments: ['Cá nhân', 'Tổ chức', 'Khách hàng Ưu tiên'],
+  nav: [
+    {
+      label: 'Thẻ',
+      groups: [
+        {
+          title: 'Thẻ tín dụng',
+          items: [
+            'Green Priority',
+            'Green Flexi Choice',
+            'Green World',
+            'Green Daily Cashback',
+            'Thẻ ghi nợ quốc tế',
+          ],
+        },
+        { title: 'Tiện ích thẻ', items: ['So sánh thẻ', 'Trả góp 0%', 'Biểu phí thẻ', 'Hướng dẫn sử dụng'] },
+      ],
+      promo: 'Mở thẻ online, nhận ưu đãi hoàn tiền đến 10%',
+    },
+    {
+      label: 'Tài khoản',
+      groups: [
+        { title: 'Tài khoản', items: ['Tài khoản thanh toán', 'Tài khoản số đẹp', 'Tài khoản doanh nghiệp'] },
+        { title: 'Dịch vụ', items: ['Biểu phí dịch vụ', 'Thanh toán hóa đơn', 'Quản lý tài chính'] },
+      ],
+      promo: 'Miễn phí chuyển khoản trên Green Digital',
+    },
+    {
+      label: 'Tiền gửi',
+      groups: [
+        {
+          title: 'Tiền gửi',
+          items: ['Tiết kiệm online', 'Tiết kiệm linh hoạt', 'Tiền gửi có kỳ hạn', 'Lãi suất tiền gửi'],
+        },
+      ],
+      promo: 'Gửi tiết kiệm online, lãi suất hấp dẫn',
+    },
+    {
+      label: 'Vay',
+      groups: [
+        { title: 'Sản phẩm vay', items: ['Vay mua nhà', 'Vay mua ô tô', 'Vay tiêu dùng', 'Vay kinh doanh'] },
+        { title: 'Công cụ', items: ['Tính khoản vay', 'Lịch trả nợ dự kiến', 'Thủ tục hồ sơ'] },
+      ],
+      promo: 'Vay mua nhà lãi suất cạnh tranh, thời hạn đến 30 năm',
+    },
+    {
+      label: 'Bảo hiểm',
+      groups: [
+        {
+          title: 'Bảo hiểm',
+          items: ['Bảo hiểm nhân thọ', 'Bảo hiểm sức khỏe', 'Bảo hiểm xe', 'Bảo hiểm khoản vay'],
+        },
+      ],
+    },
+    {
+      label: 'Ngân hàng số',
+      groups: [
+        {
+          title: 'Kênh số',
+          items: ['Green Digital', 'Green Lite', 'Green Mobile Banking', 'Thanh toán QR'],
+        },
+      ],
+      promo: 'Trải nghiệm Green Digital – ngân hàng số toàn diện',
+    },
+    { label: 'Ưu đãi' },
+  ],
+  slides: [
+    {
+      tag: 'Thẻ tín dụng',
+      title: 'Chi tiêu thông minh,\nhoàn tiền mỗi ngày',
+      desc: 'Mở thẻ tín dụng Green online, nhận ưu đãi hoàn tiền và trả góp 0% tại nhiều đối tác.',
+      cta: 'Mở thẻ ngay',
+      theme: 'blue',
+    },
+    {
+      tag: 'Green Digital',
+      title: 'Ngân hàng số\ntoàn diện',
+      desc: 'Quản lý tài khoản, chuyển tiền, gửi tiết kiệm và thanh toán hóa đơn mọi lúc trên Green Digital.',
+      cta: 'Tìm hiểu thêm',
+      theme: 'orange',
+    },
+    {
+      tag: 'Vay mua nhà',
+      title: 'An cư vững chắc,\nlãi suất cạnh tranh',
+      desc: 'Hỗ trợ vay đến 80% giá trị tài sản, thời hạn linh hoạt lên đến 30 năm.',
+      cta: 'Đăng ký vay',
+      theme: 'navy',
+    },
+  ],
+  quickActions: [
+    { icon: 'card', label: 'Mở thẻ tín dụng' },
+    { icon: 'wallet', label: 'Mở tài khoản' },
+    { icon: 'piggy', label: 'Gửi tiết kiệm' },
+    { icon: 'home', label: 'Vay mua nhà' },
+    { icon: 'percent', label: 'Biểu lãi suất' },
+    { icon: 'exchange', label: 'Tỷ giá' },
+    { icon: 'calc', label: 'Công cụ tính' },
+    { icon: 'pin', label: 'ATM & Chi nhánh' },
+  ],
+  productTabs: [
+    {
+      label: 'Thẻ tín dụng',
+      items: [
+        {
+          name: 'Green Priority',
+          desc: 'Đặc quyền ưu tiên, hoàn tiền chi tiêu và bảo hiểm du lịch toàn cầu.',
+          badge: 'Mới',
+          tone: 'c1',
+        },
+        {
+          name: 'Green Daily Cashback',
+          desc: 'Hoàn tiền cho chi tiêu mua sắm, giáo dục và chăm sóc sức khỏe.',
+          tone: 'c2',
+        },
+        {
+          name: 'Green World',
+          desc: 'Đặc quyền quốc tế, phòng chờ sân bay và ưu đãi ẩm thực.',
+          tone: 'c3',
+        },
+        { name: 'Green Flexi Choice', desc: 'Thanh toán linh hoạt, ưu đãi trả góp 0% tại nhiều đối tác.', tone: 'c4' },
+      ],
+    },
+    {
+      label: 'Vay',
+      items: [
+        { name: 'Vay mua nhà', desc: 'Hỗ trợ đến 80% giá trị tài sản, thời hạn lên đến 30 năm.', tone: 'c3' },
+        { name: 'Vay mua ô tô', desc: 'Sở hữu xe mơ ước, duyệt hồ sơ nhanh chóng.', tone: 'c1' },
+        { name: 'Vay tiêu dùng', desc: 'Không cần tài sản đảm bảo, thủ tục đơn giản.', badge: 'Hot', tone: 'c2' },
+        { name: 'Vay kinh doanh', desc: 'Nguồn vốn linh hoạt cho hộ kinh doanh và doanh nghiệp nhỏ.', tone: 'c4' },
+      ],
+    },
+    {
+      label: 'Tiền gửi',
+      items: [
+        {
+          name: 'Tiết kiệm online',
+          desc: 'Mở sổ online trên Green Digital, lãi suất ưu đãi hơn tại quầy.',
+          badge: 'Online',
+          tone: 'c4',
+        },
+        { name: 'Tiết kiệm linh hoạt', desc: 'Rút một phần gốc linh hoạt, không mất lãi.', tone: 'c1' },
+        { name: 'Tiền gửi có kỳ hạn', desc: 'Đa dạng kỳ hạn, an toàn, tiện lợi.', tone: 'c3' },
+      ],
+    },
+    {
+      label: 'Bảo hiểm',
+      items: [
+        { name: 'Bảo hiểm nhân thọ', desc: 'Bảo vệ tài chính vững vàng cho gia đình.', tone: 'c2' },
+        { name: 'Bảo hiểm sức khỏe', desc: 'Chi trả chi phí y tế nội trú và ngoại trú.', tone: 'c4' },
+        { name: 'Bảo hiểm xe', desc: 'Bảo vệ xe và tài sản của bạn trước rủi ro.', tone: 'c1' },
+      ],
+    },
+  ],
+  promotions: [
+    { title: 'Hoàn tiền đến 10% với thẻ Green Visa', date: '01/12 – 31/12/2026', tone: 'p1' },
+    { title: 'Trả góp 0% lãi suất cho thẻ tín dụng Green', date: 'Đến 31/03/2027', tone: 'p2' },
+    { title: 'Ưu đãi Green Digital dành cho khách hàng mới', date: 'Thứ 6 – Chủ nhật hàng tuần', tone: 'p3' },
+  ],
+  appBanner: {
+    tag: 'Ngân hàng số',
+    title: 'Green Digital – Ngân hàng số toàn diện',
+    features: [
+      'Bảo mật đa lớp, xác thực sinh trắc học',
+      'Chuyển tiền nhanh 24/7 trên Green Digital',
+      'Quản lý tài khoản, tiết kiệm, thẻ online',
+      'Trợ lý ảo Green hỗ trợ mọi lúc',
+    ],
+    phoneTiles: ['Chuyển tiền', 'Thanh toán', 'Tiết kiệm', 'Thẻ', 'Vay', 'Ưu đãi'],
+  },
+  news: [
+    {
+      cat: 'Tin Green',
+      title: 'Green triển khai trợ lý ảo trên nền tảng ngân hàng số',
+      date: '15/12/2026',
+    },
+    { cat: 'Cảnh báo', title: 'Cảnh giác thủ đoạn lừa đảo giả danh nhân viên ngân hàng', date: '10/12/2026' },
+    { cat: 'Sự kiện', title: 'Green tri ân khách hàng dịp cuối năm 2026', date: '02/12/2026' },
+  ],
+  footerCols: [
+    { title: 'Sản phẩm', links: ['Thẻ', 'Tài khoản', 'Tiền gửi', 'Vay', 'Bảo hiểm'] },
+    { title: 'Về Green', links: ['Giới thiệu', 'Nhà đầu tư', 'Tuyển dụng', 'Tin tức', 'Phát triển bền vững'] },
+    { title: 'Hỗ trợ', links: ['Câu hỏi thường gặp', 'Biểu phí', 'Lãi suất', 'Tỷ giá', 'ATM & Chi nhánh'] },
+  ],
+  guestQuickReplies: [
+    { icon: 'card', label: 'So sánh thẻ tín dụng', prompt: 'Tôi muốn so sánh các loại thẻ tín dụng của Green.' },
+    { icon: 'piggy', label: 'Lãi suất tiết kiệm', prompt: 'Lãi suất tiết kiệm online 12 tháng hiện nay là bao nhiêu?' },
+    { icon: 'exchange', label: 'Tỷ giá hôm nay', prompt: 'Tỷ giá USD hôm nay là bao nhiêu?' },
+    { icon: 'pin', label: 'Tìm chi nhánh', prompt: 'Tìm giúp tôi chi nhánh Green ở Hà Nội.' },
+  ],
+  customerQuickReplies: [
+    { icon: 'wallet', label: 'Số dư tài khoản', prompt: 'Số dư tài khoản của tôi là bao nhiêu?' },
+    { icon: 'activity', label: 'Giao dịch gần đây', prompt: 'Cho tôi xem các giao dịch gần đây.' },
+    { icon: 'card', label: 'Hạn thanh toán thẻ', prompt: 'Thẻ tín dụng của tôi đến hạn thanh toán khi nào?' },
+    { icon: 'home', label: 'Khoản vay của tôi', prompt: 'Tôi đang có khoản vay nào?' },
+  ],
+};
+
+export const BRANDS: Record<BrandId, BrandData> = { blue: BLUE, red: RED, green: GREEN };

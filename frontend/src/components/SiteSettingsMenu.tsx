@@ -65,13 +65,17 @@ export function SiteSettingsMenu() {
   const menuRef = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
 
+  const closeMenu = (returnFocus = false) => {
+    const menu = menuRef.current;
+    if (menu?.open) menu.open = false;
+    setOpen(false);
+    if (returnFocus) menu?.querySelector('summary')?.focus();
+  };
+
   useEffect(() => {
     const close = (event: Event) => {
       const menu = menuRef.current;
-      if (menu?.open && !menu.contains(event.target as Node)) {
-        menu.open = false;
-        setOpen(false);
-      }
+      if (menu?.open && !menu.contains(event.target as Node)) closeMenu();
     };
     document.addEventListener('pointerdown', close);
     document.addEventListener('focusin', close);
@@ -99,7 +103,7 @@ export function SiteSettingsMenu() {
         <Icon name="sliders" size={18} />
       </summary>
       <div className="site-settings-panel">
-        <div className="site-settings-row">
+        <div className="site-settings-row is-brand">
           <span className="site-settings-label">{tx.brandLabel}</span>
           <Segmented label={tx.brandGroup} activeKey={brand} open={open}>
             {BRAND_OPTIONS.map((option) => (
@@ -110,6 +114,7 @@ export function SiteSettingsMenu() {
                 aria-pressed={brand === option.id}
                 onClick={() => {
                   if (brand === option.id) return;
+                  closeMenu(true);
                   withViewTransition('vt-brand', () => setBrand(option.id));
                 }}
               >

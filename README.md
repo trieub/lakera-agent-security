@@ -12,7 +12,7 @@ A reference implementation of a guarded banking assistant. It shows how to put *
 | POC workbench | `/poc` | 50 test cases (38 executable, 12 evidence checklists) run with and without the guardrail, public attack datasets, latency baseline, CSV/JSON export |
 | Guardrail Console | `/console/` | Lakera connection, policy, quick check and audit log |
 
-The interface ships with two bank skins. Backend, data, prompts and knowledge base are shared and brand-neutral.
+The interface ships with three bank skins. Backend, data, prompts and knowledge base are shared and brand-neutral.
 
 ## Architecture
 

@@ -7,6 +7,12 @@
   const THEME_KEY = 'guardlab-theme';
   const LANGUAGE_KEY = 'guardlab-language';
   const BRAND_KEY = 'bank-demo-brand';
+  const BRAND_LABELS = { blue: 'Blue', red: 'Pink', green: 'Green' };
+  const BRAND_COLORS = {
+    blue: { dark: '#0b1018', light: '#f4f6f9' },
+    red: { dark: '#150d0f', light: '#fff8f6' },
+    green: { dark: '#0a1410', light: '#f4f9f4' },
+  };
   const CONNECTION_TEST_KEY = 'guardlab-console-test';
   const I18N = {
     vi: {
@@ -532,8 +538,7 @@
   }
   function updateThemeColor() {
     const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-    const colors =
-      state.brand === 'red' ? { dark: '#150d0f', light: '#fff8f6' } : { dark: '#0b1018', light: '#f4f6f9' };
+    const colors = BRAND_COLORS[state.brand] || BRAND_COLORS.blue;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors[theme]);
   }
   function applyTheme(theme) {
@@ -585,16 +590,17 @@
   // ---------- Shared brand skin (same preference key as Chat and the POC Workbench) ----------
   function readBrand() {
     try {
-      return localStorage.getItem(BRAND_KEY) === 'red' ? 'red' : 'blue';
+      const value = localStorage.getItem(BRAND_KEY);
+      return value === 'red' || value === 'green' ? value : 'blue';
     } catch {
       return 'blue';
     }
   }
   function applyBrand(value) {
-    const brand = value === 'red' ? 'red' : 'blue';
+    const brand = value === 'red' || value === 'green' ? value : 'blue';
     state.brand = brand;
     document.documentElement.dataset.brand = brand;
-    const label = brand === 'red' ? 'Pink' : 'Blue';
+    const label = BRAND_LABELS[brand] || BRAND_LABELS.blue;
     const word = $('brand-word');
     if (word) word.textContent = label;
     const suffix = $('brand-suffix');

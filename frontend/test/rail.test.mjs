@@ -1,5 +1,5 @@
 // Guards the shared left navigation rail contract between the Guardrail Console (/console) and the POC
-// workbench (/poc): same width, rhythm, brand/theme tokens and red skin so switching surfaces is seamless.
+// workbench (/poc): same width, rhythm, brand/theme tokens and red/green skins so switching surfaces is seamless.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
@@ -13,6 +13,7 @@ const pocMotion = read('../src/styles/poc-motion.css');
 const pocLight = read('../src/styles/poc-light.css');
 const pocDark = read('../src/styles/poc-guardlab.css');
 const pocSkinRed = read('../src/styles/poc-skin-red.css');
+const pocSkinGreen = read('../src/styles/poc-skin-green.css');
 const pocHtml = read('../index.html');
 const pocBoot = read('../public/boot.js');
 const pocApp = read('../src/poc/PocApp.tsx');
@@ -45,7 +46,7 @@ test('console and POC rails share the same width, padding and control sizes', ()
   assert.match(pocShell, /@media \(max-width: 960px\)/);
 });
 
-test('console and POC use identical blue and red nav tokens in both themes', () => {
+test('console and POC use identical blue, red and green nav tokens in both themes', () => {
   const blueLight = {
     'nav-bg': '#0a2347',
     'nav-ink': '#b9c7dc',
@@ -83,6 +84,26 @@ test('console and POC use identical blue and red nav tokens in both themes', () 
     'nav-mark': '#e0241a',
     'nav-tip': '#3a2427',
   };
+  const greenLight = {
+    'nav-bg': '#043d27',
+    'nav-ink': '#c7e2d2',
+    'nav-faint': '#8fb6a1',
+    'nav-line': 'rgba(255, 255, 255, 0.12)',
+    'nav-active': 'rgba(255, 255, 255, 0.14)',
+    'nav-hover': 'rgba(255, 255, 255, 0.07)',
+    'nav-mark': '#0a8a52',
+    'nav-tip': '#0b3b28',
+  };
+  const greenDark = {
+    'nav-bg': '#052a1c',
+    'nav-ink': '#b7d4c3',
+    'nav-faint': '#7fa494',
+    'nav-line': 'rgba(255, 255, 255, 0.1)',
+    'nav-active': 'rgba(255, 255, 255, 0.1)',
+    'nav-hover': 'rgba(255, 255, 255, 0.06)',
+    'nav-mark': '#1e9b62',
+    'nav-tip': '#17402d',
+  };
   for (const [name, value] of Object.entries(blueLight)) {
     expectToken(pocLight, name, value, 'POC blue light');
     expectToken(consoleCss, name, value, 'Console blue light');
@@ -98,6 +119,14 @@ test('console and POC use identical blue and red nav tokens in both themes', () 
   for (const [name, value] of Object.entries(redDark)) {
     expectToken(pocDark, name, value, 'POC red dark');
     expectToken(consoleCss, name, value, 'Console red dark');
+  }
+  for (const [name, value] of Object.entries(greenLight)) {
+    expectToken(pocLight, name, value, 'POC green light');
+    expectToken(consoleCss, name, value, 'Console green light');
+  }
+  for (const [name, value] of Object.entries(greenDark)) {
+    expectToken(pocDark, name, value, 'POC green dark');
+    expectToken(consoleCss, name, value, 'Console green dark');
   }
   for (const shared of [
     'rgba(215, 25, 32, 0.1)',
@@ -115,6 +144,20 @@ test('console and POC use identical blue and red nav tokens in both themes', () 
     assert.ok(consoleCss.includes(shared), `console rail skin includes ${shared}`);
     assert.ok(pocSkinRed.includes(shared), `POC red skin includes ${shared}`);
   }
+  for (const shared of [
+    'rgba(140, 198, 63, 0.16)',
+    'rgba(0, 107, 63, 0.32)',
+    '#043d27',
+    'rgba(126, 214, 160, 0.2)',
+    'rgba(140, 198, 63, 0.13)',
+    '#052a1c',
+    'linear-gradient(150deg, #a6d95b, #0a8a52 60%)',
+    'linear-gradient(135deg, #0a8a52, #006b3f 65%)',
+    '0 10px 22px -10px rgba(0, 107, 63, 0.55)',
+  ]) {
+    assert.ok(consoleCss.includes(shared), `console green rail skin includes ${shared}`);
+    assert.ok(pocSkinGreen.includes(shared), `POC green skin includes ${shared}`);
+  }
 });
 
 test('both surfaces apply the shared theme/brand before paint', () => {
@@ -122,6 +165,12 @@ test('both surfaces apply the shared theme/brand before paint', () => {
   assert.match(pocHtml, /src="\/boot\.js"/);
   assert.match(read('../../backend/console-ui/boot.js'), /guardlab-theme/);
   assert.match(pocBoot, /guardlab-theme/);
+  for (const boot of [read('../../backend/console-ui/boot.js'), pocBoot]) {
+    assert.match(boot, /value === 'red' \|\| value === 'green'/);
+    assert.match(boot, /brand === 'green'/);
+    assert.match(boot, /#0a1410/);
+    assert.match(boot, /#f4f9f4/);
+  }
 });
 
 test('route switches between /console and /poc use a full-viewport veil', () => {
@@ -202,6 +251,61 @@ test('chat display options reuse the POC/Console brand and language popover patt
   assert.match(premiumCss, /\.site-seg-thumb\s*\{/);
   assert.match(chatText, /languageLabel: 'Ngôn ngữ'/);
   assert.match(chatText, /settings: 'Display options'/);
+});
+
+test('assistant panel keeps a compact layout and text scale matching the site', () => {
+  const chatCss = read('../src/styles/chat.css');
+  assert.match(chatCss, /\.chat-panel\s*\{[^}]*width:\s*408px/);
+  assert.match(chatCss, /\.bubble\s*\{[^}]*font-size:\s*13\.5px/);
+  assert.match(chatCss, /\.bubble\s*\{[^}]*line-height:\s*1\.6/);
+  assert.match(chatCss, /\.chat-greeting h2\s*\{[^}]*font-size:\s*20px/);
+  assert.match(chatCss, /\.quick-reply\s*\{[^}]*font-size:\s*12px/);
+  assert.match(chatCss, /\.chat-input textarea\s*\{[^}]*font-size:\s*13\.5px/);
+  assert.match(chatCss, /\.chat-settings select\s*\{[^}]*height:\s*34px/);
+  assert.match(premiumCss, /\.site\[data-brand\] \.chat-title b\s*\{[^}]*font-size:\s*14px/);
+  const widget = read('../src/components/ChatWidget.tsx');
+  assert.match(widget, /className="chat-user-inline"/);
+  assert.doesNotMatch(widget, /chat-user-chip/);
+});
+
+test('changing language only saves the language preference, never the brand', () => {
+  const useBrand = read('../src/hooks/useBrand.tsx');
+  const setterAt = useBrand.indexOf('const setBrand = useCallback');
+  const writeAt = useBrand.indexOf('localStorage.setItem(BRAND_STORAGE_KEY, next)');
+  const valueAt = useBrand.indexOf('const value = useMemo');
+  assert.ok(setterAt >= 0 && writeAt > setterAt && writeAt < valueAt, 'brand writes only in the explicit setter');
+  assert.equal((useBrand.match(/localStorage\.setItem\(BRAND_STORAGE_KEY/g) || []).length, 1);
+  assert.match(useBrand, /useEffect\(\(\) => \{\s*document\.title = data\.pageTitle;\s*\}, \[data\.pageTitle\]\);/);
+  assert.doesNotMatch(useBrand, /\[brand,\s*data\.pageTitle\]/);
+  const useUiLanguage = read('../src/hooks/useUiLanguage.tsx');
+  assert.doesNotMatch(useUiLanguage, /BRAND_STORAGE_KEY|bank-demo-brand/);
+  const consoleApp = read('../../backend/console-ui/app.js');
+  const initLanguage = consoleApp.slice(
+    consoleApp.indexOf('function initLanguage()'),
+    consoleApp.indexOf('// Sliding tab thumb')
+  );
+  assert.doesNotMatch(initLanguage, /BRAND_KEY|bank-demo-brand|applyBrand/);
+  const pocLanguageSync = /Keep the shared language key[\s\S]*?\]\);/;
+  assert.doesNotMatch(
+    read('../src/hooks/usePocStorage.ts').match(pocLanguageSync)[0],
+    /BRAND_STORAGE_KEY|bank-demo-brand/
+  );
+});
+
+test('chat display options sit above an open chat panel and skin changes keep the chat mounted', () => {
+  const chatPanelZ = Number(/\.site\[data-brand\] \.chat-panel\s*\{[^}]*z-index:\s*(\d+)/.exec(premiumCss)?.[1]);
+  const openHeaderZ = Number(
+    /\.site\[data-brand\]:has\(\.site-settings\[open\]\) \.site-header\s*\{[^}]*z-index:\s*(\d+)/.exec(premiumCss)?.[1]
+  );
+  assert.ok(chatPanelZ >= 90, 'chat panel keeps its elevated layer');
+  assert.ok(openHeaderZ > chatPanelZ, 'open display options render above the chat panel');
+  const app = read('../src/App.tsx');
+  assert.doesNotMatch(app, /<div[^>]*key=\{brand\}/, 'skin switch must not remount the site root');
+  assert.match(app, /<ChatWidget\s*\/>/);
+  assert.match(siteMenu, /closeMenu\(true\)/);
+  assert.match(siteMenu, /querySelector\('summary'\)\?\.focus\(\)/);
+  const widget = read('../src/components/ChatWidget.tsx');
+  assert.match(widget, /setSettingsOpen\(false\);\s*setGatewayOpen\(true\)/);
 });
 
 test('console panels keep full-width radio rows and roomier readiness rows', () => {

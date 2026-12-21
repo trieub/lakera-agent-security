@@ -13,6 +13,7 @@ import './styles.css';
 import './styles/polish.css';
 import './styles/skin-red.css';
 import './styles/skin-blue.css';
+import './styles/skin-green.css';
 import './styles/chat.css';
 import './styles/premium.css';
 
@@ -72,8 +73,10 @@ function Site() {
     };
   }, []);
 
+  // No key on the site root: switching skin must keep the chat widget mounted (open panel, draft input and
+  // in-flight turn survive); brand colours flow through the data-brand attribute and CSS variables.
   return (
-    <div key={brand} ref={rootRef} className={`site brand-${brand}`} data-brand={brand} onClick={blockDeadLinks}>
+    <div ref={rootRef} className={`site brand-${brand}`} data-brand={brand} onClick={blockDeadLinks}>
       <div className="scroll-progress" aria-hidden="true" />
       <Header />
       <main>

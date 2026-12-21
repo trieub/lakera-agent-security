@@ -39,7 +39,8 @@
   }
   function readBrand() {
     try {
-      return localStorage.getItem('bank-demo-brand') === 'red' ? 'red' : 'blue';
+      const value = localStorage.getItem('bank-demo-brand');
+      return value === 'red' || value === 'green' ? value : 'blue';
     } catch {
       return 'blue';
     }
@@ -49,6 +50,11 @@
       return theme === 'dark'
         ? 'radial-gradient(130% 38% at 0% 0%, rgba(255, 82, 72, 0.3), transparent 74%), radial-gradient(120% 30% at 100% 100%, rgba(255, 82, 72, 0.18), transparent 76%), #170e10'
         : 'radial-gradient(130% 28% at 0% 0%, rgba(215, 25, 32, 0.1), transparent 72%), radial-gradient(120% 24% at 100% 100%, rgba(255, 107, 53, 0.11), transparent 74%), #fff3f0';
+    }
+    if (brand === 'green') {
+      return theme === 'dark'
+        ? 'radial-gradient(130% 38% at 0% 0%, rgba(95, 208, 142, 0.26), transparent 74%), radial-gradient(120% 30% at 100% 100%, rgba(140, 198, 63, 0.16), transparent 76%), #0a1410'
+        : 'radial-gradient(130% 28% at 0% 0%, rgba(0, 107, 63, 0.12), transparent 72%), radial-gradient(120% 24% at 100% 100%, rgba(140, 198, 63, 0.14), transparent 74%), #f4f9f4';
     }
     return theme === 'dark'
       ? 'radial-gradient(130% 34% at 0% 0%, rgba(29, 109, 191, 0.48), transparent 74%), radial-gradient(120% 28% at 100% 100%, rgba(29, 109, 191, 0.24), transparent 76%), #081528'
@@ -85,7 +91,12 @@
     root.dataset.theme = theme;
     root.dataset.brand = brand;
     root.style.colorScheme = theme;
-    const colors = brand === 'red' ? { dark: '#150d0f', light: '#fff8f6' } : { dark: '#0b1018', light: '#f4f6f9' };
+    const colors =
+      brand === 'red'
+        ? { dark: '#150d0f', light: '#fff8f6' }
+        : brand === 'green'
+          ? { dark: '#0a1410', light: '#f4f9f4' }
+          : { dark: '#0b1018', light: '#f4f6f9' };
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors[theme]);
   }
 

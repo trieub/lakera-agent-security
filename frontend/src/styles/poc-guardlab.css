@@ -4,7 +4,8 @@ html[data-theme='dark'] body.poc-mode {
   color-scheme: dark;
 }
 html[data-theme='dark'] body.poc-mode .poc-app[data-brand='blue'],
-html[data-theme='dark'] body.poc-mode .poc-app[data-brand='red'] {
+html[data-theme='dark'] body.poc-mode .poc-app[data-brand='red'],
+html[data-theme='dark'] body.poc-mode .poc-app[data-brand='green'] {
   --poc-canvas: #0b1018;
   --poc-list: #0e141e;
   --poc-raised: #2b3648;
@@ -123,6 +124,65 @@ html[data-theme='dark'] body.poc-mode .poc-app[data-brand='red'] {
   --shadow-md: 0 18px 44px rgba(0, 0, 0, 0.42);
   --shadow-lg: 0 28px 80px rgba(0, 0, 0, 0.58);
   --focus-ring: 0 0 0 3px rgba(255, 92, 82, 0.3);
+}
+html[data-theme='dark'] body.poc-mode .poc-app[data-brand='green'] {
+  /* Green skin in a forest-dark room: mint-lime accent on deep green-black panels. */
+  --poc-canvas: #0a1410;
+  --poc-list: #0f1c15;
+  --poc-raised: #213429;
+  --tone-pass: #3ddc97;
+  --tone-review: #fbbf24;
+  --tone-fail: #ff5d55;
+  --tone-bypassed: #a99cff;
+  --tone-idle: #5d7467;
+  --gl-panel: #13221a;
+  --gl-panel-2: #172a20;
+  --gl-panel-3: #1f382b;
+  --gl-ink: #e9f5ee;
+  --gl-muted: #a3bcae;
+  --gl-faint: #7d998a;
+  --gl-line: #263d30;
+  --gl-line-strong: #385947;
+  --gl-accent: #7ed6a0;
+  --gl-accent-soft: #163326;
+  --poc-ring-track: rgba(126, 214, 160, 0.18);
+  --brand-primary: #7ed6a0;
+  --brand-primary-strong: #a9e8bf;
+  --brand-solid: #168a55;
+  --brand-solid-hover: #1fa367;
+  --poc-enforce-solid: var(--brand-solid);
+  --poc-enforce-strong: var(--brand-primary-strong);
+  --poc-enforce-accent: var(--brand-primary);
+  --nav-bg: #052a1c;
+  --nav-ink: #b7d4c3;
+  --nav-faint: #7fa494;
+  --nav-line: rgba(255, 255, 255, 0.1);
+  --nav-active: rgba(255, 255, 255, 0.1);
+  --nav-hover: rgba(255, 255, 255, 0.06);
+  --nav-mark: #1e9b62;
+  --nav-tip: #17402d;
+  --brand-navy: #f2fbf6;
+  --brand-accent: #a1c038;
+  --text-primary: #e9f5ee;
+  --text-muted: #a3bcae;
+  --surface-0: #13221a;
+  --surface-1: #172a20;
+  --surface-2: #1f382b;
+  --border-subtle: rgba(160, 214, 180, 0.14);
+  --border-strong: rgba(160, 214, 180, 0.26);
+  --success: #3ddc97;
+  --success-bg: rgba(61, 220, 151, 0.12);
+  --success-border: rgba(61, 220, 151, 0.28);
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.1);
+  --warning-border: rgba(251, 191, 36, 0.28);
+  --danger: #fb7185;
+  --danger-bg: rgba(251, 113, 133, 0.12);
+  --danger-border: rgba(251, 113, 133, 0.28);
+  --shadow-sm: none;
+  --shadow-md: 0 18px 44px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 28px 80px rgba(0, 0, 0, 0.5);
+  --focus-ring: 0 0 0 3px rgba(126, 214, 160, 0.32);
 }
 html[data-theme='dark'] body.poc-mode .poc-app {
   color: var(--gl-ink);

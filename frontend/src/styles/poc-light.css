@@ -4,7 +4,8 @@ html[data-theme='light'] body.poc-mode {
   color-scheme: light;
 }
 html[data-theme='light'] body.poc-mode .poc-app[data-brand='blue'],
-html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] {
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'],
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] {
   --poc-canvas: #f4f6f9;
   --poc-list: #fafbfc;
   --poc-raised: #ffffff;
@@ -123,6 +124,60 @@ html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] {
   --shadow-md: 0 14px 34px -14px rgba(190, 26, 26, 0.2);
   --shadow-lg: 0 26px 64px -24px rgba(190, 26, 26, 0.28);
   --focus-ring: 0 0 0 3px rgba(215, 25, 32, 0.2);
+}
+html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] {
+  /* Green skin palette: deep green (#006b3f), lime accent (#8cc63f) and clean white paper. */
+  --poc-canvas: #f3f8f3;
+  --poc-list: #ffffff;
+  --poc-raised: #ffffff;
+  --gl-panel: #ffffff;
+  --gl-panel-2: #f6fbf7;
+  --gl-panel-3: #eaf4ec;
+  --gl-ink: #12271c;
+  --gl-muted: #566b60;
+  --gl-faint: #788d81;
+  --gl-line: #dfe8e0;
+  --gl-line-strong: #c5d5c8;
+  --gl-accent: #006b3f;
+  --gl-accent-soft: #e6f2e9;
+  --poc-ring-track: #dfe8e0;
+  --brand-primary: #006b3f;
+  --brand-primary-strong: #00522f;
+  --brand-solid: #006b3f;
+  --brand-solid-hover: #005732;
+  --poc-enforce-solid: var(--brand-solid);
+  --poc-enforce-strong: var(--brand-primary-strong);
+  --poc-enforce-accent: var(--brand-primary);
+  --nav-bg: #043d27;
+  --nav-ink: #c7e2d2;
+  --nav-faint: #8fb6a1;
+  --nav-line: rgba(255, 255, 255, 0.12);
+  --nav-active: rgba(255, 255, 255, 0.14);
+  --nav-hover: rgba(255, 255, 255, 0.07);
+  --nav-mark: #0a8a52;
+  --nav-tip: #0b3b28;
+  --brand-navy: #12271c;
+  --brand-accent: #7fb23a;
+  --text-primary: #12271c;
+  --text-muted: #566b60;
+  --surface-0: #ffffff;
+  --surface-1: #f6fbf7;
+  --surface-2: #eaf4ec;
+  --border-subtle: #dfe8e0;
+  --border-strong: #c5d5c8;
+  --success: #067647;
+  --success-bg: #ecfdf3;
+  --success-border: #abefc6;
+  --warning: #b54708;
+  --warning-bg: #fffaeb;
+  --warning-border: #fedf89;
+  --danger: #b3261e;
+  --danger-bg: #fef3f2;
+  --danger-border: #fecdca;
+  --shadow-sm: 0 1px 2px rgba(8, 46, 28, 0.05);
+  --shadow-md: 0 14px 34px -14px rgba(0, 92, 54, 0.2);
+  --shadow-lg: 0 26px 64px -24px rgba(0, 92, 54, 0.28);
+  --focus-ring: 0 0 0 3px rgba(0, 107, 63, 0.2);
 }
 html[data-theme='light'] body.poc-mode .poc-app {
   color: var(--gl-ink);

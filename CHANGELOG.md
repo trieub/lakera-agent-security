@@ -4,6 +4,20 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 ## [Unreleased]
 
+### Added
+
+- Third interface skin (`green`) for Chat, POC and Console, with its own site content, logo and shared theme tokens.
+
+### Changed
+
+- Compact assistant chat layout and typography: a 408px panel, smaller message/table/citation/composer text, denser settings and system-status panels, and the signed-in customer chip moved into the header subtitle so the assistant name is no longer truncated.
+
+### Fixed
+
+- Changing the interface language only saves the language preference; the skin is written only when a brand is explicitly selected, so a language switch cannot revert the selected skin (or a skin changed from another tab).
+- Chat display options now render above an open chat panel, and switching skin keeps the chat panel, draft input, selected customer and guard mode intact instead of remounting the conversation.
+- Opening system status from the chat footer closes conversation settings, so they no longer reopen when the panel is closed.
+
 ## [1.5.0] - 2026-12-20
 
 Upgrade steps: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#upgrading-from-140).
