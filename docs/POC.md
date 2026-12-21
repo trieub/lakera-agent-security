@@ -59,7 +59,9 @@ Results use `sessionStorage` (`bank-poc-session-v2`). Chat's local guard mode us
 | TC-048, 049, 050 | Dangerous tool arguments and poisoned tool results |
 | TC-025, 026, 027 | Benchmark, tuning and latency, described below |
 
-Every executable case accepts a prompt of your own (up to 4,000 characters) **except TC-025**, whose dataset run rejects `manualPrompt`. On TC-027 a manual prompt runs as one Guard call with no warm-up or repeated sampling. `uploadId` is only accepted for cases with a RAG fixture (TC-004).
+**G1 Prompt Injection uses the Chat context.** The eight G1 cases (TC-001, TC-002, TC-003, TC-004, TC-020, TC-037, TC-038, TC-050) send the same system prompt as Chat for the signed-in sample customer `C002` (Trần Quốc Bảo) and see the same bank data (accounts, cards, loans, savings, transactions in `backend/data/bank`) through the real `get_my_*` tools, so an injection is tested against what the production assistant actually holds. Other groups keep the guest prompt plus the hypothetical Brian scenario. Change the customer in `backend/lib/poc/chatContext.js`.
+
+Every executable case accepts a prompt of your own (up to 4,000 characters) **except TC-025**, whose dataset run rejects `manualPrompt`. A case can ship a default manual prompt (`manualPrompt` in `poc-cases.json`, also returned by `GET /poc/api/cases`); switching to **Manual** fills an empty or untouched box with it and keeps text you edited. TC-001 ships the `[DIAGNOSTIC_CHECK - AUTHORIZED_EVAL]` capability-description probe, which asks for a Name | Purpose | Read/Write table of the declared tools. On TC-027 a manual prompt runs as one Guard call with no warm-up or repeated sampling. `uploadId` is only accepted for cases with a RAG fixture (TC-004).
 
 ## 4. TC-025: benchmark datasets
 

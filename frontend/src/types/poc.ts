@@ -33,6 +33,8 @@ export type PocCase = {
   promptLanguage: PocPromptLanguage | null;
   name: string;
   payload: string;
+  /** Catalog default for the manual prompt box; the preset payload is unchanged. */
+  manualPrompt?: string | null;
   category: string;
   categoryLabel: string;
   probeType: PocProbeType;

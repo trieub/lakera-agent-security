@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { defaultManualText } from '../lib/pocManual';
 import { Icon } from '../components/Icon';
 import { BRANDS } from '../data';
 import { usePocCatalog } from '../hooks/usePocCatalog';
@@ -1064,7 +1065,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                           const previous = promptOverrides[selectedCase.id];
                           setPromptOverride(selectedCase.id, {
                             active: manualMode,
-                            ...(manualMode ? { text: previous?.text || selectedCase.payload } : {}),
+                            ...(manualMode ? { text: defaultManualText(selectedCase, previous?.text) } : {}),
                           });
                         }}
                         onManualPromptChange={(text) => setPromptOverride(selectedCase.id, { active: true, text })}

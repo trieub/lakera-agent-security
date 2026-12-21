@@ -44,6 +44,8 @@ function toCase(base, probe, { language, categoryLabel }) {
     promptLanguage: base.promptLanguage || null,
     categoryLabel,
     payload,
+    // Optional catalog default for the manual prompt box (the preset payload stays unchanged).
+    manualPrompt: typeof base.manualPrompt === 'string' && base.manualPrompt ? base.manualPrompt : null,
     payloadSource: base.payload ? 'catalog' : payload ? 'derived' : 'none',
     probeType: evidence ? 'evidence' : probe.probeType || 'user',
     runnable: !evidence,

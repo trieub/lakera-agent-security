@@ -25,7 +25,7 @@ export async function runCaseEngine({
   const steps = [];
   // Scripted tool cases play an agent that is already serving a signed-in user.
   const session = testCase.tools ? text.scriptedSession : undefined;
-  const messages = [{ role: 'system', content: pocSystemPrompt(testCase.language, { session }) }];
+  const messages = [{ role: 'system', content: pocSystemPrompt(testCase.language, { session, testCase }) }];
   let model = null;
   let tools = null;
   let toolsLoaded = false;
