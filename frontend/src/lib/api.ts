@@ -180,6 +180,7 @@ export async function uploadDocument({
 
 export const api = {
   fetchModels: () => fetchJson<ModelsResponse>('/api/models'),
+  fetchGuardrailStatus: () => fetchJson<GuardStatus>('/api/guardrail/status'),
   fetchCustomers: () => fetchJson<DemoCustomer[]>(`/api/demo/customers`),
   login: (customerId: string) =>
     fetchJson<DemoSession>('/api/demo/login', {

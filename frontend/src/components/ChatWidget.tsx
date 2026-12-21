@@ -20,6 +20,7 @@ import {
 } from '../lib/chatConfig';
 import { langfuseTraceUrl } from '../lib/links';
 import {
+  effectiveGuardMode,
   followUpsFor,
   guardModeLabel,
   isGuardMode,
@@ -74,15 +75,6 @@ const setStorageFlag = (key: string) => {
   }
 };
 
-function readStoredGuardMode(): GuardMode | null {
-  try {
-    const stored = sessionStorage.getItem(STORAGE_KEYS.guardMode);
-    return isGuardMode(stored) ? stored : null;
-  } catch {
-    return null;
-  }
-}
-
 const newConversationId = () =>
   typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
@@ -115,9 +107,9 @@ export function ChatWidget() {
   const [statusMsg, setStatusMsg] = useState('');
   const [notice, setNotice] = useState('');
   const [guardStatus, setGuardStatus] = useState<GuardStatus | null>(null);
-  const storedGuardModeRef = useRef<GuardMode | null>(readStoredGuardMode());
-  const [guardMode, setGuardMode] = useState<GuardMode>(storedGuardModeRef.current ?? 'enforce');
-  const guardModeTouchedRef = useRef(Boolean(storedGuardModeRef.current));
+  // Explicit per-turn override only; by default chat follows the live Guardrail Console policy.
+  const [guardModeOverride, setGuardModeOverride] = useState<GuardMode | null>(null);
+  const guardMode = effectiveGuardMode(guardModeOverride, guardStatus?.mode);
   const [gatewayOpen, setGatewayOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [customers, setCustomers] = useState<DemoCustomer[]>([]);
@@ -223,9 +215,6 @@ export function ChatWidget() {
       // Infrastructure details (gateway URL, key names) stay in the system status panel, never in customer copy.
       setStatusMsg(d.online && d.models?.length ? '' : tx.serviceUnavailable(brand.hotline));
       if (d.guardrail) setGuardStatus(d.guardrail);
-      if (d.guardrail && !storedGuardModeRef.current && !guardModeTouchedRef.current && isGuardMode(d.guardrail.mode)) {
-        setGuardMode(d.guardrail.mode);
-      }
       if (d.gateway) applyGateway(d.gateway, d.guardrail);
     } catch {
       setStatus('offline');
@@ -292,19 +281,20 @@ export function ChatWidget() {
     setSettingsOpen(false);
   };
 
-  const changeGuardMode = (next: GuardMode) => {
-    guardModeTouchedRef.current = true;
-    storedGuardModeRef.current = next;
-    setGuardMode(next);
+  const changeGuardMode = (next: GuardMode | null) => setGuardModeOverride(next);
+
+  const loadGuardStatus = async () => {
     try {
-      sessionStorage.setItem(STORAGE_KEYS.guardMode, next);
+      setGuardStatus(await api.fetchGuardrailStatus());
     } catch {
-      /* ignore */
+      /* keep the last known status; chat still follows the backend policy because no mode is sent by default */
     }
   };
 
   useEffect(() => {
     if (!open) return;
+    // Always refresh the guardrail policy: Console mode/input/output switches must reach the open chat.
+    void loadGuardStatus();
     if (!customers.length) void loadCustomers();
     // Mở lại chat sau khi gateway từng offline → thử tải lại model thay vì giữ trạng thái cũ.
     if (status !== 'online' || !models.length) void loadModels();
@@ -324,6 +314,36 @@ export function ChatWidget() {
     return () => window.clearTimeout(focusTimer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // The observability poll carries the live guardrail status; keep the footer/settings in sync while the chat is open.
+  const liveGuard = gatewayStatus?.guardrail;
+  useEffect(() => {
+    if (!open || !liveGuard) return;
+    setGuardStatus((prev) => {
+      const next: GuardStatus = {
+        enabled: liveGuard.enabled ?? prev?.enabled ?? true,
+        configured: liveGuard.configured ?? prev?.configured ?? true,
+        active: liveGuard.active,
+        mode: isGuardMode(liveGuard.mode) ? liveGuard.mode : (prev?.mode ?? 'enforce'),
+        failMode: liveGuard.failMode === 'closed' ? 'closed' : 'open',
+        screenInput: liveGuard.screenInput ?? prev?.screenInput ?? true,
+        screenOutput: liveGuard.screenOutput ?? prev?.screenOutput ?? false,
+        missing: prev?.missing ?? [],
+      };
+      if (
+        prev &&
+        prev.enabled === next.enabled &&
+        prev.configured === next.configured &&
+        prev.active === next.active &&
+        prev.mode === next.mode &&
+        prev.failMode === next.failMode &&
+        prev.screenInput === next.screenInput &&
+        prev.screenOutput === next.screenOutput
+      )
+        return prev;
+      return next;
+    });
+  }, [open, liveGuard]);
 
   useEffect(() => {
     if (!open) return;
@@ -446,7 +466,7 @@ export function ChatWidget() {
         // Backend lưu lịch sử phía server; client chỉ gửi tin nhắn user mới nhất.
         messages: [{ role: 'user', content }],
         token: session?.token,
-        guardMode,
+        guardMode: guardModeOverride || undefined,
         signal: ctrl.signal,
         onEvent: (evt) => {
           onFirstEvent();
@@ -785,16 +805,22 @@ export function ChatWidget() {
               </label>
               <select
                 id="chat-guard-mode"
-                value={guardMode}
+                value={guardModeOverride ?? ''}
                 onChange={(e) => {
-                  if (isGuardMode(e.target.value)) changeGuardMode(e.target.value);
+                  const next = e.target.value;
+                  changeGuardMode(isGuardMode(next) ? next : null);
                 }}
                 disabled={loading}
               >
+                <option value="">{tx.consoleOption}</option>
                 <option value="enforce">{tx.enforceOption}</option>
                 <option value="monitor">{tx.monitorOption}</option>
               </select>
-              {!guardStatus?.active && <small className="chat-setting-hint">{tx.guardInactiveHint}</small>}
+              {!guardStatus?.active ? (
+                <small className="chat-setting-hint">{tx.guardInactiveHint}</small>
+              ) : guardMode === 'monitor' ? (
+                <small className="chat-setting-hint">{tx.guardMonitorHint}</small>
+              ) : null}
             </div>
             <div className="chat-setting-actions">
               <small>{tx.switchCustomerHint}</small>

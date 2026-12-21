@@ -14,6 +14,7 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 ### Fixed
 
+- Chat follows the live Guardrail Console enforce/monitor policy by default: the stale per-turn mode is no longer sent (or restored from sessionStorage), the open chat refreshes guardrail status from Console, and an explicit Enforce/Monitor override is clearable with "Follow Guardrail Console".
 - POC execution path renders only the executed Guard mode: Guard OFF no longer shows a cached Guard ON lane, and dataset/latency Guard OFF probes show the direct path without Guard API nodes.
 - Changing the interface language only saves the language preference; the skin is written only when a brand is explicitly selected, so a language switch cannot revert the selected skin (or a skin changed from another tab).
 - Chat display options now render above an open chat panel, and switching skin keeps the chat panel, draft input, selected customer and guard mode intact instead of remounting the conversation.

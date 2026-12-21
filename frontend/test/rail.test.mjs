@@ -354,6 +354,18 @@ test('customer chat never surfaces raw gateway errors in its outage banner', () 
   assert.doesNotMatch(widget, /setStatusMsg\([^;]*d\.error/);
 });
 
+test('chat follows live Console guard mode unless a per-turn override is explicitly chosen', () => {
+  const widget = read('../src/components/ChatWidget.tsx');
+  assert.match(widget, /const guardMode = effectiveGuardMode\(guardModeOverride, guardStatus\?\.mode\)/);
+  assert.match(widget, /guardMode: guardModeOverride \|\| undefined/);
+  assert.match(widget, /api\.fetchGuardrailStatus\(\)/);
+  assert.match(widget, /value=\{guardModeOverride \?\? ''\}/);
+  assert.doesNotMatch(widget, /storedGuardModeRef|guardModeTouchedRef|STORAGE_KEYS\.guardMode/);
+  assert.doesNotMatch(read('../src/lib/chatConfig.ts'), /bank-demo-guard-mode/);
+  assert.match(chatText, /consoleOption: 'Theo cấu hình Guardrail Console'/);
+  assert.match(chatText, /consoleOption: 'Follow Guardrail Console setting'/);
+});
+
 test('restore defaults: both boot scripts wipe app storage only, and only when asked', () => {
   const wipeOf = (source) => source.match(/const RESET_KEY = [\s\S]*?\n {2}\}\);/)[0];
   const boots = [pocBoot, read('../../backend/console-ui/boot.js')].map(wipeOf);

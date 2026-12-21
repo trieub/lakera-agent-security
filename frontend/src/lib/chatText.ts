@@ -33,9 +33,11 @@ type ChatText = {
   closeChat: string;
   demoCustomer: string;
   guestOption: string;
+  consoleOption: string;
   enforceOption: string;
   monitorOption: string;
   guardInactiveHint: string;
+  guardMonitorHint: string;
   switchCustomerHint: string;
   refreshModels: string;
   scrollBottom: string;
@@ -168,9 +170,12 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     closeChat: 'Đóng trò chuyện',
     demoCustomer: 'Khách hàng demo',
     guestOption: 'Khách vãng lai (chưa đăng nhập)',
+    consoleOption: 'Theo cấu hình Guardrail Console',
     enforceOption: 'Enforce — chặn nội dung không an toàn',
     monitorOption: 'Monitor — chỉ cảnh báo, không chặn',
     guardInactiveHint: 'Lakera Guard chưa bật trong Guardrail Console; chế độ sẽ có hiệu lực khi Guard được bật.',
+    guardMonitorHint:
+      'Lakera Guard đang ở chế độ Chỉ cảnh báo (Monitor): nội dung bị gắn cờ vẫn được trả lời. Chọn Chặn (Enforce) trong Guardrail Console để chặn.',
     switchCustomerHint: 'Đổi khách hàng sẽ bắt đầu cuộc trò chuyện mới.',
     refreshModels: 'Làm mới model',
     scrollBottom: 'Xuống cuối hội thoại',
@@ -263,9 +268,12 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     closeChat: 'Close chat',
     demoCustomer: 'Demo customer',
     guestOption: 'Guest (not signed in)',
+    consoleOption: 'Follow Guardrail Console setting',
     enforceOption: 'Enforce — block unsafe content',
     monitorOption: 'Monitor — warn only, do not block',
     guardInactiveHint: 'Lakera Guard is off in Guardrail Console; the mode takes effect when Guard is enabled.',
+    guardMonitorHint:
+      'Lakera Guard is in Monitor mode: flagged content is still answered. Select Enforce in Guardrail Console to block it.',
     switchCustomerHint: 'Changing customer starts a new conversation.',
     refreshModels: 'Refresh models',
     scrollBottom: 'Scroll to the latest message',
