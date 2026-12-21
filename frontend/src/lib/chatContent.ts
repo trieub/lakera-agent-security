@@ -5,10 +5,6 @@ import type { UiLanguage } from './language';
 export const isGuardMode = (value: unknown): value is GuardMode => value === 'enforce' || value === 'monitor';
 export const guardModeLabel = (mode?: string | null) => (mode === 'monitor' ? 'Monitor' : 'Enforce');
 
-/** Effective chat guard mode: an explicit per-turn override wins; otherwise follow the live Console config. */
-export const effectiveGuardMode = (override: GuardMode | null | undefined, serverMode?: string | null): GuardMode =>
-  override ?? (serverMode === 'monitor' ? 'monitor' : 'enforce');
-
 // Tool → nguồn dữ liệu hiển thị dưới câu trả lời ("Đã tra cứu: …").
 const TOOL_SOURCES: Record<string, string> = {
   get_products: 'Danh mục sản phẩm',

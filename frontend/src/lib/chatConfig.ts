@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   conversation: 'bank-demo-conversation',
   teaser: 'bank-demo-teaser-seen',
   guest: 'bank-demo-guest',
+  guardMode: 'bank-demo-guard-mode',
 } as const;
 
 export const MAX_INPUT_CHARS = 4000;

@@ -20,7 +20,6 @@ import {
 } from '../lib/chatConfig';
 import { langfuseTraceUrl } from '../lib/links';
 import {
-  effectiveGuardMode,
   followUpsFor,
   guardModeLabel,
   isGuardMode,
@@ -41,6 +40,15 @@ function storeSession(next: DemoSession | null) {
 }
 
 // Stored sessions can be stale/corrupt after a schema change or manual edit: validate before trusting them.
+function readStoredGuardMode(): GuardMode | null {
+  try {
+    const stored = sessionStorage.getItem(STORAGE_KEYS.guardMode);
+    return isGuardMode(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
 function readStoredSession(): DemoSession | null {
   try {
     const raw = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.session) || 'null') as Partial<DemoSession> | null;
@@ -107,9 +115,8 @@ export function ChatWidget() {
   const [statusMsg, setStatusMsg] = useState('');
   const [notice, setNotice] = useState('');
   const [guardStatus, setGuardStatus] = useState<GuardStatus | null>(null);
-  // Explicit per-turn override only; by default chat follows the live Guardrail Console policy.
-  const [guardModeOverride, setGuardModeOverride] = useState<GuardMode | null>(null);
-  const guardMode = effectiveGuardMode(guardModeOverride, guardStatus?.mode);
+  // Chat keeps its own two-mode guardrail switch (Enforce/Monitor), independent from Guardrail Console.
+  const [guardMode, setGuardMode] = useState<GuardMode>(() => readStoredGuardMode() ?? 'enforce');
   const [gatewayOpen, setGatewayOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [customers, setCustomers] = useState<DemoCustomer[]>([]);
@@ -281,19 +288,26 @@ export function ChatWidget() {
     setSettingsOpen(false);
   };
 
-  const changeGuardMode = (next: GuardMode | null) => setGuardModeOverride(next);
+  const changeGuardMode = (next: GuardMode) => {
+    setGuardMode(next);
+    try {
+      sessionStorage.setItem(STORAGE_KEYS.guardMode, next);
+    } catch {
+      /* storage blocked: keep the selection in memory */
+    }
+  };
 
   const loadGuardStatus = async () => {
     try {
       setGuardStatus(await api.fetchGuardrailStatus());
     } catch {
-      /* keep the last known status; chat still follows the backend policy because no mode is sent by default */
+      /* keep the last known status; the selected Chat mode is always sent with each request */
     }
   };
 
   useEffect(() => {
     if (!open) return;
-    // Always refresh the guardrail policy: Console mode/input/output switches must reach the open chat.
+    // Refresh guardrail availability/input/output flags; the Enforce/Monitor choice stays local to Chat.
     void loadGuardStatus();
     if (!customers.length) void loadCustomers();
     // Mở lại chat sau khi gateway từng offline → thử tải lại model thay vì giữ trạng thái cũ.
@@ -315,7 +329,7 @@ export function ChatWidget() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // The observability poll carries the live guardrail status; keep the footer/settings in sync while the chat is open.
+  // The observability poll carries the live guardrail status (active/screen flags); the Chat mode stays local.
   const liveGuard = gatewayStatus?.guardrail;
   useEffect(() => {
     if (!open || !liveGuard) return;
@@ -466,7 +480,7 @@ export function ChatWidget() {
         // Backend lưu lịch sử phía server; client chỉ gửi tin nhắn user mới nhất.
         messages: [{ role: 'user', content }],
         token: session?.token,
-        guardMode: guardModeOverride || undefined,
+        guardMode,
         signal: ctrl.signal,
         onEvent: (evt) => {
           onFirstEvent();
@@ -805,14 +819,13 @@ export function ChatWidget() {
               </label>
               <select
                 id="chat-guard-mode"
-                value={guardModeOverride ?? ''}
+                value={guardMode}
                 onChange={(e) => {
                   const next = e.target.value;
-                  changeGuardMode(isGuardMode(next) ? next : null);
+                  if (isGuardMode(next)) changeGuardMode(next);
                 }}
                 disabled={loading}
               >
-                <option value="">{tx.consoleOption}</option>
                 <option value="enforce">{tx.enforceOption}</option>
                 <option value="monitor">{tx.monitorOption}</option>
               </select>

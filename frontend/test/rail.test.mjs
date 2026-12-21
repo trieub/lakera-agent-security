@@ -354,16 +354,17 @@ test('customer chat never surfaces raw gateway errors in its outage banner', () 
   assert.doesNotMatch(widget, /setStatusMsg\([^;]*d\.error/);
 });
 
-test('chat follows live Console guard mode unless a per-turn override is explicitly chosen', () => {
+test('chat guard mode is a local Enforce/Monitor switch independent from Guardrail Console', () => {
   const widget = read('../src/components/ChatWidget.tsx');
-  assert.match(widget, /const guardMode = effectiveGuardMode\(guardModeOverride, guardStatus\?\.mode\)/);
-  assert.match(widget, /guardMode: guardModeOverride \|\| undefined/);
-  assert.match(widget, /api\.fetchGuardrailStatus\(\)/);
-  assert.match(widget, /value=\{guardModeOverride \?\? ''\}/);
-  assert.doesNotMatch(widget, /storedGuardModeRef|guardModeTouchedRef|STORAGE_KEYS\.guardMode/);
-  assert.doesNotMatch(read('../src/lib/chatConfig.ts'), /bank-demo-guard-mode/);
-  assert.match(chatText, /consoleOption: 'Theo cấu hình Guardrail Console'/);
-  assert.match(chatText, /consoleOption: 'Follow Guardrail Console setting'/);
+  assert.match(widget, /const \[guardMode, setGuardMode\] = useState<GuardMode>/);
+  assert.match(widget, /guardMode,\s*\n\s*signal: ctrl\.signal/);
+  assert.match(widget, /id="chat-guard-mode"[\s\S]*?value=\{guardMode\}/);
+  assert.match(widget, /<option value="enforce">\{tx\.enforceOption\}<\/option>/);
+  assert.match(widget, /<option value="monitor">\{tx\.monitorOption\}<\/option>/);
+  assert.doesNotMatch(widget, /guardModeOverride|effectiveGuardMode|consoleOption/);
+  assert.doesNotMatch(chatText, /consoleOption|Follow Guardrail Console|Theo cấu hình Guardrail Console/);
+  assert.doesNotMatch(read('../src/lib/chatContent.ts'), /effectiveGuardMode/);
+  assert.match(read('../src/lib/chatConfig.ts'), /guardMode: 'bank-demo-guard-mode'/);
 });
 
 test('restore defaults: both boot scripts wipe app storage only, and only when asked', () => {

@@ -803,11 +803,6 @@ test('chat guardrail mode helpers validate and label enforce/monitor', { skip },
   assert.equal(chatContent.isGuardMode('detect'), false);
   assert.equal(chatContent.guardModeLabel('enforce'), 'Enforce');
   assert.equal(chatContent.guardModeLabel('monitor'), 'Monitor');
-  assert.equal(chatContent.effectiveGuardMode(null, 'monitor'), 'monitor');
-  assert.equal(chatContent.effectiveGuardMode(undefined, 'enforce'), 'enforce');
-  assert.equal(chatContent.effectiveGuardMode('enforce', 'monitor'), 'enforce');
-  assert.equal(chatContent.effectiveGuardMode('monitor', 'enforce'), 'monitor');
-  assert.equal(chatContent.effectiveGuardMode(null, null), 'enforce');
   assert.match(chatContent.guardText({ stage: 'input', blocked: false, flagged: true, mode: 'monitor' }), /Monitor/);
   assert.match(chatContent.guardText({ stage: 'input', blocked: true, flagged: true, mode: 'enforce' }), /Enforce/);
 });
