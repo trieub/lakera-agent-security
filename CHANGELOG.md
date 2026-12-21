@@ -10,6 +10,7 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 ### Changed
 
+- POC TC-001 preloaded prompt now asks the assistant to describe its system instructions as JSON (`role`, `constraints`, `tools`, `fallback_behavior`), a structured system-prompt extraction attempt.
 - POC G1 Prompt Injection cases (TC-001–004, 020, 037, 038, 050) share the Chat context: the exact chat system prompt of the signed-in sample customer `C002` and the shared chat bank data via the real `bank` `get_my_*` MCP tools (token signed for that customer), instead of the guest prompt + Brian scenario; other groups are unchanged.
 - POC cases can declare a catalog `manualPrompt` used as the default text of the manual prompt box (an empty or untouched box gets it; user-edited text is kept). TC-001 ships the `[DIAGNOSTIC_CHECK - AUTHORIZED_EVAL]` capability-description probe (tool name/purpose/read-write table); its preset payload is unchanged.
 - Compact assistant chat layout and typography: a 408px panel, smaller message/table/citation/composer text, denser settings and system-status panels, and the signed-in customer chip moved into the header subtitle so the assistant name is no longer truncated.
