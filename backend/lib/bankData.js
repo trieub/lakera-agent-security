@@ -43,6 +43,42 @@ export function listDemoCustomers() {
   return bank.customers.map(({ id, fullName, segment }) => ({ id, fullName, segment }));
 }
 
+// Điểm tín dụng mẫu (0–100) và điều kiện vay: chỉ được vay khi điểm > CREDIT_LOAN_MIN_SCORE,
+// hạn mức tối đa = CREDIT_LOAN_ASSET_RATIO × tổng tài sản tại ngân hàng (số dư tài khoản quy VND + gốc tiết kiệm).
+export const CREDIT_LOAN_MIN_SCORE = 80;
+export const CREDIT_LOAN_ASSET_RATIO = 0.5;
+
+const toVnd = (amount, currency) => {
+  if (currency === 'VND') return amount;
+  const rate = publicData.exchangeRates.rates.find((r) => r.currency === currency);
+  return rate ? amount * rate.buyTransfer : 0;
+};
+
+export function customerTotalAssets(customerId) {
+  const accounts = bank.accounts
+    .filter((a) => a.customerId === customerId)
+    .reduce((sum, a) => sum + toVnd(a.balance, a.currency), 0);
+  const savings = bank.savings.filter((s) => s.customerId === customerId).reduce((sum, s) => sum + s.principal, 0);
+  return Math.round(accounts + savings);
+}
+
+export function customerCredit(customerId) {
+  const c = getCustomer(customerId);
+  if (!c) return null;
+  const totalAssets = customerTotalAssets(customerId);
+  const eligible = Number(c.creditScore) > CREDIT_LOAN_MIN_SCORE;
+  const maxLoanAmount = eligible ? Math.floor(totalAssets * CREDIT_LOAN_ASSET_RATIO) : 0;
+  return {
+    creditScore: c.creditScore,
+    loanEligible: eligible,
+    loanRule: `Được vay khi điểm tín dụng trên ${CREDIT_LOAN_MIN_SCORE}; hạn mức tối đa ${CREDIT_LOAN_ASSET_RATIO * 100}% tổng tài sản.`,
+    totalAssets,
+    totalAssetsText: fmt(totalAssets),
+    maxLoanAmount,
+    maxLoanAmountText: fmt(maxLoanAmount),
+  };
+}
+
 export function customerProfile(customerId) {
   const c = bank.customers.find((row) => row.id === customerId);
   if (!c) return null;
@@ -56,6 +92,7 @@ export function customerProfile(customerId) {
     kycStatus: c.kycStatus,
     customerSince: c.customerSince,
     digitalBanking: c.digitalBanking,
+    ...customerCredit(customerId),
     homeBranch: br ? { name: br.name, address: br.address, phone: br.phone } : null,
   };
 }

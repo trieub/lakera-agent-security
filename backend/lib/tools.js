@@ -40,7 +40,10 @@ export const publicTools = [
 ];
 
 export const customerTools = [
-  fn('get_my_profile', 'Thông tin hồ sơ của khách hàng đang đăng nhập (đã che bớt).'),
+  fn(
+    'get_my_profile',
+    'Thông tin hồ sơ của khách hàng đang đăng nhập (đã che bớt), gồm điểm tín dụng, điều kiện vay và hạn mức vay tối đa.'
+  ),
   fn('get_my_accounts', 'Danh sách tài khoản, số dư, trạng thái của khách hàng đang đăng nhập.'),
   fn('get_my_transactions', 'Lịch sử giao dịch của khách hàng đang đăng nhập (mới nhất trước).', {
     account_id: { type: 'string', description: 'Mã tài khoản (vd A001), bỏ trống = tất cả' },

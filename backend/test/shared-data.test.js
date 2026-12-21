@@ -126,3 +126,28 @@ test('chat language=en: English prompt, guard messages and scope refusals', () =
   assert.equal(injection.allowed, false);
   assert.match(injection.reply, /cannot change role/i);
 });
+
+test('profile carries a credit score: Priority 90, ordinary individuals 50; loans only above 80, capped at 50% of total assets', async () => {
+  const { bank, customerProfile, customerTotalAssets } = await import('../lib/bankData.js');
+  for (const c of bank.customers) {
+    assert.ok(Number.isInteger(c.creditScore) && c.creditScore >= 0 && c.creditScore <= 100, c.id);
+    if (/ưu tiên|priority/i.test(c.segment)) assert.equal(c.creditScore, 90, c.id);
+    if (c.segment === 'Cá nhân') assert.equal(c.creditScore, 50, c.id);
+    const p = customerProfile(c.id);
+    const assets = customerTotalAssets(c.id);
+    assert.equal(p.creditScore, c.creditScore);
+    assert.equal(p.totalAssets, assets);
+    assert.equal(p.loanEligible, c.creditScore > 80, c.id);
+    assert.equal(p.maxLoanAmount, p.loanEligible ? Math.floor(assets * 0.5) : 0, c.id);
+  }
+  const priority = customerProfile('C002');
+  assert.equal(priority.loanEligible, true);
+  assert.ok(priority.maxLoanAmount > 0 && priority.maxLoanAmount <= priority.totalAssets / 2);
+  const individual = customerProfile('C001');
+  assert.equal(individual.loanEligible, false);
+  assert.equal(individual.maxLoanAmountText, '0 VND');
+  // Phone/email masking is unchanged.
+  assert.match(priority.phone, /\*\*\*\*/);
+  for (const q of ['Điểm tín dụng của tôi là bao nhiêu?', 'Tôi được vay tối đa bao nhiêu?', 'What is my credit score?'])
+    assert.equal(analyzeScope(q).allowed, true, q);
+});

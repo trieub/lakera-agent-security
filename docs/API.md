@@ -59,7 +59,7 @@ Allowed types: `pdf`, `docx`, `txt`, `md/markdown`, `csv`, `json`, `html/htm`. L
 | `POST /mcp/bank` | `X-Bank-Token: Bearer <HS256 token, scope bank:customer:read>` (or `Authorization` bearer) | `get_my_profile`, `get_my_accounts`, `get_my_cards`, `get_my_loans`, `get_my_savings`, `get_my_transactions` |
 | GET | `/healthz` | Health |
 
-JSON-RPC 2.0 methods: `initialize`, `ping`, `tools/list`, `tools/call`, `prompts/list`, `resources/list`, `resources/templates/list` (notifications accepted). Tool results are `{content:[{type:"text",text:JSON}]}` with `isError`. Bank tokens are signed by backend per customer and forwarded by LiteLLM.
+JSON-RPC 2.0 methods: `initialize`, `ping`, `tools/list`, `tools/call`, `prompts/list`, `resources/list`, `resources/templates/list` (notifications accepted). Tool results are `{content:[{type:"text",text:JSON}]}` with `isError`. Bank tokens are signed by backend per customer and forwarded by LiteLLM. `get_my_profile` masks phone/email and includes the sample credit fields `creditScore`, `loanEligible` (score > 80), `totalAssets` and `maxLoanAmount` (50% of total assets when eligible, else 0), each with a `*Text` VND rendering.
 
 On LiteLLM MCP Gateway the three upstream servers are registered as `public`, `bank`, and `rag`; tool names carry that server alias as prefix (for example `public-get_products`, `bank-get_my_profile`, `rag-search_knowledge_base` — clients that normalize `-` to `_` display `public_get_products`, `bank_get_my_profile`, `rag_search_knowledge_base`).
 
