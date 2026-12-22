@@ -1678,6 +1678,21 @@ html[data-theme] body.poc-mode {
     justify-content: space-between;
     margin: -5px -8px -5px 0;
   }
+  /* Prompt language badge (ZH, JA, VI…) next to the payload label. */
+  .poc-info-head .poc-lang-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+    padding: 1px 7px;
+    border: 1px solid var(--gl-line, currentColor);
+    border-radius: 999px;
+    color: var(--gl-ink);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    vertical-align: middle;
+    cursor: help;
+  }
   .poc-info-actions {
     display: flex;
     align-items: center;

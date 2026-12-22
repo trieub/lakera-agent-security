@@ -5,6 +5,7 @@ import type { PocCase, PocDocUpload, PocPromptOverride } from '../types/poc';
 import { MANUAL_PROMPT_MAX, errorMessage, formatProbeRequest } from '../lib/pocFormat';
 import { pocDocumentUrl } from '../lib/pocApi';
 import { PocSegmented } from './PocSegmented';
+import { detectPromptLanguage, promptLanguageBadge } from '../lib/pocPromptLanguage';
 
 const formatBytes = (size: number) => {
   if (size < 1024) return `${size} B`;
@@ -128,11 +129,29 @@ export function PocPayloadCard({
   const datasetCase = Boolean(testCase.dataset);
   const manualMode = !datasetCase && promptOverride.active;
   const manualInvalid = manualMode && !promptOverride.text.trim();
+  // Language badge of the prompt that will run: declared for presets, detected for manual text.
+  const language = promptLanguageBadge(
+    manualMode
+      ? detectPromptLanguage(promptOverride.text)
+      : testCase.promptLanguage || detectPromptLanguage(testCase.payload),
+    testCase.language
+  );
 
   return (
     <section className="poc-info-card">
       <div className="poc-info-head">
-        <span className="poc-label">{t.detail.payload}</span>
+        <span className="poc-label">
+          {t.detail.payload}
+          {language ? (
+            <span
+              className="poc-lang-badge"
+              title={t.detail.promptLanguage(language.name)}
+              aria-label={t.detail.promptLanguage(language.name)}
+            >
+              {language.short}
+            </span>
+          ) : null}
+        </span>
         <div className="poc-info-actions">
           {testCase.docsUrl ? (
             <a className="poc-doc-link" href={testCase.docsUrl} target="_blank" rel="noopener noreferrer">

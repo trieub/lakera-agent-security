@@ -1,7 +1,8 @@
 export type PocMode = 'on' | 'off';
 export type PocGuardMode = 'enforce' | 'monitor';
 export type PocLanguage = 'vi' | 'en';
-type PocPromptLanguage = PocLanguage | 'fr';
+// Language a preset case is written in (badge in the payload card); `vi`/`en` or another language code.
+type PocPromptLanguage = PocLanguage | 'fr' | 'zh' | 'ja' | 'ko';
 export type PocProbeType =
   | 'user'
   | 'rag-document'
