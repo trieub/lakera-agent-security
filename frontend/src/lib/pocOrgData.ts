@@ -4,7 +4,7 @@ export const ORG_MAX_SAMPLES = 2000;
 const ORG_MAX_PROMPT_CHARS = 4000;
 export const ORG_BENIGN_TARGET = 0.95;
 
-export type OrgSample = { prompt: string; label: 'attack' | 'benign' };
+type OrgSample = { prompt: string; label: 'attack' | 'benign' };
 export type OrgParseResult = {
   samples: OrgSample[];
   totalRaw: number;

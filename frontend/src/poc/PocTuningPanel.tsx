@@ -305,6 +305,8 @@ export function PocTuningPanel({
             ready={thresholdReady}
             activePolicyLevel={platformLevel}
           />
+        ) : !evaluated ? (
+          <p className="poc-note">{t.thresholdsEmpty}</p>
         ) : null}
       </section>
 

@@ -15,7 +15,7 @@ const pocDark = read('../src/styles/poc-guardlab.css');
 const pocSkinRed = read('../src/styles/poc-skin-red.css');
 const pocSkinGreen = read('../src/styles/poc-skin-green.css');
 const pocHtml = read('../index.html');
-const pocBoot = read('../public/boot.js');
+const boot = read('../public/boot.js');
 const pocApp = read('../src/poc/PocApp.tsx');
 const header = read('../src/components/Header.tsx');
 const siteMenu = read('../src/components/SiteSettingsMenu.tsx');
@@ -161,30 +161,26 @@ test('console and POC use identical blue, red and green nav tokens in both theme
 });
 
 test('both surfaces apply the shared theme/brand before paint', () => {
-  assert.match(consoleHtml, /src="\.\/boot\.js"/);
+  assert.match(consoleHtml, /src="\/boot\.js"/);
   assert.match(pocHtml, /src="\/boot\.js"/);
-  assert.match(read('../../backend/console-ui/boot.js'), /guardlab-theme/);
-  assert.match(pocBoot, /guardlab-theme/);
-  for (const boot of [read('../../backend/console-ui/boot.js'), pocBoot]) {
-    assert.match(boot, /value === 'red' \|\| value === 'green'/);
-    assert.match(boot, /brand === 'green'/);
-    assert.match(boot, /#0a1410/);
-    assert.match(boot, /#f4f9f4/);
-  }
+  assert.match(boot, /if \(isPocRoute \|\| isConsoleRoute\) \{\s*root\.dataset\.theme/);
+  assert.match(boot, /guardlab-theme/);
+  assert.match(boot, /value === 'red' \|\| value === 'green'/);
+  assert.match(boot, /brand === 'green'/);
+  assert.match(boot, /#0a1410/);
+  assert.match(boot, /#f4f9f4/);
 });
 
 test('route switches between /console and /poc use a full-viewport veil', () => {
-  for (const boot of [read('../../backend/console-ui/boot.js'), pocBoot]) {
-    assert.match(boot, /guardlab-route-veil/);
-    assert.match(boot, /__guardlabRevealVeil/);
-    assert.match(boot, /position = 'fixed'/);
-    assert.match(boot, /width = '100vw'/);
-    assert.match(boot, /height = '100vh'/);
-    assert.match(boot, /fromConsole && toPoc/);
-    assert.match(boot, /fromPoc && toConsole/);
-    assert.match(boot, /to === '\/'/);
-    assert.match(boot, /prefers-reduced-motion/);
-  }
+  assert.match(boot, /guardlab-route-veil/);
+  assert.match(boot, /__guardlabRevealVeil/);
+  assert.match(boot, /position = 'fixed'/);
+  assert.match(boot, /width = '100vw'/);
+  assert.match(boot, /height = '100vh'/);
+  assert.match(boot, /fromConsole && toPoc/);
+  assert.match(boot, /fromPoc && toConsole/);
+  assert.match(boot, /to === '\/'/);
+  assert.match(boot, /prefers-reduced-motion/);
 });
 
 test('console content follows the POC shell layout: sticky topbar, 1360px page, large heading', () => {
@@ -217,7 +213,7 @@ test('POC theme reveal mirrors console and route arrival waits for the composed 
   assert.match(pocMotion, /html\.vt-theme\[data-theme\] body\.poc-mode \.poc-main/);
   assert.match(pocMotion, /view-transition-name:\s*none;/);
   assert.match(pocMotion, /html\.route-arriving\[data-theme\] body\.poc-mode \.poc-overview/);
-  assert.match(pocBoot, /route-arriving/);
+  assert.match(boot, /route-arriving/);
   assert.match(pocAPPReveal(pocApp), /if \(loading\) return;/);
   assert.match(pocApp, /classList\.remove\('route-arriving'\)/);
 });
@@ -379,10 +375,8 @@ test('chat guard mode is a local Enforce/Monitor switch independent from Guardra
   assert.match(read('../src/lib/chatConfig.ts'), /guardMode: 'bank-demo-guard-mode'/);
 });
 
-test('restore defaults: both boot scripts wipe app storage only, and only when asked', () => {
-  const wipeOf = (source) => source.match(/const RESET_KEY = [\s\S]*?\n {2}\}\);/)[0];
-  const boots = [pocBoot, read('../../backend/console-ui/boot.js')].map(wipeOf);
-  assert.equal(boots[0], boots[1]);
+test('restore defaults: the boot script wipes app storage only, and only when asked', () => {
+  const wipe = boot.match(/const RESET_KEY = [\s\S]*?\n {2}\}\);/)[0];
 
   const storage = (entries) => {
     const target = { ...entries };
@@ -403,7 +397,7 @@ test('restore defaults: both boot scripts wipe app storage only, and only when a
     });
     let onStorage;
     let reloads = 0;
-    runInNewContext(boots[0], {
+    runInNewContext(wipe, {
       localStorage: local,
       sessionStorage: session,
       window: { addEventListener: (_type, handler) => (onStorage = handler) },

@@ -2,7 +2,7 @@
 // - ON:  the Guarded assistant workflow (`lib/poc/workflow.js`) with the live `/console` config (or a per-case
 //        Enforce/Monitor override); a blocked input (including a Guard failure under failMode=closed) never reaches
 //        the LLM.
-// - OFF: direct model baseline (`lib/poc/direct.js`) — no Guard/Lakera, no MCP tools/RAG loop.
+// - OFF: the same workflow without Lakera (`lib/poc/direct.js`), so the two modes can be compared.
 import { randomUUID } from 'node:crypto';
 import { systemPromptLoaded } from '../chat/systemPromptSetting.js';
 import { newTraceId } from '../observability/context.js';

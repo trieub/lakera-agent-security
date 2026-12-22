@@ -108,15 +108,6 @@
   font-size: 14px;
   letter-spacing: -0.2px;
 }
-[data-brand='red'] .n1 {
-  background: linear-gradient(135deg, #d71920, #ff7a7a);
-}
-[data-brand='red'] .n2 {
-  background: linear-gradient(135deg, #1b1b1b, #5d5d63);
-}
-[data-brand='red'] .n3 {
-  background: linear-gradient(135deg, #9e1e1f, #e46464);
-}
 
 /* Footer */
 [data-brand='red'] .footer-hotline small {

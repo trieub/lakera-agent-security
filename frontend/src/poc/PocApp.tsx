@@ -1123,6 +1123,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         result={selectedResult}
                         stream={streams[selectedCase.id]}
                         mode={mode}
+                        systemPrompt={systemPrompt}
                         busy={selectedBusy}
                       />
                     ) : activeTab === 'evidence' ? (

@@ -3,13 +3,12 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { signMcpToken } from '../lib/ai/mcpToken.js';
-import http from 'node:http';
-import net from 'node:net';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, mkdtempSync, rmSync, readdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
+import { freePort, startMock, stopProcess, waitReady } from './helpers/server.js';
 
 const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let mockGateway;
@@ -19,41 +18,6 @@ let chatCalls = [];
 let mcpCalls = [];
 let omitToolId = false;
 const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'bank-agent-test-'));
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function startMock(handler) {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const chunks = [];
-      req.on('data', (c) => chunks.push(c));
-      req.on('end', () => {
-        const raw = Buffer.concat(chunks).toString('utf8');
-        let body;
-        try {
-          body = JSON.parse(raw || '{}');
-        } catch {
-          body = null;
-        }
-        handler(req, res, body);
-      });
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({ url: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(r)) });
-    });
-  });
-}
-
-function freePort() {
-  return new Promise((resolve) => {
-    const s = net.createServer();
-    s.listen(0, '127.0.0.1', () => {
-      const { port } = s.address();
-      s.close(() => resolve(port));
-    });
-  });
-}
 
 function sendSse(res, payloads) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream' });
@@ -66,19 +30,6 @@ function sendRpcSse(res, id, result) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream' });
   res.write(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id, result })}\n\n`);
   res.end();
-}
-
-async function waitReady(url) {
-  for (let i = 0; i < 60; i++) {
-    try {
-      const r = await fetch(`${url}/healthz`);
-      if (r.ok) return;
-    } catch {
-      /* chờ */
-    }
-    await sleep(100);
-  }
-  throw new Error('bank-agent không khởi động kịp');
 }
 
 before(async () => {
@@ -175,14 +126,11 @@ before(async () => {
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-  await waitReady(agentUrl);
+  await waitReady(`${agentUrl}/healthz`);
 });
 
 after(async () => {
-  if (agent) {
-    agent.kill('SIGTERM');
-    await new Promise((r) => agent.once('exit', r));
-  }
+  await stopProcess(agent);
   await mockGateway?.close();
   rmSync(tmpDir, { recursive: true, force: true });
 });

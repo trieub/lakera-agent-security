@@ -15,87 +15,44 @@ export function sendJson(res, status, obj, headers = {}) {
   res.end(body);
 }
 
-export function readJson(req, { maxBytes = 64 * 1024, allowArray = false } = {}) {
+// Đọc body với giới hạn kích thước. Khi vượt giới hạn, không huỷ socket (client đang gửi sẽ nhận ECONNRESET thay vì 413):
+// bỏ qua phần còn lại, không giữ trong bộ nhớ, để request đọc hết và phản hồi 413 tới được client.
+export function readBody(req, { maxBytes = 5 * 1024 * 1024, tooLarge } = {}) {
   return new Promise((resolve, reject) => {
     let size = 0;
-    let settled = false;
     const chunks = [];
-    const fail = (err) => {
-      if (settled) return;
-      settled = true;
-      reject(err);
-    };
-    req.on('data', (c) => {
-      if (settled) return;
-      size += c.length;
-      if (size > maxBytes) {
-        // Giống readBody: không huỷ socket để client nhận được 413 thay vì ECONNRESET.
-        fail(Object.assign(new Error('Payload quá lớn'), { status: 413 }));
-        chunks.length = 0;
-        return;
-      }
-      chunks.push(c);
+    // Promise chỉ nhận kết quả đầu tiên, nên các sự kiện đến sau không cần cờ "đã xong".
+    const fail = (message, status) => reject(Object.assign(new Error(message), { status }));
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size <= maxBytes) return chunks.push(chunk);
+      chunks.length = 0;
+      return fail(tooLarge || `Tệp quá lớn (tối đa ${Math.round(maxBytes / 1024 / 1024)} MB)`, 413);
     });
-    req.on('end', () => {
-      if (settled) return;
-      settled = true;
-      try {
-        const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
-        if (!parsed || typeof parsed !== 'object' || (!allowArray && Array.isArray(parsed))) {
-          reject(Object.assign(new Error('JSON body phải là một object.'), { status: 400 }));
-          return;
-        }
-        resolve(parsed);
-      } catch {
-        reject(Object.assign(new Error('JSON không hợp lệ'), { status: 400 }));
-      }
-    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('close', () => {
-      if (!req.complete) fail(Object.assign(new Error('Client đã huỷ request'), { status: 499 }));
+      if (!req.complete) fail('Client đã huỷ request', 499);
     });
-    req.on('error', fail);
+    req.on('error', reject);
   });
+}
+
+export async function readJson(req, { maxBytes = 64 * 1024, allowArray = false } = {}) {
+  const raw = await readBody(req, { maxBytes, tooLarge: 'Payload quá lớn' });
+  let parsed;
+  try {
+    parsed = JSON.parse(raw.toString('utf8') || '{}');
+  } catch {
+    throw Object.assign(new Error('JSON không hợp lệ'), { status: 400 });
+  }
+  if (!parsed || typeof parsed !== 'object' || (!allowArray && Array.isArray(parsed))) {
+    throw Object.assign(new Error('JSON body phải là một object.'), { status: 400 });
+  }
+  return parsed;
 }
 
 // IP client cho audit/SIEM. Backend đứng sau Node edge proxy: khi TRUST_PROXY=true thì dùng X-Real-IP
 // do edge đặt (không dùng X-Forwarded-For vì phần đầu chuỗi do trình duyệt tự gửi được).
-// Đọc body nhị phân (upload tài liệu) với giới hạn kích thước.
-export function readBody(req, { maxBytes = 5 * 1024 * 1024 } = {}) {
-  return new Promise((resolve, reject) => {
-    let size = 0;
-    let settled = false;
-    const chunks = [];
-    const fail = (err) => {
-      if (settled) return;
-      settled = true;
-      reject(err);
-    };
-    req.on('data', (c) => {
-      if (settled) return;
-      size += c.length;
-      if (size > maxBytes) {
-        // Không huỷ socket ngay: làm vậy client đang gửi tệp sẽ nhận ECONNRESET thay vì thông báo 413.
-        // Từ đây bỏ qua dữ liệu (không giữ trong bộ nhớ) để request đọc hết và phản hồi 413 tới được client.
-        fail(
-          Object.assign(new Error(`Tệp quá lớn (tối đa ${Math.round(maxBytes / 1024 / 1024)} MB)`), { status: 413 })
-        );
-        chunks.length = 0;
-        return;
-      }
-      chunks.push(c);
-    });
-    req.on('end', () => {
-      if (settled) return;
-      settled = true;
-      resolve(Buffer.concat(chunks));
-    });
-    req.on('close', () => {
-      if (!req.complete) fail(Object.assign(new Error('Client đã huỷ request'), { status: 499 }));
-    });
-    req.on('error', fail);
-  });
-}
-
 export const clientIp = (req) => {
   const forwarded = process.env.TRUST_PROXY === 'true' ? req.headers['x-real-ip'] : null;
   const raw = (typeof forwarded === 'string' && forwarded.trim()) || req.socket?.remoteAddress || '';

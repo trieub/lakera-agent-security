@@ -2,20 +2,18 @@
 // chuyển tiếp tool rag-* sang RAG service với header x-mcp-rag-* → x-* như LiteLLM).
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import net from 'node:net';
 import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { fakeEmbedding } from './helpers/fake-embedding.js';
+import { freePort, startMock, stopProcess, waitReady } from './helpers/server.js';
 
 const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURE_PDF = path.join(BACKEND_DIR, 'test', 'fixtures', 'hop-dong-mau.pdf');
 const SECRET = 'chat-rag-secret-1234567890';
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'bank-chat-rag-'));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let mockGateway;
 let mockLakera;
 let backend;
@@ -25,35 +23,6 @@ let ragUrl;
 let chatCalls = [];
 let lakeraCalls = [];
 let ragHeadersSeen = [];
-
-function startMock(handler) {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const chunks = [];
-      req.on('data', (c) => chunks.push(c));
-      req.on('end', () => {
-        let body;
-        try {
-          body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
-        } catch {
-          body = null;
-        }
-        handler(req, res, body);
-      });
-    });
-    server.listen(0, '127.0.0.1', () =>
-      resolve({ url: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((r) => server.close(r)) })
-    );
-  });
-}
-const freePort = () =>
-  new Promise((resolve) => {
-    const s = net.createServer();
-    s.listen(0, '127.0.0.1', () => {
-      const { port } = s.address();
-      s.close(() => resolve(port));
-    });
-  });
 
 const sse = (res, payloads) => {
   res.writeHead(200, { 'Content-Type': 'text/event-stream' });
@@ -210,24 +179,13 @@ before(async () => {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   for (const p of [rag, backend]) p.stderr.on('data', (d) => process.stderr.write(String(d)));
-  for (const url of [`${ragUrl}/healthz`, `${backendUrl}/api/ping`]) {
-    for (let i = 0; i < 80; i++) {
-      try {
-        if ((await fetch(url)).ok) break;
-      } catch {
-        /* chờ */
-      }
-      await sleep(100);
-    }
-  }
+  await waitReady(`${ragUrl}/healthz`);
+  await waitReady(`${backendUrl}/api/ping`);
 });
 
 after(async () => {
-  for (const p of [backend, rag]) {
-    if (!p) continue;
-    p.kill('SIGTERM');
-    await new Promise((r) => p.once('exit', r));
-  }
+  await stopProcess(backend);
+  await stopProcess(rag);
   await mockGateway?.close();
   await mockLakera?.close();
   rmSync(tmp, { recursive: true, force: true });

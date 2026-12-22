@@ -1,7 +1,6 @@
 // Kiểm thử tích hợp SIEM Elasticsearch: ECS document, bulk NDJSON, làm sạch dữ liệu nhạy cảm, probe cluster.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
 import {
   clearGatewayEvents,
   gatewayStats,
@@ -18,6 +17,7 @@ import {
   resetSiemState,
   siemStats,
 } from '../lib/observability/siem.js';
+import { startMock } from './helpers/server.js';
 
 const ENV_KEYS = [
   'SIEM_ENABLED',
@@ -28,23 +28,6 @@ const ENV_KEYS = [
   'SIEM_SERVICE_NAME',
   'SIEM_TIMEOUT_MS',
 ];
-
-function startMock(handler) {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const chunks = [];
-      req.on('data', (c) => chunks.push(c));
-      req.on('end', () => handler(req, res, Buffer.concat(chunks).toString('utf8')));
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({
-        url: `http://127.0.0.1:${port}`,
-        close: () => new Promise((r) => server.close(r)),
-      });
-    });
-  });
-}
 
 const savedEnv = {};
 beforeEach(() => {
@@ -76,7 +59,7 @@ test('SIEM tắt khi chưa cấu hình ELASTICSEARCH_URL: vẫn có ring buffer,
 
 test('SIEM gửi bulk NDJSON tới Elasticsearch, tạo ECS event và loại bỏ nội dung/key nhạy cảm', async () => {
   const calls = [];
-  const es = await startMock((req, res, body) => {
+  const es = await startMock((req, res, _json, body) => {
     if (req.method === 'POST' && req.url.startsWith('/_bulk')) {
       calls.push({ url: req.url, headers: req.headers, body });
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -187,7 +170,7 @@ test('SIEM lỗi Elasticsearch: không ném lỗi, ghi thống kê failed rõ r�
 test('SIEM retry: Elasticsearch chưa sẵn sàng (503) thì giữ sự kiện và gửi lại khi ES hoạt động', async () => {
   let calls = 0;
   const bodies = [];
-  const es = await startMock((req, res, raw) => {
+  const es = await startMock((req, res, _json, raw) => {
     calls += 1;
     if (calls === 1) {
       res.writeHead(503, { 'Content-Type': 'application/json' });
@@ -261,7 +244,7 @@ const storedCall = (minute, status = 'ok') =>
 
 async function withHistory(respond, run) {
   const queries = [];
-  const es = await startMock((req, res, body) => {
+  const es = await startMock((req, res, _json, body) => {
     queries.push({ url: req.url, body: JSON.parse(body) });
     const { status = 200, hits = [] } = respond(queries.length);
     res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -338,7 +321,7 @@ test('Elasticsearch chưa sẵn sàng: không lỗi, lần đọc sau thử lạ
 
 test('probe trả tên index thật đang ghi (theo ngày UTC), khớp với index của bulk', async () => {
   let written = null;
-  const es = await startMock((req, res, body) => {
+  const es = await startMock((req, res, _json, body) => {
     if (req.url.startsWith('/_bulk')) written = JSON.parse(body.split('\n')[0]).index._index;
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ status: 'green', errors: false }));

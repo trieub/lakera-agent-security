@@ -34,46 +34,6 @@ function timeoutError(timeoutMs) {
   return Object.assign(new Error(`AI Gateway không phản hồi trong ${timeoutMs}ms.`), { code: 'ETIMEDOUT' });
 }
 
-// Gọi HTTP tới LiteLLM; tự gắn Bearer key phía server.
-// timeoutMs áp dụng tới khi nhận header (stream chat dùng timeoutMs=0 và dựa vào signal huỷ của client).
-export async function gatewayFetch(
-  path,
-  { method = 'GET', headers = {}, body, signal, timeoutMs = GATEWAY_TIMEOUT_MS } = {}
-) {
-  if (!isConfigured()) {
-    throw Object.assign(new Error('AI Gateway chưa được cấu hình (thiếu AI_GATEWAY_API_KEY / LITELLM_MASTER_KEY).'), {
-      code: 'ENOKEY',
-      status: 503,
-    });
-  }
-  const link = withTimeout(signal, timeoutMs, () => timeoutError(timeoutMs));
-  try {
-    return await fetchGatewayUrl(path, { method, headers, body, signal: link.signal });
-  } catch (err) {
-    throw gatewayTransportError(err, signal, link, timeoutMs);
-  } finally {
-    link.clear();
-  }
-}
-
-async function fetchGatewayUrl(path, { method = 'GET', headers = {}, body, signal } = {}) {
-  if (!isConfigured()) {
-    throw Object.assign(new Error('AI Gateway chưa được cấu hình (thiếu AI_GATEWAY_API_KEY / LITELLM_MASTER_KEY).'), {
-      code: 'ENOKEY',
-      status: 503,
-    });
-  }
-  return fetch(`${GATEWAY_URL}${path}`, {
-    method,
-    headers: authHeaders({
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...headers,
-    }),
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-    signal,
-  });
-}
-
 function gatewayTransportError(err, signal, link, timeoutMs) {
   if (signal?.aborted) return err;
   if (link.timedOut() || err?.name === 'AbortError' || err?.code === 'ETIMEDOUT') {
@@ -86,10 +46,12 @@ function gatewayTransportError(err, signal, link, timeoutMs) {
   });
 }
 
-// Fetch + body read share one timeout (gatewayFetch only bounds headers so streaming callers can read SSE).
-async function gatewayFetchJson(
+// Gọi HTTP tới LiteLLM; tự gắn Bearer key phía server. timeoutMs áp dụng tới khi `read` xong: mặc định chỉ đợi header
+// (stream chat dùng timeoutMs=0 và dựa vào signal huỷ của client).
+export async function gatewayFetch(
   path,
-  { method = 'GET', headers = {}, body, signal, timeoutMs = GATEWAY_TIMEOUT_MS } = {}
+  { method = 'GET', headers = {}, body, signal, timeoutMs = GATEWAY_TIMEOUT_MS } = {},
+  read = (res) => res
 ) {
   if (!isConfigured()) {
     throw Object.assign(new Error('AI Gateway chưa được cấu hình (thiếu AI_GATEWAY_API_KEY / LITELLM_MASTER_KEY).'), {
@@ -99,23 +61,23 @@ async function gatewayFetchJson(
   }
   const link = withTimeout(signal, timeoutMs, () => timeoutError(timeoutMs));
   try {
-    const res = await fetchGatewayUrl(path, { method, headers, body, signal: link.signal });
-    const text = await res.text().catch(() => '');
-    let data = {};
-    if (text) {
-      try {
-        data = JSON.parse(text);
-      } catch {
-        data = { raw: text.slice(0, 500) };
-      }
-    }
-    return { res, data };
+    const res = await fetch(`${GATEWAY_URL}${path}`, {
+      method,
+      headers: authHeaders({ ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers }),
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: link.signal,
+    });
+    return await read(res);
   } catch (err) {
     throw gatewayTransportError(err, signal, link, timeoutMs);
   } finally {
     link.clear();
   }
 }
+
+// Fetch và đọc body dùng chung một timeout.
+const gatewayFetchJson = (path, options) =>
+  gatewayFetch(path, options, async (res) => ({ res, data: await readJsonSafe(res) }));
 
 export async function readJsonSafe(res) {
   const text = await res.text().catch(() => '');

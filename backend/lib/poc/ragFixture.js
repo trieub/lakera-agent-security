@@ -12,7 +12,7 @@ const DOCUMENT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const documents = new Map();
 
 const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-export const POC_DOCUMENT_TYPES = { md: 'text/markdown', txt: 'text/plain', docx: DOCX_TYPE };
+const POC_DOCUMENT_TYPES = { md: 'text/markdown', txt: 'text/plain', docx: DOCX_TYPE };
 
 // Sample documents shipped in data/poc/documents. Text files carry their text; a DOCX carries its bytes and its text
 // is read back from RAG after ingestion (RAG extracts it).

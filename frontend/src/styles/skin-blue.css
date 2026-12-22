@@ -297,15 +297,6 @@
 /* Tabs */
 
 /* Promotions & news */
-.site[data-brand='blue'] .n1 {
-  background: linear-gradient(135deg, #063d7a, #0b6bd2 60%, #4aa5f5);
-}
-.site[data-brand='blue'] .n2 {
-  background: linear-gradient(135deg, #b42318, #e04b42 60%, #ff8a7a);
-}
-.site[data-brand='blue'] .n3 {
-  background: linear-gradient(135deg, var(--bank-orange), var(--bank-gold));
-}
 
 /* App banner */
 .site[data-brand='blue'] .app-banner::before {

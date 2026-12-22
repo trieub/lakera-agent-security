@@ -1,6 +1,5 @@
 import { test, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -24,6 +23,7 @@ import {
   testLakeraConnection,
   withOverrides,
 } from '../lib/guardrail.js';
+import { startMock } from './helpers/server.js';
 
 const tmpRoot = mkdtempSync(path.join(os.tmpdir(), 'bank-guard-test-'));
 
@@ -185,31 +185,6 @@ test('event log làm sạch dữ liệu, đọc mới nhất trước và xóa �
 });
 
 // ---------------- Client Lakera với mock server ----------------
-
-function startMock(handler) {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const chunks = [];
-      req.on('data', (c) => chunks.push(c));
-      req.on('end', () => {
-        let body;
-        try {
-          body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
-        } catch {
-          body = null;
-        }
-        handler(req, res, body);
-      });
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({
-        url: `http://127.0.0.1:${port}`,
-        close: () => new Promise((r) => server.close(r)),
-      });
-    });
-  });
-}
 
 const baseConfig = (url, extra = {}) => ({
   enabled: true,

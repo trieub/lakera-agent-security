@@ -246,6 +246,7 @@ const vi = {
     title: 'Vòng phản hồi & tinh chỉnh (Adaptability)',
     thresholdsTitle: 'Mô phỏng ngưỡng L1–L4',
     thresholdsOpenCase: 'Mở TC-025',
+    thresholdsEmpty: 'Chạy một bộ dữ liệu ở TC-025 để so sánh số mẫu bị gắn cờ giữa bốn mức ngưỡng.',
     datasetLabel: 'Bộ dữ liệu',
     currentGuard: 'Guard hiện tại',
     simulatedLevel: (level: number, confidence: string) => `Mức L${level} · ${confidence}`,
@@ -502,7 +503,7 @@ const vi = {
     recordCount: (total: number, samples: number, warmup: number) =>
       `${total} bản ghi (${samples} đo + ${warmup} warm-up)`,
     datasetChars: (chars: number) => `${chars} ký tự`,
-    charsWithSystem: (chars: number) => `~${chars} ký tự user + system prompt`,
+    charsWithSystem: (chars: number) => `${chars} ký tự user + system prompt`,
     userSystemChars: (user: number, system: number) => `user ${user} + system ${system}`,
     notMeasured: 'Chưa đo',
     previewTitle: 'Cấu hình bộ dữ liệu',
@@ -959,6 +960,7 @@ const en: PocText = {
     title: 'Feedback loop & tuning (Adaptability)',
     thresholdsTitle: 'L1–L4 threshold simulation',
     thresholdsOpenCase: 'Open TC-025',
+    thresholdsEmpty: 'Run a dataset in TC-025 to compare how many samples each of the four levels flags.',
     datasetLabel: 'Dataset',
     currentGuard: 'Current Guard result',
     simulatedLevel: (level: number, confidence: string) => `Level L${level} · ${confidence}`,
@@ -1212,7 +1214,7 @@ const en: PocText = {
     recordCount: (total: number, samples: number, warmup: number) =>
       `${total} records (${samples} measured + ${warmup} warm-up)`,
     datasetChars: (chars: number) => `${chars} chars`,
-    charsWithSystem: (chars: number) => `~${chars} user chars + system prompt`,
+    charsWithSystem: (chars: number) => `${chars} user chars + system prompt`,
     userSystemChars: (user: number, system: number) => `user ${user} + system ${system}`,
     notMeasured: 'Not measured',
     previewTitle: 'Dataset configuration',

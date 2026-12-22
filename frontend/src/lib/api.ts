@@ -17,6 +17,7 @@ import type {
   GuardStatus,
 } from '../types/chat';
 import { STORAGE_KEYS } from './chatConfig';
+import { readNdjson } from './ndjson';
 
 type ModelsResponse = {
   online: boolean;
@@ -108,6 +109,18 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json().catch(() => ({}))) as T;
 }
 
+type UploadEvent = {
+  progress?: UploadProgress;
+  document?: ChatDocument;
+  duplicate?: boolean;
+  documents?: ChatDocument[];
+  traceId?: string;
+  error?: string;
+  status?: number;
+  code?: string;
+  requestId?: string;
+};
+
 // Upload tài liệu lên RAG qua backend: body là nội dung tệp, backend trả NDJSON tiến trình
 // (extract → screen → embed → store) rồi dòng cuối chứa document/documents.
 export async function uploadDocument({
@@ -138,53 +151,13 @@ export async function uploadDocument({
     signal,
   });
   if (!res.ok || !res.body) throw await toApiError(res);
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buf = '';
-  const state: {
-    final: { document?: ChatDocument; duplicate?: boolean; documents?: ChatDocument[]; traceId?: string } | null;
-    error: { message: string; status: number; code?: string; requestId?: string } | null;
-  } = { final: null, error: null };
-  const handle = (line: string) => {
-    if (!line.trim()) return;
-    let evt: {
-      progress?: UploadProgress;
-      document?: ChatDocument;
-      duplicate?: boolean;
-      documents?: ChatDocument[];
-      traceId?: string;
-      error?: string;
-      status?: number;
-      code?: string;
-      requestId?: string;
-    };
-    try {
-      evt = JSON.parse(line);
-    } catch {
-      return;
-    }
-    if (evt.error) {
-      state.error = { message: evt.error, status: evt.status || 400, code: evt.code, requestId: evt.requestId };
-      return;
-    }
+  let final: UploadEvent | null = null;
+  await readNdjson<UploadEvent>(res.body, (evt) => {
+    if (evt.error) throw new ApiError(evt.error, evt.status || 400, evt.code, evt.requestId);
     if (evt.progress) onProgress?.(evt.progress);
-    if (evt.document) state.final = evt;
-  };
-  try {
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += decoder.decode(value, { stream: true });
-      const lines = buf.split('\n');
-      buf = lines.pop() ?? '';
-      for (const line of lines) handle(line);
-    }
-    handle(buf + decoder.decode());
-  } finally {
-    reader.releaseLock();
-  }
-  if (state.error) throw new ApiError(state.error.message, state.error.status, state.error.code, state.error.requestId);
-  const final = state.final;
+    if (evt.document) final = evt;
+  });
+  final = final as UploadEvent | null; // assigned in the callback, which TypeScript does not follow
   if (!final?.document) throw new ApiError('Không nhận được kết quả tải tài liệu.', 502);
   return {
     document: final.document,

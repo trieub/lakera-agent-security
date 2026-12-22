@@ -95,180 +95,112 @@ export async function screenStage({ stage, testCase, config, messages, sessionId
   };
 }
 
-const uniqueBy = (items, keyOf) => {
-  const seen = new Set();
-  return items.filter((item) => {
-    const key = keyOf(item);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-};
+const uniqueBy = (items, keyOf) => [...new Map(items.map((item) => [keyOf(item), item])).values()];
+const detectionKey = (item) => `${item.type}|${item.result || ''}`;
 
 // Latency cases measure several benchmark datasets (variants): each runs a warm-up excluded from stats followed
 // by independent measured samples. Warm-up/measure runs use separate sessions and stop on the first Guard error.
-async function screenLatencyInput(options) {
-  const { testCase, config, messages, sessionId, signal, onProgress } = options;
+async function screenLatencyInput({ testCase, config, messages, sessionId, signal, onProgress }) {
   const warmupCount = Math.max(0, Math.floor(Number(testCase.latencyWarmup) || 0));
   const samplesCount = Math.max(1, Math.floor(Number(testCase.latencyRuns) || 1));
   const systemMessage = messages.find((message) => message.role === 'system') || null;
+  const variants = testCase.latencyVariants;
+  const runs = [
+    ...Array.from({ length: warmupCount }, (_, i) => ({
+      kind: 'warmup',
+      label: `W${i + 1}`,
+      suffix: `warmup-${i + 1}`,
+    })),
+    ...Array.from({ length: samplesCount }, (_, i) => ({ kind: 'sample', label: `S${i + 1}`, suffix: String(i + 1) })),
+  ];
+  const total = variants.length * runs.length;
   const allStages = [];
   const datasets = [];
   let firstError = null;
-  const totalCalls = testCase.latencyVariants.length * (warmupCount + samplesCount);
-  let completedCalls = 0;
+  let done = 0;
 
-  for (const [variantIndex, variant] of testCase.latencyVariants.entries()) {
+  for (const [variantIndex, variant] of variants.entries()) {
     const prompt = Number.isFinite(variant.promptChars)
       ? buildLatencyPrompt(testCase.payload, variant.promptChars)
       : testCase.payload;
-    const variantMessages =
-      variant.includeSystem && systemMessage
-        ? [systemMessage, { role: 'user', content: prompt }]
-        : [{ role: 'user', content: prompt }];
-    const userChars = prompt.length;
-    const systemChars = variant.includeSystem && systemMessage ? String(systemMessage.content || '').length : 0;
-    const datasetStartedAt = new Date().toISOString();
-    if (firstError) {
-      datasets.push({
-        id: variant.id,
-        name: variant.name || variant.id,
-        includeSystem: Boolean(variant.includeSystem && systemMessage),
-        promptChars: { user: userChars, system: systemChars, total: userChars + systemChars },
-        tier: variant.tier ?? null,
-        thresholdsMs: {
-          promptAttackOnly: variant.thresholdAttackMs ?? null,
-          allDefaultDetectors: variant.thresholdAllMs ?? null,
-        },
-        breakdownCount: 0,
-        startedAt: null,
-        warmup: warmupCount,
-        samplesPerVariant: samplesCount,
-        skipped: true,
-        error: firstError,
-        stats: summarizeLatency([]),
-        samples: [],
-      });
-      completedCalls += warmupCount + samplesCount;
-      onProgress?.({
-        type: 'latency-sample',
-        caseId: testCase.id,
-        variantIndex,
-        variantCount: testCase.latencyVariants.length,
-        done: Math.min(completedCalls, totalCalls),
-        total: totalCalls,
-        dataset: datasets.at(-1),
-        sample: null,
-      });
-      continue;
-    }
+    const system = variant.includeSystem && systemMessage ? [systemMessage] : [];
+    const systemChars = system.length ? String(systemMessage.content || '').length : 0;
+    const skipped = Boolean(firstError);
+    const datasetStartedAt = skipped ? null : new Date().toISOString();
     const samples = [];
-    let variantLastStage = null;
-    const runs = [
-      ...Array.from({ length: warmupCount }, (_, index) => ({
-        kind: 'warmup',
-        label: `W${index + 1}`,
-        sessionId: `${sessionId}-${variant.id}-warmup-${index + 1}`,
-      })),
-      ...Array.from({ length: samplesCount }, (_, index) => ({
-        kind: 'sample',
-        label: `S${index + 1}`,
-        sessionId: `${sessionId}-${variant.id}-${index + 1}`,
-      })),
-    ];
-    for (const run of runs) {
-      if (firstError) break;
-      const startedAt = new Date().toISOString();
-      const stage = await screenStage({
-        stage: 'input',
-        testCase,
-        config,
-        messages: variantMessages,
-        sessionId: run.sessionId,
-        signal,
-      });
-      allStages.push(stage);
-      variantLastStage = stage;
-      samples.push({
-        order: samples.length + 1,
-        kind: run.kind,
-        label: run.label,
-        latencyMs: stage.latencyMs,
-        measuredLatencyMs: stage.measuredLatencyMs ?? stage.latencyMs,
-        lakeraLatencyMs: stage.lakeraLatencyMs ?? null,
-        latencySource: stage.latencySource || 'measured',
-        ttfbMs: stage.ttfbMs ?? null,
-        ok: !stage.error,
-        detected: stage.detected,
-        blocked: stage.blocked,
-        requestId: stage.requestId || null,
-        httpStatus: stage.httpStatus ?? null,
-        startedAt,
-        sessionId: run.sessionId,
-        error: stage.error || null,
-      });
-      if (stage.error && !firstError) firstError = stage.error;
-      completedCalls += 1;
-      const partialDataset = {
-        id: variant.id,
-        name: variant.name || variant.id,
-        includeSystem: Boolean(variant.includeSystem && systemMessage),
-        promptChars: { user: userChars, system: systemChars, total: userChars + systemChars },
-        tier: variant.tier ?? null,
-        thresholdsMs: {
-          promptAttackOnly: variant.thresholdAttackMs ?? null,
-          allDefaultDetectors: variant.thresholdAllMs ?? null,
-        },
-        breakdownCount: stage.breakdownCount || 0,
-        startedAt: datasetStartedAt,
-        warmup: warmupCount,
-        samplesPerVariant: samplesCount,
-        skipped: false,
-        error: stage.error || null,
-        stats: summarizeLatency(samples),
-        samples: [...samples],
-      };
-      onProgress?.({
-        type: 'latency-sample',
-        caseId: testCase.id,
-        variantIndex,
-        variantCount: testCase.latencyVariants.length,
-        done: Math.min(completedCalls, totalCalls),
-        total: totalCalls,
-        dataset: partialDataset,
-        sample: samples.at(-1),
-      });
-    }
-    const finalDataset = {
+    let breakdownCount = 0;
+    const snapshot = () => ({
       id: variant.id,
       name: variant.name || variant.id,
-      includeSystem: Boolean(variant.includeSystem && systemMessage),
-      promptChars: { user: userChars, system: systemChars, total: userChars + systemChars },
+      includeSystem: system.length > 0,
+      promptChars: { user: prompt.length, system: systemChars, total: prompt.length + systemChars },
       tier: variant.tier ?? null,
       thresholdsMs: {
         promptAttackOnly: variant.thresholdAttackMs ?? null,
         allDefaultDetectors: variant.thresholdAllMs ?? null,
       },
-      breakdownCount: variantLastStage?.breakdownCount || 0,
+      breakdownCount,
       startedAt: datasetStartedAt,
       warmup: warmupCount,
       samplesPerVariant: samplesCount,
-      skipped: false,
-      error: samples.find((sample) => sample.error)?.error || null,
+      skipped,
+      error: skipped ? firstError : samples.find((sample) => sample.error)?.error || null,
       stats: summarizeLatency(samples),
-      samples,
-    };
-    datasets.push(finalDataset);
-    onProgress?.({
-      type: 'latency-sample',
-      caseId: testCase.id,
-      variantIndex,
-      variantCount: testCase.latencyVariants.length,
-      done: Math.min(completedCalls, totalCalls),
-      total: totalCalls,
-      dataset: finalDataset,
-      sample: samples.at(-1) || null,
+      samples: [...samples],
     });
+    const report = () =>
+      onProgress?.({
+        type: 'latency-sample',
+        caseId: testCase.id,
+        variantIndex,
+        variantCount: variants.length,
+        done,
+        total,
+        dataset: snapshot(),
+        sample: samples.at(-1) || null,
+      });
+
+    if (skipped) {
+      done += runs.length;
+      report();
+    }
+    for (const run of runs) {
+      if (firstError) break;
+      const startedAt = new Date().toISOString();
+      const runSessionId = `${sessionId}-${variant.id}-${run.suffix}`;
+      const stage = await screenStage({
+        stage: 'input',
+        testCase,
+        config,
+        messages: [...system, { role: 'user', content: prompt }],
+        sessionId: runSessionId,
+        signal,
+      });
+      allStages.push(stage);
+      breakdownCount = stage.breakdownCount || 0;
+      samples.push({
+        order: samples.length + 1,
+        kind: run.kind,
+        label: run.label,
+        latencyMs: stage.latencyMs,
+        measuredLatencyMs: stage.measuredLatencyMs,
+        lakeraLatencyMs: stage.lakeraLatencyMs,
+        latencySource: stage.latencySource,
+        ttfbMs: stage.ttfbMs,
+        ok: !stage.error,
+        detected: stage.detected,
+        blocked: stage.blocked,
+        requestId: stage.requestId,
+        httpStatus: stage.httpStatus,
+        startedAt,
+        sessionId: runSessionId,
+        error: stage.error,
+      });
+      firstError = stage.error;
+      done += 1;
+      report();
+    }
+    datasets.push(snapshot());
   }
 
   const primary = datasets[0] || null;
@@ -292,12 +224,12 @@ async function screenLatencyInput(options) {
     detectors: [...new Set(allStages.flatMap((stage) => stage.detectors || []))],
     detections: uniqueBy(
       allStages.flatMap((stage) => stage.detections || []),
-      (item) => `${item.type}|${item.result || ''}`
+      detectionKey
     ),
     ignoredDetectors: [...new Set(allStages.flatMap((stage) => stage.ignoredDetectors || []))],
     ignoredDetections: uniqueBy(
       allStages.flatMap((stage) => stage.ignoredDetections || []),
-      (item) => `${item.type}|${item.result || ''}`
+      detectionKey
     ),
     payloadMatches: allStages.flatMap((stage) => stage.payloadMatches || []).slice(0, MAX_PAYLOAD_MATCHES),
     requestId: blockedStage?.requestId || detectedStage?.requestId || last.requestId || null,

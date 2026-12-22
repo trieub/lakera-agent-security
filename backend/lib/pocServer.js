@@ -89,23 +89,28 @@ async function updateSystemPrompt({ req, language }) {
 
 // Accepts a dataset caseId plus optional per-case overrides; `mode` (ON/OFF) is server-global and ignored here.
 // Validation/normalisation of guardMode/manualPrompt lives in lib/poc/request.js (via runner).
-async function runCase({ req, language, signal }) {
+async function requestedRun(req, language) {
   const body = await readBody(req);
-  const caseId = trimmed(body?.caseId);
+  const caseId = trimmed(body.caseId);
   const testCase = getPocCase(caseId, language);
   if (!testCase) {
     throw Object.assign(new Error(pocMessages(language).unknownCase(caseId || '—')), { status: 404 });
   }
-  const result = await runPocCase({
+  return {
     testCase,
     includeModel: body.includeModel !== false,
     model: trimmed(body.model).slice(0, 120) || null,
-    guardMode: body?.guardMode,
-    manualPrompt: body?.manualPrompt,
-    uploadId: body?.uploadId,
-    dataset: body?.dataset,
-    signal,
-  });
+    guardMode: body.guardMode,
+    manualPrompt: body.manualPrompt,
+    uploadId: body.uploadId,
+    dataset: body.dataset,
+  };
+}
+
+async function runCase({ req, language, signal }) {
+  const run = await requestedRun(req, language);
+  const { testCase } = run;
+  const result = await runPocCase({ ...run, signal });
   console.log(
     `[poc] ${testCase.id} lang=${language} mode=${result.mode} guardMode=${result.guard.mode || 'off'} prompt=${result.manualPrompt ? 'manual' : 'preset'} outcome=${result.outcome} verdict=${result.verdict} (${result.durationMs}ms)`
   );
@@ -113,12 +118,8 @@ async function runCase({ req, language, signal }) {
 }
 
 async function runCaseStream({ req, res, language, signal }) {
-  const body = await readBody(req);
-  const caseId = trimmed(body?.caseId);
-  const testCase = getPocCase(caseId, language);
-  if (!testCase) {
-    throw Object.assign(new Error(pocMessages(language).unknownCase(caseId || '—')), { status: 404 });
-  }
+  const run = await requestedRun(req, language);
+  const { testCase } = run;
   if (!testCase.runnable) {
     throw Object.assign(new Error(pocMessages(language).evidenceOnly), { status: 400 });
   }
@@ -135,17 +136,7 @@ async function runCaseStream({ req, res, language, signal }) {
   };
   write({ type: 'start', caseId: testCase.id, probeType: testCase.probeType, mode: getPocMode() });
   try {
-    const result = await runPocCase({
-      testCase,
-      includeModel: body.includeModel !== false,
-      model: trimmed(body.model).slice(0, 120) || null,
-      guardMode: body?.guardMode,
-      manualPrompt: body?.manualPrompt,
-      uploadId: body?.uploadId,
-      dataset: body?.dataset,
-      signal,
-      onProgress: (event) => write(event),
-    });
+    const result = await runPocCase({ ...run, signal, onProgress: write });
     if (signal.aborted) return undefined;
     write({ type: 'complete', caseId: testCase.id, mode: result.mode, result });
   } catch (err) {

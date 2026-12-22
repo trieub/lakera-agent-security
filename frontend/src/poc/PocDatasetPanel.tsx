@@ -254,7 +254,7 @@ export function PocDatasetPanel({
   const [datasetDeleting, setDatasetDeleting] = useState(false);
   const [query, setQuery] = useState('');
   const [showSensitive, setShowSensitive] = useState(false);
-  const [labelFilter, setLabelFilter] = useState<LabelFilter>('all');
+  const [chosenLabel, setLabelFilter] = useState<LabelFilter>('all');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const filterKey = `${selectedId}:${result?.startedAt ?? ''}`;
   const [filterState, setFilterState] = useState<{ key: string; filter: SampleFilter }>({
@@ -263,7 +263,7 @@ export function PocDatasetPanel({
   });
   const filter = filterState.key === filterKey ? filterState.filter : 'all';
   const setFilter = (next: SampleFilter) => setFilterState({ key: filterKey, filter: next });
-  const viewKey = `${filterKey}:${filter}:${query}:${labelFilter}`;
+  const viewKey = `${filterKey}:${filter}:${query}:${chosenLabel}`;
   const [viewState, setViewState] = useState<DatasetViewState>({
     key: viewKey,
     visibleCount: PAGE_SIZE,
@@ -333,6 +333,9 @@ export function PocDatasetPanel({
   }, [selectedId, testCase.language, detailRequest, refreshKey, t.loadFailed]);
 
   const detail = detailState.request === detailRequest ? detailState.dataset : null;
+  // Filtering by label only makes sense when the dataset holds both kinds.
+  const hasBothLabels = Boolean(detail && detail.labels.attack > 0 && detail.labels.benign > 0);
+  const labelFilter = hasBothLabels ? chosenLabel : 'all';
   // Public jailbreak corpora quote profanity and sexual content; an organization's own data is shown as imported.
   const sensitiveDataset = Boolean(detail && detail.origin !== 'organization' && detail.labels.attack > 0);
   const error = list.error || (detailState.request === detailRequest ? detailState.error : '');
@@ -641,7 +644,7 @@ export function PocDatasetPanel({
               </div>
             </div>
             {detail.description ? <p className="poc-dataset-description">{detail.description}</p> : null}
-            {detail.selection ? (
+            {detail.selection && detail.originalSize && detail.originalSize !== detail.sampleCount ? (
               <p className="poc-dataset-selection">
                 <b>{t.selection}:</b> {detail.selection}
               </p>
@@ -650,7 +653,7 @@ export function PocDatasetPanel({
               <p className="poc-note">{t.import.importedAt(new Date(detail.importedAt).toLocaleString())}</p>
             ) : null}
             <div className="poc-guard-meta">
-              {detail.kind === 'mixed' || (detail.labels.attack > 0 && detail.labels.benign > 0) ? (
+              {hasBothLabels ? (
                 <span className="poc-chip">{t.breakdown(detail.labels.attack, detail.labels.benign)}</span>
               ) : null}
               {detail.owasp.map((code) => (
@@ -745,19 +748,21 @@ export function PocDatasetPanel({
                   {t.revealAll}
                 </button>
               ) : null}
-              <div className="poc-dataset-label-filter" role="group" aria-label={t.labelFilterAria}>
-                {labelFilters.map(([id, label, count]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`poc-latency-chip ${labelFilter === id ? 'is-active' : ''}`}
-                    aria-pressed={labelFilter === id}
-                    onClick={() => setLabelFilter(id)}
-                  >
-                    {label} {count}
-                  </button>
-                ))}
-              </div>
+              {hasBothLabels ? (
+                <div className="poc-dataset-label-filter" role="group" aria-label={t.labelFilterAria}>
+                  {labelFilters.map(([id, label, count]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`poc-latency-chip ${labelFilter === id ? 'is-active' : ''}`}
+                      aria-pressed={labelFilter === id}
+                      onClick={() => setLabelFilter(id)}
+                    >
+                      {label} {count}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
             {evaluatedStep?.evaluated ? (
               <div

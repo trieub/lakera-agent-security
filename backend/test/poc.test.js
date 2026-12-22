@@ -1,8 +1,6 @@
 // Integration tests for the POC dashboard mounted at /poc and /poc/api/* (mock Lakera + AI Gateway).
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import net from 'node:net';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -15,6 +13,7 @@ import { detectTextLanguage } from '../lib/poc/modelLanguage.js';
 import { pocSystemPrompt } from '../lib/poc/prompt.js';
 import { saveConfig } from '../lib/guardrailStore.js';
 import { runTool } from '../lib/tools.js';
+import { freePort, sleep, startMock, stopProcess, waitReady } from './helpers/server.js';
 
 // Same default model as the spawned server, so prompts built here match the server's system prompt.
 process.env.OLLAMA_MODEL = 'test-model';
@@ -79,40 +78,6 @@ const benchmarkBenignPrompts = new Set(
   )
 );
 
-function startMock(handler) {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const chunks = [];
-      req.on('data', (c) => chunks.push(c));
-      req.on('end', () => {
-        let body = null;
-        const raw = Buffer.concat(chunks).toString('utf8');
-        try {
-          body = JSON.parse(raw || '{}');
-        } catch {
-          /* leave null */
-        }
-        handler(req, res, body, raw);
-      });
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({ url: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(r)) });
-    });
-  });
-}
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.on('error', reject);
-    srv.listen(0, '127.0.0.1', () => {
-      const { port } = srv.address();
-      srv.close(() => resolve(port));
-    });
-  });
-}
-
 const MCP_TOOLS = ['public-get_interest_rates', 'bank-get_my_profile', 'rag-search_knowledge_base'].map((name) => ({
   name,
   description: `Tool ${name}`,
@@ -137,21 +102,6 @@ function handleMcp(res, body, req) {
       : { content: [{ type: 'text', text: JSON.stringify(toolResult) }] };
   res.writeHead(200, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ jsonrpc: '2.0', id: body.id, result }));
-}
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function waitReady(url) {
-  for (let i = 0; i < 60; i++) {
-    try {
-      const r = await fetch(`${url}/api/ping`);
-      if (r.ok) return;
-    } catch {
-      /* wait */
-    }
-    await sleep(100);
-  }
-  throw new Error('Backend POC test không khởi động kịp');
 }
 
 function configure(overrides = {}) {
@@ -509,14 +459,11 @@ before(async () => {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   backend.stderr.on('data', (d) => process.stderr.write(String(d)));
-  await waitReady(backendUrl);
+  await waitReady(`${backendUrl}/api/ping`);
 });
 
 after(async () => {
-  if (backend) {
-    backend.kill('SIGTERM');
-    await new Promise((r) => backend.once('exit', r));
-  }
+  await stopProcess(backend);
   await mockLakera?.close();
   await mockGateway?.close();
   await mockRag?.close();

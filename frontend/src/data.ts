@@ -4,12 +4,12 @@ import type { BrandId } from './lib/brand';
 
 export type NavItem = { label: string; groups?: { title: string; items: string[] }[]; promo?: string };
 export type Slide = { tag: string; title: string; desc: string; cta: string; theme: 'blue' | 'orange' | 'navy' };
-export type QuickAction = { icon: IconName; label: string };
+type QuickAction = { icon: IconName; label: string };
 export type Product = { name: string; desc: string; badge?: string; tone: string };
-export type Promotion = { title: string; date: string };
-export type NewsItem = { cat: string; title: string; date: string };
+type Promotion = { title: string; date: string };
+type NewsItem = { cat: string; title: string; date: string };
 export type QuickReply = { icon: IconName; label: string; prompt: string };
-export type AppBannerData = { tag: string; title: string; features: string[]; phoneTiles: string[] };
+type AppBannerData = { tag: string; title: string; features: string[]; phoneTiles: string[] };
 
 export type BrandData = {
   id: BrandId;

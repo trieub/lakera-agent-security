@@ -1,4 +1,4 @@
-// Guardrails ON policy for one POC case: the engine plus Lakera Guard input/tool/output stages and guest MCP tools.
+// Guardrails ON policy for one POC case: the engine plus Lakera Guard input/tool/output stages and MCP tools.
 // Guard and LLM receive the same OpenAI-format messages (https://docs.lakera.ai/docs/api/screening-roles).
 import { pocMessages } from './language.js';
 import { runCaseEngine } from './engine.js';

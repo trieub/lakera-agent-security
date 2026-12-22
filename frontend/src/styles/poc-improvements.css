@@ -72,10 +72,6 @@
   background: var(--success);
   opacity: 0.7;
 }
-.poc-dataset-sample {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 140px;
-}
 .poc-dataset-summary {
   display: grid;
   border: 1px solid var(--border-subtle);
@@ -1347,6 +1343,8 @@ html[data-theme='light'] body.poc-mode .poc-palette-backdrop {
   border-radius: 12px;
 }
 .poc-dataset-sample {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 140px;
   gap: 6px;
   padding: 9px 10px;
   border-radius: 11px;

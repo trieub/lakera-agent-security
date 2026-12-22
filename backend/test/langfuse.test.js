@@ -1,8 +1,8 @@
 // Kiểm thử trạng thái Langfuse: health endpoint, không lộ secret key.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
 import { langfuseConfig, langfusePublicInfo, probeLangfuse } from '../lib/observability/langfuse.js';
+import { startMock } from './helpers/server.js';
 
 const ENV_KEYS = [
   'LANGFUSE_HOST',
@@ -25,16 +25,6 @@ afterEach(() => {
     else process.env[k] = saved[k];
   }
 });
-
-function startMock(handler) {
-  return new Promise((resolve) => {
-    const server = http.createServer(handler);
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({ url: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(r)) });
-    });
-  });
-}
 
 test('Langfuse chưa cấu hình: configured=false, báo lỗi rõ ràng', async () => {
   process.env.LANGFUSE_HOST = '';

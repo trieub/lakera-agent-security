@@ -12,6 +12,7 @@ import type {
   PocResult,
   PocRunProgressEvent,
 } from '../types/poc';
+import { readNdjson } from './ndjson.ts'; // the extension lets the Node tests load this module
 
 // Every request carries the language, which selects the catalog text, prompts and error messages.
 const query = (language: PocLanguage) => `language=${encodeURIComponent(language)}`;
@@ -165,44 +166,12 @@ export const runPocCase = (
       if (data.result) return { result: data.result };
       throw new Error('Phản hồi POC không hợp lệ.');
     }
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
     let finalResult: PocResult | null = null;
-    const handleLine = (line: string) => {
-      const trimmed = line.trim();
-      if (!trimmed) return;
-      let event: PocRunProgressEvent;
-      try {
-        event = JSON.parse(trimmed) as PocRunProgressEvent;
-      } catch {
-        return;
-      }
-      if (event.type === 'complete') {
-        finalResult = event.result;
-      } else if (event.type === 'error') {
-        throw new Error(event.error || 'Lỗi máy chủ POC');
-      } else {
-        onProgress(event);
-      }
-    };
-    try {
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() ?? '';
-        for (const line of lines) handleLine(line);
-      }
-      const tail = (buffer + decoder.decode()).trim();
-      if (tail) handleLine(tail);
-    } catch (err) {
-      await reader.cancel().catch(() => undefined);
-      throw err;
-    } finally {
-      reader.releaseLock();
-    }
+    await readNdjson<PocRunProgressEvent>(res.body, (event) => {
+      if (event.type === 'complete') finalResult = event.result;
+      else if (event.type === 'error') throw new Error(event.error || 'Lỗi máy chủ POC');
+      else onProgress(event);
+    });
     if (!finalResult) throw new Error('Stream POC kết thúc mà không có kết quả cuối.');
     return { result: finalResult };
   })();

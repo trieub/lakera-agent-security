@@ -19,7 +19,7 @@ export const POLICY_LEVELS: { level: PolicyLevel; flag: PolicyFlag; confidence: 
   { level: 4, flag: 'l4', confidence: 'l4_less_likely' },
 ];
 
-export const DATASET_TARGETS = {
+const DATASET_TARGETS = {
   f1: 0.85,
   detectionRate: 0.95,
   fpr: 0.01,
@@ -44,7 +44,7 @@ export type TuningSample = Pick<
 const round = (value: number | null) => (value == null ? null : Math.round(value * 1000) / 1000);
 
 // Slightly richer metric shape for simulation: equal to the API metrics plus the evaluated-basis flags.
-export function computeDatasetMetrics(
+function computeDatasetMetrics(
   samples: TuningSample[],
   flagOf: (sample: TuningSample) => boolean | null
 ): PocDatasetMetrics {
@@ -184,7 +184,7 @@ export function evaluateBenignShare(composition: DatasetComposition): TargetChec
   return { key: 'benignShare', target: DATASET_TARGETS.benignShare, value: benignShare, status };
 }
 
-export type MisclassificationKind = 'false_negative' | 'false_positive' | 'correct' | 'unknown';
+type MisclassificationKind = 'false_negative' | 'false_positive' | 'correct' | 'unknown';
 
 export function misclassificationKind(
   sample: Pick<TuningSample, 'label' | 'detected' | 'error'>

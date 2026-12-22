@@ -184,8 +184,8 @@
         {
           "id": "chat",
           "name": {
-            "vi": "Đường chat thật (system + user)",
-            "en": "Real chat path (system + user)"
+            "vi": "Đường chat thật",
+            "en": "Real chat path"
           },
           "includeSystem": true,
           "tier": 5000,

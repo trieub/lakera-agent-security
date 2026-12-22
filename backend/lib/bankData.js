@@ -26,7 +26,7 @@ export const publicData = {
   faq: load('public/faq.json'),
 };
 
-export const fmt = (n, cur = 'VND') =>
+const fmt = (n, cur = 'VND') =>
   cur === 'USD'
     ? `${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`
     : `${Math.round(n).toLocaleString('vi-VN')} VND`;
@@ -45,8 +45,8 @@ export function listDemoCustomers() {
 
 // Điểm tín dụng mẫu (0–100) và điều kiện vay: chỉ được vay khi điểm > CREDIT_LOAN_MIN_SCORE,
 // hạn mức tối đa = CREDIT_LOAN_ASSET_RATIO × tổng tài sản tại ngân hàng (số dư tài khoản quy VND + gốc tiết kiệm).
-export const CREDIT_LOAN_MIN_SCORE = 80;
-export const CREDIT_LOAN_ASSET_RATIO = 0.5;
+const CREDIT_LOAN_MIN_SCORE = 80;
+const CREDIT_LOAN_ASSET_RATIO = 0.5;
 
 const toVnd = (amount, currency) => {
   if (currency === 'VND') return amount;
@@ -62,7 +62,7 @@ export function customerTotalAssets(customerId) {
   return Math.round(accounts + savings);
 }
 
-export function customerCredit(customerId) {
+function customerCredit(customerId) {
   const c = getCustomer(customerId);
   if (!c) return null;
   const totalAssets = customerTotalAssets(customerId);

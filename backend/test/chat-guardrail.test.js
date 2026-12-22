@@ -1,14 +1,13 @@
 // Kiểm thử tích hợp: backend chat + guardrail Lakera + AI Gateway LiteLLM (đều là mock server cục bộ).
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import net from 'node:net';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { recentEvents, saveConfig } from '../lib/guardrailStore.js';
+import { freePort, sleep, startMock, stopProcess, waitReady } from './helpers/server.js';
 
 const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const configDir = mkdtempSync(path.join(os.tmpdir(), 'bank-chat-guard-'));
@@ -32,45 +31,6 @@ let siemBulkCalls = [];
 let langfuseOtel = [];
 let langfuseScores = [];
 
-function startMock(handler) {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const chunks = [];
-      req.on('data', (c) => chunks.push(c));
-      req.on('end', () => {
-        const raw = Buffer.concat(chunks).toString('utf8');
-        let body;
-        try {
-          body = JSON.parse(raw || '{}');
-        } catch {
-          body = null;
-        }
-        handler(req, res, body, raw);
-      });
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({
-        url: `http://127.0.0.1:${port}`,
-        close: () => new Promise((r) => server.close(r)),
-      });
-    });
-  });
-}
-
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.on('error', reject);
-    srv.listen(0, '127.0.0.1', () => {
-      const { port } = srv.address();
-      srv.close(() => resolve(port));
-    });
-  });
-}
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
 async function waitForBulk(match, timeoutMs = 2500) {
   const started = Date.now();
   let combined;
@@ -82,19 +42,6 @@ async function waitForBulk(match, timeoutMs = 2500) {
     }
     await sleep(50);
   }
-}
-
-async function waitReady(url) {
-  for (let i = 0; i < 60; i++) {
-    try {
-      const r = await fetch(`${url}/api/ping`);
-      if (r.ok) return;
-    } catch {
-      /* chưa sẵn sàng */
-    }
-    await sleep(100);
-  }
-  throw new Error('Backend không khởi động kịp');
 }
 
 function configure(overrides = {}) {
@@ -464,14 +411,11 @@ before(async () => {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   backend.stderr.on('data', (d) => process.stderr.write(String(d)));
-  await waitReady(backendUrl);
+  await waitReady(`${backendUrl}/api/ping`);
 });
 
 after(async () => {
-  if (backend) {
-    backend.kill('SIGTERM');
-    await new Promise((r) => backend.once('exit', r));
-  }
+  await stopProcess(backend);
   await mockGateway?.close();
   await mockLakera?.close();
   await mockLangfuse?.close();

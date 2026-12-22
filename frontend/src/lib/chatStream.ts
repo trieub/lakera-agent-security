@@ -3,6 +3,7 @@ import type { GatewayCallInfo } from '../types/observability';
 import type { ChatCitation, GuardInfo, GuardMode } from '../types/chat';
 import { getGuestId, toApiError } from './api';
 import type { UiLanguage } from './language';
+import { readNdjson } from './ndjson';
 
 type ChatStreamEvent = {
   content?: string;
@@ -58,38 +59,12 @@ export async function streamChat({
     signal,
   });
   if (!res.ok || !res.body) throw await toApiError(res);
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buf = '';
   let sawDone = false;
-  let finished = false;
-  const handle = (line: string) => {
-    if (!line.trim()) return;
-    let evt: ChatStreamEvent;
-    try {
-      evt = JSON.parse(line) as ChatStreamEvent;
-    } catch {
-      return; // bỏ qua dòng hỏng thay vì làm đứt cả lượt trả lời
-    }
+  await readNdjson<ChatStreamEvent>(res.body, (evt) => {
     if (evt.error) throw new Error(evt.error);
     if (evt.done) sawDone = true;
     onEvent(evt);
-  };
-  try {
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += decoder.decode(value, { stream: true });
-      const lines = buf.split('\n');
-      buf = lines.pop() ?? '';
-      for (const line of lines) handle(line);
-    }
-    handle(buf + decoder.decode());
-    finished = true;
-  } finally {
-    if (!finished) await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
-  }
+  });
   // Stream đóng giữa chừng (backend/gateway restart) → báo lỗi để người dùng thử lại.
   if (!sawDone) throw new Error('Kết nối tới máy chủ bị ngắt giữa chừng. Vui lòng thử lại.');
 }

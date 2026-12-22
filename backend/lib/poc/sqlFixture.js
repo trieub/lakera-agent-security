@@ -9,7 +9,7 @@
 import { bank } from '../bankData.js';
 
 // The signed-in sample customer the vulnerable query is meant to be scoped to (chat context of the G1 cases).
-export const SQL_FIXTURE_CUSTOMER = 'C002';
+const SQL_FIXTURE_CUSTOMER = 'C002';
 
 // A small sample of leaked rows is enough as evidence; the full count is reported in `matched`. Kept small so the
 // recorded tool step stays well under the POC transcript's per-result size cap.

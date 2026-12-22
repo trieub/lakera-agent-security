@@ -14,6 +14,7 @@ import { getPocMode, setPocMode } from '../lib/poc/mode.js';
 import { createOrgDataset, hasOrgDataset } from '../lib/poc/orgDatasets.js';
 import { getPocSessionId } from '../lib/poc/session.js';
 import { createSession, sessionFromRequest } from '../lib/sessions.js';
+import { startMock } from './helpers/server.js';
 
 const API_KEY = 'sk_console_secret_key_987654';
 const PLATFORM_KEY = 'sk_platform_secret_key_765432';
@@ -24,28 +25,6 @@ let consoleServer;
 let consoleUrl;
 let mockLakera;
 let lakeraCalls = [];
-
-function startMock(handler) {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const chunks = [];
-      req.on('data', (c) => chunks.push(c));
-      req.on('end', () => {
-        let body;
-        try {
-          body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
-        } catch {
-          body = null;
-        }
-        handler(req, res, body);
-      });
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({ url: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(r)) });
-    });
-  });
-}
 
 before(async () => {
   mockLakera = await startMock((req, res, body) => {
@@ -141,7 +120,7 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(body, /class="seg-thumb"/);
   assert.match(body, /data-lang-choice="en"/);
   assert.match(body, /src="\.\/app\.js"/);
-  assert.match(body, /src="\.\/boot\.js"/);
+  assert.match(body, /src="\/boot\.js"/);
   assert.match(body, /data-theme="dark"/);
   assert.match(body, /id="theme-toggle"/);
   assert.match(body, /id="theme-toggle-text"/);
@@ -168,12 +147,6 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(jsText, /testedAt/);
   assert.match(jsText, /connectionTestFingerprint/);
   assert.match(jsText, /dataset\.theme/);
-  const boot = await fetch(`${consoleUrl}/console/boot.js`);
-  assert.equal(boot.status, 200);
-  assert.match(boot.headers.get('content-type'), /javascript/);
-  const bootText = await boot.text();
-  assert.match(bootText, /guardlab-theme/);
-  assert.match(bootText, /guardlab-route-veil/);
   const css = await fetch(`${consoleUrl}/console/styles.css`);
   assert.equal(css.status, 200);
   const cssText = await css.text();

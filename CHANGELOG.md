@@ -30,11 +30,14 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 - **Console:** the message path card no longer repeats the page status.
 - **Chat:** calmer header, settings side by side in the wide window, and a clear disabled state for the send button.
 - **Docker:** the backend image is 243 MB instead of 376 MB, and five services share it. Frontend assets are compressed at build time. Each container keeps at most 3 log files of 10 MB.
-- **Styles:** 825 CSS declarations that a later rule always overrode are deleted.
+- **Styles:** 825 CSS declarations that a later rule always overrode are deleted, and 94 repeated Console rule blocks are merged into one block per component.
+- **One boot script.** The Console loads the frontend's `/boot.js` instead of its own copy, so theme, skin and page transitions have one source. `/console/boot.js` is gone.
+- **POC datasets and tuning:** TC-025 shows the label filter only when a dataset has both labels, and how samples were chosen only when it is a subset. TC-026 says what to run first when there are no results to simulate.
 - **Documentation:** rewritten to be shorter and checked against the code. It now also covers the POC verdict for Guard OFF, the rate limit behind an ingress, and the admin password that `bootstrap.sh` keeps.
 
 ### Fixed
 
+- TC-027 no longer counts the system prompt in its plan when the prompt is switched off.
 - The English system prompt now names the customer segment in English.
 - POC history no longer changes with the interface language. Results were stored per language, so switching showed other statuses, counts and transcripts. The uploaded TC-004 document and the selected TC-025 dataset now also survive a switch, and the CSV export reports the prompt and language of the actual run.
 - In Compose, the A2A agent now reaches Langfuse and Elasticsearch. It was missing from their network, so its own traces and audit events were lost.

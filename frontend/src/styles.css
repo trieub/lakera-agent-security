@@ -499,15 +499,6 @@ h4 {
   border-radius: 999px;
   background: #d5e0ef;
 }
-.n1 {
-  background: linear-gradient(135deg, #0b5cad, #63a4ea);
-}
-.n2 {
-  background: linear-gradient(135deg, #c62828, #f06262);
-}
-.n3 {
-  background: linear-gradient(135deg, #f7941d, #ffd15c);
-}
 
 /* Footer */
 .footer {

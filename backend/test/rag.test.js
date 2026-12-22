@@ -1,8 +1,6 @@
 // Kiểm thử RAG: trích xuất tài liệu, chia đoạn, và RAG service thật (MCP + REST) với LiteLLM/Lakera giả lập.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import net from 'node:net';
 import path from 'node:path';
 import os from 'node:os';
 import zlib from 'node:zlib';
@@ -13,12 +11,12 @@ import { extractDocument, detectType } from '../lib/rag/extract.js';
 import { chunkPages } from '../lib/rag/chunk.js';
 import { signMcpToken } from '../lib/ai/mcpToken.js';
 import { fakeEmbedding } from './helpers/fake-embedding.js';
+import { freePort, startMock, stopProcess, waitReady } from './helpers/server.js';
 
 const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURE_PDF = path.join(BACKEND_DIR, 'test', 'fixtures', 'hop-dong-mau.pdf');
 const SECRET = 'rag-test-secret-1234567890';
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'bank-rag-test-'));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // DOCX tối giản (ZIP "stored") để kiểm thử bộ giải nén tự viết.
 function makeDocx(paragraphs) {
@@ -123,35 +121,6 @@ let rag;
 let ragUrl;
 const embedCalls = [];
 let lakeraCalls = [];
-
-function startMock(handler) {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const chunks = [];
-      req.on('data', (c) => chunks.push(c));
-      req.on('end', () => {
-        let body;
-        try {
-          body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
-        } catch {
-          body = null;
-        }
-        handler(req, res, body);
-      });
-    });
-    server.listen(0, '127.0.0.1', () =>
-      resolve({ url: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((r) => server.close(r)) })
-    );
-  });
-}
-const freePort = () =>
-  new Promise((resolve) => {
-    const s = net.createServer();
-    s.listen(0, '127.0.0.1', () => {
-      const { port } = s.address();
-      s.close(() => resolve(port));
-    });
-  });
 
 const writeToken = (owner, cid) =>
   signMcpToken({ customerId: owner, scope: 'bank:rag:write', conversationId: cid, secret: SECRET });
@@ -267,20 +236,11 @@ before(async () => {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   rag.stderr.on('data', (d) => process.stderr.write(String(d)));
-  for (let i = 0; i < 100; i++) {
-    try {
-      const h = await (await fetch(`${ragUrl}/healthz`)).json();
-      if (h.knowledgeBase?.ready) break;
-    } catch {
-      /* chờ khởi động */
-    }
-    await sleep(100);
-  }
+  await waitReady(`${ragUrl}/healthz`, async (res) => (await res.json()).knowledgeBase?.ready);
 });
 
 after(async () => {
-  rag?.kill('SIGTERM');
-  if (rag) await new Promise((r) => rag.once('exit', r));
+  await stopProcess(rag);
   await mockGateway?.close();
   await mockLakera?.close();
   rmSync(tmp, { recursive: true, force: true });

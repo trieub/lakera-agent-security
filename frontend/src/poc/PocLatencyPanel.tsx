@@ -24,7 +24,14 @@ import type {
   PocStreamState,
 } from '../types/poc';
 
-type Props = { testCase: PocCase; result?: PocResult; stream?: PocStreamState; mode: PocMode; busy?: boolean };
+type Props = {
+  testCase: PocCase;
+  result?: PocResult;
+  stream?: PocStreamState;
+  mode: PocMode;
+  systemPrompt: boolean;
+  busy?: boolean;
+};
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), select:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -93,7 +100,7 @@ const EMPTY_STATS = {
 
 // Before the first run the selector still shows the catalog datasets and their planned configuration, so the
 // user can pick a dataset and see what will be measured (one run measures every catalog dataset).
-function previewDatasets(testCase: PocCase): PocLatencyDataset[] {
+function previewDatasets(testCase: PocCase, systemPrompt: boolean): PocLatencyDataset[] {
   return (testCase.latencyVariants ?? []).map((variant) => {
     const total = variant.promptChars ?? testCase.payload.length;
     const content = variant.tier === 1000 ? '1k' : variant.tier === 5000 ? '5k' : null;
@@ -106,7 +113,7 @@ function previewDatasets(testCase: PocCase): PocLatencyDataset[] {
     return {
       id: variant.id,
       name: variant.name,
-      includeSystem: variant.includeSystem,
+      includeSystem: variant.includeSystem && systemPrompt,
       promptChars: { user: total, system: 0, total },
       tier: variant.tier ?? null,
       thresholdsMs: {
@@ -983,7 +990,7 @@ function LatencyModal({
   );
 }
 
-export function PocLatencyPanel({ testCase, result, stream, mode, busy = false }: Props) {
+export function PocLatencyPanel({ testCase, result, stream, mode, systemPrompt, busy = false }: Props) {
   const full = usePocText();
   const t = full.latency;
   const input = result?.guard.input;
@@ -1004,7 +1011,7 @@ export function PocLatencyPanel({ testCase, result, stream, mode, busy = false }
         : resultReport,
     [liveLatencyDatasets, resultReport, testCase.latencyRuns, testCase.latencyWarmup]
   );
-  const preview = useMemo(() => previewDatasets(testCase), [testCase]);
+  const preview = useMemo(() => previewDatasets(testCase, systemPrompt), [testCase, systemPrompt]);
   const datasets = useMemo(() => {
     const measured = measuredReport?.datasets ?? [];
     if (!measured.length) return preview;

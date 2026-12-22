@@ -1,5 +1,5 @@
-/* Apply the shared theme/brand preferences before the POC workbench paints and run the full-viewport veil
-   transition between /poc and /console, so switching surfaces stays seamless. CSP-safe external script;
+/* Loaded by every surface, the Console included. Apply the shared theme/brand preferences before /poc and /console
+   paint and run the full-viewport veil transition between them, so switching stays seamless. CSP-safe external script;
    blocked storage or unsupported APIs degrade to a normal navigation. */
 /* global location, document, window, Element, URL, localStorage, sessionStorage, matchMedia, setTimeout */
 (function () {
@@ -8,6 +8,7 @@
   const REVEAL_MS = 360;
   const root = document.documentElement;
   const isPocRoute = /^\/poc(\/|$)/.test(location.pathname);
+  const isConsoleRoute = /^\/console(\/|$)/.test(location.pathname);
 
   // "Restore defaults" leaves this flag and reloads. Storage is wiped here, before anything reads it, because the page
   // being left still saves its state on the way out. Other open tabs follow through the storage event.
@@ -87,7 +88,7 @@
 
   const theme = readTheme();
   const brand = readBrand();
-  if (isPocRoute) {
+  if (isPocRoute || isConsoleRoute) {
     root.dataset.theme = theme;
     root.dataset.brand = brand;
     root.style.colorScheme = theme;

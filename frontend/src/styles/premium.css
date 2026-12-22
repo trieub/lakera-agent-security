@@ -895,6 +895,7 @@
     transform 0.45s var(--ease-out-quart),
     box-shadow 0.45s ease,
     border-color 0.45s ease;
+  animation: pr-shelf-in 0.55s var(--ease-out-quart) calc(var(--i, 0) * 45ms) backwards;
 }
 .site[data-brand] .product-card::after {
   content: '';
@@ -2228,6 +2229,9 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    color 0.16s ease,
+    transform 0.16s var(--ease-out-quart);
 }
 .site-segmented button:hover,
 .site-segmented button.is-active {
@@ -2311,9 +2315,6 @@
 }
 
 /* ── Tab change, skin change and the chat window: each shows where the new thing came from ── */
-.site[data-brand] .product-card {
-  animation: pr-shelf-in 0.55s var(--ease-out-quart) calc(var(--i, 0) * 45ms) backwards;
-}
 .site[data-brand] .product-visual > :is(.mini-card, .product-token) {
   animation: pr-object-in 0.8s var(--ease-spring) calc(80ms + var(--i, 0) * 45ms) backwards;
 }
@@ -2383,11 +2384,6 @@
 .site[data-brand] .tabs button:active,
 .site-segmented button:active {
   transform: scale(0.97);
-}
-.site-segmented button {
-  transition:
-    color 0.16s ease,
-    transform 0.16s var(--ease-out-quart);
 }
 .site[data-brand] .mainbar-actions .icon-btn:active {
   transform: scale(0.97);
