@@ -50,8 +50,8 @@ ollama pull bge-m3           # embeddings
 
 | Option | Effect |
 |---|---|
-| `--minimal` / `--fast` (default) | Core stack only; Langfuse and Elasticsearch/Kibana are not started unless already running |
-| `--full` | Also start Langfuse and Elasticsearch/Kibana |
+| `--minimal` / `--fast` (default) | Core stack only, without RAG (`rag-service` + bge-m3 embeddings: no document upload, no knowledge-base tools; a running copy is stopped). Langfuse and Elasticsearch/Kibana are not started unless already running |
+| `--full` | Also start RAG (Compose profile `rag`, `RAG_ENABLED=true`), Langfuse and Elasticsearch/Kibana |
 | `--reset` | Start clean: delete saved settings, logs, conversations and uploads |
 | `--init-env-only` | Only create or complete `.env` |
 

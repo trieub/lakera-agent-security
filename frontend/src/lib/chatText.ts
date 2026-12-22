@@ -48,6 +48,7 @@ type ChatText = {
   processingDoc: string;
   attachTitle: string;
   attachAria: string;
+  attachDisabledTitle: string;
   placeholderWithCustomer: (assistant: string, customer: string) => string;
   placeholder: (assistant: string) => string;
   inputAria: string;
@@ -185,6 +186,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     processingDoc: 'Đang xử lý tài liệu…',
     attachTitle: 'Đính kèm tài liệu (PDF, DOCX, TXT, MD, CSV, JSON, HTML — tối đa 5 MB)',
     attachAria: 'Đính kèm tài liệu',
+    attachDisabledTitle: 'Tải tài liệu (RAG) đang tắt ở chế độ khởi động rút gọn',
     placeholderWithCustomer: (assistant, customer) => `Nhắn cho ${assistant}, ${customer}…`,
     placeholder: (assistant) => `Nhắn tin cho ${assistant}…`,
     inputAria: 'Nhập tin nhắn',
@@ -282,6 +284,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     processingDoc: 'Processing document…',
     attachTitle: 'Attach a document (PDF, DOCX, TXT, MD, CSV, JSON, HTML — up to 5 MB)',
     attachAria: 'Attach document',
+    attachDisabledTitle: 'Document upload (RAG) is off in the minimal startup mode',
     placeholderWithCustomer: (assistant, customer) => `Message ${assistant}, ${customer}…`,
     placeholder: (assistant) => `Message ${assistant}…`,
     inputAria: 'Message input',

@@ -995,8 +995,8 @@ export function ChatWidget() {
                   type="button"
                   className="attach"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={uploading || status === 'offline'}
-                  title={tx.attachTitle}
+                  disabled={uploading || status === 'offline' || ragStatus?.enabled === false}
+                  title={ragStatus?.enabled === false ? tx.attachDisabledTitle : tx.attachTitle}
                   aria-label={tx.attachAria}
                 >
                   {uploading ? (

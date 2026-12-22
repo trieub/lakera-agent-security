@@ -4,6 +4,13 @@ import { signMcpToken } from '../ai/mcpToken.js';
 import { withTimeout } from '../http.js';
 
 const RAG_URL = String(process.env.RAG_SERVICE_URL || 'http://rag-service:8301').replace(/\/+$/, '');
+
+// RAG (rag-service + bge-m3 embeddings) is optional: `./scripts/bootstrap.sh` starts it only with --full, and the
+// minimal stack sets RAG_ENABLED=false. Unset means enabled (Helm, tests, direct runs).
+export const ragEnabled = () => process.env.RAG_ENABLED !== 'false';
+export const RAG_DISABLED_MESSAGE =
+  'Tính năng tài liệu (RAG) đang tắt ở chế độ khởi động rút gọn. Chạy ./scripts/bootstrap.sh --full để bật.';
+const ragDisabledError = () => Object.assign(new Error(RAG_DISABLED_MESSAGE), { status: 409, code: 'rag_disabled' });
 const writeToken = (owner, conversationId) =>
   signMcpToken({ customerId: owner || 'guest', scope: 'bank:rag:write', conversationId, ttlSeconds: 600 });
 
@@ -22,6 +29,7 @@ export async function uploadToRag({
   signal,
   onEvent,
 }) {
+  if (!ragEnabled()) throw ragDisabledError();
   const token = writeToken(owner, conversationId);
   if (!token) throw Object.assign(new Error('Chưa cấu hình BANK_MCP_TOKEN_SECRET cho RAG.'), { status: 503 });
   const timeoutMs = Number(process.env.RAG_UPLOAD_TIMEOUT_MS) || 180_000;
@@ -82,6 +90,8 @@ export async function uploadToRag({
 }
 
 export async function deleteFromRag({ documentId, owner, conversationId }) {
+  // Nothing is stored while RAG is off: report "not found" so the conversation entry is still removed.
+  if (!ragEnabled()) throw Object.assign(new Error(RAG_DISABLED_MESSAGE), { status: 404 });
   const token = writeToken(owner, conversationId);
   const link = withTimeout(undefined, Number(process.env.RAG_DELETE_TIMEOUT_MS) || 10_000);
   let res;
@@ -108,6 +118,7 @@ export async function deleteFromRag({ documentId, owner, conversationId }) {
 }
 
 export async function probeRag({ timeoutMs = 2500 } = {}) {
+  if (!ragEnabled()) return { online: false, enabled: false, latencyMs: null, error: null, url: RAG_URL };
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   const started = Date.now();

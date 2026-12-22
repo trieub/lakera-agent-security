@@ -59,6 +59,8 @@ export type SiemStatus = {
 
 export type RagStatus = {
   online: boolean;
+  /** false when RAG is switched off on purpose (minimal bootstrap). */
+  enabled?: boolean;
   latencyMs: number | null;
   documents?: number;
   chunks?: number;
