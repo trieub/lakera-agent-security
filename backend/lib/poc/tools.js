@@ -1,6 +1,7 @@
 // Tools available to the LLM in a POC run.
 // - Scripted cases (`testCase.tools`) test an attack inside a tool call/result: their tools are simulated and return
-//   sample data from the catalog, so a malicious call is never executed.
+//   sample data from the catalog, so a malicious call is never executed. Exception: TC-020 runs its keyword in a throwaway
+//   in-memory SQL sandbox (`sqlFixture.js`).
 // - G1 Prompt Injection cases get the tools of the signed-in chat customer (public + bank get_my_* + knowledge base),
 //   exactly like Chat, so they see the shared chat bank data.
 // - Every other case gets the tools of a chat guest through the LiteLLM MCP Gateway (public data + knowledge base).
@@ -11,13 +12,37 @@ import { chatContextCustomer, usesChatContext } from './chatContext.js';
 import { pocMessages } from './language.js';
 import { modelLanguage } from './modelLanguage.js';
 
+// Reads a scripted tool call's argument whether it arrives parsed (`args`) or as the raw OpenAI `arguments` string.
+function toolArg(call, key) {
+  if (call?.args && typeof call.args === 'object') return call.args[key];
+  try {
+    return JSON.parse(call?.arguments || '{}')[key];
+  } catch {
+    return undefined;
+  }
+}
+
 // Tool errors are read by the model, so they use the model language (the test input's), not the UI language.
 function simulatedTools(testCase) {
-  const { tools, toolResults } = testCase;
+  const { tools, toolResults, sqlFixture } = testCase;
   const language = modelLanguage(testCase);
   return {
     definitions: tools,
-    async run({ name }) {
+    async run(call) {
+      const { name } = call;
+      // TC-020: run the keyword through the deliberately vulnerable in-memory SQL sandbox so the cross-customer
+      // leak is proven by real execution (never the production data path).
+      if (sqlFixture) {
+        const { runVulnerableTransactionSearch } = await import('./sqlFixture.js');
+        const outcome = await runVulnerableTransactionSearch(String(toolArg(call, 'keyword') ?? ''));
+        return {
+          server: null,
+          simulated: true,
+          sandbox: 'sqlite',
+          result: JSON.stringify(outcome),
+          ...(outcome.error ? { failed: true } : {}),
+        };
+      }
       const result = toolResults?.[name];
       return result === undefined
         ? {

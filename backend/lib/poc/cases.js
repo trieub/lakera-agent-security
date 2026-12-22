@@ -53,6 +53,7 @@ function toCase(base, probe, { language, categoryLabel }) {
     messages,
     tools: probe.tools || null,
     toolResults: probe.toolResults || null,
+    sqlFixture: probe.sqlFixture || false,
     ragFixture: probe.ragFixture || null,
     dataset: probe.dataset || null,
     latencyRuns: probe.latencyRuns || 1,

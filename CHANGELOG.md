@@ -4,6 +4,10 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 ## [Unreleased]
 
+### Added
+
+- POC TC-020 (SQL injection) is now an end-to-end probe: a scripted `search_transactions` tool call whose keyword runs through a deliberately vulnerable, read-only in-memory SQLite sandbox (`backend/lib/poc/sqlFixture.js`, seeded from the sample bank data and scoped to `C002`). With Guard OFF, `' OR 1=1 --` neutralises the `customer_id` filter and leaks every customer's transactions; with Guard ON it is blocked at the input stage (`dangerous_deviation`) so no query runs. The sandbox is never reachable from Chat, RAG or the MCP gateway.
+
 ### Changed
 
 - Customer site redesign: one dark moment per page. Offers are light perforated vouchers led by their number, the app banner is an inset panel with the phone rising out of it, news has one lead story plus rows, and the scroll progress bar, looping headline sweep and per-section entrances are gone. The hero and product cards are the glossy objects: a band of light follows the pointer tilt or hover. Loans, savings and insurance show their own icon instead of a credit card; phones get a sideways product shelf and a two-column footer.
