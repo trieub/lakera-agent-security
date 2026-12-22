@@ -854,6 +854,9 @@ test('chat guardrail mode helpers validate and label enforce/monitor', { skip },
   assert.equal(chatContent.guardModeLabel('monitor'), 'Monitor');
   assert.match(chatContent.guardText({ stage: 'input', blocked: false, flagged: true, mode: 'monitor' }), /Monitor/);
   assert.match(chatContent.guardText({ stage: 'input', blocked: true, flagged: true, mode: 'enforce' }), /Enforce/);
+  const split = { stage: 'input', blocked: true, flagged: true, multiTurn: true, mode: 'enforce' };
+  assert.match(chatContent.guardText(split), /nhiều tin nhắn/);
+  assert.match(chatContent.guardText(split, 'en'), /several messages/);
 });
 
 test('Chat UI copy is complete in both languages and helpers follow language', { skip }, () => {

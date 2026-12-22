@@ -20,6 +20,8 @@
 
 Lakera detects only what its project policy enables. If the project has no Prompt Attack detector, prompt attacks are not flagged; configure the policy in Lakera.
 
+Lakera receives the stored conversation with every message, including earlier answers and the customer data in them. Check that this fits your agreement with Lakera before you use real data.
+
 ## 2. Assets
 
 | Asset | Sensitivity | Handling |
@@ -35,7 +37,7 @@ Lakera detects only what its project policy enables. If the project has no Promp
 |---|---|
 | Edge proxy | Content Security Policy limited to the own origin, security headers, body limit, rate limit per IP, optional Basic auth and HSTS |
 | Backend | Ownership check on every conversation and document, input validation, size limits, timeouts, no internal details in customer responses |
-| Guardrails | Lakera on input, tool results and documents, and on output when enabled; deterministic scope guard; local injection scanner on upload and on every retrieved passage |
+| Guardrails | Lakera on input, tool results and documents, and on output when enabled, each with the conversation as context; attacks split over several messages are checked as one text ([ADR 0017](adr/0017-screen-the-whole-conversation.md)); deterministic scope guard; local injection scanner on upload and on every retrieved passage |
 | Gateway | Separate virtual keys for backend and agent. The public `ollama/*` models carry a Lakera policy in monitor mode; `bank-chat/*` and `bank-rag/*` are screened by the service that calls them |
 | Personal data | LiteLLM masks names, ID, phone, card and account numbers and emails before the model and the logs see them. If masking fails, the request is rejected ([ADR 0015](adr/0015-pii-redaction-at-the-gateway.md)) |
 | Tools | Read-only. Customer tools need a token signed for that customer. Unknown tools are rejected and tool rounds are limited |

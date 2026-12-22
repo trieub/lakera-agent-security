@@ -9,6 +9,8 @@ export type GuardInfo = {
   degraded?: boolean;
   error?: boolean;
   detectors?: string[];
+  /** Only the user's messages taken together are an attack; the newest one alone is not. */
+  multiTurn?: boolean;
   requestId?: string | null;
   traceId?: string | null;
   tool?: string | null;

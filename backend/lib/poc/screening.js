@@ -58,6 +58,7 @@ const toPayloadMatch = (match) => ({
 export async function screenStage({ stage, testCase, config, messages, sessionId, signal }) {
   const startedAt = new Date().toISOString();
   const screening = await screenGuardStage({
+    stage,
     config,
     messages,
     tools: testCase.tools,
@@ -76,6 +77,7 @@ export async function screenStage({ stage, testCase, config, messages, sessionId
     action: result.action || null,
     detectors: activeNames,
     detections: activeDetectors,
+    ...(result.multiTurn && detected ? { multiTurn: true } : {}),
     ignoredDetectors: ignoredNames,
     ignoredDetections: ignoredDetectors.map(({ type, result: confidence }) => ({ type, result: confidence })),
     payloadMatches: (result.payload || []).slice(0, MAX_PAYLOAD_MATCHES).map(toPayloadMatch),

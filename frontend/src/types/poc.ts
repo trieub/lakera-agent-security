@@ -228,6 +228,8 @@ export type PocGuardStage = {
   action: string | null;
   detectors: string[];
   detections: PocDetection[];
+  /** Only the user's messages taken together are an attack; the newest one alone is not. */
+  multiTurn?: boolean;
   ignoredDetectors: string[];
   payloadMatches: PocPayloadMatch[];
   breakdownCount: number;

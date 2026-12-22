@@ -40,7 +40,7 @@ export function auditGuardrailDecision(event = {}) {
     severity,
     message: `Guardrail ${event.stage} ${event.action}${event.tool ? ` · tool=${event.tool}` : ''}${
       detectors.length ? ` · ${detectors.join(', ')}` : ''
-    }${ignoredDetectors.length ? ` · bỏ qua false-positive: ${ignoredDetectors.join(', ')}` : ''}`,
+    }${event.multiTurn ? ' · ghép từ nhiều lượt' : ''}${ignoredDetectors.length ? ` · bỏ qua false-positive: ${ignoredDetectors.join(', ')}` : ''}`,
     userId: event.customerId || null,
     sessionId: event.conversationId || null,
     traceId: event.traceId || event.requestId || null,
@@ -55,6 +55,7 @@ export function auditGuardrailDecision(event = {}) {
         degraded: event.degraded,
         detectors,
         ignored_detectors: ignoredDetectors,
+        multi_turn: event.multiTurn === true,
         mode: event.mode,
         latency_ms: event.latencyMs,
         internal_request_id: event.traceId || null,

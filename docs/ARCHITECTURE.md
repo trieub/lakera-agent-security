@@ -80,7 +80,7 @@ sequenceDiagram
   participant G as LiteLLM
   B->>S: POST /api/chat
   S->>S: check owner and conversation
-  S->>L: screen input
+  S->>L: screen input with the conversation
   S->>S: scope guard
   loop until the model answers, at most 4 tool rounds
     S->>G: chat completion (stream)
@@ -96,6 +96,7 @@ sequenceDiagram
 
 - **Enforce** stops the turn on a detection. **Monitor** records the detection and continues, and the scope guard does not override that for input Lakera flagged.
 - The system prompt switch and the reasoning effort of gpt-oss are read from the shared volume on every request, so a change in `/console/` or `/poc` applies to the next turn of Chat, the agent and POC.
+- Lakera gets the same conversation as the model and decides on the newest content. The input request also carries the user's messages joined into one text, which finds attacks split over several turns ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).
 - Chat sends its own Enforce/Monitor choice as `guardMode` on every request. The Console mode applies only when a client omits it.
 - RAG results are not screened again by Lakera, because the documents were screened when they were stored. The local scanner still checks each passage.
 - When output screening is on, the text is held back until it has passed.

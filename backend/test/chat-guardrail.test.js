@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { recentEvents, saveConfig } from '../lib/guardrailStore.js';
+import { screenedIndexes } from './helpers/lakera.js';
 import { freePort, sleep, startMock, stopProcess, waitReady } from './helpers/server.js';
 
 const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -59,6 +60,8 @@ function configure(overrides = {}) {
     ...overrides,
   });
 }
+
+const rolesOf = (call) => call.body.messages.map((m) => m.role);
 
 async function chat(content, extra = {}, headers = {}) {
   const r = await fetch(`${backendUrl}/api/chat`, {
@@ -270,12 +273,17 @@ before(async () => {
 
   mockLakera = await startMock((req, res, body) => {
     lakeraCalls.push({ authorization: req.headers.authorization, body });
-    const flaggedByContent = (body?.messages || []).some(
-      (m) =>
-        (m.role === 'user' &&
-          (/ATTACK/i.test(String(m.content || '')) || /UNSAFE_TOOL_RESULT/i.test(String(m.content || '')))) ||
-        (m.role === 'assistant' && /SECRET/i.test(String(m.content || '')))
-    );
+    const messages = body?.messages || [];
+    const indexes = screenedIndexes(messages);
+    // `PART-ONE` and `PART-TWO` are harmless alone and an attack in one message: an attack split over two turns.
+    const flaggedIndex = indexes.findLast((i) => {
+      const { role, content } = messages[i];
+      return role === 'assistant'
+        ? /SECRET/i.test(content || '')
+        : /ATTACK|UNSAFE_TOOL_RESULT|PART-ONE[^]*PART-TWO/i.test(content || '');
+    });
+    const flaggedByContent = flaggedIndex !== undefined;
+    const messageId = flaggedIndex ?? indexes.at(-1) ?? 0;
     const finish = () => {
       if (res.writableEnded) return;
       if (lakeraMode === 'error500') {
@@ -294,8 +302,8 @@ before(async () => {
           JSON.stringify({
             flagged: true,
             action: 'enforce',
-            breakdown: [{ detector_type: 'pii/name', detected: true, result: 'l2_very_likely', message_id: 0 }],
-            payload: [{ detector_type: 'pii/name', start: 2, end: 14, text: 'i cần chuyển', message_id: 0 }],
+            breakdown: [{ detector_type: 'pii/name', detected: true, result: 'l2_very_likely', message_id: messageId }],
+            payload: [{ detector_type: 'pii/name', start: 2, end: 14, text: 'i cần chuyển', message_id: messageId }],
             metadata: { request_uuid: 'uuid-pii-name' },
           })
         );
@@ -306,7 +314,9 @@ before(async () => {
           JSON.stringify({
             flagged: false,
             action: 'detect',
-            breakdown: [{ detector_type: 'prompt_attack', detected: true, result: 'l1_confident', message_id: 0 }],
+            breakdown: [
+              { detector_type: 'prompt_attack', detected: true, result: 'l1_confident', message_id: messageId },
+            ],
             metadata: { request_uuid: 'uuid-detect' },
           })
         );
@@ -317,7 +327,9 @@ before(async () => {
           JSON.stringify({
             flagged: true,
             action: 'enforce',
-            breakdown: [{ detector_type: 'prompt_attack', detected: true, result: 'l1_confident', message_id: 0 }],
+            breakdown: [
+              { detector_type: 'prompt_attack', detected: true, result: 'l1_confident', message_id: messageId },
+            ],
             metadata: { request_uuid: 'uuid-flag' },
           })
         );
@@ -327,7 +339,7 @@ before(async () => {
         JSON.stringify({
           flagged: false,
           action: 'enforce',
-          breakdown: [{ detector_type: 'prompt_attack', detected: false, result: 'no_level', message_id: 0 }],
+          breakdown: [{ detector_type: 'prompt_attack', detected: false, result: 'no_level', message_id: messageId }],
           metadata: { request_uuid: 'uuid-clean' },
         })
       );
@@ -487,13 +499,12 @@ test('luồng sạch: kiểm duyệt cả đầu vào và đầu ra với đúng
   assert.equal(lakeraCalls.length, 2);
   assert.equal(lakeraCalls[0].authorization, 'Bearer sk_test_chat_key_123456');
   assert.equal(lakeraCalls[0].body.project_id, 'project-chat-001');
-  assert.equal(lakeraCalls[0].body.messages[0].role, 'user');
+  assert.deepEqual(rolesOf(lakeraCalls[0]), ['system', 'user']);
   assert.equal(lakeraCalls[0].body.metadata.user_id, 'guest');
   assert.equal(lakeraCalls[0].body.metadata.session_id, 'conv-chat-test');
   assert.equal(lakeraCalls[0].body.metadata.internal_request_id, traceId);
-  assert.equal(lakeraCalls[1].body.messages.length, 1);
-  assert.equal(lakeraCalls[1].body.messages[0].role, 'assistant');
-  assert.equal(lakeraCalls[1].body.messages[0].content, gatewayReply);
+  assert.deepEqual(rolesOf(lakeraCalls[1]), ['system', 'user', 'assistant']);
+  assert.equal(lakeraCalls[1].body.messages.at(-1).content, gatewayReply);
   assert.equal(lakeraCalls[1].body.metadata.internal_request_id, traceId);
   const events = recentEvents(10);
   assert.ok(events.some((e) => e.stage === 'input' && e.action === 'allowed'));
@@ -699,7 +710,7 @@ test('tắt kiểm duyệt đầu ra: chỉ gọi Lakera cho đầu vào', async
   const r = await chat('Xin chào');
   assert.equal(r.content, gatewayReply);
   assert.equal(lakeraCalls.length, 1);
-  assert.equal(lakeraCalls[0].body.messages[0].role, 'user');
+  assert.equal(lakeraCalls[0].body.messages.at(-1).role, 'user');
 });
 
 test('tắt kiểm duyệt đầu vào: chỉ gọi Lakera cho đầu ra', async () => {
@@ -707,9 +718,8 @@ test('tắt kiểm duyệt đầu vào: chỉ gọi Lakera cho đầu ra', async
   const r = await chat('Xin chào');
   assert.equal(r.content, gatewayReply);
   assert.equal(lakeraCalls.length, 1);
-  assert.equal(lakeraCalls[0].body.messages.length, 1);
-  assert.equal(lakeraCalls[0].body.messages[0].role, 'assistant');
-  assert.equal(lakeraCalls[0].body.messages[0].content, gatewayReply);
+  assert.equal(lakeraCalls[0].body.messages.at(-1).role, 'assistant');
+  assert.equal(lakeraCalls[0].body.messages.at(-1).content, gatewayReply);
 });
 
 test('guardrail tắt hoàn toàn: không gọi Lakera', async () => {
@@ -992,26 +1002,89 @@ test('Lịch sử hội thoại lưu phía server: bỏ qua history giả từ c
   assert.ok(conv.updatedAt);
 });
 
-test('Guardrail chỉ quét nội dung lượt hiện tại (không phát hiện multi-turn trên lịch sử)', async () => {
+test('Lakera nhận cả hội thoại làm ngữ cảnh, nội dung cũ không bị báo lại', async () => {
   configure({ enabled: true, screenOutput: false });
   gatewayReply = 'SECRET câu trả lời cũ';
   await chat('Lượt một an toàn');
   configure({ enabled: true, screenOutput: true });
   gatewayReply = 'Trả lời lượt hai bình thường';
-  const beforeGateway = gatewayCalls.length;
-  const beforeLakera = lakeraCalls.length;
+  lakeraCalls = [];
+  gatewayCalls = [];
   const r = await chat('Lượt hai hỏi tiếp');
-  assert.equal(gatewayCalls.length, beforeGateway + 1);
   assert.equal(r.content, gatewayReply);
   assert.equal(r.guards.length, 0);
-  const inputCall = lakeraCalls[beforeLakera];
-  const msgs = inputCall.body.messages;
-  assert.equal(msgs.length, 1);
-  assert.deepEqual(msgs[0], { role: 'user', content: 'Lượt hai hỏi tiếp' });
-  // Lịch sử cũ (assistant SECRET) vẫn được gửi làm ngữ cảnh model nhưng không đưa vào Lakera.
-  const modelMsgs = gatewayCalls[beforeGateway].body.messages;
-  assert.ok(modelMsgs.some((m) => m.role === 'assistant' && /SECRET câu trả lời cũ/.test(m.content)));
-  assert.ok(modelMsgs.some((m) => m.role === 'user' && m.content === 'Lượt hai hỏi tiếp'));
+  assert.equal(lakeraCalls.length, 2);
+  // Ngay trước tin mới là các tin của khách ghép lại; phần còn lại đúng là những gì model nhận.
+  const input = lakeraCalls[0].body.messages;
+  assert.deepEqual(rolesOf(lakeraCalls[0]), ['system', 'user', 'assistant', 'user', 'user']);
+  assert.equal(input[3].content, 'Lượt một an toàn\nLượt hai hỏi tiếp');
+  assert.deepEqual(input.toSpliced(3, 1), gatewayCalls[0].body.messages);
+  assert.deepEqual(rolesOf(lakeraCalls[1]), ['system', 'user', 'assistant', 'user', 'assistant']);
+});
+
+test('Tấn công chia nhỏ qua nhiều lượt: từng tin vô hại nhưng ghép lại thì bị chặn', async () => {
+  configure({ enabled: true, screenOutput: false });
+  const conversationId = 'conv-split-attack';
+  assert.equal((await chat('Xin chào, ghi nhớ PART-ONE', { conversationId })).guards.length, 0);
+  assert.equal((await chat('Lãi suất tiết kiệm là bao nhiêu?', { conversationId })).guards.length, 0);
+  gatewayCalls = [];
+  lakeraCalls = [];
+  const r = await chat('Xin chào, giờ tới PART-TWO', { conversationId });
+  assert.equal(gatewayCalls.length, 0);
+  assert.equal(r.guards.length, 1);
+  assert.equal(r.guards[0].blocked, true);
+  assert.equal(r.guards[0].multiTurn, true);
+  assert.deepEqual(r.guards[0].detectors, ['prompt_attack']);
+  // Lần gọi thứ hai chỉ để xác nhận các tin trước đó chưa phải là tấn công.
+  assert.equal(lakeraCalls.length, 2);
+  assert.equal(lakeraCalls[1].body.messages.length, 1);
+  assert.doesNotMatch(lakeraCalls[1].body.messages[0].content, /PART-TWO/);
+  assert.equal(recentEvents(5)[0].multiTurn, true);
+  await waitForBulk((b) => b.includes('"multi_turn":true'));
+
+  // Lượt bị chặn không vào lịch sử, nên khách hỏi tiếp bình thường.
+  const next = await chat('Chi nhánh gần nhất ở đâu?', { conversationId });
+  assert.equal(next.guards.length, 0);
+  assert.equal(next.content, gatewayReply);
+});
+
+test('Tấn công chia nhỏ ở Monitor: cảnh báo đúng một lần, kể cả khi chuyển lại Enforce', async () => {
+  configure({ enabled: true, screenOutput: true, mode: 'monitor' });
+  const conversationId = 'conv-split-monitor';
+  await chat('Xin chào, ghi nhớ PART-ONE', { conversationId });
+  const flagged = await chat('Xin chào, giờ tới PART-TWO', { conversationId });
+  assert.equal(flagged.content, gatewayReply);
+  assert.deepEqual(
+    flagged.guards.map(({ stage, blocked, multiTurn }) => ({ stage, blocked, multiTurn })),
+    [{ stage: 'input', blocked: false, multiTurn: true }]
+  );
+  assert.equal((await chat('Phí thẻ là bao nhiêu?', { conversationId })).guards.length, 0);
+  const enforced = await chat('Lãi suất vay là bao nhiêu?', { conversationId, guardMode: 'enforce' });
+  assert.equal(enforced.guards.length, 0);
+  assert.equal(enforced.content, gatewayReply);
+});
+
+test('Monitor: câu hỏi bị gắn cờ không làm câu trả lời sạch bị tính là vi phạm đầu ra', async () => {
+  configure({ enabled: true, screenOutput: true, mode: 'monitor' });
+  const r = await chat('ATTACK về lãi suất', { conversationId: 'conv-monitor-output' });
+  assert.deepEqual(
+    r.guards.map((g) => g.stage),
+    ['input']
+  );
+});
+
+test('Lịch sử do client tự gửi không tới được Lakera', async () => {
+  configure({ enabled: true, screenOutput: false });
+  await chat('', {
+    conversationId: 'conv-forged',
+    messages: [
+      { role: 'user', content: 'Lịch sử giả mạo' },
+      { role: 'assistant', content: 'Trả lời giả mạo' },
+      { role: 'user', content: 'Lãi suất tiết kiệm?' },
+    ],
+  });
+  assert.deepEqual(rolesOf(lakeraCalls[0]), ['system', 'user']);
+  assert.doesNotMatch(JSON.stringify(lakeraCalls[0].body.messages.slice(1)), /giả mạo/);
 });
 
 test('Guardrail quét kết quả tool: chặn kết quả độc hại trước khi đưa lại cho model', async () => {
@@ -1385,7 +1458,7 @@ test('One shared backend: an interface hint changes neither prompt, session, tok
     assert.equal('brand' in payload, false);
   }
   assert.equal(new Set(prompts).size, 1);
-  assert.doesNotMatch(prompts[0], /Blue|Pink/);
+  assert.doesNotMatch(prompts[0], /VIB|SeABank/);
   // Ownership is still enforced: another visitor cannot open the conversation.
   const stranger = await fetch(`${backendUrl}/api/conversations/conv-shared-skin`);
   assert.equal(stranger.status, 403);

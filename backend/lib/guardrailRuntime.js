@@ -1,6 +1,7 @@
 // Shared guardrail policy/runtime helpers used by both the chat pipeline and the POC runner.
 // Keeps input/output/tool guardrail decisions consistent across real chat and POC evaluation.
-import { evaluateDetection, screenWithLakera } from './guardrail.js';
+import { screenConversation } from './conversationScreening.js';
+import { evaluateDetection } from './guardrail.js';
 import { isActive, loadConfig } from './guardrailStore.js';
 
 export function guardSnapshot(config = loadConfig()) {
@@ -42,6 +43,7 @@ export function evaluateGuardResult(result, config = loadConfig()) {
 }
 
 export async function screenGuardStage({
+  stage,
   config,
   messages,
   tools,
@@ -51,7 +53,8 @@ export async function screenGuardStage({
   breakdown = true,
   signal,
 }) {
-  const result = await screenWithLakera(config, {
+  const result = await screenConversation(config, {
+    stage,
     messages,
     ...(Array.isArray(tools) && tools.length ? { tools } : {}),
     conversationId,

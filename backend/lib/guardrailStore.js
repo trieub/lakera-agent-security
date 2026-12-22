@@ -452,6 +452,7 @@ function sanitizeEvent(e) {
     degraded: e.degraded === true,
     detectors,
     ignoredDetectors,
+    multiTurn: e.multiTurn === true,
     latencyMs: Number.isFinite(e.latencyMs) ? Math.round(e.latencyMs) : null,
     traceId: typeof e.traceId === 'string' ? e.traceId.slice(0, 120) : null,
     requestId: typeof e.requestId === 'string' ? e.requestId.slice(0, 120) : null,

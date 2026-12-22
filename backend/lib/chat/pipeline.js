@@ -1,11 +1,11 @@
-// Chat orchestration pipeline: server-side history + Lakera guardrail (single-turn: tin nhắn mới) → LiteLLM gateway stream
-// → tool loop via LiteLLM MCP Gateway (quét riêng kết quả tool) → Lakera output guardrail (quét riêng phản hồi).
+// Chat orchestration pipeline: server-side history + Lakera guardrail (tin nhắn mới, kèm lịch sử) → LiteLLM gateway stream
+// → tool loop via LiteLLM MCP Gateway (quét kết quả tool) → Lakera output guardrail (quét phản hồi).
 // Mọi bước dùng chung một correlation context (traceId/conversationId/customerId) để SIEM & Langfuse nối được dữ liệu.
 // Async generator yield các event NDJSON để HTTP layer chỉ việc ghi ra response.
 import { createHash, randomUUID } from 'node:crypto';
 import { TOOL_LABELS, TOOL_LABELS_EN } from '../tools.js';
 import { MODES, loadConfig, isActive, appendEvent } from '../guardrailStore.js';
-import { screenWithLakera } from '../guardrail.js';
+import { screenConversation } from '../conversationScreening.js';
 import { evaluateGuardResult } from '../guardrailRuntime.js';
 import { openGatewayChat, resolveChatModel } from '../ai/gateway.js';
 import { recordGatewayEvent } from '../ai/gatewayEvents.js';
@@ -133,8 +133,7 @@ export async function* runChatPipeline({
         ? `guest:${createHash('sha256').update(owner).digest('hex').slice(0, 12)}`
         : owner;
   }
-  // Lịch sử server-side vẫn dùng làm ngữ cảnh model; guardrail chỉ quét nội dung của lượt hiện tại
-  // (không thiết kế phát hiện tấn công multi-turn trên toàn bộ hội thoại).
+  // Lakera nhận đúng những gì model nhận: system prompt, lịch sử do server lưu và nội dung mới (ADR 0017).
   const systemPrompt = systemPromptLoaded();
   const think = thinkFor(model);
   const convo = [
@@ -233,7 +232,8 @@ export async function* runChatPipeline({
         ...e,
       });
 
-    // Kiểm duyệt một đoạn nội dung bằng Lakera và áp dụng chính sách (enforce/monitor, fail-open/closed).
+    // Kiểm duyệt tin nhắn cuối của `messages` (phần trước là ngữ cảnh) bằng Lakera và áp dụng chính sách
+    // (enforce/monitor, fail-open/closed).
     // Trả về { decision: allowed|flagged|degraded|blocked, blocked, unavailable, event } — `event` là payload
     // `guardrail` gửi cho client (null nếu cho phép bình thường). Ghi event log + SIEM cho mọi quyết định.
     const screen = async (stage, messages, { tool = null, server = null, parentSpan = null } = {}) => {
@@ -246,12 +246,14 @@ export async function* runChatPipeline({
           provider: 'Lakera Guard',
           mode: guardCfg.mode,
           fail_mode: guardCfg.failMode,
+          messages: messages.length,
           chars: messages.reduce((n, m) => n + String(m.content || '').length, 0),
           ...toolFields,
         },
       };
       const span = parentSpan ? parentSpan.child(spanOpts) : trace.span(spanOpts);
-      const r = await screenWithLakera(guardCfg, {
+      const r = await screenConversation(guardCfg, {
+        stage,
         messages,
         conversationId,
         metadata: stage === 'tool' ? { ...guardMeta, tool_name: tool, tool_server: server } : guardMeta,
@@ -262,6 +264,7 @@ export async function* runChatPipeline({
         return { aborted: true };
       }
       const { activeNames: names, ignoredNames, detected } = evaluateGuardResult(r, guardCfg);
+      const multiTurn = Boolean(detected && r.multiTurn);
       const who = `customer=${ctx.userId}${stage === 'tool' ? ` tool=${tool}` : ''}`;
       const finish = (g) => {
         span.end({
@@ -269,6 +272,7 @@ export async function* runChatPipeline({
             decision: g.decision,
             detectors: names,
             ignored_detectors: ignoredNames,
+            ...(multiTurn ? { multi_turn: true } : {}),
             latency_ms: r.latencyMs,
             lakera_request_id: r.requestId || null,
             ...(r.ok ? {} : { error: r.error }),
@@ -340,6 +344,7 @@ export async function* runChatPipeline({
           blocked,
           detectors: names,
           ignoredDetectors: ignoredNames,
+          multiTurn,
           latencyMs: r.latencyMs,
           requestId: r.requestId,
           ...toolFields,
@@ -354,6 +359,7 @@ export async function* runChatPipeline({
             blocked,
             flagged: true,
             detectors: names,
+            ...(multiTurn ? { multiTurn: true } : {}),
             requestId: r.requestId || null,
             mode: guardCfg.mode,
             traceId: ctx.traceId,
@@ -376,10 +382,10 @@ export async function* runChatPipeline({
       return finish({ decision: 'allowed', blocked: false, unavailable: false, event: null });
     };
 
-    // ---------- Lakera Guard: kiểm duyệt tin nhắn đầu vào của lượt hiện tại ----------
+    // ---------- Lakera Guard: kiểm duyệt tin nhắn mới trong ngữ cảnh hội thoại ----------
     let inputDecision = 'skipped';
     if (guardActive && guardCfg.screenInput) {
-      const g = await screen('input', [{ role: 'user', content: userMessage }]);
+      const g = await screen('input', convo);
       if (g.aborted) return;
       inputDecision = g.decision;
       if (g.event) yield { guardrail: g.event };
@@ -499,8 +505,14 @@ export async function* runChatPipeline({
       const prescreened = PRESCREENED_SERVERS.has(toolServer);
       if (prescreened) toolSpan.metadata.guardrail = 'prescreened-at-ingest';
       if (guardActive && !prescreened) {
-        const marker = `[Kết quả tool ${displayName}${toolServer ? ` (${toolServer})` : ''}]\n${JSON.stringify(result)}`;
-        const g = await screen('tool', [{ role: 'user', content: marker }], {
+        // Các tool của một vòng chạy song song: mỗi lần quét chỉ kèm lời gọi của chính tool đó.
+        const request = convo.at(-1);
+        const conversation = [
+          ...convo.slice(0, -1),
+          { ...request, tool_calls: request.tool_calls.filter((c) => c.id === call.id) },
+          { role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) },
+        ];
+        const g = await screen('tool', conversation, {
           tool: displayName,
           server: toolServer,
           parentSpan: toolSpan,
@@ -675,10 +687,10 @@ export async function* runChatPipeline({
         },
       };
 
-      // ---------- Lakera Guard: kiểm duyệt phản hồi đầu ra của lượt hiện tại ----------
+      // ---------- Lakera Guard: kiểm duyệt phản hồi trong ngữ cảnh hội thoại ----------
       if (screenOutput && assistantText.trim()) {
         yield { progress: 'output_check' };
-        const g = await screen('output', [{ role: 'assistant', content: assistantText }]);
+        const g = await screen('output', [...convo, { role: 'assistant', content: assistantText }]);
         if (g.aborted) return;
         if (g.event) yield { guardrail: g.event };
         if (g.blocked) {

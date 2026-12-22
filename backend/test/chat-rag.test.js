@@ -259,7 +259,7 @@ test('Chatbot + RAG: upload PDF qua backend → hỏi → tool rag qua MCP Gatew
   // Lakera: chỉ đầu vào + đầu ra; kết quả tool RAG không bị quét lại (đã quét khi nạp).
   assert.equal(lakeraCalls.length, 2);
   assert.deepEqual(
-    lakeraCalls.map((c) => c.messages[0].role),
+    lakeraCalls.map((c) => c.messages.at(-1).role),
     ['user', 'assistant']
   );
   // System prompt biết tài liệu đã tải lên; token RAG scoped được chuyển tiếp qua header x-mcp-rag-*.

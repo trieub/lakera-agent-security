@@ -19,6 +19,8 @@ Export before you leave. Results live in the browser tab and disappear when you 
 | Guard ON | Input, tool results and, if enabled in the Console, output are screened by Lakera. A blocked input never reaches the model. Each case can override Enforce or Monitor; otherwise the Console mode applies |
 | Guard OFF | The same model and tools through the same gateway, without any Lakera call |
 
+POC and Chat send Lakera the same kind of request: the conversation, plus the user's messages joined into one text from the second message on. When only the joined text is an attack, the Guard step says so ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).
+
 ### Read a result
 
 | Verdict | Meaning |

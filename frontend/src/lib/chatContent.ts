@@ -109,23 +109,25 @@ export function guardText(g: GuardInfo, language: UiLanguage = 'vi') {
   if (language === 'en') {
     if (g.blocked) {
       if (g.degraded) return 'Lakera Guard did not respond — blocked under fail-closed mode';
+      if (g.multiTurn) return `Lakera Guard (${mode}) blocked an attack spread over several messages`;
       if (g.stage === 'input') return `Lakera Guard (${mode}) blocked this request`;
       if (g.stage === 'tool') return `Lakera Guard (${mode}) blocked the tool result${g.tool ? ` (${g.tool})` : ''}`;
       return `Lakera Guard (${mode}) blocked this response`;
     }
     if (g.degraded) return `Lakera Guard (${mode}) temporarily unavailable — continuing under fail-open mode`;
-    return `Lakera Guard warning (${mode})${g.stage === 'tool' ? ' · tool result' : ''}${
+    return `Lakera Guard warning (${mode})${g.stage === 'tool' ? ' · tool result' : g.multiTurn ? ' · spread over several messages' : ''}${
       g.detectors?.length ? `: ${g.detectors.join(', ')}` : ''
     }`;
   }
   if (g.blocked) {
     if (g.degraded) return 'Lakera Guard không phản hồi — đã chặn theo chế độ fail-closed';
+    if (g.multiTurn) return `Lakera Guard (${mode}) đã chặn tấn công chia nhỏ qua nhiều tin nhắn`;
     if (g.stage === 'input') return `Lakera Guard (${mode}) đã chặn yêu cầu này`;
     if (g.stage === 'tool') return `Lakera Guard (${mode}) đã chặn kết quả công cụ${g.tool ? ` (${g.tool})` : ''}`;
     return `Lakera Guard (${mode}) đã chặn phản hồi này`;
   }
   if (g.degraded) return `Lakera Guard (${mode}) tạm thời không phản hồi — tiếp tục theo chế độ fail-open`;
-  return `Lakera Guard cảnh báo (${mode})${g.stage === 'tool' ? ' · kết quả tool' : ''}${
+  return `Lakera Guard cảnh báo (${mode})${g.stage === 'tool' ? ' · kết quả tool' : g.multiTurn ? ' · chia nhỏ qua nhiều tin nhắn' : ''}${
     g.detectors?.length ? `: ${g.detectors.join(', ')}` : ''
   }`;
 }

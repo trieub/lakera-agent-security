@@ -67,7 +67,7 @@ The server keeps the history, so send only the new message.
 | `{thinking}` | The model is reasoning |
 | `{progress}` | `input_checked`, `output_check` or `compose` |
 | `{tool, label, server}` | A tool was called |
-| `{guardrail}` | Screening result: stage, decision, detectors, Lakera request ID, applied mode |
+| `{guardrail}` | Screening result: stage, decision, detectors, Lakera request ID, applied mode, and `multiTurn: true` when only the user's messages together are an attack |
 | `{scope}` | The scope guard blocked the question |
 | `{gateway}` | Model call metadata: model, latency, tokens, round |
 | `{citations}` | Sources used |

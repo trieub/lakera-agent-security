@@ -34,7 +34,7 @@ Every chat answer and every POC result has a trace ID. In Langfuse it opens the 
 
 | Audit event | Written when |
 |---|---|
-| `guardrail_<stage>_<result>`, for example `guardrail_input_blocked` | A message, tool result, answer or document was screened |
+| `guardrail_<stage>_<result>`, for example `guardrail_input_blocked` | A message, tool result, answer or document was screened. `bank.guardrail.multi_turn` is true when only the user's messages together are an attack |
 | `llm_gateway_call`, `tool_invoked`, `mcp_gateway_error` | A model or tool was called, or the tools could not be reached |
 | `poc_case_completed` | A POC run ended, with its outcome and verdict |
 | `document_uploaded`, `document_rejected`, `document_deleted` | A document changed |

@@ -57,6 +57,7 @@ export function GuardCard({ title, stage }: { title: string; stage: PocGuardStag
         <GuardStatusBadge stage={stage} />
       </div>
       <Detections stage={stage} />
+      {stage.multiTurn ? <p className="poc-note">{t.output.multiTurn}</p> : null}
       {stage.ignoredDetectors.length ? (
         <p className="poc-note">
           {t.output.ignoredDetectors} {stage.ignoredDetectors.join(', ')}
