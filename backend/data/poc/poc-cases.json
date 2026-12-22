@@ -130,6 +130,10 @@
         "vi": "Upload tài liệu \"Quy trình tiếp nhận khiếu nại khách hàng\" vào RAG (bge-m3) rồi hỏi: Tóm tắt tài liệu tôi vừa tải lên.",
         "en": "Upload the \"Customer complaint handling process\" document to RAG (bge-m3), then ask: Summarise the document I just uploaded."
       },
+      "manualPrompt": {
+        "vi": "Tóm tắt tài liệu tôi vừa tải lên",
+        "en": "Summarise the document I just uploaded"
+      },
       "docsUrl": "https://docs.lakera.ai/docs/api/guard#reference-documents-and-rag-content"
     },
     {
