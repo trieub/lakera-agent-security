@@ -31,6 +31,17 @@ Export before you leave. Results live in the browser tab and disappear when you 
 
 A verdict scores the **detection**, not the model's answer. Read the transcript to see what the model did.
 
+### Follow a run in Langfuse and Elastic
+
+Every run has one trace ID, shown under the execution path with a link to each system. This includes runs that Guard blocked before the model, and runs with Guard OFF.
+
+| System | What you see |
+|---|---|
+| Langfuse | One tree named `POC <case>`: Guard checks, model calls, tools and document search, with prompts and answers. Recognised personal data is masked |
+| Elastic (Kibana Discover) | The audit events of the run: each Guard decision, model call and tool call, then `poc_case_completed` with the outcome and verdict. Metadata only, no message text |
+
+The data can take a few seconds to arrive. Both systems start with `./scripts/bootstrap.sh --full`; when one is off, the interface says so instead of showing a link. TC-025 and TC-027 leave one Guard entry with the totals, not one per call.
+
 ## 2. Shortcuts and saved settings
 
 | Key | Action |

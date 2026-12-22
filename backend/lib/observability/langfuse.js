@@ -20,6 +20,13 @@ export function langfuseConfig() {
   };
 }
 
+/** Address of a trace in the Langfuse UI, or null when tracing is off. */
+export function langfuseTraceUrl(traceId) {
+  const { configured, publicUrl, projectId } = langfuseConfig();
+  if (!configured || !publicUrl || !traceId) return null;
+  return `${publicUrl}/project/${encodeURIComponent(projectId)}/traces/${encodeURIComponent(traceId)}`;
+}
+
 export function langfusePublicInfo() {
   const cfg = langfuseConfig();
   return {

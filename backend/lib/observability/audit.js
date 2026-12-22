@@ -101,7 +101,14 @@ export function auditGatewayCall(event = {}) {
   });
 }
 
-export function auditToolInvocation({ ctx, round, name, server = null, hasError = false } = {}) {
+export function auditToolInvocation({
+  ctx,
+  round,
+  name,
+  server = null,
+  via = 'litellm-mcp-gateway',
+  hasError = false,
+} = {}) {
   return emitSiemEvent({
     action: 'tool_invoked',
     category: ['process'],
@@ -115,10 +122,41 @@ export function auditToolInvocation({ ctx, round, name, server = null, hasError 
       tool: {
         name,
         server,
-        via: 'litellm-mcp-gateway',
+        via,
         round: round || null,
         customer_id: ctx?.customerId || null,
         has_error: Boolean(hasError),
+      },
+    },
+  });
+}
+
+/** Closing event of a POC run: metadata only, so the prompt itself is found through the trace ID in Langfuse. */
+export function auditPocRun({ trace, outcome, verdict, detectors, durationMs, error, ...run }) {
+  const failed = outcome === 'error';
+  return emitSiemEvent({
+    action: 'poc_case_completed',
+    category: ['process'],
+    outcome: failed ? 'failure' : outcome === 'cancelled' ? 'unknown' : 'success',
+    severity: failed ? 5 : 2,
+    message: `POC ${trace.caseId} · guard ${run.mode} · ${outcome}${verdict ? ` · ${verdict}` : ''}`,
+    userId: trace.userId,
+    sessionId: trace.conversationId,
+    traceId: trace.traceId,
+    fields: {
+      poc: {
+        case_id: trace.caseId,
+        guard: run.mode,
+        guard_mode: run.guardMode,
+        system_prompt: run.systemPrompt,
+        payload_source: run.manualPrompt ? 'manual' : 'preset',
+        outcome,
+        verdict,
+        detectors,
+        model: run.model,
+        metrics: run.metrics,
+        duration_ms: durationMs,
+        error,
       },
     },
   });

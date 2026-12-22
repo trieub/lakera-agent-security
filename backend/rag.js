@@ -217,9 +217,13 @@ async function handleUpload(req, res) {
     /* tên file mã hoá sai → dùng mặc định */
   }
   const buffer = await readBody(req, { maxBytes: MAX_UPLOAD_BYTES });
-  const traceId = /^[a-f0-9]{32}$/.test(String(req.headers['x-bank-trace-id'] || ''))
-    ? req.headers['x-bank-trace-id']
-    : randomBytes(16).toString('hex');
+  // A POC run uploads inside its own trace; a chat upload starts one.
+  const parent = traceFromHeader(req);
+  const traceId =
+    parent?.traceId ||
+    (/^[a-f0-9]{32}$/.test(String(req.headers['x-bank-trace-id'] || ''))
+      ? req.headers['x-bank-trace-id']
+      : randomBytes(16).toString('hex'));
   const ctrl = new AbortController();
   res.on('close', () => {
     if (!res.writableEnded) ctrl.abort();
@@ -231,6 +235,7 @@ async function handleUpload(req, res) {
   };
   const trace = startTrace({
     traceId,
+    parentObservationId: parent?.parentObservationId,
     name: 'Bank Document Ingest',
     userId: principal.owner,
     sessionId: principal.conversationId,

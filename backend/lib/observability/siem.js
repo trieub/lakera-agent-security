@@ -38,6 +38,22 @@ function siemConfig() {
   };
 }
 
+/**
+ * Kibana Discover filtered to one trace, or null when the SIEM is off. `backend/setup.js` creates the data view, whose
+ * ID is the index pattern.
+ */
+export function kibanaTraceUrl(traceId, { from, to }) {
+  const { enabled, kibanaUrl, index } = siemConfig();
+  if (!enabled || !kibanaUrl || !/^[a-f0-9]{32}$/.test(String(traceId))) return null;
+  const time = (ms) => new Date(ms).toISOString();
+  const query = encodeURIComponent(`trace.id:"${traceId}"`);
+  const global = `(filters:!(),time:(from:'${time(from)}',to:'${time(to)}'))`;
+  const app =
+    `(columns:!(event.action,event.outcome,message),dataSource:(dataViewId:'${index}-*',type:dataView),` +
+    `query:(language:kuery,query:'${query}'),sort:!(!('@timestamp',asc)))`;
+  return `${kibanaUrl}/app/discover#/?_g=${global}&_a=${app}`;
+}
+
 function sanitizeValue(value, depth = 0) {
   if (value == null) return undefined;
   if (typeof value === 'string') return value.slice(0, MAX_STRING);

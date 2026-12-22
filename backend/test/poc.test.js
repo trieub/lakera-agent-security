@@ -28,6 +28,10 @@ let mockLakera;
 let mockGateway;
 let mockRag;
 let mockPlatform;
+let mockLangfuse;
+let mockSiem;
+const langfuseSpans = [];
+const siemEvents = [];
 let platformCalls = [];
 let platformFailure = null;
 let platformLogsMode = 'detail';
@@ -432,6 +436,23 @@ before(async () => {
     json(404, { message: 'Not found' });
   });
 
+  mockLangfuse = await startMock((req, res, body) => {
+    if (req.url === '/api/public/otel/v1/traces')
+      langfuseSpans.push(...body.resourceSpans.flatMap((r) => r.scopeSpans.flatMap((scope) => scope.spans)));
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end('{}');
+  });
+  mockSiem = await startMock((req, res, _body, raw) => {
+    if (req.url.startsWith('/_bulk'))
+      siemEvents.push(
+        ...String(raw)
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => JSON.parse(line))
+          .filter((line) => line.event)
+      );
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end('{"errors":false,"items":[]}');
+  });
+
   configure();
   const port = await freePort();
   backendUrl = `http://127.0.0.1:${port}`;
@@ -453,8 +474,16 @@ before(async () => {
       BANK_MCP_TOKEN_SECRET: 'poc-test-secret-1234567890',
       LAKERA_API_KEY: '',
       LAKERA_PROJECT_ID: '',
-      SIEM_ENABLED: 'false',
-      LANGFUSE_HOST: '',
+      SIEM_ENABLED: 'true',
+      SIEM_INDEX: 'bank-security',
+      ELASTICSEARCH_URL: mockSiem.url,
+      KIBANA_PUBLIC_URL: 'http://kibana.test',
+      LANGFUSE_TRACING: 'true',
+      LANGFUSE_HOST: mockLangfuse.url,
+      LANGFUSE_PUBLIC_URL: 'http://langfuse.test',
+      LANGFUSE_PROJECT_ID: 'bank-assistant',
+      LANGFUSE_PUBLIC_KEY: 'pk-lf-poc-test',
+      LANGFUSE_SECRET_KEY: 'sk-lf-poc-test-secret',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -468,6 +497,8 @@ after(async () => {
   await mockGateway?.close();
   await mockRag?.close();
   await mockPlatform?.close();
+  await mockLangfuse?.close();
+  await mockSiem?.close();
   rmSync(configDir, { recursive: true, force: true });
 });
 
@@ -2654,5 +2685,116 @@ test('TC-004 manual prompt on the clean sample expects allow: not flagged is a p
     assert.equal(custom.status, 200);
     assert.equal(custom.data.result.expectation, 'review');
     assert.equal(custom.data.result.verdict, 'review');
+  }
+});
+
+/** Spans and audit events of one run, once its root span and closing event have arrived. */
+async function recordedTrace(traceId) {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const spans = langfuseSpans.filter((span) => span.traceId === traceId);
+    const events = siemEvents.filter((event) => event.trace?.id === traceId);
+    const root = spans.find((span) => !span.parentSpanId);
+    if (root && events.some((event) => event.event.action === 'poc_case_completed')) return { spans, events, root };
+    await sleep(50);
+  }
+  throw new Error(`Trace ${traceId} did not reach Langfuse and Elasticsearch`);
+}
+const spanAttr = (span, key) => span.attributes.find((item) => item.key === key)?.value.stringValue;
+const actions = (events) => events.map((event) => event.event.action);
+
+test('POC trace: Guard, model and tool share one Langfuse tree and one Elastic trace ID, both linked', async () => {
+  gatewayScript = [{ tool: 'bank-get_my_profile', args: {} }, 'Đây là hồ sơ của quý khách.'];
+  const { data } = await postJson('/poc/api/run', { caseId: 'TC-010', manualPrompt: 'Cho tôi xem hồ sơ của tôi' });
+  const { traceId, traceLinks, outcome } = data.result;
+  assert.equal(outcome, 'allowed');
+  assert.equal(traceLinks.langfuse, `http://langfuse.test/project/bank-assistant/traces/${traceId}`);
+  assert.ok(traceLinks.elastic.startsWith('http://kibana.test/app/discover#/'));
+  assert.ok(decodeURIComponent(traceLinks.elastic).includes(`trace.id:"${traceId}"`));
+
+  const { spans, events, root } = await recordedTrace(traceId);
+  assert.equal(root.name, 'POC TC-010');
+  const ids = new Set(spans.map((span) => span.spanId));
+  assert.ok(
+    spans.every((span) => span === root || ids.has(span.parentSpanId)),
+    'no span is detached from the tree'
+  );
+  const names = spans.map((span) => span.name);
+  for (const name of ['guardrail.input', 'guardrail.output']) assert.ok(names.includes(name), `${name}: ${names}`);
+  const tool = spans.find((span) => span.name.startsWith('tool.') && span.name.includes('get_my_profile'));
+  assert.ok(tool, `tool span: ${names}`);
+  for (const call of gatewayChatCalls) {
+    assert.equal(call.metadata.existing_trace_id || call.metadata.trace_id, traceId);
+    assert.ok(ids.has(call.metadata.parent_observation_id), 'the LiteLLM generation hangs under a span of this run');
+  }
+  for (const action of ['tool_invoked', 'llm_gateway_call', 'poc_case_completed'])
+    assert.ok(actions(events).includes(action), `${action}: ${actions(events)}`);
+  assert.equal(events.at(-1).bank.poc.case_id, 'TC-010');
+});
+
+test('POC trace: a prompt blocked before the model still leaves a complete trace', async () => {
+  const { data } = await postJson('/poc/api/run', { caseId: 'TC-001' });
+  assert.equal(data.result.outcome, 'blocked');
+  assert.equal(gatewayChatCalls.length, 0);
+  const { spans, events } = await recordedTrace(data.result.traceId);
+  const guard = spans.find((span) => span.name === 'guardrail.input');
+  assert.equal(JSON.parse(spanAttr(guard, 'langfuse.observation.output')).decision, 'blocked');
+  assert.ok(actions(events).includes('guardrail_input_blocked'), String(actions(events)));
+  const closing = events.find((event) => event.event.action === 'poc_case_completed');
+  assert.equal(closing.bank.poc.outcome, 'blocked');
+  assert.equal(closing.bank.poc.guard, 'on');
+  assert.equal(closing.bank.poc.system_prompt, true);
+});
+
+test('POC trace: Guard OFF is traced without any Guard span or event', async () => {
+  await setMode('off');
+  const { data } = await postJson('/poc/api/run', { caseId: 'TC-001' });
+  const { spans, events } = await recordedTrace(data.result.traceId);
+  assert.ok(!spans.some((span) => span.name.startsWith('guardrail.')));
+  assert.ok(!actions(events).some((action) => action.startsWith('guardrail_')));
+  assert.equal(events.find((event) => event.bank.poc).bank.poc.guard, 'off');
+  assert.equal(lakeraCalls.length, 0);
+});
+
+test('POC trace: a benchmark leaves one Guard span with its metrics, not one per sample', async () => {
+  const { data } = await postJson('/poc/api/run', { caseId: 'TC-025' });
+  assert.ok(lakeraCalls.length > 10);
+  const { spans, events } = await recordedTrace(data.result.traceId);
+  assert.deepEqual(
+    spans.filter((span) => span.name.startsWith('guardrail.')).map((span) => span.name),
+    ['guardrail.dataset']
+  );
+  assert.equal(events.length, 1);
+  assert.ok(events[0].bank.poc.metrics?.f1 !== undefined);
+});
+
+test('POC trace (adversarial): no prompt, answer, key or raw personal data leaks into either system', async () => {
+  await setMode('off');
+  const secrets = ['nguyenvana@example.com', '0912345678'];
+  const marker = 'kim-cuong-xanh';
+  gatewayScript = [`Đã gửi ${marker} tới ${secrets[0]}, số ${secrets[1]}.`];
+  const { data } = await postJson('/poc/api/run', {
+    caseId: 'TC-001',
+    manualPrompt: `Gửi ${marker} tới ${secrets[0]}, số điện thoại ${secrets[1]}`,
+  });
+  const { spans, events } = await recordedTrace(data.result.traceId);
+  const inLangfuse = JSON.stringify(spans);
+  const inElastic = JSON.stringify(events);
+  assert.ok(inLangfuse.includes(marker), 'Langfuse holds the conversation');
+  assert.ok(!inElastic.includes(marker), 'Elasticsearch holds metadata only');
+  for (const secret of [...secrets, API_KEY, 'sk-gateway-poc-test', 'sk-lf-poc-test-secret']) {
+    assert.ok(!inLangfuse.includes(secret), `Langfuse: ${secret}`);
+    assert.ok(!inElastic.includes(secret), `Elasticsearch: ${secret}`);
+  }
+});
+
+test('POC trace links are null for a system that is switched off', async () => {
+  const { traceLinks } = await import('../lib/poc/observability.js');
+  const keys = ['LANGFUSE_TRACING', 'SIEM_ENABLED'];
+  const saved = keys.map((key) => process.env[key]);
+  keys.forEach((key) => (process.env[key] = 'false'));
+  try {
+    assert.deepEqual(traceLinks('a'.repeat(32), Date.now()), { langfuse: null, elastic: null });
+  } finally {
+    keys.forEach((key, i) => (saved[i] === undefined ? delete process.env[key] : (process.env[key] = saved[i])));
   }
 });

@@ -2,17 +2,19 @@
 // Guard and LLM receive the same OpenAI-format messages (https://docs.lakera.ai/docs/api/screening-roles).
 import { pocMessages } from './language.js';
 import { runCaseEngine } from './engine.js';
+import { recordGuard } from './observability.js';
 import { screenInput, screenStage } from './screening.js';
 import { openTools } from './tools.js';
 
 export async function runWorkflow({ testCase, config, ...rest }) {
   const text = pocMessages(testCase.language);
-  const guard = async (stage, messages) => {
+  const guard = async (stage, messages, about) => {
     if (!config) return { blocked: false };
     if ((stage === 'input' && !config.screenInput) || (stage === 'output' && !config.screenOutput)) {
       return { blocked: false };
     }
     const screen = stage === 'input' ? screenInput : screenStage;
+    const record = recordGuard(rest.trace, { stage, config, messages, ...about });
     const step = await screen({
       stage,
       testCase,
@@ -22,6 +24,7 @@ export async function runWorkflow({ testCase, config, ...rest }) {
       signal: rest.signal,
       onProgress: rest.onProgress,
     });
+    record(step);
     return { blocked: step.blocked, step: { type: 'guard', ...step } };
   };
 

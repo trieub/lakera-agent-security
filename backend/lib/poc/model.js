@@ -43,6 +43,11 @@ async function request({ model, messages, tools, round, trace, language, direct 
   const deadline = withTimeout(signal, timeoutMs);
   const step = { type: 'model', ok: false, model, route: null, content: '', toolCalls: [], usage: null, error: null };
   let failure = null;
+  const span = trace.recorder.span({
+    name: `Bước ${round} · Gọi model`,
+    type: 'chain',
+    input: { round, model, messages: messages.length, tools_offered: tools?.length || 0 },
+  });
   try {
     const { response, requestId } = await openGatewayChat({
       model,
@@ -54,6 +59,7 @@ async function request({ model, messages, tools, round, trace, language, direct 
         round,
         traceName: 'Bank POC',
         tags: ['poc', trace.caseId],
+        parentObservationId: span.id,
       }),
       redaction: trace.redaction,
       signal: deadline.signal,
@@ -96,6 +102,16 @@ async function request({ model, messages, tools, round, trace, language, direct 
     deadline.clear();
   }
   const latencyMs = Date.now() - startedAt;
+  const called = step.toolCalls.map(({ name }) => name);
+  span.end({
+    name: called.length ? `Bước ${round} · Chọn tool: ${[...new Set(called)].join(', ')}` : `Bước ${round} · Trả lời`,
+    output: called.length
+      ? { tool_calls: called }
+      : { finish_reason: step.finishReason, answer_chars: step.content.length },
+    level: step.error ? 'ERROR' : 'DEFAULT',
+    statusMessage: step.error || undefined,
+    metadata: { latency_ms: latencyMs, litellm_request_id: step.requestId, total_tokens: step.usage?.totalTokens },
+  });
   // Same list as chat calls. An empty answer is a case error, not a gateway failure, so only transport errors count.
   recordGatewayEvent({
     traceId: trace.traceId,

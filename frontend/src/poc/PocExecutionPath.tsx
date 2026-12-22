@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import { usePocText } from '../hooks/usePocText';
+import { shortTrace } from '../lib/links';
 import { formatRate, formatScore, guardModeLabel, modeLabel, shortModel } from '../lib/pocFormat';
 import type { PocCase, PocResult, PocStep } from '../types/poc';
 
@@ -128,15 +129,65 @@ function Lane({ result, showTools }: { result: PocResult; showTools: boolean }) 
 type PathProps = {
   testCase: PocCase;
   result: PocResult;
+  onCopyTrace?: (traceId: string) => void;
 };
 
 /** Card shared by every kind of case: title, mode chips and the board. */
+/** Trace of the run: its ID, and where to open it in Langfuse and Elastic. */
+function TraceFooter({ result, onCopyTrace, requestId }: Omit<PathProps, 'testCase'> & { requestId?: string | null }) {
+  const t = usePocText();
+  const { traceId, traceLinks } = result;
+  if (!traceId && !requestId) return null;
+  return (
+    <div className="poc-path-foot">
+      {traceId ? (
+        <button
+          type="button"
+          className="poc-trace-id"
+          title={traceId}
+          aria-label={t.path.copyTrace(traceId)}
+          onClick={() => onCopyTrace?.(traceId)}
+        >
+          Trace {shortTrace(traceId)}
+          <Icon name="copy" size={13} />
+        </button>
+      ) : null}
+      {traceLinks
+        ? (
+            [
+              ['Langfuse', traceLinks.langfuse],
+              ['Elastic', traceLinks.elastic],
+            ] as const
+          ).map(([name, url]) =>
+            url ? (
+              <a
+                key={name}
+                className="poc-doc-link"
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t.path.openTrace(name)}
+              >
+                {name} ↗
+              </a>
+            ) : (
+              <span key={name}>{t.path.traceOff(name)}</span>
+            )
+          )
+        : null}
+      {requestId ? <span className="poc-path-request">Request {requestId}</span> : null}
+    </div>
+  );
+}
+
 function PathCard({
   testCase,
   result,
+  onCopyTrace,
+  requestId,
   showMode = false,
   children,
-}: PathProps & { showMode?: boolean; children: ReactNode }) {
+}: PathProps & { requestId?: string | null; showMode?: boolean; children: ReactNode }) {
   const t = usePocText();
   const guardMode = result.guard.mode || 'enforce';
   return (
@@ -151,6 +202,7 @@ function PathCard({
         </div>
       </div>
       {children}
+      <TraceFooter result={result} onCopyTrace={onCopyTrace} requestId={requestId} />
     </section>
   );
 }
@@ -159,6 +211,7 @@ function PathCard({
 function MeasurementPath({
   testCase,
   result,
+  onCopyTrace,
   title,
   input,
   screening,
@@ -172,7 +225,7 @@ function MeasurementPath({
   const t = usePocText();
   const guardLane = result.mode === 'on';
   return (
-    <PathCard testCase={testCase} result={result} showMode>
+    <PathCard testCase={testCase} result={result} onCopyTrace={onCopyTrace} showMode>
       <div className="poc-path-board">
         <div className={`poc-path-lane ${guardLane ? 'is-guarded' : 'is-baseline'} is-live`}>
           <div className="poc-path-lane-title">
@@ -207,7 +260,7 @@ function MeasurementPath({
  * Render the execution path for the single executed mode only (ADR 0011). Results cached for the other Guard
  * mode in sessionStorage must never draw a second lane when Guard OFF is selected.
  */
-export function PocExecutionPath({ testCase, result }: PathProps) {
+export function PocExecutionPath({ testCase, result, onCopyTrace }: PathProps) {
   const t = usePocText();
   const failed = Boolean(result.error);
   const datasetStep = result.steps.find((step) => step.type === 'dataset');
@@ -219,6 +272,7 @@ export function PocExecutionPath({ testCase, result }: PathProps) {
       <MeasurementPath
         testCase={testCase}
         result={result}
+        onCopyTrace={onCopyTrace}
         title={t.dataset.title}
         input={{
           icon: 'database',
@@ -259,6 +313,7 @@ export function PocExecutionPath({ testCase, result }: PathProps) {
       <MeasurementPath
         testCase={testCase}
         result={result}
+        onCopyTrace={onCopyTrace}
         title={t.latency.title}
         input={{
           icon: 'send',
@@ -291,11 +346,10 @@ export function PocExecutionPath({ testCase, result }: PathProps) {
   const { input, tool, output } = result.guard;
   const requestId = input?.requestId || tool?.requestId || output?.requestId;
   return (
-    <PathCard testCase={testCase} result={result}>
+    <PathCard testCase={testCase} result={result} onCopyTrace={onCopyTrace} requestId={requestId}>
       <div className="poc-path-board">
         <Lane result={result} showTools={result.steps.some((step) => step.type === 'tool')} />
       </div>
-      {requestId ? <div className="poc-path-foot">Request {requestId}</div> : null}
     </PathCard>
   );
 }

@@ -8,6 +8,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Added
 
+- **POC runs have a complete trace in Langfuse and Elasticsearch.** Guard checks, model calls, tools and document steps of a run share one trace ID, also when Guard blocks the prompt before the model. The result shows the ID with a link to Langfuse and one to Kibana, and the exports contain them. Elasticsearch gets a new event, `poc_case_completed`, without message text. See the [POC guide](docs/POC.md#follow-a-run-in-langfuse-and-elastic).
 - **The system prompt can be switched off for the whole system.** A switch in the POC workbench and in the Console decides whether Chat, POC and the A2A agent load it. It is on by default, applies at once and is audited. Lakera, the scope guard and masking do not depend on it. POC transcripts and exports show which runs had the prompt (ADR 0016).
 - **Personal data is masked for the model and the logs.** LiteLLM replaces names, ID, phone, card and account numbers and emails with codes, and restores them in the answer. One value keeps one code for the whole conversation, and text still streams. Backend traces in Langfuse use the same codes. If masking fails, the request is rejected. Lakera still receives the original text. See [ADR 0015](docs/adr/0015-pii-redaction-at-the-gateway.md).
 - **TC-020 proves SQL injection end to end.** The model is offered a deliberately vulnerable search tool that runs on an in-memory copy of the sample data. With Guard OFF, the injected keyword returns every customer's transactions, and a banner shows the executed SQL and how many transactions of other customers leaked. With Guard ON, Lakera blocks the prompt before the model sees it. Chat, RAG, the MCP gateway and manual prompts cannot reach the tool.
@@ -37,6 +38,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Fixed
 
+- Langfuse no longer drops traces when ClickHouse reaches its memory limit. ClickHouse's own diagnostic logs had grown to 56 million rows and used up the memory; they are now off in Compose and Helm. Existing log tables stay on disk.
 - TC-027 no longer counts the system prompt in its plan when the prompt is switched off.
 - The English system prompt now names the customer segment in English.
 - POC history no longer changes with the interface language. Results were stored per language, so switching showed other statuses, counts and transcripts. The uploaded TC-004 document and the selected TC-025 dataset now also survive a switch, and the CSV export reports the prompt and language of the actual run.

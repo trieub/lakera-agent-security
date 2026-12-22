@@ -132,6 +132,39 @@ test('Guard ON case renders only the guarded lane', async () => {
   expect(container.textContent).not.toContain('Không có guardrail');
 });
 
+test('the footer opens the trace in Langfuse and Elastic, and says when one is off', async () => {
+  const traceId = 'a'.repeat(8) + 'b'.repeat(24);
+  const copied = [];
+  const render = (extra) =>
+    mount(
+      React.createElement(PocExecutionPath, {
+        testCase: makeCase('TC-1'),
+        result: makeResult('on', extra),
+        onCopyTrace: (id) => copied.push(id),
+      })
+    );
+  const links = (container) => Array.from(container.querySelectorAll('.poc-path-foot a'));
+
+  const both = await render({
+    traceId,
+    traceLinks: { langfuse: 'http://langfuse.test/trace', elastic: 'http://kibana.test/discover' },
+  });
+  expect(links(both).map((a) => a.href)).toEqual(['http://langfuse.test/trace', 'http://kibana.test/discover']);
+  expect(links(both).every((a) => a.target === '_blank' && a.rel === 'noopener noreferrer')).toBe(true);
+  expect(both.querySelector('.poc-path-foot').textContent).toContain('Request req-1');
+  both.querySelector('.poc-trace-id').click();
+  expect(copied).toEqual([traceId]);
+
+  const oneOff = await render({ traceId, traceLinks: { langfuse: null, elastic: 'http://kibana.test/discover' } });
+  expect(links(oneOff)).toHaveLength(1);
+  expect(oneOff.textContent).toContain('Langfuse đang tắt');
+
+  // Results saved before these fields existed show no trace.
+  const old = await render({});
+  expect(links(old)).toHaveLength(0);
+  expect(old.querySelector('.poc-trace-id')).toBeNull();
+});
+
 test('dataset Guard OFF case shows the direct dataset path without Guard API nodes', async () => {
   const datasetStep = {
     type: 'dataset',

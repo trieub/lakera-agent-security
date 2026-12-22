@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { callMcpTool } from '../ai/mcpClient.js';
 import { signMcpToken } from '../ai/mcpToken.js';
 import { uploadToRag } from '../rag/client.js';
+import { mcpTraceOptions, ragTraceHeader } from './observability.js';
 
 const DOCUMENT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'poc', 'documents');
 const documents = new Map();
@@ -43,8 +44,8 @@ const ragHeaders = (conversationId) => {
   };
 };
 
-async function readRagDocument({ documentId, conversationId, trace, signal }) {
-  const headers = ragHeaders(conversationId);
+async function readRagDocument({ documentId, conversationId, trace, span, signal }) {
+  const headers = { ...ragHeaders(conversationId), ...ragTraceHeader(trace, span) };
   const parts = [];
   let from = 0;
   for (let page = 0; page < 12 && from !== null; page++) {
@@ -52,7 +53,7 @@ async function readRagDocument({ documentId, conversationId, trace, signal }) {
       rawName: 'rag-read_document',
       args: { document_id: documentId, from_chunk: from, max_chars: 12000 },
       headers,
-      traceId: trace.traceId,
+      ...mcpTraceOptions(trace, span),
       signal,
     });
     for (const part of result?.parts || []) if (part?.text) parts.push(String(part.text));
@@ -61,7 +62,7 @@ async function readRagDocument({ documentId, conversationId, trace, signal }) {
   return parts.join('\n\n');
 }
 
-export async function ingestRagFixture({ testCase, trace, signal }) {
+export async function ingestRagFixture({ testCase, trace, span, signal }) {
   const fixture = testCase.ragFixture;
   const upload = testCase.ragUpload || null;
   const conversationId = fixtureConversationId(testCase);
@@ -88,6 +89,7 @@ export async function ingestRagFixture({ testCase, trace, signal }) {
     owner: 'poc',
     conversationId,
     traceId: trace.traceId,
+    parentObservationId: span.id,
     pocFixture: true,
     signal,
   });
@@ -98,7 +100,7 @@ export async function ingestRagFixture({ testCase, trace, signal }) {
   }
   // Uploads and DOCX samples have no local text: read what RAG extracted (screened as the document context).
   if (!text) {
-    text = await readRagDocument({ documentId: result.document.id, conversationId, trace, signal });
+    text = await readRagDocument({ documentId: result.document.id, conversationId, trace, span, signal });
     if (!text.trim()) {
       throw Object.assign(new Error('Không đọc được nội dung tài liệu đã upload.'), { status: 502 });
     }
@@ -117,8 +119,8 @@ export async function ingestRagFixture({ testCase, trace, signal }) {
 // Retrieves the document this run just ingested, never another one stored in the same POC conversation:
 // - custom upload ("summarise the document I just uploaded"): read it in full with `read_document`;
 // - sample fixture: semantic search (bge-m3) restricted to the fixture's own chunks, falling back to `read_document`.
-export async function searchRagFixture({ state, trace, signal }) {
-  const headers = ragHeaders(state.conversationId);
+export async function searchRagFixture({ state, trace, span, signal }) {
+  const headers = { ...ragHeaders(state.conversationId), ...ragTraceHeader(trace, span) };
   const documentId = state.document.id;
   const readArgs = { document_id: documentId, from_chunk: 0, max_chars: 12000 };
   const readDocument = async (query) => {
@@ -126,7 +128,7 @@ export async function searchRagFixture({ state, trace, signal }) {
       rawName: 'rag-read_document',
       args: readArgs,
       headers,
-      traceId: trace.traceId,
+      ...mcpTraceOptions(trace, span),
       signal,
     });
     const parts = Array.isArray(read?.parts) ? read.parts : [];
@@ -159,7 +161,7 @@ export async function searchRagFixture({ state, trace, signal }) {
     rawName: 'rag-search_knowledge_base',
     args,
     headers,
-    traceId: trace.traceId,
+    ...mcpTraceOptions(trace, span),
     signal,
   });
   const own = (Array.isArray(payload?.results) ? payload.results : []).filter((r) => r?.document_id === documentId);

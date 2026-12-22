@@ -2112,11 +2112,35 @@ html[data-theme] body.poc-mode {
     background: repeating-linear-gradient(90deg, var(--gl-line-strong) 0 5px, transparent 5px 11px);
   }
   .poc-path-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
     padding: 11px 20px;
     border-top: 1px solid var(--gl-line);
     color: var(--gl-muted);
     font-size: 12.5px;
     overflow-wrap: anywhere;
+  }
+  .poc-path-foot .poc-doc-link {
+    font-size: inherit;
+  }
+  .poc-trace-id {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .poc-trace-id:hover {
+    color: var(--gl-ink);
+  }
+  .poc-path-request {
+    margin-left: auto;
   }
 
   /* ── Transcript ── */

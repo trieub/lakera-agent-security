@@ -380,6 +380,10 @@ export type PocResult = {
   manualPrompt?: string | null;
   startedAt: string;
   durationMs: number;
+  /** Trace shared by Langfuse, Elasticsearch, LiteLLM and RAG; absent in results saved by older versions. */
+  traceId?: string;
+  /** Where to open the trace; null when that system is switched off. */
+  traceLinks?: { langfuse: string | null; elastic: string | null };
   steps: PocStep[];
   guard: PocGuard;
   model: PocModelResult;

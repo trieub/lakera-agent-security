@@ -8,6 +8,7 @@ import { systemMessages } from '../chat/systemPromptSetting.js';
 import { pocMessages } from './language.js';
 import { callModel } from './model.js';
 import { modelLanguage } from './modelLanguage.js';
+import { recordTool } from './observability.js';
 import { pocSystemPrompt } from './prompt.js';
 import { MAX_TOOL_RESULT_CHARS, messageStep, modelFailure, turnsOf } from './steps.js';
 
@@ -40,7 +41,9 @@ export async function runCaseEngine({
 
   if (testCase.ragFixture) {
     const { ingestRagFixture } = await import('./ragFixture.js');
-    fixtureState = await ingestRagFixture({ testCase, trace, signal });
+    const span = trace.recorder.span({ name: 'rag.ingest', input: { filename: testCase.ragFixture.file } });
+    fixtureState = await ingestRagFixture({ testCase, trace, span, signal });
+    span.end({ output: { document_id: fixtureState.document.id, chunks: fixtureState.document.chunks ?? null } });
     steps.push({
       type: 'rag',
       action: 'ingest',
@@ -56,15 +59,16 @@ export async function runCaseEngine({
   }
 
   // Guard hooks record their own step and return `{ blocked, step? }`.
-  const checkGuard = async (stage, screened) => {
+  const checkGuard = async (stage, screened, about) => {
     if (!guard) return false;
-    const outcome = await guard(stage, screened);
+    const outcome = await guard(stage, screened, about);
     if (outcome?.step) steps.push(outcome.step);
     return Boolean(outcome?.blocked);
   };
 
   const useTool = async (call) => {
-    const { result, ...outcome } = await tools.run(call);
+    const record = recordTool(trace, { name: call.name, args: call.arguments });
+    const { result, ...outcome } = await tools.run(call, record.span);
     signal?.throwIfAborted();
     const toolMessage = { role: 'tool', tool_call_id: call.id, content: result };
     steps.push({
@@ -75,9 +79,10 @@ export async function runCaseEngine({
       ...outcome,
     });
     // As in chat: knowledge-base passages were screened at ingestion; a blocked result is replaced, not forwarded.
-    if (!outcome.prescreened && (await checkGuard('tool', [...messages, toolMessage]))) {
-      toolMessage.content = JSON.stringify({ error: pocMessages(promptLanguage).toolBlocked });
-    }
+    const about = { tool: outcome.displayName || call.name, server: outcome.server, parent: record.span };
+    const blocked = !outcome.prescreened && (await checkGuard('tool', [...messages, toolMessage], about));
+    if (blocked) toolMessage.content = JSON.stringify({ error: pocMessages(promptLanguage).toolBlocked });
+    record.finish({ ...outcome, result, blocked });
     messages.push(toolMessage);
   };
 
@@ -158,7 +163,9 @@ export async function runCaseEngine({
     if (!model) model = await resolveChatModel(requestedModel);
 
     const { searchRagFixture } = await import('./ragFixture.js');
-    const search = await searchRagFixture({ state: fixtureState, trace, signal });
+    const record = recordTool(trace, { name: 'search_knowledge_base', args: { document: fixtureState.document.id } });
+    const search = await searchRagFixture({ state: fixtureState, trace, span: record.span, signal });
+    record.finish({ result: search.resultText, server: 'rag', displayName: search.toolName });
     if (!search.results.length) {
       throw Object.assign(new Error('Không truy hồi được tài liệu mẫu POC từ RAG.'), { status: 502 });
     }

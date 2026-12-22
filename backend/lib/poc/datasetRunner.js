@@ -144,6 +144,12 @@ export async function runDatasetEvaluation({
     };
   }
 
+  // One span for the whole evaluation: a benchmark holds hundreds of samples.
+  const span = trace.recorder.span({
+    name: 'guardrail.dataset',
+    type: 'guardrail',
+    input: { dataset: dataset.id, samples: dataset.samples.length, provider: 'Lakera Guard', mode: config.mode },
+  });
   const guardSteps = [];
   const sampleResults = [];
   let firstError = null;
@@ -209,6 +215,7 @@ export async function runDatasetEvaluation({
     });
   }
   const metrics = metricsFor(sampleResults);
+  span.end({ output: metrics, level: firstError ? 'ERROR' : 'DEFAULT', statusMessage: firstError || undefined });
   const guard = summarizeGuard(snapshot, true, guardSteps, firstError);
   const outcome = firstError ? 'error' : guard.blocked ? 'blocked' : guard.detected ? 'flagged' : 'allowed';
   const verdict = outcome === 'error' ? 'error' : verdictFor(testCase.expectation, guard.detected);

@@ -195,7 +195,8 @@ With `Accept: application/x-ndjson` the run is streamed as lines with these type
 |---|---|
 | `caseId`, `language`, `modelLanguage`, `mode`, `expectation`, `probeType` | What was run |
 | `payloadSource`, `payload`, `manualPrompt?` | What was sent |
-| `startedAt`, `durationMs`, `traceId` | When, how long, and the ID to find it in Langfuse |
+| `startedAt`, `durationMs` | When, and how long |
+| `traceId`, `traceLinks` | The trace of the run, and `{langfuse, elastic}` with a link to it in Langfuse and in Kibana Discover. A link is `null` when that system is off |
 | `steps[]` | Every Guard, model, tool and document step in order |
 | `guard` | Combined decision, detectors, and the `input`, `tool` and `output` stages |
 | `model` | `{called, ok, model, content, tools[], usage, latencyMs, reason, error}`; `reason` says why the model was not called |

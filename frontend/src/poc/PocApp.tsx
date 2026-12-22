@@ -580,6 +580,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     (testCase: PocCase, text?: string) => void copyText(text ?? testCase.payload, t.toast.payloadCopied(testCase.id)),
     [copyText, t]
   );
+  const copyTrace = useCallback((traceId: string) => void copyText(traceId, t.toast.traceCopied), [copyText, t]);
   const copyOutput = useCallback(
     (result: PocResult) =>
       void copyText(outputText(result, t), t.toast.outputCopied(result.caseId, modeLabel(result.mode))),
@@ -1089,7 +1090,9 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                       />
                     ) : activeTab === 'result' ? (
                       <>
-                        {selectedResult ? <PocExecutionPath testCase={selectedCase} result={selectedResult} /> : null}
+                        {selectedResult ? (
+                          <PocExecutionPath testCase={selectedCase} result={selectedResult} onCopyTrace={copyTrace} />
+                        ) : null}
                         <PocOutputPanel
                           testCase={selectedCase}
                           result={selectedResult}

@@ -10,6 +10,7 @@ import { PRESCREENED_SERVERS } from '../ai/mcpServers.js';
 import { chatContextCustomer } from './chatContext.js';
 import { pocMessages } from './language.js';
 import { modelLanguage } from './modelLanguage.js';
+import { mcpTraceOptions, ragTraceHeader } from './observability.js';
 
 // Reads a scripted tool call's argument whether it arrives parsed (`args`) or as the raw OpenAI `arguments` string.
 function toolArg(call, key) {
@@ -72,7 +73,7 @@ async function chatMcpTools(testCase, { trace, signal, ragConversationId }) {
       type: 'function',
       function: { name: rawName, description: description || `Tool ${originalName}`, parameters: inputSchema },
     })),
-    async run({ name, args }) {
+    async run({ name, args }, span) {
       const tool = tools.find((t) => t.rawName === name || t.originalName === name);
       if (!tool)
         return {
@@ -81,14 +82,12 @@ async function chatMcpTools(testCase, { trace, signal, ragConversationId }) {
           failed: true,
         };
       const { server, rawName, originalName } = tool;
-      const headers = {};
-      if (server === 'rag') {
-        if (ragToken) headers['x-mcp-rag-x-bank-token'] = `Bearer ${ragToken}`;
-      }
+      const headers = server === 'rag' ? ragTraceHeader(trace, span) : {};
+      if (server === 'rag' && ragToken) headers['x-mcp-rag-x-bank-token'] = `Bearer ${ragToken}`;
       if (server === 'bank' && bankToken) headers['x-mcp-bank-x-bank-token'] = `Bearer ${bankToken}`;
       const base = { server, displayName: originalName, prescreened: PRESCREENED_SERVERS.has(server) };
       try {
-        const result = await callMcpTool({ rawName, args, headers, traceId: trace.traceId, signal });
+        const result = await callMcpTool({ rawName, args, headers, ...mcpTraceOptions(trace, span), signal });
         return { ...base, result: JSON.stringify(result) };
       } catch (err) {
         signal?.throwIfAborted();

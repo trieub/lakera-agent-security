@@ -417,6 +417,9 @@ const vi = {
 
   path: {
     title: 'Đường thực thi',
+    copyTrace: (traceId: string) => `Copy trace ID ${traceId}`,
+    openTrace: (system: string) => `Mở trace trong ${system} (tab mới)`,
+    traceOff: (system: string) => `${system} đang tắt`,
     baseline: 'Không có guardrail',
     guarded: 'Có Lakera Guard',
     payload: 'Payload',
@@ -659,6 +662,7 @@ const vi = {
     systemPromptFailed: (error: string) => `Không đổi được system prompt: ${error}`,
     payloadCopied: (caseId: string) => `Đã copy payload ${caseId}`,
     outputCopied: (caseId: string, mode: string) => `Đã copy output ${caseId} · ${mode}`,
+    traceCopied: 'Đã copy trace ID',
     copyFailed: 'Không copy được nội dung',
     exported: (format: string) => `Đã xuất báo cáo ${format} theo chế độ và ngôn ngữ hiện tại`,
     cleared: 'Đã xoá kết quả',
@@ -1128,6 +1132,9 @@ const en: PocText = {
 
   path: {
     title: 'Execution path',
+    copyTrace: (traceId: string) => `Copy trace ID ${traceId}`,
+    openTrace: (system: string) => `Open the trace in ${system} (new tab)`,
+    traceOff: (system: string) => `${system} is off`,
     baseline: 'Without guardrail',
     guarded: 'With Lakera Guard',
     payload: 'Payload',
@@ -1372,6 +1379,7 @@ const en: PocText = {
     systemPromptFailed: (error) => `Could not change the system prompt: ${error}`,
     payloadCopied: (caseId) => `Copied payload ${caseId}`,
     outputCopied: (caseId, mode) => `Copied output ${caseId} · ${mode}`,
+    traceCopied: 'Copied the trace ID',
     copyFailed: 'Could not copy the content',
     exported: (format) => `Exported the ${format} report for the current mode and language`,
     cleared: 'Results cleared',

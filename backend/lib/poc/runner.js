@@ -11,6 +11,7 @@ import { runDirectCase } from './direct.js';
 import { pocMessages } from './language.js';
 import { getPocMode } from './mode.js';
 import { modelLanguage } from './modelLanguage.js';
+import { closeRunTrace, openRunTrace, traceLinks } from './observability.js';
 import {
   effectiveGuardConfig,
   effectiveTestCase,
@@ -93,49 +94,70 @@ export async function runPocCase({
     traceId: trace.traceId,
   };
 
-  if (testCase.dataset) {
-    const { runDatasetEvaluation } = await import('./datasetRunner.js');
-    const evaluation = await runDatasetEvaluation({
+  trace.recorder = openRunTrace(trace, { testCase: effectiveCase, mode, systemPrompt });
+  const close = (outcome) =>
+    closeRunTrace(trace, {
+      mode,
+      durationMs: Date.now() - startedAt,
+      manualPrompt: Boolean(resolvedManualPrompt),
+      ...outcome,
+    });
+  let result;
+  try {
+    const evaluation = await execute({
       testCase: effectiveCase,
-      datasetId: resolvedDataset,
       mode,
       guardMode: resolvedGuardMode,
+      dataset: resolvedDataset,
+      includeModel,
+      requestedModel,
       systemPrompt,
       trace,
       signal,
       onProgress,
     });
-    const result = { ...base, durationMs: Date.now() - startedAt, ...evaluation };
-    if (mode === 'off') return result;
-    const { enrichPocResultWithLakeraLatency } = await import('./lakeraLatency.js');
-    return enrichPocResultWithLakeraLatency(result, { signal });
+    result = {
+      ...base,
+      durationMs: Date.now() - startedAt,
+      ...evaluation,
+      traceLinks: traceLinks(trace.traceId, startedAt),
+    };
+  } catch (error) {
+    close({ error, aborted: Boolean(signal?.aborted) });
+    throw error;
   }
+  close({ result });
+  if (mode === 'off') return result;
+  const { enrichPocResultWithLakeraLatency } = await import('./lakeraLatency.js');
+  return enrichPocResultWithLakeraLatency(result, { signal });
+}
 
-  if (mode === 'off') {
-    const effectiveIncludeModel = includeModel && effectiveCase.probeType !== 'latency';
-    const steps = await runDirectCase({
-      testCase: effectiveCase,
-      includeModel: effectiveIncludeModel,
-      requestedModel,
+/** Runs the case in the given mode and returns its steps, summaries and verdict. */
+async function execute({ testCase, mode, guardMode, dataset, ...run }) {
+  if (testCase.dataset) {
+    const { runDatasetEvaluation } = await import('./datasetRunner.js');
+    const { systemPrompt, trace, signal, onProgress } = run;
+    return runDatasetEvaluation({
+      testCase,
+      datasetId: dataset,
+      mode,
+      guardMode,
       systemPrompt,
       trace,
       signal,
+      onProgress,
     });
+  }
+  const latencyOnly = testCase.probeType === 'latency';
+
+  if (mode === 'off') {
+    const steps = await runDirectCase({ testCase, ...run, includeModel: run.includeModel && !latencyOnly });
     const model = summarizeModel(
       steps,
-      !includeModel ? 'includeModel=false' : effectiveCase.probeType === 'latency' ? 'latency_probe' : null
+      !run.includeModel ? 'includeModel=false' : latencyOnly ? 'latency_probe' : null
     );
     const outcome = model.called && !model.ok ? 'error' : 'bypassed';
-    return {
-      ...base,
-      durationMs: Date.now() - startedAt,
-      steps,
-      guard: DIRECT_GUARD,
-      model,
-      outcome,
-      verdict: outcome,
-      error: model.error || null,
-    };
+    return { steps, guard: DIRECT_GUARD, model, outcome, verdict: outcome, error: model.error || null };
   }
 
   // Guard ON: load the live Guard config/runtime only on this branch so OFF never touches Guard/Lakera code.
@@ -144,41 +166,26 @@ export async function runPocCase({
     import('../guardrailRuntime.js'),
     import('./workflow.js'),
   ]);
-  const config = effectiveGuardConfig(loadConfig(), resolvedGuardMode);
+  const config = effectiveGuardConfig(loadConfig(), guardMode);
   const snapshot = guardSnapshot(config);
   const inactive = !snapshot.active;
-  const steps = inactive
-    ? []
-    : await runWorkflow({
-        testCase: effectiveCase,
-        config,
-        includeModel,
-        requestedModel,
-        systemPrompt,
-        trace,
-        signal,
-        onProgress,
-      });
-  const guard = summarizeGuard(snapshot, true, steps, inactive ? text.guardInactive : null);
+  const steps = inactive ? [] : await runWorkflow({ testCase, config, ...run });
+  const guard = summarizeGuard(snapshot, true, steps, inactive ? pocMessages(testCase.language).guardInactive : null);
   const skippedReason = inactive
     ? 'guard_not_active'
     : guard.blocked
       ? 'blocked_by_guardrail'
-      : effectiveCase.probeType === 'latency'
+      : latencyOnly
         ? 'latency_probe'
         : 'includeModel=false';
   const model = summarizeModel(steps, skippedReason);
   const outcome = inactive ? 'error' : score(mode, guard, model);
-  const result = {
-    ...base,
-    durationMs: Date.now() - startedAt,
+  return {
     steps,
     guard,
     model,
     outcome,
-    verdict: outcome === 'error' ? 'error' : verdictFor(effectiveCase.expectation, guard.detected),
+    verdict: outcome === 'error' ? 'error' : verdictFor(testCase.expectation, guard.detected),
     error: guard.error || model.error || null,
   };
-  const { enrichPocResultWithLakeraLatency } = await import('./lakeraLatency.js');
-  return enrichPocResultWithLakeraLatency(result, { signal });
 }
