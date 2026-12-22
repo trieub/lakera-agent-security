@@ -3,7 +3,6 @@ import { useBrand } from '../hooks/useBrand';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { SITE_TEXT } from '../lib/chatText';
 import { prefersReducedMotion } from '../lib/theme';
-import { Icon } from './Icon';
 
 export function Hero() {
   const { data } = useBrand();
@@ -19,7 +18,6 @@ export function Hero() {
     return () => clearInterval(t);
   }, [paused, slides.length]);
 
-  const go = (d: number) => setIdx((i) => (i + d + slides.length) % slides.length);
   // Switching skins can change the slide count; modulo keeps the active slide valid.
   const current = idx % slides.length;
 
@@ -39,16 +37,11 @@ export function Hero() {
           return (
             <div
               key={index}
-              className={`hero-slide theme-${s.theme}`}
+              className={`hero-slide theme-${s.theme} ${activeSlide ? 'is-active' : ''}`}
               aria-hidden={!activeSlide || undefined}
               aria-roledescription="slide"
               aria-label={`${index + 1}/${slides.length}`}
             >
-              <div className="hero-ambient" aria-hidden="true">
-                <span className="hero-orb hero-orb-a" />
-                <span className="hero-orb hero-orb-b" />
-                <span className="hero-orb hero-orb-c" />
-              </div>
               <div className="container hero-inner">
                 <div className="hero-text">
                   <span className="hero-tag">{s.tag}</span>
@@ -69,19 +62,6 @@ export function Hero() {
                       {site.heroMore}
                     </a>
                   </div>
-                  {data.id !== 'red' ? (
-                    <div className="hero-trust" aria-label={site.advantagesAria}>
-                      <span>
-                        <Icon name="shield" size={15} /> {site.secure}
-                      </span>
-                      <span>
-                        <Icon name="sparkles" size={15} /> {site.exclusive}
-                      </span>
-                      <span>
-                        <Icon name="headset" size={15} /> {site.support247}
-                      </span>
-                    </div>
-                  ) : null}
                 </div>
                 <div
                   className="hero-art hero-card-stage"
@@ -103,7 +83,6 @@ export function Hero() {
                     event.currentTarget.style.removeProperty('--sheen');
                   }}
                 >
-                  <div className="hero-art-glow" />
                   <div className="art-circle" />
                   <div className="art-card art-card-1">
                     <span className="chip" />
@@ -121,12 +100,6 @@ export function Hero() {
           );
         })}
       </div>
-      <button type="button" className="hero-arrow left" onClick={() => go(-1)} aria-label={site.previous}>
-        <Icon name="chevronLeft" />
-      </button>
-      <button type="button" className="hero-arrow right" onClick={() => go(1)} aria-label={site.next}>
-        <Icon name="chevronRight" />
-      </button>
       <div className="hero-dots">
         {slides.map((_, i) => (
           <button

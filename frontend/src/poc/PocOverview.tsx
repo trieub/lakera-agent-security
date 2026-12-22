@@ -24,7 +24,8 @@ type Stats = ReturnType<typeof pocStats>;
 
 const RECENT_LIMIT = 8;
 
-// Thin, broken planetary ring system around the verdict gauge: back half behind the disc, front half over it.
+// Thin, broken ring system around the verdict gauge: back half behind the disc, front half over it. Still on purpose,
+// the canvas stream is the only thing that moves here.
 const PLANET_RINGS = [
   {
     radius: 158,
@@ -91,38 +92,6 @@ const PLANET_RINGS = [
   },
 ] as const;
 
-// A few scattered four-point glints and dust specks drifting around the rings.
-const SPARKLE_PATH =
-  'M0 -1 C0.12 -0.24 0.24 -0.12 1 0 C0.24 0.12 0.12 0.24 0 1 C-0.12 0.24 -0.24 0.12 -1 0 C-0.24 -0.12 -0.12 -0.24 0 -1 Z';
-
-const PLANET_SPARKLES: readonly {
-  x: number;
-  y: number;
-  size: number;
-  tone: 'bright' | 'mid' | 'soft';
-  dur: number;
-  delay: number;
-  dot?: boolean;
-}[] = [
-  { x: 37.6, y: 97.2, size: 3.2, tone: 'bright', dur: 6.2, delay: -5.4 },
-  { x: 64.3, y: 145.6, size: 3.6, tone: 'mid', dur: 5.9, delay: -2.0 },
-  { x: 295.6, y: 26.1, size: 3.4, tone: 'soft', dur: 5.5, delay: -5.5 },
-  { x: 27.1, y: 136.2, size: 3.6, tone: 'mid', dur: 4.4, delay: -1.7 },
-  { x: 289.5, y: 53.9, size: 3.5, tone: 'mid', dur: 4.4, delay: -1.9 },
-  { x: 263.1, y: 116.7, size: 1.9, tone: 'bright', dur: 5.1, delay: -5.3, dot: true },
-  { x: 251.3, y: 45.1, size: 3.7, tone: 'bright', dur: 4.9, delay: -2.4 },
-  { x: 298.5, y: 94.2, size: 3.3, tone: 'soft', dur: 4.7, delay: -5.7 },
-  { x: 321.5, y: 76.8, size: 1.8, tone: 'mid', dur: 6.1, delay: -4.1, dot: true },
-  { x: 71.2, y: 97.0, size: 3.6, tone: 'bright', dur: 4.1, delay: -5.0 },
-  { x: 271.6, y: 84.6, size: 1.7, tone: 'bright', dur: 4.9, delay: -1.3, dot: true },
-  { x: 320.2, y: 44.4, size: 1.9, tone: 'bright', dur: 3.8, delay: -1.9, dot: true },
-  { x: 89.5, y: 159.2, size: 3.0, tone: 'bright', dur: 5.4, delay: -2.6 },
-  { x: 78.2, y: 67.6, size: 2.8, tone: 'soft', dur: 3.8, delay: -0.9 },
-  { x: 112.0, y: 25.0, size: 1.8, tone: 'mid', dur: 5.8, delay: -3.2, dot: true },
-  { x: 232.0, y: 27.0, size: 2.8, tone: 'soft', dur: 4.6, delay: -4.4 },
-  { x: 242.0, y: 147.0, size: 2.6, tone: 'mid', dur: 5.2, delay: -1.5 },
-];
-
 function PlanetRings({ layer, clipId }: { layer: 'back' | 'front'; clipId: string }) {
   const front = layer === 'front';
   return (
@@ -134,7 +103,7 @@ function PlanetRings({ layer, clipId }: { layer: 'back' | 'front'; clipId: strin
       </defs>
       <g clipPath={`url(#${clipId})`}>
         <g transform="translate(170 95) rotate(-14) scale(1 0.27)">
-          <g className="poc-ring-spin">
+          <g>
             {PLANET_RINGS.map((band) => (
               <circle
                 key={band.radius}
@@ -150,30 +119,6 @@ function PlanetRings({ layer, clipId }: { layer: 'back' | 'front'; clipId: strin
           </g>
         </g>
       </g>
-      {front ? (
-        <g className="poc-planet-sparkles">
-          {PLANET_SPARKLES.map((sparkle) => (
-            <g
-              key={`${sparkle.x}-${sparkle.y}`}
-              transform={`translate(${sparkle.x} ${sparkle.y}) scale(${sparkle.size})`}
-            >
-              {sparkle.dot ? (
-                <circle
-                  className={`poc-sparkle is-dot is-${sparkle.tone}`}
-                  r="0.62"
-                  style={{ '--spark-dur': `${sparkle.dur}s`, '--spark-delay': `${sparkle.delay}s` } as CSSProperties}
-                />
-              ) : (
-                <path
-                  className={`poc-sparkle is-${sparkle.tone}`}
-                  d={SPARKLE_PATH}
-                  style={{ '--spark-dur': `${sparkle.dur}s`, '--spark-delay': `${sparkle.delay}s` } as CSSProperties}
-                />
-              )}
-            </g>
-          ))}
-        </g>
-      ) : null}
     </svg>
   );
 }
@@ -303,14 +248,16 @@ export function PocOverview({
           {controls}
         </div>
         <div className="poc-page-actions">
-          <div className="poc-btn-group">
-            <button type="button" className="poc-btn" onClick={onExportCsv}>
-              <Icon name="download" size={15} /> CSV
-            </button>
-            <button type="button" className="poc-btn" onClick={onExportJson}>
-              <Icon name="download" size={15} /> JSON
-            </button>
-          </div>
+          {recent.length ? (
+            <div className="poc-btn-group">
+              <button type="button" className="poc-btn" onClick={onExportCsv}>
+                <Icon name="download" size={15} /> CSV
+              </button>
+              <button type="button" className="poc-btn" onClick={onExportJson}>
+                <Icon name="download" size={15} /> JSON
+              </button>
+            </div>
+          ) : null}
           {running ? (
             <button type="button" className="poc-btn danger" onClick={onStop} disabled={progress?.phase === 'stopping'}>
               <Icon name="stop" size={15} /> {t.command.stop}
@@ -327,11 +274,6 @@ export function PocOverview({
         className={`poc-panel poc-control ${flowActive ? 'is-active' : ''}`}
         aria-label={t.overview.controlPlane}
       >
-        <div className="poc-panel-head">
-          <div className="poc-control-title">
-            <h2>{t.overview.controlPlane}</h2>
-          </div>
-        </div>
         <div
           className="poc-control-body"
           style={
@@ -410,10 +352,10 @@ export function PocOverview({
             ))}
           </ul>
         </div>
-        <PocStats meta={meta} runnable={runnable} stats={stats} insights={insights} />
+        <PocStats meta={meta} stats={stats} insights={insights} />
       </section>
 
-      <div className="poc-overview-cols">
+      <div className={`poc-overview-cols ${recent.length ? '' : 'is-single'}`}>
         <section className="poc-panel" aria-label={t.overview.categories}>
           <div className="poc-panel-head">
             <h2>{t.overview.categories}</h2>
@@ -457,11 +399,11 @@ export function PocOverview({
           </div>
         </section>
 
-        <section className="poc-panel" aria-label={t.overview.latest}>
-          <div className="poc-panel-head">
-            <h2>{t.overview.latest}</h2>
-          </div>
-          {recent.length ? (
+        {recent.length ? (
+          <section className="poc-panel" aria-label={t.overview.latest}>
+            <div className="poc-panel-head">
+              <h2>{t.overview.latest}</h2>
+            </div>
             <div className="poc-latest-list">
               {recent.map(({ testCase, result }, index) => (
                 <button
@@ -479,10 +421,8 @@ export function PocOverview({
                 </button>
               ))}
             </div>
-          ) : (
-            <p className="poc-overview-empty">{t.overview.noResults}</p>
-          )}
-        </section>
+          </section>
+        ) : null}
       </div>
     </div>
   );

@@ -7,3 +7,5 @@ data/rag
 data/conversations
 test
 scripts
+*.log
+**/.DS_Store

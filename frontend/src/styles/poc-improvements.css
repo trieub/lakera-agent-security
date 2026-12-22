@@ -19,12 +19,6 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.poc-dataset-option {
-  transition:
-    transform var(--motion-fast) var(--ease-standard),
-    border-color var(--motion-fast) var(--ease-standard),
-    box-shadow var(--motion-fast) var(--ease-standard);
-}
 .poc-dataset-option:hover:not(:disabled) {
   transform: translateY(-1px);
 }
@@ -78,9 +72,6 @@
   background: var(--success);
   opacity: 0.7;
 }
-.poc-dataset-detail {
-  gap: 10px;
-}
 .poc-dataset-sample {
   content-visibility: auto;
   contain-intrinsic-size: auto 140px;
@@ -105,11 +96,7 @@
 }
 .poc-dataset-selection {
   margin: 0;
-  padding: 7px 9px;
-  border: 1px dashed var(--border-subtle);
-  border-radius: 9px;
-  background: var(--surface-1);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--gl-muted, var(--text-muted));
 }
@@ -130,8 +117,6 @@
 }
 .poc-dataset-metrics {
   display: grid;
-  gap: 10px;
-  padding: 12px;
   border: 1px solid var(--gl-line, var(--border-subtle));
   border-radius: 14px;
   background: var(--gl-panel-2, var(--surface-1));
@@ -311,11 +296,6 @@
   gap: 10px;
   flex-wrap: wrap;
 }
-.poc-dataset-sample {
-  transition:
-    border-color var(--motion-fast) var(--ease-standard),
-    background-color var(--motion-fast) var(--ease-standard);
-}
 .poc-dataset-sample:hover {
   border-color: var(--border-strong);
 }
@@ -352,12 +332,9 @@
 /* ---------- TC-026 tuning workbench ---------- */
 .poc-tuning-panel {
   display: grid;
-  gap: 14px;
 }
 .poc-tuning-card {
   display: grid;
-  gap: 10px;
-  padding: 14px 16px;
   border: 1px solid var(--gl-line, var(--border-subtle));
   border-radius: 16px;
   background: var(--gl-panel, var(--surface-0));
@@ -372,7 +349,6 @@
 }
 .poc-tuning-card-head strong {
   display: block;
-  font-size: 14px;
 }
 .poc-tuning-card-head .poc-note {
   margin: 3px 0 0;
@@ -555,9 +531,6 @@
   margin: 0;
   padding-left: 18px;
   display: grid;
-  gap: 5px;
-  font-size: 13px;
-  line-height: 1.55;
   color: var(--gl-ink, var(--text-primary));
 }
 .poc-tuning-checklist li::marker {
@@ -671,26 +644,14 @@ html[data-theme] body.poc-mode .poc-latency-reference tbody tr.is-applicable {
 /* ---------- organization dataset import & streaming (TC-025/TC-027) ---------- */
 .poc-org-import {
   display: grid;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 13px;
-  background: var(--surface-0);
 }
 .poc-org-import-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
   flex-wrap: wrap;
 }
 .poc-org-import-head > div {
   display: grid;
   gap: 3px;
   min-width: 0;
-}
-.poc-org-import-head strong {
-  font-size: 13.5px;
 }
 .poc-org-import-head .poc-note {
   margin: 0;
@@ -769,7 +730,6 @@ html[data-theme] body.poc-mode .poc-latency-reference tbody tr.is-applicable {
   font-weight: 600;
   color: var(--brand-primary-strong);
 }
-.poc-dataset-summary-title,
 .poc-dataset-summary-actions {
   display: flex;
   align-items: center;
@@ -833,8 +793,6 @@ html[data-theme] body.poc-mode .poc-latency-reference tbody tr.is-applicable {
 }
 .poc-platform-card {
   display: grid;
-  gap: 10px;
-  padding: 13px;
   border: 1px solid var(--border-subtle);
   border-radius: 14px;
   background: var(--surface-0);
@@ -1184,9 +1142,6 @@ html[data-theme='light'] body.poc-mode .poc-palette-backdrop {
 }
 
 /* ---------- TC-025 compact dataset workbench (refined layout) ---------- */
-.poc-dataset-card {
-  gap: 12px;
-}
 .poc-dataset-options {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
@@ -1276,28 +1231,6 @@ html[data-theme='light'] body.poc-mode .poc-palette-backdrop {
   padding: 13px 14px;
   border-radius: 14px;
   background: var(--surface-0);
-}
-.poc-dataset-summary-title {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  min-width: 0;
-}
-.poc-dataset-summary-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 26px;
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  background: var(--surface-1);
-  color: var(--brand-primary);
-}
-.poc-dataset-summary-title strong {
-  font-size: 14.5px;
-  line-height: 1.35;
 }
 .poc-dataset-description {
   margin: 0;
@@ -1405,7 +1338,6 @@ html[data-theme='light'] body.poc-mode .poc-palette-backdrop {
   font-size: 11.5px;
 }
 .poc-dataset-samples {
-  max-height: 480px;
   gap: 8px;
   padding-right: 2px;
   scrollbar-gutter: stable;

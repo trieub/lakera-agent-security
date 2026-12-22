@@ -1,6 +1,7 @@
 // Unit/integration tests for the Node.js frontend edge server (static SPA + streaming API proxy).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
@@ -33,6 +34,10 @@ before(async () => {
   writeFileSync(path.join(tmp, 'dist', 'assets', 'App-abc.js'), 'import{a}from"./shared-1.js";a();');
   writeFileSync(path.join(tmp, 'dist', 'assets', 'App-abc.css'), 'body{}');
   writeFileSync(path.join(tmp, 'dist', 'assets', 'PocApp-def.js'), 'export{};');
+  // Build output with ready-made copies; different text shows which one is sent.
+  writeFileSync(path.join(tmp, 'dist', 'assets', 'ready.css'), 'raw{}');
+  writeFileSync(path.join(tmp, 'dist', 'assets', 'ready.css.br'), brotliCompressSync('from-br{}'));
+  writeFileSync(path.join(tmp, 'dist', 'assets', 'ready.css.gz'), gzipSync('from-gz{}'));
   writeFileSync(path.join(tmp, 'dist', 'boot.js'), '/* boot */');
   mkdirSync(path.join(tmp, 'dist', 'fonts'), { recursive: true });
   writeFileSync(path.join(tmp, 'dist', 'fonts', 'test.woff2'), Buffer.from('wOF2'));
@@ -100,6 +105,16 @@ after(async () => {
   }
   await new Promise((r) => backend?.close(r));
   rmSync(tmp, { recursive: true, force: true });
+});
+
+test('frontend server: sends the copies compressed at build time from the first request', async () => {
+  const get = async (encoding) => {
+    const res = await fetch(`${frontendUrl}/assets/ready.css`, { headers: { 'Accept-Encoding': encoding } });
+    return [res.headers.get('content-encoding'), await res.text()];
+  };
+  assert.deepEqual(await get('gzip, br'), ['br', 'from-br{}']);
+  assert.deepEqual(await get('gzip'), ['gzip', 'from-gz{}']);
+  assert.deepEqual(await get('identity'), [null, 'raw{}']);
 });
 
 test('frontend server: serves SPA fallback, assets, and security headers', async () => {

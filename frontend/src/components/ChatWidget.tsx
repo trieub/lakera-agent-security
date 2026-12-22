@@ -69,21 +69,6 @@ function readStoredSession(): DemoSession | null {
   return null;
 }
 
-const storageFlag = (key: string) => {
-  try {
-    return sessionStorage.getItem(key) === '1';
-  } catch {
-    return false;
-  }
-};
-const setStorageFlag = (key: string) => {
-  try {
-    sessionStorage.setItem(key, '1');
-  } catch {
-    /* ignore */
-  }
-};
-
 const newConversationId = () =>
   typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
@@ -123,7 +108,6 @@ export function ChatWidget() {
   const [customers, setCustomers] = useState<DemoCustomer[]>([]);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [atBottom, setAtBottom] = useState(true);
-  const [teaser, setTeaser] = useState(false);
   const [session, setSession] = useState<DemoSession | null>(readStoredSession);
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -188,20 +172,7 @@ export function ChatWidget() {
     }
   };
 
-  // Lời mời chủ động trên nút chat (một lần mỗi phiên trình duyệt), như widget chat ngân hàng thật.
-  useEffect(() => {
-    if (open || storageFlag(STORAGE_KEYS.teaser)) return;
-    const t = window.setTimeout(() => setTeaser(true), 3500);
-    return () => window.clearTimeout(t);
-  }, [open]);
-  const dismissTeaser = () => {
-    setTeaser(false);
-    setStorageFlag(STORAGE_KEYS.teaser);
-  };
-  const openChat = () => {
-    dismissTeaser();
-    setOpen(true);
-  };
+  const openChat = () => setOpen(true);
 
   // Phiên demo phía server đã mất: hội thoại cũ thuộc khách đó nên bắt đầu hội thoại mới ở chế độ khách vãng lai.
   const expireSession = () => {
@@ -679,17 +650,6 @@ export function ChatWidget() {
 
   return (
     <>
-      {teaser && !open && (
-        <div className="chat-teaser" role="status">
-          <button type="button" className="chat-teaser-close" onClick={dismissTeaser} aria-label={tx.teaserClose}>
-            <Icon name="close" size={12} />
-          </button>
-          <button type="button" className="chat-teaser-body" onClick={openChat}>
-            <b>{brand.assistantName}</b>
-            <span>{tx.teaserGreeting}</span>
-          </button>
-        </div>
-      )}
       <button
         className={`chat-fab ${open ? 'hidden' : ''}`}
         onClick={openChat}
@@ -705,11 +665,6 @@ export function ChatWidget() {
           <b>{brand.assistantName}</b>
           <small>{tx.online247}</small>
         </span>
-        {teaser && (
-          <span className="chat-fab-badge" aria-label={tx.newMessage}>
-            1
-          </span>
-        )}
       </button>
 
       <div

@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Icon } from '../components/Icon';
 import { usePocText } from '../hooks/usePocText';
 import type { PocCase, PocDocUpload, PocPromptOverride } from '../types/poc';
@@ -119,6 +119,8 @@ type Props = {
   onPromptModeChange: (manual: boolean) => void;
   onManualPromptChange: (text: string) => void;
   onCopyPayload: (testCase: PocCase, text?: string) => void;
+  /** Run settings (model, guard mode) that apply to this payload. */
+  footer?: ReactNode;
 };
 
 // Payload / probe source card: built-in catalog data or a manual prompt draft. Kept separate from the detail header
@@ -135,6 +137,7 @@ export function PocPayloadCard({
   onPromptModeChange,
   onManualPromptChange,
   onCopyPayload,
+  footer,
 }: Props) {
   const t = usePocText();
   const probeText = formatProbeRequest(testCase);
@@ -241,6 +244,7 @@ export function PocPayloadCard({
           onClearDocument={onClearDocument}
         />
       ) : null}
+      {footer}
     </section>
   );
 }

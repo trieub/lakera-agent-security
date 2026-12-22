@@ -11,6 +11,12 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 ### Changed
 
 - Customer site redesign: one dark moment per page. Offers are light perforated vouchers led by their number, the app banner is an inset panel with the phone rising out of it, news has one lead story plus rows, and the scroll progress bar, looping headline sweep and per-section entrances are gone. The hero and product cards are the glossy objects: a band of light follows the pointer tilt or hover. Loans, savings and insurance show their own icon instead of a credit card; phones get a sideways product shelf and a two-column footer.
+- Less on screen, faster. Every page keeps at most one idle motion: the particle stream on the POC overview, a light travelling the message path in the Console, and on the site the two hero cards being dealt when a slide arrives. Looping glows, pings, orbits and sparkles are gone and entrances are roughly 40% shorter. Idle main-thread time measured on the local stack at 1440×900: site 268 to 25 ms/s, POC 118 to 51 ms/s, Console 64 to 29 ms/s.
+- Site: the demo notice moved into the utility bar (one bar less), which scrolls away without a scroll listener; links that repeat the footer, the hero arrows and trust row, the chat invitation bubble and its badge are removed; sections no longer stay blank until scrolled to.
+- POC: the overview fits one screen, "Latest results" and the export buttons appear once there are results, model and Guard mode settings sit inside the payload card, and labels that repeated the case ID, category, dataset size or Guard state are removed. The type filter exists once (the row under the search box).
+- Console: the message path card drops its title and the state pill that repeated the page heading.
+- Docker: the backend image is 243 MB instead of 376 MB (dependencies in their own stage, no optional canvas package) and is built once and shared by `backend`, `rag-service`, `bank-agent`, `staff-api` and `setup`. The frontend build writes Brotli and gzip files so a new container serves the smallest size from the first request. Container logs are capped at 3 × 10 MB per service.
+- Styles: 825 CSS declarations that a later rule always overrode are deleted.
 - Chat: calmer header, settings side by side in the wide window, clear disabled send button.
 - POC: the case list drops the duplicate progress ring and the per-row Enforce tag (only Monitor is marked), filters sit behind one toggle, sentence payloads use the interface typeface (encoded ones stay monospace), and every panel head shares one title style.
 - Console and POC: solid headings, sentence-case table heads, "round-trip" latency is translated as "khứ hồi" (was "vòng lặp", a loop).
@@ -18,6 +24,7 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 ### Fixed
 
 - POC execution history no longer changes with the interface language. Results were stored separately for Vietnamese and English, so switching showed other statuses, counts and transcripts. There is now one history (`bank-poc-session-v3`); the uploaded TC-004 document and the selected TC-025 dataset also survive a switch, and the CSV export reports the prompt and language of the actual run (new `payload` field in the run result).
+- With `LANGFUSE_TRACING=false` the Compose AI Gateway no longer tries to export traces and logs an error after every model call.
 - Chat Markdown renders `*italic*` instead of showing the asterisks.
 - The loading screen and the selected latency option no longer flash an off-brand purple.
 

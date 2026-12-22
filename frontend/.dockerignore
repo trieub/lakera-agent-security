@@ -1,2 +1,7 @@
 node_modules
 dist
+test
+test-a11y
+*.log
+.DS_Store
+**/.DS_Store

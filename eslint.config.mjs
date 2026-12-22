@@ -31,7 +31,7 @@ export default tseslint.config(
     files: [
       'backend/**/*.js',
       'mcp/**/*.js',
-      'frontend/server.mjs',
+      'frontend/*.mjs',
       'frontend/test/**/*.mjs',
       'frontend/test-a11y/**/*.mjs',
     ],

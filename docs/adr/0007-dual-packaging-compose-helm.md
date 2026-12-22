@@ -28,7 +28,7 @@ Maintain two packaging paths sharing the same application images and setup logic
 **Negative / trade-offs**
 
 - Two environment configuration surfaces (`.env` vs Helm `values.yaml`) require documentation discipline.
-- `backend` image includes RAG dependencies/data (`pdfjs-dist`, knowledge base) increasing image size slightly for non-RAG roles.
+- `backend` image includes RAG dependencies/data (`pdfjs-dist`, knowledge base) increasing image size slightly for non-RAG roles (about 3 MB of dependencies after trimming). Compose builds it once and shares it between the five backend roles.
 - Demo-specific differences remain (e.g., host port binding vs Ingress, RWO PVC caveat).
 
 ## Alternatives Considered

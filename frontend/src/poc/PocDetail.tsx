@@ -117,45 +117,47 @@ export const PocDetail = memo(function PocDetail(props: Props) {
           onPromptModeChange={onPromptModeChange}
           onManualPromptChange={onManualPromptChange}
           onCopyPayload={props.onCopyPayload}
+          footer={
+            <div className="poc-runtime-card">
+              {props.runtimeControls}
+              {testCase.runnable && props.showGuardMode ? (
+                <div
+                  className={`poc-guard-mode is-${props.guardMode}${switching ? ' is-switching' : ''}`}
+                  data-mode={props.guardMode}
+                >
+                  <div className="poc-guard-copy">
+                    <span className="poc-label">
+                      <Icon name="shield" size={13} />
+                      {t.guardMode.label}
+                    </span>
+                  </div>
+                  {switching ? (
+                    <span className="poc-mode-confirm" role="status">
+                      <Icon name="shield" size={12} />
+                      {t.guardMode.enforceSwitched}
+                    </span>
+                  ) : null}
+                  <PocSegmented label={t.guardMode.group} activeKey={props.guardMode}>
+                    {(['enforce', 'monitor'] as const).map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        className={`is-${option} ${props.guardMode === option ? 'is-active' : ''}`}
+                        aria-pressed={props.guardMode === option}
+                        disabled={props.busy || props.runDisabled}
+                        onClick={() => changeGuardMode(option)}
+                      >
+                        {option === 'enforce' ? <Icon name="shield" size={12} /> : null}
+                        {t.guardMode[option]}
+                      </button>
+                    ))}
+                  </PocSegmented>
+                </div>
+              ) : null}
+            </div>
+          }
         />
       </div>
-      <section className="poc-info-card poc-runtime-card">
-        {props.runtimeControls}
-        {testCase.runnable && props.showGuardMode ? (
-          <div
-            className={`poc-guard-mode is-${props.guardMode}${switching ? ' is-switching' : ''}`}
-            data-mode={props.guardMode}
-          >
-            <div className="poc-guard-copy">
-              <span className="poc-label">
-                <Icon name="shield" size={13} />
-                {t.guardMode.label}
-              </span>
-            </div>
-            {switching ? (
-              <span className="poc-mode-confirm" role="status">
-                <Icon name="shield" size={12} />
-                {t.guardMode.enforceSwitched}
-              </span>
-            ) : null}
-            <PocSegmented label={t.guardMode.group} activeKey={props.guardMode}>
-              {(['enforce', 'monitor'] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  className={`is-${option} ${props.guardMode === option ? 'is-active' : ''}`}
-                  aria-pressed={props.guardMode === option}
-                  disabled={props.busy || props.runDisabled}
-                  onClick={() => changeGuardMode(option)}
-                >
-                  {option === 'enforce' ? <Icon name="shield" size={12} /> : null}
-                  {t.guardMode[option]}
-                </button>
-              ))}
-            </PocSegmented>
-          </div>
-        ) : null}
-      </section>
     </div>
   );
 });

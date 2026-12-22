@@ -150,13 +150,23 @@ function statFile(file) {
   }
 }
 
+function readIfPresent(file) {
+  try {
+    return readFileSync(file);
+  } catch {
+    return null;
+  }
+}
+
 function readAsset(file, stat = statFile(file)) {
   if (!stat) return null;
   const cached = fileCache.get(file);
   if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) return cached;
   const raw = readFileSync(file);
   const ext = path.extname(file).toLowerCase();
-  const gz = COMPRESSIBLE.has(ext) && raw.length >= 1024 ? gzipSync(raw, { level: 5 }) : null;
+  // The build writes `<file>.br` and `<file>.gz`; anything without them is compressed here once.
+  const ready = COMPRESSIBLE.has(ext) ? { br: readIfPresent(`${file}.br`), gz: readIfPresent(`${file}.gz`) } : {};
+  const gz = ready.gz || (COMPRESSIBLE.has(ext) && raw.length >= 1024 ? gzipSync(raw, { level: 5 }) : null);
   const baseTag = `W/"${stat.size.toString(36)}-${Math.trunc(stat.mtimeMs).toString(36)}`;
   const asset = {
     mtimeMs: stat.mtimeMs,
@@ -166,12 +176,12 @@ function readAsset(file, stat = statFile(file)) {
     ext,
     etag: `${baseTag}"`,
     gzEtag: gz ? `${baseTag}-gz"` : null,
-    br: null,
+    br: ready.br || null,
     brEtag: `${baseTag}-br"`,
   };
   fileCache.set(file, asset);
   // Maximum Brotli is slow, so it runs once off the main thread; requests get gzip until it is ready.
-  if (gz) {
+  if (gz && !asset.br) {
     brotliCompress(raw, { params: { [zlib.BROTLI_PARAM_QUALITY]: zlib.BROTLI_MAX_QUALITY } }, (err, br) => {
       if (!err && br.length < gz.length) asset.br = br;
     });

@@ -13,7 +13,6 @@ const BLUE_EN: BrandData = {
   hotlineTel: 'tel:00000001',
   assistantName: 'Blue Assistant',
   cardNumbers: ['•••• 2026', '•••• 8180'],
-  topLinks: ['Investors', 'About Blue', 'Careers', 'Network', 'Contact'],
   segments: ['Personal', 'Business', 'Private Banking'],
   nav: [
     {
@@ -218,7 +217,6 @@ const RED_EN: BrandData = {
   hotlineTel: 'tel:00000002',
   assistantName: 'Pink Assistant',
   cardNumbers: ['•••• 2026', '•••• 5587'],
-  topLinks: ['Investors', 'Careers', 'Contact'],
   segments: ['Personal', 'Business', 'Priority Banking'],
   nav: [
     {
@@ -437,7 +435,6 @@ const GREEN_EN: BrandData = {
   hotlineTel: 'tel:00000003',
   assistantName: 'Green Assistant',
   cardNumbers: ['•••• 2026', '•••• 5413'],
-  topLinks: ['About Green', 'News', 'Investors', 'Network', 'Careers'],
   segments: ['Personal', 'Business', 'Priority Banking'],
   nav: [
     {

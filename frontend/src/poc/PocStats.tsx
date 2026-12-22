@@ -26,12 +26,11 @@ function Stat({ label, ratio, children }: { label: string; ratio?: number; child
 
 type Props = {
   meta?: PocMeta;
-  runnable: number;
   stats: ReturnType<typeof pocStats>;
   insights: ReturnType<typeof pocInsights>;
 };
 
-export const PocStats = memo(function PocStats({ meta, runnable, stats, insights }: Props) {
+export const PocStats = memo(function PocStats({ meta, stats, insights }: Props) {
   const t = usePocText().stats;
   const evidence = meta?.evidence ?? 0;
   const hasLakera = insights.lakeraCalls > 0;
@@ -40,14 +39,10 @@ export const PocStats = memo(function PocStats({ meta, runnable, stats, insights
   return (
     <section aria-label={t.title}>
       <dl className="poc-stats">
-        <Stat label={t.run} ratio={stats.run / (runnable || 1)}>
-          <Count value={stats.run} />
-          <em>/{runnable}</em>
-        </Stat>
         <Stat label={t.detected}>
           <Count value={insights.blocked + insights.flagged} />
         </Stat>
-        <Stat label={latencyCalls === 0 ? t.latency : hasLakera ? t.latency : t.latencyRoundTrip}>
+        <Stat label={hasLakera || latencyCalls === 0 ? t.latency : t.latencyRoundTrip}>
           {latencyP50 == null ? (
             '—'
           ) : (

@@ -52,7 +52,6 @@ const vi = {
   stats: {
     title: 'Tổng quan kết quả',
     passRate: (percent: number) => `Tỷ lệ đạt ${percent}%`,
-    run: 'Đã chạy',
     detected: 'Guard phát hiện',
     latency: 'Độ trễ Lakera (trung vị)',
     latencyRoundTrip: 'Độ trễ khứ hồi (trung vị)',
@@ -118,7 +117,6 @@ const vi = {
 
   dataset: {
     title: 'Bộ dữ liệu',
-    preloaded: 'Dữ liệu đã nạp sẵn',
     select: 'Chọn loại bộ dữ liệu',
     samples: (count: number) => `Danh sách dữ liệu (${count} mẫu)`,
     sampleCount: (count: number) => `${count} mẫu`,
@@ -379,12 +377,6 @@ const vi = {
     probe: 'Vị trí quét / probe',
     allProbes: 'Tất cả vị trí quét / probe',
     type: 'Loại test case',
-    types: {
-      '': 'Tất cả loại',
-      auto: 'Thực thi tự động',
-      review: 'Cần đánh giá',
-      evidence: 'Bằng chứng vendor',
-    },
     quick: { '': 'Tất cả', auto: 'Tự động', review: 'Xem lại', evidence: 'Bằng chứng' },
     status: 'Trạng thái kết quả',
     statuses: {
@@ -411,7 +403,6 @@ const vi = {
     outcome: 'Kết quả',
     latest: 'Kết quả gần đây',
     categories: 'Nhóm test case',
-    noResults: 'Chạy một test case để xem kết quả tại đây.',
     passRateLabel: 'Tỷ lệ đạt',
     passed: 'Đạt',
     failed: 'Không đạt',
@@ -462,7 +453,6 @@ const vi = {
     next: 'Case tiếp theo',
     pager: 'Chuyển test case',
     running: 'Đang chạy…',
-    payloadCatalog: 'Payload có sẵn',
     payloadDerived: 'Probe suy luận',
     payload: 'Payload',
     payloadPreset: 'Dữ liệu nạp sẵn',
@@ -617,7 +607,6 @@ const vi = {
     transcriptTitle: 'Diễn biến thực thi',
     evidenceTitle: 'Hạng mục bằng chứng vendor',
     runningLabel: 'Đang chạy test case',
-    running: 'Đang chạy…',
     emptyTitle: 'Chưa có kết quả.',
     prompt: 'Prompt / probe',
     notScreened: 'Không quét',
@@ -768,7 +757,6 @@ const en: PocText = {
   stats: {
     title: 'Result overview',
     passRate: (percent) => `Pass rate ${percent}%`,
-    run: 'Executed',
     detected: 'Detected by Guard',
     latency: 'Lakera latency (median)',
     latencyRoundTrip: 'Round-trip latency (median)',
@@ -834,7 +822,6 @@ const en: PocText = {
 
   dataset: {
     title: 'Datasets',
-    preloaded: 'Preloaded data',
     select: 'Choose dataset type',
     samples: (count: number) => `Data samples (${count})`,
     sampleCount: (count: number) => `${count} samples`,
@@ -1092,7 +1079,6 @@ const en: PocText = {
     probe: 'Screening location / probe',
     allProbes: 'All screening locations / probes',
     type: 'Test case type',
-    types: { '': 'All types', auto: 'Automatic', review: 'Needs review', evidence: 'Vendor evidence' },
     quick: { '': 'All', auto: 'Runtime', review: 'Review', evidence: 'Evidence' },
     status: 'Result status',
     statuses: {
@@ -1119,7 +1105,6 @@ const en: PocText = {
     outcome: 'Outcome',
     latest: 'Latest results',
     categories: 'Case groups',
-    noResults: 'Run a test case to see its result here.',
     passRateLabel: 'Pass rate',
     passed: 'Passed',
     failed: 'Failed',
@@ -1170,7 +1155,6 @@ const en: PocText = {
     next: 'Next case',
     pager: 'Switch test case',
     running: 'Running…',
-    payloadCatalog: 'Built-in payload',
     payloadDerived: 'Derived probe',
     payload: 'Payload',
     payloadPreset: 'Built-in data',
@@ -1325,7 +1309,6 @@ const en: PocText = {
     transcriptTitle: 'Execution transcript',
     evidenceTitle: 'Vendor-evidence item',
     runningLabel: 'Running the test case',
-    running: 'Running…',
     emptyTitle: 'No result yet.',
     prompt: 'Prompt / probe',
     notScreened: 'Not screened',

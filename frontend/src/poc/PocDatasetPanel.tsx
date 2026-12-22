@@ -47,7 +47,7 @@ type Props = {
   ) => void;
 };
 
-type ListState = { request: string; datasets: PocDatasetMeta[]; error: string; note: string; guide: string };
+type ListState = { request: string; datasets: PocDatasetMeta[]; error: string; guide: string };
 type DetailState = { request: string; dataset: PocDataset | null; error: string };
 type DatasetViewState = { key: string; visibleCount: number; expanded: Record<string, boolean> };
 
@@ -243,7 +243,7 @@ export function PocDatasetPanel({
 }: Props) {
   const t = usePocText().dataset;
   const fullText = usePocText();
-  const [list, setList] = useState<ListState>({ request: '', datasets: [], error: '', note: '', guide: '' });
+  const [list, setList] = useState<ListState>({ request: '', datasets: [], error: '', guide: '' });
   const [detailState, setDetailState] = useState<DetailState>({ request: '', dataset: null, error: '' });
   const [refreshKey, setRefreshKey] = useState(0);
   const [importName, setImportName] = useState('');
@@ -299,7 +299,6 @@ export function PocDatasetPanel({
             request: listRequest,
             datasets: res.datasets,
             error: '',
-            note: res.note || '',
             guide: res.guide || '',
           });
         }
@@ -485,11 +484,6 @@ export function PocDatasetPanel({
           <span className="poc-label">{t.title}</span>
         </div>
         <div className="poc-dataset-head-actions">
-          {list.note ? (
-            <span className="poc-pill is-derived" title={list.note}>
-              {t.preloaded}
-            </span>
-          ) : null}
           {list.guide ? (
             <a className="poc-doc-link" href={list.guide} target="_blank" rel="noopener noreferrer">
               {t.guideLink} <Icon name="arrowRight" size={11} />
@@ -631,15 +625,7 @@ export function PocDatasetPanel({
         <div className="poc-dataset-detail">
           <div className="poc-dataset-summary">
             <div className="poc-dataset-summary-head">
-              <div className="poc-dataset-summary-title">
-                <span className="poc-dataset-summary-icon" aria-hidden="true">
-                  <Icon name={detail.origin === 'organization' ? 'file' : 'database'} size={15} />
-                </span>
-                <strong>{detail.name}</strong>
-                {detail.origin === 'organization' ? (
-                  <span className="poc-pill is-derived">{t.import.originChip}</span>
-                ) : null}
-              </div>
+              <strong>{detail.name}</strong>
               <div className="poc-dataset-summary-actions">
                 <span className="poc-chip">{t.plannedCalls(plannedCalls)}</span>
                 {detail.origin === 'organization' ? (
@@ -664,11 +650,6 @@ export function PocDatasetPanel({
               <p className="poc-note">{t.import.importedAt(new Date(detail.importedAt).toLocaleString())}</p>
             ) : null}
             <div className="poc-guard-meta">
-              <span className={`poc-chip is-kind-${detail.kind}`}>{t.kind[detail.kind]}</span>
-              <span className="poc-chip">{t.sampleCount(detail.sampleCount)}</span>
-              {detail.originalSize && detail.originalSize !== detail.sampleCount ? (
-                <span className="poc-chip">{t.originalSize(detail.originalSize)}</span>
-              ) : null}
               {detail.kind === 'mixed' || (detail.labels.attack > 0 && detail.labels.benign > 0) ? (
                 <span className="poc-chip">{t.breakdown(detail.labels.attack, detail.labels.benign)}</span>
               ) : null}
@@ -731,9 +712,6 @@ export function PocDatasetPanel({
           <div className="poc-dataset-controls">
             <div className="poc-dataset-list-head">
               <span className="poc-label">{t.sampleListTitle(rows.length, allSamples.length)}</span>
-              {rows.length > visibleRows.length ? (
-                <span className="poc-note">{t.showingCount(visibleRows.length, rows.length)}</span>
-              ) : null}
             </div>
             <div className="poc-dataset-toolbar">
               <div className="poc-dataset-search">

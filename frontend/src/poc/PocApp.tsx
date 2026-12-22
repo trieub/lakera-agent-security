@@ -784,13 +784,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     ? (meta?.categories.findIndex((category) => category.id === selectedCase.category) ?? -1)
     : -1;
   const categoryLabel = selectedCase?.categoryLabel ?? '';
-  const payloadTag = selectedCase?.evidence
-    ? null
-    : selectedPromptOverride.active
-      ? t.detail.payloadManual
-      : selectedCase?.payloadSource === 'derived'
-        ? t.detail.payloadDerived
-        : t.detail.payloadCatalog;
 
   return (
     <PocTextContext.Provider value={t}>
@@ -835,9 +828,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                       {t.nav.overview}
                     </button>
                     <Icon name="chevronRight" size={13} />
-                    <strong>
-                      <span className="poc-crumb-id">{selectedCase.id}</span> {selectedCase.name}
-                    </strong>
+                    <strong className="poc-crumb-id">{selectedCase.id}</strong>
                   </>
                 ) : (
                   <strong>{listOpen ? t.nav.cases : t.nav.overview}</strong>
@@ -938,20 +929,24 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
               <div className="poc-case-view">
                 <header className="poc-case-header" key={selectedCase.id}>
                   <div className="poc-case-heading">
-                    <span className="poc-case-kicker">
-                      {categoryIndex >= 0 ? <b>G{categoryIndex + 1}</b> : null}
-                      {categoryLabel}
-                    </span>
                     <h1>{selectedCase.name}</h1>
                     <div className="poc-case-tags">
-                      <span className="poc-tag is-id">{selectedCase.id}</span>
+                      <span className="poc-case-group-name">
+                        {categoryIndex >= 0 ? <b>G{categoryIndex + 1}</b> : null}
+                        {categoryLabel}
+                      </span>
                       <span className={`poc-tag ${selectedCase.expectation === 'review' ? 'is-warn' : 'is-risk'}`}>
                         {t.expectation[selectedCase.expectation]}
                       </span>
                       {t.probe[selectedCase.probeType] !== t.expectation[selectedCase.expectation] ? (
                         <span className="poc-tag">{t.probe[selectedCase.probeType]}</span>
                       ) : null}
-                      {payloadTag ? <span className="poc-tag">{payloadTag}</span> : null}
+                      {/* Catalog payloads are the norm: only a derived one is marked. */}
+                      {!selectedCase.evidence &&
+                      !selectedPromptOverride.active &&
+                      selectedCase.payloadSource === 'derived' ? (
+                        <span className="poc-tag">{t.detail.payloadDerived}</span>
+                      ) : null}
                     </div>
                   </div>
                   {running || (selectedCase.runnable && !selectedCase.evidence) ? (
@@ -1069,7 +1064,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         <PocOutputPanel
                           testCase={selectedCase}
                           result={selectedResult}
-                          mode={mode}
                           busy={selectedBusy}
                           onCopyOutput={copyOutput}
                         />

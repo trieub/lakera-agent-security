@@ -15,10 +15,6 @@ export function Header() {
 
   return (
     <header className="site-header">
-      <div className="demo-strip">
-        <span className="demo-note">{tx.demo}</span>
-      </div>
-
       <div className="topbar">
         <div className="container topbar-inner">
           <div className="segments">
@@ -34,16 +30,10 @@ export function Header() {
               </button>
             ))}
           </div>
-          <div className="toplinks">
-            {data.topLinks.map((l, i) => (
-              <a key={i} href="#">
-                {l}
-              </a>
-            ))}
-            <span className="hotline">
-              <Icon name="phone" size={14} /> {data.hotline}
-            </span>
-          </div>
+          <p className="demo-note">{tx.demo}</p>
+          <span className="hotline">
+            <Icon name="phone" size={14} /> {data.hotline}
+          </span>
         </div>
       </div>
 

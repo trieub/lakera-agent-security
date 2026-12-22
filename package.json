@@ -8,8 +8,8 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "format": "prettier --write \"backend/**/*.js\" \"mcp/**/*.js\" \"frontend/server.mjs\" \"frontend/test/**/*.mjs\" \"frontend/test-a11y/**/*.mjs\" \"frontend/src/**/*.{ts,tsx}\" \"frontend/*.{ts,tsx}\" \"backend/package.json\" \"frontend/package.json\" \"mcp/package.json\" \"frontend/tsconfig.json\" \"package.json\"",
-    "format:check": "prettier --check \"backend/**/*.js\" \"mcp/**/*.js\" \"frontend/server.mjs\" \"frontend/test/**/*.mjs\" \"frontend/test-a11y/**/*.mjs\" \"frontend/src/**/*.{ts,tsx}\" \"frontend/*.{ts,tsx}\" \"backend/package.json\" \"frontend/package.json\" \"mcp/package.json\" \"frontend/tsconfig.json\" \"package.json\"",
+    "format": "prettier --write \"backend/**/*.js\" \"mcp/**/*.js\" \"frontend/*.mjs\" \"frontend/test/**/*.mjs\" \"frontend/test-a11y/**/*.mjs\" \"frontend/src/**/*.{ts,tsx}\" \"frontend/*.{ts,tsx}\" \"backend/package.json\" \"frontend/package.json\" \"mcp/package.json\" \"frontend/tsconfig.json\" \"package.json\"",
+    "format:check": "prettier --check \"backend/**/*.js\" \"mcp/**/*.js\" \"frontend/*.mjs\" \"frontend/test/**/*.mjs\" \"frontend/test-a11y/**/*.mjs\" \"frontend/src/**/*.{ts,tsx}\" \"frontend/*.{ts,tsx}\" \"backend/package.json\" \"frontend/package.json\" \"mcp/package.json\" \"frontend/tsconfig.json\" \"package.json\"",
     "lint": "eslint .",
     "test": "npm --prefix backend test",
     "build": "npm --prefix frontend run build",

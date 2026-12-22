@@ -38,7 +38,7 @@ flowchart TB
 
 | Container | Responsibility |
 |---|---|
-| Edge proxy | Static files (Brotli/gzip, ETag, route preload hints), security headers, streaming API proxy for `/api`, `/console`, `/poc/api`, upload limit, per-IP rate limit, optional Basic auth for `/console` and `/poc` |
+| Edge proxy | Static files (Brotli/gzip written at build time, ETag, route preload hints), security headers, streaming API proxy for `/api`, `/console`, `/poc/api`, upload limit, per-IP rate limit, optional Basic auth for `/console` and `/poc` |
 | Backend | Chat, conversations, uploads, demo sign-in, Guardrail Console, POC API, observability status |
 | LiteLLM gateway | Model routing, virtual keys, MCP and agent gateway, optional Lakera policy for public `ollama/*` models |
 | RAG service | Extraction, one-time screening, embeddings, search, document ownership. Optional in Compose: the minimal bootstrap runs without it (`RAG_ENABLED=false`, ADR 0014); Helm always runs it |

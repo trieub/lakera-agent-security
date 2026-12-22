@@ -1,7 +1,5 @@
 .poc-app {
-  min-height: 100vh;
   font-family: var(--font-sans);
-  color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
 }
 .poc-app *,
@@ -36,41 +34,11 @@
   overflow: auto;
 }
 .poc-evidence-box {
-  border: 1px dashed var(--border-strong);
-  border-radius: 12px;
-  background: var(--gl-panel-2);
-  padding: 10px 12px;
   display: grid;
   gap: 6px;
 }
 .poc-evidence-box ol {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 4px;
-  font-size: 13px;
-  line-height: 1.5;
   color: var(--gl-ink);
-}
-.poc-evidence-box li::marker {
-  color: var(--brand-primary);
-  font-weight: 600;
-}
-.poc-manual-controls {
-  display: grid;
-  grid-template-columns: minmax(170px, 210px) minmax(0, 1fr);
-  gap: 8px;
-  padding: 10px;
-  border: 1px dashed var(--border-strong);
-  border-radius: 12px;
-  background: var(--surface-1);
-}
-.poc-manual-controls label {
-  display: grid;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
 }
 .poc-manual-controls select,
 .poc-manual-controls input {
@@ -121,30 +89,15 @@
   border-radius: 8px;
   max-height: 180px;
 }
-@media (max-width: 640px) {
-  .poc-manual-controls {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .poc-app {
-    padding: 10px 9px 28px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .poc-app *,
   .poc-app *::before,
   .poc-app *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
 }
 .poc-rag-fixture {
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--border-subtle);
   display: grid;
-  gap: 5px;
 }
 .poc-rag-head {
   display: flex;
@@ -255,9 +208,6 @@
   color: var(--danger);
   border-color: var(--danger-border);
   background: var(--danger-bg);
-}
-.poc-latency-card {
-  gap: 16px;
 }
 .poc-latency-head {
   display: flex;
@@ -863,7 +813,6 @@
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 7px;
 }
 .poc-latency-section-head > div {
   display: grid;
@@ -979,10 +928,6 @@
 }
 .poc-latency-reference tbody tr:last-child td {
   border-bottom: 0;
-}
-.poc-latency-reference tbody tr.is-applicable {
-  background: var(--gl-accent-soft);
-  box-shadow: inset 3px 0 0 var(--brand-primary);
 }
 .poc-latency-reference tbody tr.is-applicable td {
   font-weight: 600;

@@ -35,10 +35,25 @@ x-langfuse-env: &langfuse-env
 x-node-build-args: &node-build-args
   NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
 
+# Five services run the same backend code with a different command: one build, one image, shared by all of them.
+x-backend-image: &backend-image
+  image: ${COMPOSE_PROJECT_NAME}-backend
+  build:
+    context: ./backend
+    args: *node-build-args
+
+# Docker keeps container logs forever by default; cap them so a long-running demo cannot fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
 services:
   # AI Gateway — LiteLLM Proxy chạy cùng docker-compose với frontend/backend.
   # Là đường DUY NHẤT gọi Ollama; backend xác thực bằng master key. Không expose ra mạng public.
   ai-gateway:
+    logging: *logging
     image: ghcr.io/berriai/litellm:main-stable
     restart: unless-stopped
     # Mount cả thư mục gateway/; entrypoint ghép guardrails.yaml khi có Lakera key.
@@ -110,6 +125,7 @@ services:
 
   # Postgres riêng cho LiteLLM Admin UI (/ui), virtual keys và model store.
   litellm-postgres:
+    logging: *logging
     image: postgres:17
     restart: unless-stopped
     environment:
@@ -134,6 +150,7 @@ services:
   # MCP server nội bộ cung cấp tool ngân hàng cho LiteLLM MCP Gateway (/mcp).
   # Chỉ nằm trong mạng ai_gateway, không expose port ra host. /mcp/bank yêu cầu token scoped theo customerId.
   mcp-server:
+    logging: *logging
     build:
       context: .
       dockerfile: mcp/Dockerfile
@@ -158,11 +175,10 @@ services:
   # - REST /documents nhận upload từ backend/bank-agent; embedding đi qua LiteLLM (`bank-rag/bge-m3` → Ollama).
   # Không expose port ra host; dữ liệu vector lưu trên volume rag-data.
   rag-service:
+    logging: *logging
     # Tuỳ chọn: chỉ chạy với profile `rag` (`./scripts/bootstrap.sh --full`). Minimal đặt RAG_ENABLED=false.
     profiles: ['rag']
-    build:
-      context: ./backend
-      args: *node-build-args
+    <<: *backend-image
     command: ['node', 'rag.js']
     restart: unless-stopped
     environment:
@@ -225,9 +241,8 @@ services:
   # Agent Gateway upstream (A2A): LiteLLM gọi agent này tại /a2a/bank-agent;
   # agent gọi lại LiteLLM /v1/chat/completions + /mcp (AI + Agent + MCP Gateway) và RAG service khi có tệp đính kèm.
   bank-agent:
-    build:
-      context: ./backend
-      args: *node-build-args
+    logging: *logging
+    <<: *backend-image
     command: ['node', 'agent.js']
     restart: unless-stopped
     environment:
@@ -289,9 +304,8 @@ services:
   # Chatbot + dữ liệu khách hàng. Không có quyền truy cập ghi chú nội bộ (file không tồn tại trong container).
   # Gọi model qua AI Gateway (LiteLLM) trong mạng nội bộ ai_gateway.
   backend:
-    build:
-      context: ./backend
-      args: *node-build-args
+    logging: *logging
+    <<: *backend-image
     restart: unless-stopped
     environment:
       PORT: '3001'
@@ -377,6 +391,7 @@ services:
       start_interval: 1s
 
   frontend:
+    logging: *logging
     build:
       context: ./frontend
       args: *node-build-args
@@ -410,9 +425,8 @@ services:
 
   # API nội bộ cho nhân viên: container riêng, mạng riêng, chỉ mở trên 127.0.0.1 của host, cần X-Staff-Key.
   staff-api:
-    build:
-      context: ./backend
-      args: *node-build-args
+    logging: *logging
+    <<: *backend-image
     command: ['node', 'staff.js']
     restart: unless-stopped
     environment:
@@ -445,9 +459,8 @@ services:
   # Chạy tự động qua ./scripts/bootstrap.sh hoặc thủ công:
   #   docker compose --profile tools run --rm setup
   setup:
-    build:
-      context: ./backend
-      args: *node-build-args
+    logging: *logging
+    <<: *backend-image
     profiles: ['tools']
     command: ['node', 'setup.js']
     user: '0:0'
@@ -476,6 +489,7 @@ services:
   # LiteLLM gửi trace bằng callback `langfuse`; UI xem tại http://localhost:LANGFUSE_PORT
   # =========================================================================
   langfuse-postgres:
+    logging: *logging
     profiles: ['observability']
     image: postgres:${LANGFUSE_POSTGRES_VERSION:-17}
     restart: unless-stopped
@@ -496,6 +510,7 @@ services:
       retries: 20
 
   langfuse-clickhouse:
+    logging: *logging
     profiles: ['observability']
     image: clickhouse/clickhouse-server:${LANGFUSE_CLICKHOUSE_IMAGE_TAG:-26.3.62.3}
     restart: unless-stopped
@@ -518,6 +533,7 @@ services:
       start_period: 15s
 
   langfuse-redis:
+    logging: *logging
     profiles: ['observability']
     image: redis:7
     restart: unless-stopped
@@ -534,6 +550,7 @@ services:
       retries: 20
 
   langfuse-minio:
+    logging: *logging
     profiles: ['observability']
     image: cgr.dev/chainguard/minio
     restart: unless-stopped
@@ -555,6 +572,7 @@ services:
       start_period: 5s
 
   langfuse-worker:
+    logging: *logging
     profiles: ['observability']
     image: docker.langfuse.com/langfuse/langfuse-worker:${LANGFUSE_IMAGE_TAG:-4}
     restart: unless-stopped
@@ -572,6 +590,7 @@ services:
     mem_limit: 512m
 
   langfuse-web:
+    logging: *logging
     profiles: ['observability']
     image: docker.langfuse.com/langfuse/langfuse:${LANGFUSE_IMAGE_TAG:-4}
     restart: unless-stopped
@@ -620,6 +639,7 @@ services:
   # Backend & Guard Console đẩy audit/security event ECS vào index `bank-security-*`.
   # =========================================================================
   elasticsearch:
+    logging: *logging
     profiles: ['siem']
     image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_IMAGE_TAG:-8.17.0}
     restart: unless-stopped
@@ -653,6 +673,7 @@ services:
       start_period: 45s
 
   kibana:
+    logging: *logging
     profiles: ['siem']
     image: docker.elastic.co/kibana/kibana:${ELASTIC_IMAGE_TAG:-8.17.0}
     restart: unless-stopped

@@ -46,78 +46,17 @@
 }
 
 /* Header & demo strip */
-.site[data-brand='green'] .site-header {
-  box-shadow: 0 4px 24px rgba(4, 46, 28, 0.08);
-}
-.site[data-brand='green'] .demo-strip {
-  background: linear-gradient(90deg, #f5fbf6, #eaf5ed 50%, #f5fbf6);
-  color: #315340;
-  border-bottom: 1px solid #dbe9de;
-}
-.site[data-brand='green'] .topbar {
-  background: linear-gradient(90deg, #022416 0%, #064a2d 56%, #03331f 100%);
-  color: #cfe6d8;
-}
-.site[data-brand='green'] .segments button {
-  color: #bfdccb;
-  font-weight: 600;
-}
-.site[data-brand='green'] .segments button.active {
-  background: rgba(255, 255, 255, 0.09);
-  color: #fff;
-}
-.site[data-brand='green'] .segments button.active::after {
-  background: linear-gradient(90deg, var(--bank-lime), #c6e88c);
-}
-.site[data-brand='green'] .hotline {
-  color: #d6f0a8;
-  background: rgba(140, 198, 63, 0.12);
-  border: 1px solid rgba(140, 198, 63, 0.24);
-  border-radius: 999px;
-  padding: 3px 10px;
-}
-.site[data-brand='green'] .mainbar-inner {
-  gap: 18px;
-}
-.site[data-brand='green'] .nav-link {
-  padding: 0 11px;
-  font-size: 14px;
-  font-weight: 650;
-  color: #16382a;
-}
-.site[data-brand='green'] .nav-item:hover .nav-link {
-  color: var(--bank-green);
-  border-bottom-color: transparent;
-}
 .site[data-brand='green'] .mega-promo {
   background: linear-gradient(135deg, #004d2d, #067a47 58%, #03331f);
 }
 .site[data-brand='green'] .mega-promo span {
   color: #d6f0a8;
 }
-.site[data-brand='green'] .btn {
-  border-radius: 10px;
-}
-.site[data-brand='green'] .btn-orange {
-  background: linear-gradient(135deg, #0a8a52, #006b3f 55%, #00502f);
-  box-shadow: 0 4px 14px rgba(0, 107, 63, 0.28);
-}
 .site[data-brand='green'] .btn-blue {
-  background: linear-gradient(135deg, var(--bank-green), #0a8a52);
-  box-shadow: 0 5px 14px rgba(0, 107, 63, 0.22);
   border-radius: 999px;
 }
 .site[data-brand='green'] .icon-btn {
   color: #16382a;
-}
-.site[data-brand='green'] .mainbar-actions .icon-btn {
-  background: #f0f8f2;
-  color: var(--bank-green);
-  border: 1px solid #dcebe0;
-}
-.site[data-brand='green'] .mainbar-actions .icon-btn:hover {
-  background: #e4f2e8;
-  color: var(--bank-green-deep);
 }
 
 /* Logo */
@@ -128,18 +67,13 @@
   flex: none;
 }
 .site[data-brand='green'] .logo-green-mark {
-  width: 38px;
-  height: 38px;
   flex: none;
-  border-radius: 11px;
   box-shadow: 0 8px 20px -10px rgba(0, 107, 63, 0.65);
 }
 .site[data-brand='green'] .logo-green-word {
   font-weight: 800;
-  font-size: 25px;
   letter-spacing: -0.55px;
   line-height: 1;
-  color: #064a2d;
 }
 
 /* Hero */
@@ -158,43 +92,14 @@
     radial-gradient(900px 500px at 78% 55%, rgba(0, 107, 63, 0.45) 0%, transparent 60%),
     linear-gradient(120deg, #031d12, #06432a);
 }
-.site[data-brand='green'] .art-card-1 {
-  background: linear-gradient(135deg, #03281a, #0a5c3a 55%, #063322);
-}
-.site[data-brand='green'] .art-card-2 {
-  background: linear-gradient(135deg, #6fa82e, #a8d95c 58%, #d7efad);
-}
 .site[data-brand='green'] .art-card .brand {
   font-size: 15px;
-  letter-spacing: -0.2px;
 }
 .site[data-brand='green'] .art-card .num {
   font-size: 14px;
 }
-.site[data-brand='green'] .hero-trust svg {
-  color: #d6f0a8;
-  filter: drop-shadow(0 1px 4px rgba(140, 198, 63, 0.35));
-}
 
 /* Quick actions, products, promos, app banner, news */
-.site[data-brand='green'] .quick-icon {
-  background: linear-gradient(180deg, #f4fbf6, #e6f3ea);
-  border: 1px solid #d7e9dc;
-  color: var(--bank-green);
-}
-.site[data-brand='green'] .quick-item:hover .quick-icon {
-  background: linear-gradient(135deg, var(--bank-green), #0a8a52);
-  color: #fff;
-}
-.site[data-brand='green'] .quick-item:hover {
-  color: var(--bank-green);
-}
-.site[data-brand='green'] .tabs {
-  background: #eef6f0;
-}
-.site[data-brand='green'] .tabs button.active {
-  color: var(--bank-green);
-}
 .site[data-brand='green'] .c1 {
   background: linear-gradient(135deg, #006b3f, #12955b);
 }
@@ -207,30 +112,9 @@
 .site[data-brand='green'] .c4 {
   background: linear-gradient(135deg, #0a5a52, #3bb894);
 }
-.site[data-brand='green'] .mini-card {
-  border-radius: 14px;
-}
 .site[data-brand='green'] .mini-card b {
   font-size: 14px;
   letter-spacing: -0.2px;
-}
-.site[data-brand='green'] .badge {
-  color: var(--bank-green-deep);
-}
-.site[data-brand='green'] .app-banner {
-  background:
-    radial-gradient(800px 420px at 84% 28%, rgba(140, 198, 63, 0.22), transparent 62%),
-    radial-gradient(700px 460px at 10% 82%, rgba(0, 107, 63, 0.5), transparent 66%),
-    linear-gradient(115deg, #022416 0%, #064a2d 55%, #078a50 100%);
-}
-.site[data-brand='green'] .app-text li svg {
-  color: #d6f0a8;
-}
-.site[data-brand='green'] .ps-balance {
-  background: linear-gradient(135deg, #004d2d, #0a8a52);
-}
-.site[data-brand='green'] .ps-banner {
-  background: linear-gradient(120deg, #7fb238, #b9df6b);
 }
 .site[data-brand='green'] .ps-banner span {
   color: rgba(24, 52, 8, 0.76);
@@ -249,30 +133,8 @@
 }
 
 /* Footer */
-.site[data-brand='green'] .footer {
-  background:
-    radial-gradient(700px 300px at 90% 0%, rgba(0, 107, 63, 0.35), transparent 65%),
-    linear-gradient(160deg, #02190f 0%, #032a1b 55%, #021a10 100%);
-  color: #a9c9b6;
-}
-.site[data-brand='green'] .footer-name {
-  color: #fff;
-}
-.site[data-brand='green'] .footer .logo-green-word {
-  color: #fff;
-}
-.site[data-brand='green'] .footer-hotline {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.16);
-}
 .site[data-brand='green'] .footer-hotline small {
   color: #a9c9b6;
-}
-.site[data-brand='green'] .footer-col a:hover {
-  color: #fff;
-}
-.site[data-brand='green'] .social:hover {
-  background: linear-gradient(135deg, var(--bank-green), var(--bank-lime));
 }
 
 /* Chat widget */

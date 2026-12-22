@@ -15,6 +15,11 @@ if [ "${RAG_ENABLED:-true}" = "false" ]; then
 else
   cp "$CONFIG_DIR/config.yaml" "$OUT"
 fi
+if [ "${LANGFUSE_TRACING:-true}" = "false" ]; then
+  # Langfuse không chạy → bỏ callback, nếu không LiteLLM thử gửi trace và báo lỗi sau mỗi lượt gọi model.
+  sed -i '/^ *\(success\|failure\)_callback: \["langfuse"\]/d' "$OUT"
+  echo "[gateway] LANGFUSE_TRACING=false — không gửi trace sang Langfuse"
+fi
 if [ -n "${LAKERA_API_KEY:-}" ] && [ -n "${LAKERA_PROJECT_ID:-}" ]; then
   printf '\n' >> "$OUT"
   cat "$CONFIG_DIR/guardrails.yaml" >> "$OUT"

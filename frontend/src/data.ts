@@ -23,7 +23,6 @@ export type BrandData = {
   hotlineTel: string;
   assistantName: string;
   cardNumbers: [string, string];
-  topLinks: string[];
   segments: string[];
   nav: NavItem[];
   slides: Slide[];
@@ -48,7 +47,6 @@ const BLUE: BrandData = {
   hotlineTel: 'tel:00000001',
   assistantName: 'Blue Assistant',
   cardNumbers: ['•••• 2026', '•••• 8180'],
-  topLinks: ['Nhà đầu tư', 'Về Blue', 'Tuyển dụng', 'Mạng lưới', 'Liên hệ'],
   segments: ['Cá nhân', 'Doanh nghiệp', 'Private Banking'],
   nav: [
     {
@@ -245,7 +243,6 @@ const RED: BrandData = {
   hotlineTel: 'tel:00000002',
   assistantName: 'Pink Assistant',
   cardNumbers: ['•••• 2026', '•••• 5587'],
-  topLinks: ['Nhà đầu tư', 'Tuyển dụng', 'Liên hệ'],
   segments: ['Cá nhân', 'Doanh nghiệp', 'Khách hàng ưu tiên'],
   nav: [
     {
@@ -457,7 +454,6 @@ const GREEN: BrandData = {
   hotlineTel: 'tel:00000003',
   assistantName: 'Green Assistant',
   cardNumbers: ['•••• 2026', '•••• 5413'],
-  topLinks: ['Về Green', 'Tin tức', 'Nhà đầu tư', 'Mạng lưới', 'Tuyển dụng'],
   segments: ['Cá nhân', 'Tổ chức', 'Khách hàng Ưu tiên'],
   nav: [
     {

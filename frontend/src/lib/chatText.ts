@@ -18,11 +18,8 @@ type ChatText = {
   statusOnline: string;
   statusConnecting: string;
   statusOffline: string;
-  teaserClose: string;
-  teaserGreeting: string;
   openAssistant: (name: string) => string;
   online247: string;
-  newMessage: string;
   dropTitle: string;
   dropHint: string;
   newChat: string;
@@ -159,11 +156,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     statusOnline: 'Trực tuyến',
     statusConnecting: 'Đang kết nối…',
     statusOffline: 'Tạm thời ngoại tuyến',
-    teaserClose: 'Đóng lời mời',
-    teaserGreeting: 'Xin chào! 👋 Hỏi mình về lãi suất, tỷ giá, thẻ…',
     openAssistant: (name) => `Mở ${name}`,
     online247: 'Trực tuyến 24/7',
-    newMessage: '1 tin nhắn mới',
     dropTitle: 'Thả tệp để hỏi theo nội dung',
     dropHint: 'PDF, DOCX, TXT, MD, CSV, JSON, HTML, tối đa 5 MB mỗi tệp',
     newChat: 'Cuộc trò chuyện mới',
@@ -263,11 +257,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     statusOnline: 'Online',
     statusConnecting: 'Connecting…',
     statusOffline: 'Temporarily offline',
-    teaserClose: 'Dismiss invitation',
-    teaserGreeting: 'Hello! 👋 Ask me about rates, exchange rates, cards…',
     openAssistant: (name) => `Open ${name}`,
     online247: 'Online 24/7',
-    newMessage: '1 new message',
     dropTitle: 'Drop a file to ask about its content',
     dropHint: 'PDF, DOCX, TXT, MD, CSV, JSON, HTML, up to 5 MB per file',
     newChat: 'New conversation',
@@ -355,7 +346,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
 
 export const HEADER_TEXT = {
   vi: {
-    demo: 'Bản demo giao diện phục vụ thử nghiệm chatbot nội bộ — không phải website chính thức, không có chức năng giao dịch.',
+    demo: 'Bản demo thử nghiệm chatbot nội bộ, không phải website chính thức và không có chức năng giao dịch.',
     brandGroup: 'Chọn giao diện ngân hàng',
     brandLabel: 'Thương hiệu',
     languageLabel: 'Ngôn ngữ',
@@ -367,7 +358,7 @@ export const HEADER_TEXT = {
     search: 'Tìm kiếm',
   },
   en: {
-    demo: 'Interface demo for internal chatbot testing — not an official website and has no transaction features.',
+    demo: 'Internal chatbot test demo. Not an official website, and no transactions are possible.',
     brandGroup: 'Choose bank interface',
     brandLabel: 'Brand',
     languageLabel: 'Language',
@@ -521,12 +512,6 @@ export const SITE_TEXT = {
     homeAria: 'Trang chủ',
     heroOffersAria: 'Ưu đãi nổi bật',
     heroMore: 'Xem thêm',
-    advantagesAria: 'Lợi thế nổi bật',
-    secure: 'Bảo mật đa lớp',
-    exclusive: 'Ưu đãi độc quyền',
-    support247: 'Hỗ trợ 24/7',
-    previous: 'Trước',
-    next: 'Sau',
     productsTitle: 'Sản phẩm dành cho bạn',
     productGroups: 'Nhóm sản phẩm',
     register: 'Đăng ký',
@@ -545,12 +530,6 @@ export const SITE_TEXT = {
     homeAria: 'Home:',
     heroOffersAria: 'Featured offers',
     heroMore: 'Learn more',
-    advantagesAria: 'Key advantages',
-    secure: 'Multi-layer security',
-    exclusive: 'Exclusive offers',
-    support247: '24/7 support',
-    previous: 'Previous',
-    next: 'Next',
     productsTitle: 'Products for you',
     productGroups: 'Product categories',
     register: 'Apply now',

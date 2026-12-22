@@ -66,7 +66,7 @@ Restore test (recommended quarterly): restore into a scratch stack, verify `/api
 
 ## 4. Routine Maintenance
 
-- **Logs:** `docker compose logs --since 30m <service>` / `kubectl logs -f deploy/<component>`; avoid logging raw prompts/PII (SIEM sanitizer drops sensitive keys).
+- **Logs:** `docker compose logs --since 30m <service>` / `kubectl logs -f deploy/<component>`; Compose keeps at most 3 × 10 MB per service; avoid logging raw prompts/PII (SIEM sanitizer drops sensitive keys).
 - **Volumes cleanup:** conversation files expire after `CONVERSATION_TTL_MS` (7d default) via hourly prune; POC uploads expire 30 min/32 entries/32 MB total; RAG documents persist until deleted; imported POC datasets expire after 4 h.
 - **Upgrades:** pull/build pinned images; `docker compose up -d` or `helm upgrade`; run post-deploy checks in [`DEPLOYMENT.md`](DEPLOYMENT.md) §7. Rollback Helm with `helm rollback`; Compose by redeploying previous image tags.
 - **Ollama:** manage model pulls/upgrades on host; check `/v1/models` via gateway and `/api/models`.

@@ -7,7 +7,6 @@ import { CHAT_TEXT } from './chatText';
 export const STORAGE_KEYS = {
   session: 'bank-demo-session',
   conversation: 'bank-demo-conversation',
-  teaser: 'bank-demo-teaser-seen',
   guest: 'bank-demo-guest',
   guardMode: 'bank-demo-guard-mode',
 } as const;

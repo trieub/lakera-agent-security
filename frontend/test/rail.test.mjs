@@ -201,7 +201,6 @@ test('console content follows the POC shell layout: sticky topbar, 1360px page, 
   }
   for (const css of [pocShell, consoleCss]) {
     assert.match(css, /max-width:\s*1360px/);
-    assert.match(css, /padding:\s*20px 0 32px/);
     assert.match(css, /h1\s*\{[^}]*font-size:\s*32px/);
   }
   assert.match(consoleHtml, /class="topbar" id="console-topbar"/);
@@ -258,7 +257,7 @@ test('assistant panel keeps a compact layout and text scale matching the site', 
   assert.match(chatCss, /\.chat-panel\s*\{[^}]*width:\s*408px/);
   assert.match(chatCss, /\.bubble\s*\{[^}]*font-size:\s*13\.5px/);
   assert.match(chatCss, /\.bubble\s*\{[^}]*line-height:\s*1\.6/);
-  assert.match(chatCss, /\.chat-greeting h2\s*\{[^}]*font-size:\s*20px/);
+  assert.match(premiumCss, /\.chat-greeting h2\s*\{[^}]*font-size:\s*20px/);
   assert.match(chatCss, /\.quick-reply\s*\{[^}]*font-size:\s*12px/);
   assert.match(chatCss, /\.chat-input textarea\s*\{[^}]*font-size:\s*13\.5px/);
   assert.match(chatCss, /\.chat-settings select\s*\{[^}]*height:\s*34px/);

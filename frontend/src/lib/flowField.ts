@@ -36,6 +36,9 @@ const GLINT_LIFE = 1.5;
 /** The canvas bleeds past the stage so glow at the ports is never cut; mirrors poc-flow.css. */
 const BLEED = 16;
 const SPRITE = 32;
+/** Seconds of entrance, and the shortest gap between frames (ms) once nothing is running. */
+const INTRO = 0.9;
+const CALM_FRAME = 31;
 const TONES: Record<string, string> = {
   brand: '--brand-primary',
   pass: '--tone-pass',
@@ -312,7 +315,7 @@ export function createFlowField(stage: HTMLElement, canvas: HTMLCanvasElement) {
   };
 
   const render = (dt: number) => {
-    const arrive = still.matches ? 1 : easeOut(clamp01(intro / 1.4));
+    const arrive = still.matches ? 1 : easeOut(clamp01(intro / INTRO));
     ctx.clearRect(-BLEED, 0, width + BLEED * 2, height);
     drawStreams(dt, arrive);
     drawRings(arrive);
@@ -321,6 +324,12 @@ export function createFlowField(stage: HTMLElement, canvas: HTMLCanvasElement) {
 
   const step = (now: number) => {
     frame = 0;
+    // Idle dots drift under 1px per frame: 30fps looks the same and halves the cost. Full rate for the intro and for runs.
+    const calm = intro > INTRO && !state?.active && energy < 0.02 && !comets.length && !waves.length;
+    if (calm && last && now - last < CALM_FRAME) {
+      schedule();
+      return;
+    }
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now;
     intro += dt;

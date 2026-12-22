@@ -6,7 +6,6 @@ import { AppBanner, News, Products, Promotions, QuickActions } from './component
 import { BrandProvider, useBrand } from './hooks/useBrand';
 import { UiLanguageProvider } from './hooks/useUiLanguage';
 import { usePointerGlow } from './hooks/usePointerGlow';
-import { useReveal } from './hooks/useReveal';
 import { lazyWithReload } from './lib/lazyWithReload';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles.css';
@@ -30,7 +29,6 @@ function Site() {
   const { brand } = useBrand();
   const rootRef = useRef<HTMLDivElement>(null);
   usePointerGlow(rootRef, '.product-card, .quick-item, .hero-card-stage');
-  useReveal(rootRef);
 
   useEffect(() => {
     const reveal = () => {
@@ -46,27 +44,6 @@ function Site() {
       window.cancelAnimationFrame(outer);
       window.cancelAnimationFrame(inner);
       window.clearTimeout(settle);
-    };
-  }, []);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    let frame = 0;
-    const paint = () => {
-      frame = 0;
-      root?.classList.toggle('is-compact', window.scrollY > 64);
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(paint);
-    };
-    paint();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      root?.classList.remove('is-compact');
     };
   }, []);
 

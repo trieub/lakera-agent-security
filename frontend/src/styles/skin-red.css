@@ -28,65 +28,20 @@
   --radius: 10px;
   --shadow: 0 8px 28px rgba(27, 27, 27, 0.12);
 }
-[data-brand='red'] ::selection {
-  background: rgba(215, 25, 32, 0.16);
-  color: #1b1b1b;
-}
 
 /* Header & demo strip */
-[data-brand='red'] .demo-strip {
-  background: #f5f5f5;
-  color: #4f4f4f;
-  border-bottom: 1px solid #e8e8e8;
-}
-[data-brand='red'] .site-header {
-  box-shadow: 0 2px 12px rgba(27, 27, 27, 0.08);
-}
-[data-brand='red'] .topbar {
-  background: #1b1b1b;
-  color: #e8e8e8;
-}
-[data-brand='red'] .segments button {
-  color: #e8e8e8;
-}
-[data-brand='red'] .segments button.active {
-  background: rgba(255, 255, 255, 0.1);
-}
-[data-brand='red'] .segments button.active::after {
-  background: #d71920;
-}
-[data-brand='red'] .hotline {
-  color: #fff;
-}
-[data-brand='red'] .mainbar-inner {
-  height: 76px;
-  gap: 16px;
-}
 [data-brand='red'] .nav-item {
   flex: 0 0 auto;
 }
 [data-brand='red'] .nav-link {
-  padding: 0 8px;
-  font-size: 13.5px;
   gap: 2px;
   white-space: nowrap;
-}
-[data-brand='red'] .nav-item:hover .nav-link {
-  color: var(--blue);
-  border-bottom-color: var(--blue);
 }
 [data-brand='red'] .mega-promo {
   background: linear-gradient(135deg, #d71920, #1b1b1b);
 }
 [data-brand='red'] .mega-promo span {
   color: #ffd2d2;
-}
-[data-brand='red'] .btn {
-  border-radius: 7px;
-}
-[data-brand='red'] .btn-orange {
-  background: linear-gradient(90deg, #d71920, #b31414);
-  box-shadow: 0 4px 14px rgba(215, 25, 32, 0.28);
 }
 [data-brand='red'] .icon-btn {
   color: #1b1b1b;
@@ -99,17 +54,13 @@
   gap: 9px;
 }
 [data-brand='red'] .logo-sb-mark {
-  width: 38px;
-  height: 38px;
   flex: none;
 }
 [data-brand='red'] .logo-sb-word {
   font-family: Georgia, 'Times New Roman', serif;
   font-weight: 700;
-  font-size: 26px;
   letter-spacing: -0.6px;
   line-height: 1;
-  color: #1b1b1b;
 }
 
 /* Hero */
@@ -128,37 +79,15 @@
     radial-gradient(900px 500px at 78% 55%, rgba(215, 25, 32, 0.45) 0%, transparent 60%),
     linear-gradient(120deg, #0f0f10, #242426);
 }
-[data-brand='red'] .art-card-1 {
-  background: linear-gradient(135deg, #2b2b2e, #111113);
-}
-[data-brand='red'] .art-card-2 {
-  background: linear-gradient(135deg, #d71920, #9e1e1f);
-}
 [data-brand='red'] .art-card .brand {
   font-family: Georgia, 'Times New Roman', serif;
-  font-style: normal;
   font-size: 15px;
-  letter-spacing: -0.3px;
 }
 [data-brand='red'] .art-card .num {
   font-size: 14px;
 }
 
 /* Quick actions, products, promos, app banner, news */
-[data-brand='red'] .quick-icon {
-  background: #fdecec;
-  color: var(--blue);
-}
-[data-brand='red'] .quick-item:hover .quick-icon {
-  background: linear-gradient(135deg, #d71920, #9e1e1f);
-  color: #fff;
-}
-[data-brand='red'] .tabs {
-  background: #f1f1f2;
-}
-[data-brand='red'] .tabs button.active {
-  color: var(--blue);
-}
 [data-brand='red'] .c1 {
   background: linear-gradient(135deg, #d71920, #f05252);
 }
@@ -179,21 +108,6 @@
   font-size: 14px;
   letter-spacing: -0.2px;
 }
-[data-brand='red'] .badge {
-  color: var(--blue-dark);
-}
-[data-brand='red'] .app-banner {
-  background: linear-gradient(120deg, #111112, #9e1e1f);
-}
-[data-brand='red'] .app-text li svg {
-  color: #ffb3b3;
-}
-[data-brand='red'] .ps-balance {
-  background: linear-gradient(135deg, #d71920, #1b1b1b);
-}
-[data-brand='red'] .ps-banner {
-  background: linear-gradient(135deg, #d71920, #9e1e1f);
-}
 [data-brand='red'] .n1 {
   background: linear-gradient(135deg, #d71920, #ff7a7a);
 }
@@ -205,28 +119,8 @@
 }
 
 /* Footer */
-[data-brand='red'] .footer {
-  background: #141416;
-  color: #bdbdc2;
-}
-[data-brand='red'] .footer-name {
-  color: #fff;
-}
-[data-brand='red'] .footer .logo-sb-word {
-  color: #fff;
-}
-[data-brand='red'] .footer-hotline {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.16);
-}
 [data-brand='red'] .footer-hotline small {
   color: #bdbdc2;
-}
-[data-brand='red'] .footer-col a:hover {
-  color: #fff;
-}
-[data-brand='red'] .social:hover {
-  background: var(--blue);
 }
 
 /* Chat widget */

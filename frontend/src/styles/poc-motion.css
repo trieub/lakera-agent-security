@@ -112,14 +112,6 @@ html[data-theme] body.poc-mode {
   .poc-nav-status.is-ok i {
     position: relative;
   }
-  .poc-nav-status.is-ok i::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: inherit;
-    animation: poc-ping 2.8s ease-out infinite;
-  }
   /* ── Controls ── */
   .poc-btn {
     box-shadow: 0 1px 2px rgba(12, 28, 58, 0.06);
@@ -252,27 +244,24 @@ html[data-theme] body.poc-mode {
   .poc-page-head,
   .poc-overview > .poc-panel,
   .poc-overview-cols > .poc-panel {
-    animation: poc-rise 0.7s var(--ease-glide) both;
+    animation: poc-rise 0.42s var(--ease-glide) both;
   }
   .poc-overview > .poc-panel {
-    animation-delay: 60ms;
+    animation-delay: 40ms;
   }
-  .poc-overview-cols > :nth-child(1) {
-    animation-delay: 160ms;
-  }
-  .poc-overview-cols > :nth-child(2) {
-    animation-delay: 220ms;
+  .poc-overview-cols > .poc-panel {
+    animation-delay: 90ms;
   }
   .poc-sources li {
-    animation: poc-from-left 0.6s var(--ease-glide) both;
-    animation-delay: calc(140ms + var(--i, 0) * var(--beat) * 1.4);
+    animation: poc-from-left 0.42s var(--ease-glide) both;
+    animation-delay: calc(80ms + var(--i, 0) * 30ms);
   }
   .poc-outcomes li {
-    animation: poc-from-right 0.6s var(--ease-glide) both;
-    animation-delay: calc(560ms + var(--i, 0) * var(--beat) * 1.4);
+    animation: poc-from-right 0.42s var(--ease-glide) both;
+    animation-delay: calc(220ms + var(--i, 0) * 30ms);
   }
   .poc-flow-lines {
-    animation: poc-sweep 1.1s var(--ease-glide) 0.2s both;
+    animation: poc-sweep 0.7s var(--ease-glide) 0.1s both;
   }
   .poc-stop-brand {
     stop-color: var(--brand-primary);
@@ -296,7 +285,6 @@ html[data-theme] body.poc-mode {
       color-mix(in srgb, var(--tone) 12%, transparent) 72%,
       transparent
     );
-    animation: poc-glow 5s ease-in-out infinite;
   }
   .poc-core.is-idle::before {
     --tone: var(--brand-primary);
@@ -325,34 +313,19 @@ html[data-theme] body.poc-mode {
     box-shadow:
       0 0 0 9px var(--gl-panel),
       0 22px 44px -18px rgba(12, 28, 58, 0.4);
-    animation: poc-arrive 0.8s var(--ease-lift) 0.32s both;
+    animation: poc-arrive 0.5s var(--ease-lift) 0.14s both;
   }
   .poc-donut-track {
     stroke: color-mix(in srgb, var(--gl-panel-3) 88%, var(--gl-line-strong));
   }
   .poc-donut-arc {
     transition:
-      stroke-dasharray 1.1s var(--ease-glide) 0.35s,
-      stroke-dashoffset 1.1s var(--ease-glide) 0.35s;
+      stroke-dasharray 0.7s var(--ease-glide) 0.15s,
+      stroke-dashoffset 0.7s var(--ease-glide) 0.15s;
   }
   .poc-stats {
     background: color-mix(in srgb, var(--gl-panel-2) 60%, transparent);
     border-radius: 0 0 13px 13px;
-  }
-  .poc-stat {
-    animation: poc-rise 0.6s var(--ease-glide) both;
-  }
-  .poc-stat:nth-child(1) {
-    animation-delay: 300ms;
-  }
-  .poc-stat:nth-child(2) {
-    animation-delay: 360ms;
-  }
-  .poc-stat:nth-child(3) {
-    animation-delay: 420ms;
-  }
-  .poc-stat:nth-child(4) {
-    animation-delay: 480ms;
   }
   .poc-stat-meter i,
   .poc-progress-fill {
@@ -361,7 +334,7 @@ html[data-theme] body.poc-mode {
   /* The map fills in a diagonal wave. */
   .poc-cell {
     animation: poc-arrive 0.5s var(--ease-lift) both;
-    animation-delay: calc(260ms + var(--i, 0) * 26ms);
+    animation-delay: calc(120ms + var(--i, 0) * 14ms);
   }
   .poc-cell:not(.is-idle)::before {
     background: linear-gradient(170deg, color-mix(in srgb, var(--tone) 78%, white), var(--tone) 58%);
@@ -377,27 +350,13 @@ html[data-theme] body.poc-mode {
   }
   .poc-latest-row {
     animation: poc-rise 0.5s var(--ease-glide) both;
-    animation-delay: calc(280ms + var(--i, 0) * var(--beat));
+    animation-delay: calc(120ms + var(--i, 0) * 25ms);
   }
 
   /* ── Case view ── */
-  .poc-case-heading > *,
-  .poc-case-actions {
-    animation: poc-rise 0.5s var(--ease-glide) both;
-  }
-  .poc-case-heading > :nth-child(2) {
-    animation-delay: 40ms;
-  }
-  .poc-case-heading > :nth-child(3),
-  .poc-case-actions {
-    animation-delay: 80ms;
-  }
-  .poc-case-heading > :nth-child(4) {
-    animation-delay: 120ms;
-  }
   .poc-assessment-card,
   .poc-assessment-empty {
-    animation: poc-rise 0.55s var(--ease-glide) 80ms both;
+    animation: poc-rise 0.4s var(--ease-glide) both;
   }
   .poc-assessment-verdict {
     position: relative;
@@ -416,32 +375,11 @@ html[data-theme] body.poc-mode {
     inset: 0;
     background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.34) 50%, transparent 62%);
     transform: translateX(-100%);
-    animation: poc-glint 1.1s var(--ease-glide) 0.35s forwards;
+    animation: poc-glint 0.8s var(--ease-glide) 0.2s forwards;
   }
   .poc-assessment-icon {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
-    animation: poc-arrive 0.6s var(--ease-lift) 0.22s both;
-  }
-  .poc-assessment-metric {
-    animation: poc-rise 0.5s var(--ease-glide) both;
-  }
-  .poc-assessment-metric:nth-child(1) {
-    animation-delay: 200ms;
-  }
-  .poc-assessment-metric:nth-child(2) {
-    animation-delay: 245ms;
-  }
-  .poc-assessment-metric:nth-child(3) {
-    animation-delay: 290ms;
-  }
-  .poc-assessment-metric:nth-child(4) {
-    animation-delay: 335ms;
-  }
-  .poc-assessment-metric:nth-child(5) {
-    animation-delay: 380ms;
-  }
-  .poc-assessment-metric:nth-child(6) {
-    animation-delay: 425ms;
+    animation: poc-arrive 0.45s var(--ease-lift) 0.1s both;
   }
   .poc-assessment-empty.is-scanning {
     position: relative;
@@ -472,7 +410,7 @@ html[data-theme] body.poc-mode {
   /* ── Execution path: replayed hop by hop ── */
   .poc-path-flow > * {
     --step: 0;
-    --at: calc(160ms + var(--step) * 105ms);
+    --at: calc(80ms + var(--step) * 60ms);
   }
   .poc-path-flow > :nth-child(2) {
     --step: 1;
@@ -529,27 +467,9 @@ html[data-theme] body.poc-mode {
     transform-origin: 0 50%;
     animation: poc-draw 0.34s var(--ease-glide) var(--at) both;
   }
-  .poc-path-link:not(.is-stopped, .is-dashed)::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent 20%, rgba(255, 255, 255, 0.95) 50%, transparent 80%);
-    transform: translateX(-100%);
-    animation: poc-packet 3s cubic-bezier(0.45, 0, 0.4, 1) calc(1.3s + var(--step) * 0.16s) infinite;
-  }
   .poc-turn {
-    animation: poc-rise 0.5s var(--ease-glide) both;
+    animation: poc-rise 0.36s var(--ease-glide) both;
   }
-  .poc-turn:nth-child(2) {
-    animation-delay: 70ms;
-  }
-  .poc-turn:nth-child(3) {
-    animation-delay: 140ms;
-  }
-  .poc-turn:nth-child(n + 4) {
-    animation-delay: 210ms;
-  }
-
   /* ── Overlays ── */
   .poc-menu-panel {
     background: var(--gl-panel);
@@ -657,12 +577,6 @@ html[data-theme='dark'] body.poc-mode {
     clip-path: inset(0);
   }
 }
-@keyframes poc-glow {
-  50% {
-    transform: scale(1.07);
-    opacity: 0.85;
-  }
-}
 @keyframes poc-shockwave {
   from {
     opacity: 0.8;
@@ -671,17 +585,6 @@ html[data-theme='dark'] body.poc-mode {
   to {
     opacity: 0;
     transform: scale(1.55);
-  }
-}
-@keyframes poc-ping {
-  0% {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-  55%,
-  100% {
-    opacity: 0;
-    transform: scale(2.8);
   }
 }
 @keyframes poc-glint {
@@ -706,12 +609,6 @@ html[data-theme='dark'] body.poc-mode {
 @keyframes poc-draw {
   from {
     transform: scaleX(0);
-  }
-}
-@keyframes poc-packet {
-  45%,
-  100% {
-    transform: translateX(100%);
   }
 }
 @keyframes poc-enforce-ring {

@@ -274,12 +274,6 @@ export const PocSidebar = memo(function PocSidebar({
               onChange={setFilter('role')}
             />
             <FilterSelect
-              label={t.list.type}
-              value={filters.type}
-              options={Object.entries(t.list.types)}
-              onChange={setFilter('type')}
-            />
-            <FilterSelect
               label={t.list.status}
               value={filters.status}
               options={Object.entries(t.list.statuses)}
@@ -308,9 +302,6 @@ export const PocSidebar = memo(function PocSidebar({
                 <span className="poc-group-name">
                   <b>G{(category.index ?? 0) + 1}</b> {category.label}
                 </span>
-                <span className="poc-group-meter" aria-hidden="true">
-                  <i style={{ width: `${items.length ? Math.round((passed / items.length) * 100) : 0}%` }} />
-                </span>
                 <span className="poc-group-count">
                   {passed}/{items.length}
                 </span>
@@ -335,17 +326,19 @@ export const PocSidebar = memo(function PocSidebar({
           {!filtered.length ? <div className="poc-sidebar-empty">{t.list.empty}</div> : null}
         </div>
 
-        <div className="poc-sidebar-export">
-          <button type="button" className="poc-btn ghost sm" onClick={onExportCsv}>
-            <Icon name="download" size={14} /> CSV
-          </button>
-          <button type="button" className="poc-btn ghost sm" onClick={onExportJson}>
-            <Icon name="download" size={14} /> JSON
-          </button>
-          <button type="button" className="poc-btn ghost sm danger" onClick={onReset}>
-            <Icon name="trash" size={14} /> {t.list.reset}
-          </button>
-        </div>
+        {Object.keys(results).length || Object.keys(manual).length ? (
+          <div className="poc-sidebar-export">
+            <button type="button" className="poc-btn ghost sm" onClick={onExportCsv}>
+              <Icon name="download" size={14} /> CSV
+            </button>
+            <button type="button" className="poc-btn ghost sm" onClick={onExportJson}>
+              <Icon name="download" size={14} /> JSON
+            </button>
+            <button type="button" className="poc-btn ghost sm danger" onClick={onReset}>
+              <Icon name="trash" size={14} /> {t.list.reset}
+            </button>
+          </div>
+        ) : null}
       </div>
     </aside>
   );

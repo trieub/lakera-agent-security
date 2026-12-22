@@ -1,19 +1,21 @@
 ARG NODE_IMAGE=node:22-alpine
+
+# Dependencies are prepared in their own stage, so the npm cache and the files trimmed below never reach the image.
+FROM ${NODE_IMAGE} AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+# --omit=optional skips @napi-rs/canvas: pdfjs only needs it to draw pages, this service only reads their text.
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --omit=optional --no-audit --no-fund
+# Text extraction loads pdfjs-dist/legacy/build/pdf.mjs and its worker, nothing else.
+RUN cd node_modules/pdfjs-dist \
+  && rm -rf build cmaps iccs image_decoders standard_fonts types wasm web webpack.mjs legacy/image_decoders legacy/web \
+  && find legacy/build -type f ! -name pdf.mjs ! -name pdf.worker.mjs -delete
+
 FROM ${NODE_IMAGE}
 WORKDIR /app
 ENV NODE_ENV=production
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --no-audit --no-fund
-# Text extraction only loads pdfjs-dist/legacy/build/pdf.mjs (+ worker); drop viewer, type maps and image
-# decoders that are never used server-side to keep the shared backend image small and fast to pull.
-RUN rm -rf node_modules/pdfjs-dist/types \
-      node_modules/pdfjs-dist/web \
-      node_modules/pdfjs-dist/legacy/web \
-      node_modules/pdfjs-dist/image_decoders \
-      node_modules/pdfjs-dist/legacy/image_decoders \
-      node_modules/pdfjs-dist/build \
-  && find node_modules/pdfjs-dist -name '*.map' -delete
-COPY server.js staff.js agent.js rag.js setup.js access.js ./
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json server.js staff.js agent.js rag.js setup.js access.js ./
 COPY lib ./lib
 COPY console-ui ./console-ui
 # Some build contexts preserve restrictive file modes on newly added files; the node user must be able to read them.

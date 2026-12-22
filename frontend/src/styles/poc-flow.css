@@ -30,32 +30,6 @@ html[data-theme] body.poc-mode {
     border-bottom: 1px solid color-mix(in srgb, var(--gl-line) 85%, transparent);
     background: linear-gradient(180deg, color-mix(in srgb, var(--gl-panel) 72%, transparent), transparent);
   }
-  .poc-control-title {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    min-width: 0;
-  }
-  .poc-control-title h2 {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 15px;
-    font-weight: 650;
-    letter-spacing: -0.01em;
-  }
-  .poc-control-title h2::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--brand-primary);
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, var(--brand-primary) 15%, transparent),
-      0 0 14px color-mix(in srgb, var(--brand-primary) 70%, transparent);
-    animation: poc-heartbeat 2.6s ease-in-out infinite;
-  }
   /* Stage: ambient grid, glow and moving scan-light */
   .poc-control-body {
     position: relative;
@@ -397,30 +371,14 @@ html[data-theme] body.poc-mode {
     .poc-flow .poc-donut {
       transform: scale(0.88);
     }
-    .poc-control-title {
-      width: 100%;
-      justify-content: space-between;
-    }
     .poc-control > .poc-panel-head {
       padding: 10px 14px;
     }
   }
 }
-@keyframes poc-heartbeat {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(0.78);
-    opacity: 0.62;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] body.poc-mode {
     .poc-core::before,
-    .poc-control-title h2::before,
     .poc-source-icon {
       animation: none !important;
     }
@@ -460,9 +418,6 @@ html[data-theme] body.poc-mode .poc-overview .poc-panel-head {
     min-height: 38px;
     gap: 10px;
   }
-  html[data-theme] body.poc-mode .poc-overview .poc-overview-empty {
-    padding: 24px 18px;
-  }
 }
 html[data-theme] body.poc-mode .poc-overview-cols {
   align-items: start;
@@ -473,39 +428,6 @@ html[data-theme] body.poc-mode .poc-overview-cols {
    panel border and liquid-light rails. Layered on top of the control flow so
    the centrepiece feels alive at a glance without changing its compact layout. */
 html[data-theme] body.poc-mode {
-  .poc-panel.poc-control::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    padding: 1px;
-    border-radius: inherit;
-    background: linear-gradient(
-      110deg,
-      transparent 16%,
-      color-mix(in srgb, var(--brand-primary) 48%, transparent) 32%,
-      color-mix(in srgb, var(--brand-accent) 90%, #fff) 47%,
-      color-mix(in srgb, var(--brand-primary) 58%, transparent) 61%,
-      transparent 82%
-    );
-    background-size: 260% 100%;
-    background-position: 140% 0;
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    opacity: 0.62;
-    pointer-events: none;
-    animation: poc-border-sweep 7.5s linear infinite;
-  }
-  .poc-control.is-active::before {
-    opacity: 1;
-    animation-duration: 2.6s;
-  }
   .poc-control-body > :is(.poc-sources, .poc-flow, .poc-outcomes) {
     position: relative;
     z-index: 1;
@@ -557,15 +479,6 @@ html[data-theme] body.poc-mode {
     overflow: hidden;
   }
 }
-
-@keyframes poc-border-sweep {
-  from {
-    background-position: 140% 0;
-  }
-  to {
-    background-position: -40% 0;
-  }
-}
 html[data-theme='dark'] body.poc-mode .poc-flow .poc-donut {
   box-shadow:
     0 0 0 8px var(--gl-panel),
@@ -578,12 +491,8 @@ html[data-theme='dark'] body.poc-mode .poc-flow .poc-donut {
 
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] body.poc-mode {
-    .poc-panel.poc-control::before,
     .poc-donut-center strong {
       animation: none !important;
-    }
-    .poc-panel.poc-control::before {
-      opacity: 0.35;
     }
   }
 }
@@ -673,7 +582,7 @@ html[data-theme] body.poc-mode {
   }
 }
 
-/* Thin, broken planetary rings slowly rotate around the tilted axis with a soft halo and random glints. */
+/* Thin, broken planetary rings around the tilted axis with a soft halo. Still: the canvas stream is the moving part. */
 html[data-theme] body.poc-mode {
   .poc-planet-glow {
     position: absolute;
@@ -692,7 +601,6 @@ html[data-theme] body.poc-mode {
     filter: blur(13px);
     opacity: 0.8;
     transform: translate(-50%, -50%) rotate(-14deg);
-    animation: poc-planet-breathe 7s ease-in-out infinite;
     pointer-events: none;
   }
   .poc-planet-rings {
@@ -729,40 +637,8 @@ html[data-theme] body.poc-mode {
   .poc-planet-band.is-soft {
     stroke: color-mix(in srgb, var(--brand-primary) 34%, transparent);
   }
-  .poc-planet-sparkles {
-    pointer-events: none;
-  }
-  .poc-sparkle {
-    transform-box: fill-box;
-    transform-origin: center;
-    filter: drop-shadow(0 0 2.4px color-mix(in srgb, var(--brand-accent, var(--brand-primary)) 52%, transparent));
-    animation: poc-sparkle var(--spark-dur, 5s) ease-in-out var(--spark-delay, 0s) infinite;
-    will-change: opacity, transform;
-  }
-  .poc-sparkle.is-bright {
-    fill: color-mix(in srgb, var(--brand-accent, var(--brand-primary)) 55%, var(--gl-ink));
-  }
-  .poc-sparkle.is-mid {
-    fill: color-mix(in srgb, var(--brand-primary) 62%, var(--gl-ink));
-  }
-  .poc-sparkle.is-soft {
-    fill: color-mix(in srgb, var(--brand-primary) 42%, transparent);
-    filter: drop-shadow(0 0 1.6px color-mix(in srgb, var(--brand-primary) 30%, transparent));
-  }
-  .poc-ring-spin {
-    transform-origin: 0 0;
-    animation: poc-ring-spin 48s linear infinite;
-    will-change: transform;
-  }
-  .poc-control.is-active .poc-ring-spin {
-    animation-duration: 22s;
-  }
-  .poc-control.is-active .poc-sparkle {
-    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--brand-accent, var(--brand-primary)) 72%, transparent));
-  }
   .poc-control.is-active .poc-planet-glow {
     opacity: 1;
-    animation-duration: 3.6s;
   }
   .poc-control.is-active .poc-planet-rings.is-front {
     filter: drop-shadow(0 0 6px color-mix(in srgb, var(--brand-accent, var(--brand-primary)) 50%, transparent))
@@ -770,42 +646,6 @@ html[data-theme] body.poc-mode {
   }
   .poc-control.is-active .poc-planet-rings.is-back {
     opacity: 0.84;
-  }
-}
-
-@keyframes poc-ring-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes poc-planet-breathe {
-  0%,
-  100% {
-    opacity: 0.68;
-  }
-  50% {
-    opacity: 0.92;
-  }
-}
-
-@keyframes poc-sparkle {
-  0%,
-  100% {
-    opacity: 0.05;
-    transform: scale(0.4) rotate(-18deg);
-  }
-  38% {
-    opacity: 0.95;
-    transform: scale(1) rotate(6deg);
-  }
-  56% {
-    opacity: 0.72;
-    transform: scale(0.86) rotate(12deg);
-  }
-  78% {
-    opacity: 0.1;
-    transform: scale(0.5) rotate(24deg);
   }
 }
 
@@ -822,14 +662,8 @@ html[data-theme] body.poc-mode {
 
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] body.poc-mode {
-    .poc-ring-spin,
-    .poc-sparkle,
     .poc-planet-glow {
       animation: none !important;
-    }
-    .poc-sparkle {
-      opacity: 0.55;
-      transform: none;
     }
     .poc-planet-glow {
       opacity: 0.8;

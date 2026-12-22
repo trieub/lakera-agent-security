@@ -29,7 +29,6 @@ test('each skin provides complete, distinct interface content', { skip }, () => 
       assert.ok(text.trim(), `${id} has empty required text`);
     }
     for (const list of [
-      brand.topLinks,
       brand.segments,
       brand.nav,
       brand.slides,

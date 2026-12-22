@@ -4,8 +4,9 @@ FROM ${NODE_IMAGE} AS build
 WORKDIR /app
 # Cài theo lockfile để build tái lập được và tận dụng cache layer khi chỉ đổi mã nguồn.
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
+# Typecheck, bundle, and write the Brotli/gzip copies the edge server sends as they are.
 RUN npm run build
 
 FROM ${NODE_IMAGE}

@@ -39,8 +39,6 @@
       'actions.refresh': 'Làm mới',
       'actions.clearEvents': 'Xóa nhật ký',
       'flow.aria': 'Đường đi của tin nhắn theo cấu hình đang hiển thị',
-      'flow.title': 'Luồng kiểm duyệt',
-      'flow.off': 'Đang tắt',
       'flow.monitor': 'Chỉ cảnh báo',
       'flow.enforce': 'Chặn rủi ro',
       'flow.skip': 'Bỏ qua',
@@ -214,8 +212,6 @@
       'actions.refresh': 'Refresh',
       'actions.clearEvents': 'Clear log',
       'flow.aria': 'Message path under the configuration shown',
-      'flow.title': 'Screening flow',
-      'flow.off': 'Off',
       'flow.monitor': 'Monitor only',
       'flow.enforce': 'Block risk',
       'flow.skip': 'Skipped',
@@ -959,13 +955,6 @@
     const flowState = !on || (!input && !output) ? 'off' : enforce ? 'enforce' : 'monitor';
     const flowCard = document.querySelector('.flow-card');
     if (flowCard) flowCard.dataset.state = flowState;
-    const flowPill = $('flow-state-pill');
-    if (flowPill) flowPill.dataset.state = flowState;
-    const flowStateText = $('flow-state-text');
-    if (flowStateText)
-      flowStateText.textContent = t(
-        flowState === 'off' ? 'flow.off' : flowState === 'monitor' ? 'flow.monitor' : 'flow.enforce'
-      );
   }
 
   const dirtyBadge = $('dirty-badge');

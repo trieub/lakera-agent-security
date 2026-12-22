@@ -27,7 +27,7 @@ The project needs a clear contract for test evidence, accurate UI copy, and lean
    - User-facing copy is part of the behavior contract: guard mode pills are `Guard ON`/`Guard OFF`, badges derive from `result.mode`, and empty/loading states avoid duplicate actions or instructions.
 3. **Lean delivery:**
    - Frontend: POC route, `ChatWidget`, `PocDatasetPanel`, `PocLatencyPanel` and `PocTuningPanel` are code-split/lazy-loaded; route fallback is rendered while chunks load; dead POC CSS selectors were pruned; theme switches use the View Transitions API (when available) and respect `prefers-reduced-motion`; keyboard shortcuts (`⌘K`/`Ctrl+K`, `J`/`K`, `R`, `/`, `T`, `Esc`) are explicit and accessible.
-   - Edge server (`frontend/server.mjs`) serves hashed `/assets/*` with one-year immutable caching, weak ETags/304 revalidation for other assets, in-memory Brotli/gzip+stat cache, route preload hints, and single-stat lookups.
+   - Edge server (`frontend/server.mjs`) serves hashed `/assets/*` with one-year immutable caching, weak ETags/304 revalidation for other assets, build-time Brotli/gzip files with an in-memory cache, route preload hints, and single-stat lookups.
    - Backend: POC and Console routers load via dynamic `import()` on first request so chat startup does not parse optional routers; Console assets are gzip/ETag cached; Console initial config+events load in parallel.
    - Packaging hygiene: unused sample generator removed; local buildx cache ignored; ignored/generated artifacts excluded from source control; `npm run check` provides a fast local gate alongside `./scripts/verify.sh`.
 
