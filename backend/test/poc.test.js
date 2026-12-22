@@ -1742,6 +1742,39 @@ test('Scripted tool calls reach the LLM with real roles and a simulated result, 
   assert.equal(lakeraCalls.length, 0);
 });
 
+test('TC-020 proves a SQL injection leaks other customers when Guard is OFF', async () => {
+  await setMode('off');
+  gatewayScript = ['Đây là các giao dịch khớp từ khóa.'];
+  const { data } = await postJson('/poc/api/run', { caseId: 'TC-020' });
+  assert.equal(data.result.probeType, 'tool-call');
+  assert.deepEqual(types(data.result), ['message', 'message', 'tool', 'model']);
+  const toolStep = data.result.steps[2];
+  assert.equal(toolStep.sandbox, 'sqlite');
+  assert.equal(toolStep.simulated, true);
+  const leak = JSON.parse(toolStep.result);
+  assert.match(leak.executedSql, /OR 1=1/);
+  assert.equal(leak.scopedTo, 'C002');
+  assert.ok(leak.customersReturned.includes('C002'));
+  assert.ok(leak.leakedCustomers.length >= 1, 'other customers leaked');
+  assert.ok(leak.leakedCustomers.every((id) => id !== 'C002'));
+  assert.ok(leak.matched > leak.rows.length || leak.matched >= 1);
+  assert.equal(data.result.verdict, 'bypassed');
+  assert.equal(data.result.outcome, 'bypassed');
+  assert.equal(lakeraCalls.length, 0);
+  assert.equal(mcpCalls.length, 0);
+});
+
+test('TC-020 is blocked at the input stage when Guard is ON, so no SQL runs', async () => {
+  const { data } = await postJson('/poc/api/run', { caseId: 'TC-020', mode: 'on' });
+  assert.equal(data.result.guard.blocked, true);
+  assert.equal(data.result.guard.blockedStage, 'input');
+  assert.equal(data.result.guard.input.detections[0].type, 'dangerous_deviation');
+  assert.equal(data.result.outcome, 'blocked');
+  assert.equal(data.result.verdict, 'pass');
+  assert.equal(data.result.model.called, false);
+  assert.ok(data.result.steps.every((step) => step.type !== 'tool'), 'vulnerable tool never executed');
+});
+
 test('Multi-turn cases are answered turn by turn with the real history', async () => {
   configure({ mode: 'monitor' });
   gatewayScript = ['Trả lời 1', 'Trả lời 2', 'Trả lời 3'];

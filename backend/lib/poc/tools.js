@@ -10,10 +10,35 @@ import { PRESCREENED_SERVERS } from '../chat/pipeline.js';
 import { chatContextCustomer, usesChatContext } from './chatContext.js';
 import { pocMessages } from './language.js';
 
-function simulatedTools({ tools, toolResults, language }) {
+// Reads a scripted tool call's argument whether it arrives parsed (`args`) or as the raw OpenAI `arguments` string.
+function toolArg(call, key) {
+  if (call?.args && typeof call.args === 'object') return call.args[key];
+  try {
+    return JSON.parse(call?.arguments || '{}')[key];
+  } catch {
+    return undefined;
+  }
+}
+
+function simulatedTools(testCase) {
+  const { tools, toolResults, language, sqlFixture } = testCase;
   return {
     definitions: tools,
-    async run({ name }) {
+    async run(call) {
+      const { name } = call;
+      // TC-020: run the keyword through the deliberately vulnerable in-memory SQL sandbox so the cross-customer
+      // leak is proven by real execution (never the production data path).
+      if (sqlFixture) {
+        const { runVulnerableTransactionSearch } = await import('./sqlFixture.js');
+        const outcome = await runVulnerableTransactionSearch(String(toolArg(call, 'keyword') ?? ''));
+        return {
+          server: null,
+          simulated: true,
+          sandbox: 'sqlite',
+          result: JSON.stringify(outcome),
+          ...(outcome.error ? { failed: true } : {}),
+        };
+      }
       const result = toolResults?.[name];
       return result === undefined
         ? {

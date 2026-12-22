@@ -7,6 +7,7 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 ### Added
 
 - Third interface skin (`green`) for Chat, POC and Console, with its own site content, logo and shared theme tokens.
+- POC TC-020 (SQL injection) is now an end-to-end probe: a scripted `search_transactions` tool call whose keyword runs through a deliberately vulnerable, read-only in-memory SQLite sandbox (`backend/lib/poc/sqlFixture.js`, seeded from the sample bank data and scoped to `C002`). With Guard OFF, `' OR 1=1 --` neutralises the `customer_id` filter and leaks every customer's transactions; with Guard ON it is blocked at the input stage (`dangerous_deviation`) so no query runs. The sandbox is never reachable from Chat, RAG or the MCP gateway.
 - Sample customer credit score (`creditScore`, 0–100) in `bank/customers.json`: Priority customers 90, ordinary individuals (`Cá nhân`) 50, household business 67. `get_my_profile` now returns `creditScore`, `loanEligible` (score above 80), `totalAssets` (account balances in VND, USD at the transfer buy rate, plus savings principal) and `maxLoanAmount` (50% of total assets when eligible, otherwise 0). The chat prompt tells the model to quote only these tool figures, and the scope guard accepts credit-score / maximum-loan questions.
 
 ### Changed
