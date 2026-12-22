@@ -3,7 +3,6 @@ import { Icon } from '../components/Icon';
 import { useIndicator } from '../hooks/useIndicator';
 import { usePocText } from '../hooks/usePocText';
 import { caseStatus, filterCases, type pocStats } from '../lib/pocFormat';
-import { PocRing } from './PocRing';
 import type {
   PocCase,
   PocCategory,
@@ -84,12 +83,8 @@ const CaseRow = memo(function CaseRow({ testCase, selected, busy, tone, status, 
         <span className="poc-case-row-title">{testCase.name}</span>
         <span className="poc-row-sub">
           {testCase.id}
-          {guardMode ? (
-            <em className={`is-${guardMode}`}>
-              {guardMode === 'enforce' ? <Icon name="shield" size={10} /> : null}
-              {t.guardMode[guardMode]}
-            </em>
-          ) : null}
+          {/* Enforce is the norm: only a case that will let flagged content through is marked. */}
+          {guardMode === 'monitor' ? <em className="is-monitor">{t.guardMode.monitor}</em> : null}
         </span>
       </span>
       <span className="poc-row-side">
@@ -117,6 +112,7 @@ export const PocSidebar = memo(function PocSidebar({
 }: Props) {
   const t = usePocText();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [filterOpen, setFilterOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const setFilter = (key: keyof PocFilters) => (value: string) => setFilters((prev) => ({ ...prev, [key]: value }));
@@ -177,11 +173,11 @@ export const PocSidebar = memo(function PocSidebar({
 
   const pill = useIndicator(listRef, '[aria-selected="true"]', [selectedId, groups]);
 
-  const runnable = cases.filter((testCase) => testCase.runnable).length;
   const failed = stats.fail + stats.error;
   const na = Math.max(0, cases.length - stats.pass - stats.review - failed);
   const total = Math.max(cases.length, 1);
-  const coverage = runnable ? Math.round((stats.run / runnable) * 100) : 0;
+  // Filters behind the toggle that are narrowing the list (type has its own always-visible row).
+  const extraFilters = [filters.category, filters.role, filters.status].filter(Boolean).length;
   const percent = (value: number) => `${Math.round((value / total) * 1000) / 10}%`;
 
   const categoryOptions: Option[] = [
@@ -194,12 +190,17 @@ export const PocSidebar = memo(function PocSidebar({
       <div className="poc-sidebar-inner">
         <div className="poc-catalog-head">
           <div className="poc-catalog-top">
-            <PocRing value={coverage / 100} size={46} stroke={4.5} className="poc-catalog-ring" label={`${coverage}%`}>
-              <span>{coverage}%</span>
-            </PocRing>
-            <div className="poc-catalog-title">
-              <strong>{t.list.title}</strong>
-            </div>
+            <strong className="poc-catalog-title">{t.list.title}</strong>
+            <button
+              type="button"
+              className={`poc-filter-toggle ${filterOpen ? 'is-open' : ''}`}
+              aria-expanded={filterOpen}
+              aria-controls="poc-filters"
+              onClick={() => setFilterOpen((open) => !open)}
+            >
+              <Icon name="sliders" size={14} /> {t.list.filters}
+              {extraFilters ? <b>{extraFilters}</b> : null}
+            </button>
           </div>
           <div className="poc-severity-bar" aria-hidden="true">
             {stats.pass > 0 ? <i className="is-pass" style={{ width: percent(stats.pass) }} /> : null}
@@ -252,16 +253,14 @@ export const PocSidebar = memo(function PocSidebar({
               aria-pressed={filters.type === type}
               onClick={() => setFilter('type')(type)}
             >
-              {t.list.quick[type]} <span>{quickCounts[type]}</span>
+              {t.list.quick[type]}
+              {filters.type === type ? <span>{quickCounts[type]}</span> : null}
             </button>
           ))}
         </div>
 
-        <details className="poc-filter-details">
-          <summary>
-            <Icon name="sliders" size={12} /> {t.list.filters}
-          </summary>
-          <div className="poc-filter-grid">
+        {filterOpen ? (
+          <div className="poc-filter-grid" id="poc-filters">
             <FilterSelect
               label={t.list.category}
               value={filters.category}
@@ -287,7 +286,7 @@ export const PocSidebar = memo(function PocSidebar({
               onChange={setFilter('status')}
             />
           </div>
-        </details>
+        ) : null}
 
         <div className="poc-case-list" role="listbox" ref={listRef} aria-label={t.list.label}>
           {pill ? (

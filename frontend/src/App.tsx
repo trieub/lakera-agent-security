@@ -29,7 +29,7 @@ const blockDeadLinks = (e: MouseEvent) => {
 function Site() {
   const { brand } = useBrand();
   const rootRef = useRef<HTMLDivElement>(null);
-  usePointerGlow(rootRef, '.product-card, .promo-card, .news-card, .quick-item, .hero-card-stage');
+  usePointerGlow(rootRef, '.product-card, .quick-item, .hero-card-stage');
   useReveal(rootRef);
 
   useEffect(() => {
@@ -54,9 +54,6 @@ function Site() {
     let frame = 0;
     const paint = () => {
       frame = 0;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      document.documentElement.style.setProperty('--scroll-progress', ratio.toFixed(4));
       root?.classList.toggle('is-compact', window.scrollY > 64);
     };
     const onScroll = () => {
@@ -77,7 +74,6 @@ function Site() {
   // in-flight turn survive); brand colours flow through the data-brand attribute and CSS variables.
   return (
     <div ref={rootRef} className={`site brand-${brand}`} data-brand={brand} onClick={blockDeadLinks}>
-      <div className="scroll-progress" aria-hidden="true" />
       <Header />
       <main>
         <Hero />

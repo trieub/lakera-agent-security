@@ -7,6 +7,9 @@ import { pocDocumentUrl } from '../lib/pocApi';
 import { PocSegmented } from './PocSegmented';
 import { detectPromptLanguage, promptLanguageBadge } from '../lib/pocPromptLanguage';
 
+/** Encoded or machine text (base64 and the like) reads better in monospace; sentences read better in the UI face. */
+const isEncoded = (text = '') => text.split(/\s+/).some((token) => token.length > 60);
+
 const formatBytes = (size: number) => {
   if (size < 1024) return `${size} B`;
   if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
@@ -216,7 +219,7 @@ export function PocPayloadCard({
         </>
       ) : (
         <>
-          <pre className="poc-payload" tabIndex={0}>
+          <pre className={`poc-payload ${isEncoded(testCase.payload) ? 'is-code' : ''}`} tabIndex={0}>
             {testCase.payload || t.detail.noPayload}
           </pre>
           {probeText !== testCase.payload ? (

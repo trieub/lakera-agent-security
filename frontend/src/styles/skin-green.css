@@ -217,15 +217,6 @@
 .site[data-brand='green'] .badge {
   color: var(--bank-green-deep);
 }
-.site[data-brand='green'] .p1 {
-  background: linear-gradient(135deg, #005a34, #1a9a5f);
-}
-.site[data-brand='green'] .p2 {
-  background: linear-gradient(135deg, #4c7a1d, #9fcb4f);
-}
-.site[data-brand='green'] .p3 {
-  background: linear-gradient(135deg, #043d27, #0c7c4d);
-}
 .site[data-brand='green'] .app-banner {
   background:
     radial-gradient(800px 420px at 84% 28%, rgba(140, 198, 63, 0.22), transparent 62%),

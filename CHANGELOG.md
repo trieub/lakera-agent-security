@@ -4,6 +4,18 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 ## [Unreleased]
 
+### Changed
+
+- Customer site redesign: one dark moment per page. Offers are light perforated vouchers led by their number, the app banner is an inset panel with the phone rising out of it, news has one lead story plus rows, and the scroll progress bar, looping headline sweep and per-section entrances are gone. The hero and product cards are the glossy objects: a band of light follows the pointer tilt or hover. Loans, savings and insurance show their own icon instead of a credit card; phones get a sideways product shelf and a two-column footer.
+- Chat: calmer header, settings side by side in the wide window, clear disabled send button.
+- POC: the case list drops the duplicate progress ring and the per-row Enforce tag (only Monitor is marked), filters sit behind one toggle, sentence payloads use the interface typeface (encoded ones stay monospace), and every panel head shares one title style.
+- Console and POC: solid headings, sentence-case table heads, "round-trip" latency is translated as "khứ hồi" (was "vòng lặp", a loop).
+
+### Fixed
+
+- Chat Markdown renders `*italic*` instead of showing the asterisks.
+- The loading screen and the selected latency option no longer flash an off-brand purple.
+
 ## [1.6.0] - 2026-12-22
 
 ### Added

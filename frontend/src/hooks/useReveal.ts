@@ -1,16 +1,6 @@
 import { useEffect, type RefObject } from 'react';
 
-const REVEAL_SELECTOR = [
-  '.section-head-copy',
-  '.quick-item',
-  '.product-card',
-  '.promo-card',
-  '.news-card',
-  '.app-text',
-  '.phone',
-  '.footer-brand',
-  '.footer-col',
-].join(',');
+const REVEAL_SELECTOR = ['.product-card', '.offer', '.app-banner', '.story'].join(',');
 
 /** Reveal content as it enters the viewport; everything stays visible for reduced-motion users or old browsers. */
 export function useReveal(root: RefObject<HTMLElement | null>) {

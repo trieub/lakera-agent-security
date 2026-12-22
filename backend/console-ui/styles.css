@@ -1087,10 +1087,7 @@ body {
 
 /* ── Page heading & actions ────────────────────────────────────────────── */
 .page-head h1 {
-  background: linear-gradient(110deg, var(--ink) 32%, color-mix(in srgb, var(--brand) 68%, var(--ink)) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--ink);
 }
 .readiness-orb.is-ok::before {
   content: '';
@@ -1181,14 +1178,6 @@ body {
   align-items: center;
   gap: 9px;
   letter-spacing: -0.012em;
-}
-.card-head h2::before {
-  content: '';
-  width: 3px;
-  height: 14px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, var(--accent), var(--brand));
-  box-shadow: 0 0 9px color-mix(in srgb, var(--brand) 55%, transparent);
 }
 .set-row {
   transition: background-color 0.2s ease;
@@ -1745,10 +1734,10 @@ body {
 th {
   background: color-mix(in srgb, var(--soft) 52%, var(--panel));
   color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
 }
 td {
   border-bottom-color: color-mix(in srgb, var(--line) 78%, transparent);
@@ -2549,10 +2538,8 @@ td {
     display: block;
     margin-bottom: 2px;
     color: var(--muted);
-    font-size: 10.5px;
-    font-weight: 650;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 600;
   }
   .events-card tbody td.empty {
     padding: 34px 12px;
