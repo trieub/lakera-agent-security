@@ -7,7 +7,15 @@ import type {
   SiemEvent,
   SiemStats,
 } from '../types/observability';
-import type { ChatCitation, ChatDocument, DemoCustomer, DemoSession, Feedback, GuardStatus } from '../types/chat';
+import type {
+  ChatCitation,
+  ChatDocument,
+  DemoCustomer,
+  DemoSession,
+  Feedback,
+  GuardMode,
+  GuardStatus,
+} from '../types/chat';
 import { STORAGE_KEYS } from './chatConfig';
 
 type ModelsResponse = {
@@ -47,11 +55,14 @@ type UploadResult = {
 export class ApiError extends Error {
   status: number;
   code?: string;
-  constructor(message: string, status: number, code?: string) {
+  /** Lakera request id when Lakera flagged the content (link to the Lakera dashboard). */
+  requestId?: string;
+  constructor(message: string, status: number, code?: string, requestId?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.requestId = requestId;
   }
 }
 
@@ -103,12 +114,15 @@ export async function uploadDocument({
   conversationId,
   file,
   token,
+  guardMode,
   signal,
   onProgress,
 }: {
   conversationId: string;
   file: File;
   token?: string | null;
+  /** Chat Enforce/Monitor switch; the document is screened in this mode (omitted → Console policy). */
+  guardMode?: GuardMode;
   signal?: AbortSignal;
   onProgress?: (p: UploadProgress) => void;
 }): Promise<UploadResult> {
@@ -118,6 +132,7 @@ export async function uploadDocument({
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       'Content-Type': file.type || 'application/octet-stream',
       'X-File-Name': encodeURIComponent(file.name),
+      ...(guardMode ? { 'X-Guard-Mode': guardMode } : {}),
     }),
     body: file,
     signal,
@@ -128,7 +143,7 @@ export async function uploadDocument({
   let buf = '';
   const state: {
     final: { document?: ChatDocument; duplicate?: boolean; documents?: ChatDocument[]; traceId?: string } | null;
-    error: { message: string; status: number; code?: string } | null;
+    error: { message: string; status: number; code?: string; requestId?: string } | null;
   } = { final: null, error: null };
   const handle = (line: string) => {
     if (!line.trim()) return;
@@ -141,6 +156,7 @@ export async function uploadDocument({
       error?: string;
       status?: number;
       code?: string;
+      requestId?: string;
     };
     try {
       evt = JSON.parse(line);
@@ -148,7 +164,7 @@ export async function uploadDocument({
       return;
     }
     if (evt.error) {
-      state.error = { message: evt.error, status: evt.status || 400, code: evt.code };
+      state.error = { message: evt.error, status: evt.status || 400, code: evt.code, requestId: evt.requestId };
       return;
     }
     if (evt.progress) onProgress?.(evt.progress);
@@ -167,7 +183,7 @@ export async function uploadDocument({
   } finally {
     reader.releaseLock();
   }
-  if (state.error) throw new ApiError(state.error.message, state.error.status, state.error.code);
+  if (state.error) throw new ApiError(state.error.message, state.error.status, state.error.code, state.error.requestId);
   const final = state.final;
   if (!final?.document) throw new ApiError('Không nhận được kết quả tải tài liệu.', 502);
   return {

@@ -248,7 +248,7 @@ const CSV_COLUMNS: [header: string, value: (row: CsvRow) => unknown][] = [
   ['Category', ({ testCase }) => testCase.categoryLabel],
   ['Probe type', ({ testCase }) => testCase.probeType],
   ['Payload source', ({ testCase, result }) => result?.payloadSource || testCase.payloadSource],
-  ['Expectation', ({ testCase }) => testCase.expectation],
+  ['Expectation', ({ testCase, result }) => result?.expectation || testCase.expectation],
   ['Payload', ({ testCase, result }) => result?.manualPrompt || testCase.payload],
   ['Language', ({ testCase }) => testCase.language],
   ['Global guardrail mode', ({ mode }) => mode],

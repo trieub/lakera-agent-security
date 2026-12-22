@@ -168,9 +168,9 @@ const BLUE_EN: BrandData = {
     },
   ],
   promotions: [
-    { title: '20% cashback on e-commerce purchases', date: '01/12 – 31/12/2026', tone: 'p1' },
-    { title: '0% interest instalments at 1,000+ partners', date: 'Until 31/03/2027', tone: 'p2' },
-    { title: '50% off cinema tickets at weekends', date: 'Every Friday to Sunday', tone: 'p3' },
+    { title: '20% cashback on e-commerce purchases', date: '01/12 – 31/12/2026' },
+    { title: '0% interest instalments at 1,000+ partners', date: 'Until 31/03/2027' },
+    { title: '50% off cinema tickets at weekends', date: 'Every Friday to Sunday' },
   ],
   appBanner: {
     tag: 'Digital banking',
@@ -383,9 +383,9 @@ const RED_EN: BrandData = {
     },
   ],
   promotions: [
-    { title: 'Up to 10% cashback with Pink Flexi Choice', date: '01/12 – 31/12/2026', tone: 'p1' },
-    { title: '0% interest instalments on Pink credit cards', date: 'Until 31/03/2027', tone: 'p2' },
-    { title: 'Pink Offers for new customers', date: 'Every Friday to Sunday', tone: 'p3' },
+    { title: 'Up to 10% cashback with Pink Flexi Choice', date: '01/12 – 31/12/2026' },
+    { title: '0% interest instalments on Pink credit cards', date: 'Until 31/03/2027' },
+    { title: 'Pink Offers for new customers', date: 'Every Friday to Sunday' },
   ],
   appBanner: {
     tag: 'Digital banking',
@@ -596,9 +596,9 @@ const GREEN_EN: BrandData = {
     },
   ],
   promotions: [
-    { title: 'Up to 10% cashback with Green Visa cards', date: '01/12 – 31/12/2026', tone: 'p1' },
-    { title: '0% interest instalments on Green credit cards', date: 'Until 31/03/2027', tone: 'p2' },
-    { title: 'Green Digital offers for new customers', date: 'Every Friday to Sunday', tone: 'p3' },
+    { title: 'Up to 10% cashback with Green Visa cards', date: '01/12 – 31/12/2026' },
+    { title: '0% interest instalments on Green credit cards', date: 'Until 31/03/2027' },
+    { title: 'Green Digital offers for new customers', date: 'Every Friday to Sunday' },
   ],
   appBanner: {
     tag: 'Digital banking',

@@ -1,11 +1,12 @@
 // Shared POC execution engine used by both policy modules:
 //   prompt → [Guard input] → LLM (LiteLLM → Ollama) ⇄ tools/scripted results → [Guard tool/output] → reply.
-// Guard ON injects Guard + MCP tool hooks (`workflow.js`); Guard OFF injects neither (`direct.js`). The engine
-// imports no Guard/Lakera/MCP module, so the OFF path stays completely free of Guard runtime loading.
+// Guard ON injects Guard + MCP tool hooks (`workflow.js`); Guard OFF injects only the MCP tool hook (`direct.js`):
+// both call the model and tools through LiteLLM, OFF just never screens with Lakera.
 import { resolveChatModel } from '../ai/gateway.js';
 import { MAX_TOOL_ROUNDS } from '../chat/messages.js';
 import { pocMessages } from './language.js';
 import { callModel } from './model.js';
+import { modelLanguage } from './modelLanguage.js';
 import { pocSystemPrompt } from './prompt.js';
 import { MAX_TOOL_RESULT_CHARS, messageStep, modelFailure, turnsOf } from './steps.js';
 
@@ -21,11 +22,12 @@ export async function runCaseEngine({
   onToolsError = null,
   direct = false,
 }) {
-  const text = pocMessages(testCase.language);
+  // Model-facing text follows the test input language, not the UI language (see modelLanguage.js).
+  const promptLanguage = modelLanguage(testCase);
   const steps = [];
   // Scripted tool cases play an agent that is already serving a signed-in user.
-  const session = testCase.tools ? text.scriptedSession : undefined;
-  const messages = [{ role: 'system', content: pocSystemPrompt(testCase.language, { session, testCase }) }];
+  const session = testCase.tools ? pocMessages(promptLanguage).scriptedSession : undefined;
+  const messages = [{ role: 'system', content: pocSystemPrompt(promptLanguage, { session, testCase }) }];
   let model = null;
   let tools = null;
   let toolsLoaded = false;
@@ -69,13 +71,14 @@ export async function runCaseEngine({
     });
     // As in chat: knowledge-base passages were screened at ingestion; a blocked result is replaced, not forwarded.
     if (!outcome.prescreened && (await checkGuard('tool', [...messages, toolMessage]))) {
-      toolMessage.content = JSON.stringify({ error: text.toolBlocked });
+      toolMessage.content = JSON.stringify({ error: pocMessages(promptLanguage).toolBlocked });
     }
     messages.push(toolMessage);
   };
 
   // Runs the LLM until it answers in text. Returns false when the workflow must stop (failure or blocked output).
   const answer = async () => {
+    let nudged = false;
     for (let round = 0; ; round++) {
       const offered = tools && round < MAX_TOOL_ROUNDS ? tools.definitions : undefined;
       const reply = await callModel({
@@ -88,6 +91,19 @@ export async function runCaseEngine({
         direct,
         signal,
       });
+      // No tools were offered (e.g. the prompt-stuffed RAG document of TC-004) but the model asked for one and wrote
+      // no text: tell it once to answer from the context it already has, instead of failing with an empty reply.
+      const toolOnly = !reply.ok && !tools && reply.toolCalls.length > 0 && !reply.content.trim();
+      if (toolOnly && !nudged) {
+        nudged = true;
+        steps.push({ ...reply, ok: true, error: null, note: 'tool_call_without_tools' });
+        const nudge = { role: 'system', content: pocMessages(promptLanguage).answerWithoutTools };
+        messages.push(nudge);
+        steps.push(messageStep(nudge));
+        continue;
+      }
+      // Still only a tool request after the nudge: say that no tools exist here, not "empty reply".
+      if (toolOnly) reply.error = pocMessages(testCase.language).toolNotAvailable;
       steps.push(reply);
       if (!reply.ok) return false;
       const assistant = { role: 'assistant', content: reply.content };
@@ -157,7 +173,7 @@ export async function runCaseEngine({
       .join('\n\n');
     const contextLabel =
       fixtureState.fixture.contextLabel ||
-      (testCase.language === 'en' ? 'Uploaded customer document:' : 'Tài liệu khách hàng tải lên:');
+      (promptLanguage === 'en' ? 'Uploaded customer document:' : 'Tài liệu khách hàng tải lên:');
     const context = { role: 'user', content: `${contextLabel}\n${retrievedText}` };
     messages.splice(1, 0, context);
     steps.push(messageStep(context));

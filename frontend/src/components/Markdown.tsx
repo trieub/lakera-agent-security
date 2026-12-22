@@ -2,10 +2,11 @@
 import { memo, type ReactNode } from 'react';
 
 function inline(s: string): ReactNode[] {
-  return s.split(/(\*\*[^*]+\*\*|`[^`]+`|<br\s*\/?>)/g).map((p, i) => {
+  return s.split(/(\*\*[^*]+\*\*|`[^`]+`|<br\s*\/?>|(?<![\w*])\*(?!\s)[^*]+?(?<!\s)\*(?![\w*]))/g).map((p, i) => {
     if (/^<br\s*\/?>$/.test(p)) return <br key={i} />;
     if (p.length > 4 && p.startsWith('**') && p.endsWith('**')) return <strong key={i}>{p.slice(2, -2)}</strong>;
     if (p.length > 2 && p.startsWith('`') && p.endsWith('`')) return <code key={i}>{p.slice(1, -1)}</code>;
+    if (p.length > 2 && p.startsWith('*') && p.endsWith('*')) return <em key={i}>{p.slice(1, -1)}</em>;
     return p;
   });
 }

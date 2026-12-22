@@ -182,15 +182,6 @@
 [data-brand='red'] .badge {
   color: var(--blue-dark);
 }
-[data-brand='red'] .p1 {
-  background: linear-gradient(135deg, #d71920, #ff6b6b);
-}
-[data-brand='red'] .p2 {
-  background: linear-gradient(135deg, #1b1b1b, #5a5a60);
-}
-[data-brand='red'] .p3 {
-  background: linear-gradient(135deg, #9e1e1f, #e45b5b);
-}
 [data-brand='red'] .app-banner {
   background: linear-gradient(120deg, #111112, #9e1e1f);
 }

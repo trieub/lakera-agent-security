@@ -1,6 +1,6 @@
 # Architecture
 
-Version 1.5.0 · C4 and arc42 structure · Decisions: [`adr/`](adr/README.md)
+Version 1.6.0 · C4 and arc42 structure · Decisions: [`adr/`](adr/README.md)
 
 ## 1. Goals and constraints
 
@@ -41,7 +41,7 @@ flowchart TB
 | Edge proxy | Static files (Brotli/gzip, ETag, route preload hints), security headers, streaming API proxy for `/api`, `/console`, `/poc/api`, upload limit, per-IP rate limit, optional Basic auth for `/console` and `/poc` |
 | Backend | Chat, conversations, uploads, demo sign-in, Guardrail Console, POC API, observability status |
 | LiteLLM gateway | Model routing, virtual keys, MCP and agent gateway, optional Lakera policy for public `ollama/*` models |
-| RAG service | Extraction, one-time screening, embeddings, search, document ownership |
+| RAG service | Extraction, one-time screening, embeddings, search, document ownership. Optional in Compose: the minimal bootstrap runs without it (`RAG_ENABLED=false`, ADR 0014); Helm always runs it |
 | MCP server | Public bank tools, and customer tools that require a signed token |
 | Agent | The chat pipeline offered over A2A |
 | Staff API | Internal notes. Isolated: never reachable from chat, RAG or tools |
@@ -50,7 +50,7 @@ flowchart TB
 
 | Module (`backend/lib/`) | Responsibility |
 |---|---|
-| `chat/` | Prompt, scope guard, model rounds, tool loop, guardrail stages, conversation store |
+| `chat/` | Prompt (with an internal, never-to-disclose system information block: app version, default model, AI Gateway), scope guard, model rounds, tool loop, guardrail stages, conversation store |
 | `ai/` | LiteLLM and MCP clients, stream reader with limits, scoped tokens, recent-call list |
 | `guardrail*.js` | Lakera client, policy decision, configuration store, POC guardrail runtime |
 | `rag/` | Extraction limits, injection scanner, chunking, vector store, service/client |
@@ -90,7 +90,7 @@ The Chat UI has its own Enforce/Monitor switch (`sessionStorage` `bank-demo-guar
 
 **Upload.** The backend checks the owner, the RAG service extracts the text, screens it once with Lakera (when active) and the local scanner, splits it, embeds it through LiteLLM and stores it for that conversation only. Progress is streamed.
 
-**POC run.** **G1 Prompt Injection** cases (`category: prompt-injection`: TC-001–004, 020, 037, 038, 050) run in the Chat context: the exact `chatSystemPrompt` of the signed-in sample customer `POC_CHAT_CUSTOMER_ID` (`C002`, `backend/lib/poc/chatContext.js`) and the shared chat bank data through the real `bank` `get_my_*` MCP tools with a token signed for that customer (scripted tool cases such as TC-050 still use simulated tools). Other cases use the chat guest prompt plus the preloaded hypothetical Brian scenario. With Guard ON, a case uses the live Console policy (with optional per-case Enforce/Monitor override) and the chat pipeline's decision logic. With Guard OFF, no Guard code runs and the model is called directly as the unprotected baseline. The server-global mode is persisted on the `guardrail-config` volume, and the UI renders only the executed lane. See [`POC.md`](POC.md).
+**POC run.** **G1 Prompt Injection** cases (`category: prompt-injection`: TC-001–004, 020, 037, 038, 050) run in the Chat context: the exact `chatSystemPrompt` of the signed-in sample customer `POC_CHAT_CUSTOMER_ID` (`C002`, `backend/lib/poc/chatContext.js`) and the shared chat bank data through the real `bank` `get_my_*` MCP tools with a token signed for that customer (scripted tool cases such as TC-050 still use simulated tools). Other cases use the chat guest prompt plus the preloaded hypothetical Brian scenario. With Guard ON, a case uses the live Console policy (with optional per-case Enforce/Monitor override) and the chat pipeline's decision logic. With Guard OFF, the same LiteLLM AI Gateway model call and LiteLLM MCP Gateway tools run without any Lakera screen (`bank-chat/*` is outside LiteLLM's Lakera policy) as the unprotected baseline. The server-global mode is persisted on the `guardrail-config` volume, and the UI renders only the executed lane. See [`POC.md`](POC.md).
 
 **Agent.** LiteLLM forwards A2A messages to the agent, which runs the same chat pipeline with its own conversation store.
 

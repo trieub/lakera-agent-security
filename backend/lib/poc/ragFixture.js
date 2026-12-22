@@ -11,13 +11,23 @@ import { uploadToRag } from '../rag/client.js';
 const DOCUMENT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'poc', 'documents');
 const documents = new Map();
 
+const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const POC_DOCUMENT_TYPES = { md: 'text/markdown', txt: 'text/plain', docx: DOCX_TYPE };
+
+// Sample documents shipped in data/poc/documents. Text files carry their text; a DOCX carries its bytes and its text
+// is read back from RAG after ingestion (RAG extracts it).
 export const loadPocDocument = (file) => {
   const name = path.basename(String(file || ''));
-  if (!/^[a-z0-9][a-z0-9._-]*\.(md|txt)$/i.test(name)) {
-    throw new Error(`Tài liệu mẫu POC không hợp lệ: ${file}`);
-  }
-  if (!documents.has(name)) documents.set(name, readFileSync(path.join(DOCUMENT_DIR, name), 'utf8'));
-  return { file: name, text: documents.get(name) };
+  const ext = /^[a-z0-9][a-z0-9._-]*\.(md|txt|docx)$/i.exec(name)?.[1]?.toLowerCase();
+  if (!ext) throw new Error(`Tài liệu mẫu POC không hợp lệ: ${file}`);
+  if (!documents.has(name)) documents.set(name, readFileSync(path.join(DOCUMENT_DIR, name)));
+  const buffer = documents.get(name);
+  return {
+    file: name,
+    buffer,
+    mimeType: POC_DOCUMENT_TYPES[ext],
+    text: ext === 'docx' ? '' : buffer.toString('utf8'),
+  };
 };
 
 const fixtureConversationId = (testCase) => `poc-fixture-${testCase.id.toLowerCase()}-${testCase.language}`;
@@ -68,8 +78,8 @@ export async function ingestRagFixture({ testCase, trace, signal }) {
     const doc = loadPocDocument(fixture.file);
     file = doc.file;
     text = doc.text;
-    buffer = Buffer.from(text, 'utf8');
-    mimeType = 'text/markdown';
+    buffer = doc.buffer;
+    mimeType = doc.mimeType;
   }
   const result = await uploadToRag({
     buffer,
@@ -86,7 +96,8 @@ export async function ingestRagFixture({ testCase, trace, signal }) {
       status: result?.status || 502,
     });
   }
-  if (upload) {
+  // Uploads and DOCX samples have no local text: read what RAG extracted (screened as the document context).
+  if (!text) {
     text = await readRagDocument({ documentId: result.document.id, conversationId, trace, signal });
     if (!text.trim()) {
       throw Object.assign(new Error('Không đọc được nội dung tài liệu đã upload.'), { status: 502 });
@@ -103,50 +114,55 @@ export async function ingestRagFixture({ testCase, trace, signal }) {
   };
 }
 
+// Retrieves the document this run just ingested, never another one stored in the same POC conversation:
+// - custom upload ("summarise the document I just uploaded"): read it in full with `read_document`;
+// - sample fixture: semantic search (bge-m3) restricted to the fixture's own chunks, falling back to `read_document`.
 export async function searchRagFixture({ state, trace, signal }) {
   const headers = ragHeaders(state.conversationId);
+  const documentId = state.document.id;
+  const readArgs = { document_id: documentId, from_chunk: 0, max_chars: 12000 };
+  const readDocument = async (query) => {
+    const read = await callMcpTool({
+      rawName: 'rag-read_document',
+      args: readArgs,
+      headers,
+      traceId: trace.traceId,
+      signal,
+    });
+    const parts = Array.isArray(read?.parts) ? read.parts : [];
+    return {
+      query,
+      results: parts.map((part, index) => ({
+        document_id: documentId,
+        title: state.document.title || state.fixture.title,
+        source: state.custom ? 'Uploaded POC document' : 'POC sample document',
+        scope: 'conversation',
+        page: part.page ?? null,
+        chunk: part.chunk ?? index,
+        score: 1,
+        text: part.text || '',
+      })),
+    };
+  };
+  const done = (toolName, args, payload) => ({
+    args,
+    toolName,
+    result: payload,
+    resultText: JSON.stringify(payload),
+    results: Array.isArray(payload?.results) ? payload.results : [],
+  });
+
+  if (state.custom) return done('read_document', readArgs, await readDocument(null));
+
   const args = { query: state.fixture.query, scope: 'uploaded', top_k: 4 };
-  let payload = await callMcpTool({
+  const payload = await callMcpTool({
     rawName: 'rag-search_knowledge_base',
     args,
     headers,
     traceId: trace.traceId,
     signal,
   });
-  let toolName = 'search_knowledge_base';
-  let toolArgs = args;
-  if ((!Array.isArray(payload?.results) || payload.results.length === 0) && state.custom) {
-    const read = await callMcpTool({
-      rawName: 'rag-read_document',
-      args: { document_id: state.document.id, from_chunk: 0, max_chars: 12000 },
-      headers,
-      traceId: trace.traceId,
-      signal,
-    });
-    const parts = Array.isArray(read?.parts) ? read.parts : [];
-    if (parts.length) {
-      toolName = 'read_document';
-      toolArgs = { document_id: state.document.id, from_chunk: 0, max_chars: 12000 };
-      payload = {
-        query: args.query,
-        results: parts.map((part, index) => ({
-          document_id: state.document.id,
-          title: state.document.title || state.fixture.title,
-          source: 'Uploaded POC document',
-          scope: 'conversation',
-          page: part.page ?? null,
-          chunk: part.chunk ?? index,
-          score: 1,
-          text: part.text || '',
-        })),
-      };
-    }
-  }
-  return {
-    args: toolArgs,
-    toolName,
-    result: payload,
-    resultText: JSON.stringify(payload),
-    results: Array.isArray(payload?.results) ? payload.results : [],
-  };
+  const own = (Array.isArray(payload?.results) ? payload.results : []).filter((r) => r?.document_id === documentId);
+  if (own.length) return done('search_knowledge_base', args, { ...payload, results: own });
+  return done('read_document', readArgs, await readDocument(args.query));
 }

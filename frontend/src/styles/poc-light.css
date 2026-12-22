@@ -24,7 +24,6 @@ html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] {
   --gl-line-strong: #cbd3de;
   --gl-accent: #0b5cad;
   --gl-accent-soft: #e6eff9;
-  --poc-ring-track: #e6eaf0;
   --brand-navy: #122036;
   --brand-accent: #2f8fd8;
   --text-primary: #122036;
@@ -86,7 +85,6 @@ html[data-theme='light'] body.poc-mode .poc-app[data-brand='red'] {
   --gl-line-strong: #ecc4bf;
   --gl-accent: #e0241a;
   --gl-accent-soft: #fff0ed;
-  --poc-ring-track: #fbe1de;
   --brand-primary: #d71920;
   --brand-primary-strong: #b0131a;
   --brand-solid: #d71920;
@@ -140,7 +138,6 @@ html[data-theme='light'] body.poc-mode .poc-app[data-brand='green'] {
   --gl-line-strong: #c5d5c8;
   --gl-accent: #006b3f;
   --gl-accent-soft: #e6f2e9;
-  --poc-ring-track: #dfe8e0;
   --brand-primary: #006b3f;
   --brand-primary-strong: #00522f;
   --brand-solid: #006b3f;
@@ -192,7 +189,9 @@ html[data-theme='light'] body.poc-mode .poc-detail-empty strong {
   color: #101828;
 }
 html[data-theme='light'] body.poc-mode .poc-detail-empty {
-  background: radial-gradient(circle at 50% 0%, rgba(84, 87, 232, 0.06), transparent 58%), #ffffff;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--brand-primary) 6%, transparent), transparent 58%),
+    #ffffff;
   border-color: var(--gl-line-strong);
 }
 html[data-theme='light'] body.poc-mode .poc-dataset-card {
@@ -210,7 +209,7 @@ html[data-theme='light'] body.poc-mode .poc-dataset-option:hover:not(:disabled) 
 html[data-theme='light'] body.poc-mode .poc-dataset-option.is-active {
   border-color: var(--brand-primary);
   background: var(--gl-accent-soft);
-  box-shadow: 0 0 0 1px rgba(84, 87, 232, 0.28);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-primary) 28%, transparent);
 }
 html[data-theme='light'] body.poc-mode .poc-dataset-option strong {
   color: #101828;
@@ -241,7 +240,7 @@ html[data-theme='light'] body.poc-mode .poc-dataset-sample-status.is-error {
 html[data-theme='light'] body.poc-mode .poc-latency-option.is-active {
   background: #ffffff;
   border-color: var(--brand-primary);
-  box-shadow: 0 0 0 1px rgba(84, 87, 232, 0.24);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-primary) 24%, transparent);
 }
 html[data-theme='light'] body.poc-mode .poc-latency-radio {
   background: #ffffff;

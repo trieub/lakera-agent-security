@@ -78,8 +78,8 @@ export const createPlatformPolicy = (
     signal,
   });
 
-export const pocDocumentUrl = ({ id, language }: Pick<PocCase, 'id' | 'language'>) =>
-  `/poc/api/cases/${encodeURIComponent(id)}/document?${query(language)}`;
+export const pocDocumentUrl = ({ id, language }: Pick<PocCase, 'id' | 'language'>, variant?: 'manual') =>
+  `/poc/api/cases/${encodeURIComponent(id)}/document?${query(language)}${variant ? `&variant=${variant}` : ''}`;
 
 export async function uploadPocDocument(
   { id, language }: Pick<PocCase, 'id' | 'language'>,

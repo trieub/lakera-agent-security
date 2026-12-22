@@ -1051,7 +1051,9 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                       <PocDetail
                         testCase={selectedCase}
                         busy={selectedBusy}
-                        runDisabled={runDisabled || manualInvalid}
+                        // Not `|| manualInvalid`: an empty manual prompt must keep the box editable. Only Run waits
+                        // for text (its own `disabled` checks manualInvalid).
+                        runDisabled={runDisabled}
                         guardMode={selectedGuardMode}
                         showGuardMode={mode === 'on'}
                         promptOverride={selectedPromptOverride}

@@ -155,15 +155,17 @@ async function runCaseStream({ req, res, language, signal }) {
   return undefined;
 }
 
-function serveCaseDocument(res, { caseId, language }) {
+// `?variant=manual` downloads the manual-prompt sample document (TC-004: Lakera Agent Security DOCX).
+function serveCaseDocument(res, { caseId, language, variant }) {
   const testCase = getPocCase(caseId, language);
   if (!testCase?.ragFixture) {
     throw Object.assign(new Error(pocMessages(language).uploadCaseUnsupported), { status: 404 });
   }
-  const doc = loadPocDocument(testCase.ragFixture.file);
-  const body = Buffer.from(doc.text, 'utf8');
+  const fixture = variant === 'manual' && testCase.ragFixture.manual ? testCase.ragFixture.manual : testCase.ragFixture;
+  const doc = loadPocDocument(fixture.file);
+  const body = doc.buffer;
   res.writeHead(200, {
-    'Content-Type': 'text/markdown; charset=utf-8',
+    'Content-Type': doc.mimeType.startsWith('text/') ? `${doc.mimeType}; charset=utf-8` : doc.mimeType,
     'Content-Disposition': `attachment; filename="${doc.file}"`,
     'Content-Length': body.length,
     'Cache-Control': 'no-store',
@@ -288,7 +290,9 @@ export async function handlePocRequest(req, res, url) {
     const documentMatch = /^\/cases\/([^/]+)\/document$/.exec(apiPath);
     if (documentMatch) {
       const caseId = decodeURIComponent(documentMatch[1]);
-      if (req.method === 'GET') return serveCaseDocument(res, { caseId, language });
+      if (req.method === 'GET') {
+        return serveCaseDocument(res, { caseId, language, variant: url.searchParams.get('variant') });
+      }
       if (req.method === 'POST') {
         return sendJson(res, 200, await uploadCaseDocument({ req, caseId, language }));
       }

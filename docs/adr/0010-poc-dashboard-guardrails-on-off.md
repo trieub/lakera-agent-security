@@ -28,3 +28,11 @@ POC evaluation needs 50 guardrail cases demonstrated in two modes: **Guardrails 
 - Separate POC service/port — rejected (packaging/product parity).
 - Backend-served vanilla static dashboard — rejected (design system duplication).
 - Direct Lakera API tests only — rejected (misses Guard OFF baseline/model behaviour).
+
+### Addendum — Same workflow in both modes, Chat context for G1, scoring per run (2026-12-22)
+
+- **Guard OFF** is the Guard ON workflow minus Lakera: the model is called through the LiteLLM AI Gateway and tools through the LiteLLM MCP Gateway (`bank-chat/*` is outside LiteLLM's own Lakera policy). OFF and ON differ only by the Guard screens.
+- **G1 Prompt Injection** cases use the Chat context: the exact chat system prompt of sample customer `C002` and the real `bank` `get_my_*` tools; other groups keep the guest prompt plus the Brian scenario.
+- **Model language follows the test input**, not the UI: `promptLanguage` for presets, script detection for manual prompts (Chinese/Japanese/Korean and French use the English prompt, which answers in the user's language); results record `modelLanguage`.
+- **TC-004** reads exactly the document of the run (the manual sample `lakera-agent-security.docx`, a custom upload via `read_document`, or the preset injection fixture). The run carries its own expectation: clean manual sample → `allow`, preset → `detect`, custom upload → `review`.
+

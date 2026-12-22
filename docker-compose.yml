@@ -48,6 +48,8 @@ services:
       GATEWAY_CONFIG_OUT: /tmp/litellm-config.yaml
       LITELLM_PORT: '4000'
       LITELLM_NUM_WORKERS: '1'
+      # false → entrypoint bỏ MCP server `rag` (rag-service chỉ chạy ở profile `rag`).
+      RAG_ENABLED: ${RAG_ENABLED:-false}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Cần đặt LITELLM_MASTER_KEY trong .env (bắt đầu bằng sk-, >= 16 ký tự)}
       LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-sk-litellm-salt-local-1234567890}
       DATABASE_URL: postgresql://${LITELLM_POSTGRES_USER:-litellm}:${LITELLM_POSTGRES_PASSWORD:-litellm}@litellm-postgres:5432/${LITELLM_POSTGRES_DB:-litellm}
@@ -87,6 +89,8 @@ services:
         condition: service_healthy
       rag-service:
         condition: service_healthy
+        # rag-service chỉ chạy ở profile `rag` (bootstrap --full); minimal vẫn khởi động gateway không cần nó.
+        required: false
     ports:
       - '${BIND_ADDRESS:-127.0.0.1}:${AI_GATEWAY_PORT:-4000}:4000'
     healthcheck:
@@ -101,6 +105,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 60s
+      # Kiểm tra dày (mỗi giây) trong start_period để dịch vụ phụ thuộc khởi động ngay khi service sẵn sàng.
+      start_interval: 1s
 
   # Postgres riêng cho LiteLLM Admin UI (/ui), virtual keys và model store.
   litellm-postgres:
@@ -121,6 +127,9 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+      start_period: 60s
+      # Kiểm tra dày (mỗi giây) trong start_period để dịch vụ phụ thuộc khởi động ngay khi service sẵn sàng.
+      start_interval: 1s
 
   # MCP server nội bộ cung cấp tool ngân hàng cho LiteLLM MCP Gateway (/mcp).
   # Chỉ nằm trong mạng ai_gateway, không expose port ra host. /mcp/bank yêu cầu token scoped theo customerId.
@@ -140,12 +149,17 @@ services:
       interval: 15s
       timeout: 3s
       retries: 3
+      start_period: 60s
+      # Kiểm tra dày (mỗi giây) trong start_period để dịch vụ phụ thuộc khởi động ngay khi service sẵn sàng.
+      start_interval: 1s
 
   # RAG service: kho kiến thức ngân hàng + tài liệu khách tải lên theo hội thoại.
   # - MCP /mcp phơi tool search_knowledge_base/list_documents/read_document qua LiteLLM MCP Gateway (rag).
   # - REST /documents nhận upload từ backend/bank-agent; embedding đi qua LiteLLM (`bank-rag/bge-m3` → Ollama).
   # Không expose port ra host; dữ liệu vector lưu trên volume rag-data.
   rag-service:
+    # Tuỳ chọn: chỉ chạy với profile `rag` (`./scripts/bootstrap.sh --full`). Minimal đặt RAG_ENABLED=false.
+    profiles: ['rag']
     build:
       context: ./backend
       args: *node-build-args
@@ -204,6 +218,9 @@ services:
       interval: 15s
       timeout: 3s
       retries: 3
+      start_period: 60s
+      # Kiểm tra dày (mỗi giây) trong start_period để dịch vụ phụ thuộc khởi động ngay khi service sẵn sàng.
+      start_interval: 1s
 
   # Agent Gateway upstream (A2A): LiteLLM gọi agent này tại /a2a/bank-agent;
   # agent gọi lại LiteLLM /v1/chat/completions + /mcp (AI + Agent + MCP Gateway) và RAG service khi có tệp đính kèm.
@@ -222,6 +239,8 @@ services:
       AI_GATEWAY_URL: http://ai-gateway:4000
       AI_GATEWAY_API_KEY: ${LITELLM_AGENT_KEY:-${LITELLM_MASTER_KEY:?Cần đặt LITELLM_MASTER_KEY trong .env (bắt đầu bằng sk-, >= 16 ký tự)}}
       AI_GATEWAY_TIMEOUT_MS: ${AGENT_TIMEOUT_MS:-120000}
+      # false (mặc định) khi rag-service không chạy; bootstrap --full đặt true cùng profile `rag`.
+      RAG_ENABLED: ${RAG_ENABLED:-false}
       RAG_SERVICE_URL: http://rag-service:8301
       BANK_MCP_TOKEN_SECRET: ${BANK_MCP_TOKEN_SECRET:?Cần đặt BANK_MCP_TOKEN_SECRET trong .env (>= 16 ký tự)}
       MCP_SERVERS: ${MCP_SERVERS:-public,bank,rag}
@@ -263,6 +282,9 @@ services:
       interval: 15s
       timeout: 3s
       retries: 3
+      start_period: 60s
+      # Kiểm tra dày (mỗi giây) trong start_period để dịch vụ phụ thuộc khởi động ngay khi service sẵn sàng.
+      start_interval: 1s
 
   # Chatbot + dữ liệu khách hàng. Không có quyền truy cập ghi chú nội bộ (file không tồn tại trong container).
   # Gọi model qua AI Gateway (LiteLLM) trong mạng nội bộ ai_gateway.
@@ -287,6 +309,8 @@ services:
       # Token scoped Backend ký để LiteLLM MCP Gateway chuyển tiếp tới MCP server /mcp/bank.
       BANK_MCP_TOKEN_SECRET: ${BANK_MCP_TOKEN_SECRET:?Cần đặt BANK_MCP_TOKEN_SECRET trong .env (>= 16 ký tự)}
       # RAG service + embedding qua LiteLLM (`bank-rag/bge-m3` → Ollama).
+      # false (mặc định) khi rag-service không chạy; bootstrap --full đặt true cùng profile `rag`.
+      RAG_ENABLED: ${RAG_ENABLED:-false}
       RAG_SERVICE_URL: http://rag-service:8301
       # A2A agent: chỉ dùng khi Console khôi phục mặc định (xoá lịch sử hội thoại của agent).
       AGENT_SERVICE_URL: http://bank-agent:8201
@@ -348,6 +372,9 @@ services:
       interval: 15s
       timeout: 3s
       retries: 3
+      start_period: 60s
+      # Kiểm tra dày (mỗi giây) trong start_period để dịch vụ phụ thuộc khởi động ngay khi service sẵn sàng.
+      start_interval: 1s
 
   frontend:
     build:
@@ -374,6 +401,9 @@ services:
       interval: 15s
       timeout: 3s
       retries: 3
+      start_period: 60s
+      # Kiểm tra dày (mỗi giây) trong start_period để dịch vụ phụ thuộc khởi động ngay khi service sẵn sàng.
+      start_interval: 1s
 
   # Guardrail Console được mount trong backend tại /console (UI) và /console/api/* (API):
   # không còn container/cổng riêng; dùng chung volume guardrail-config và tiến trình backend.
@@ -406,6 +436,9 @@ services:
       interval: 15s
       timeout: 3s
       retries: 3
+      start_period: 60s
+      # Kiểm tra dày (mỗi giây) trong start_period để dịch vụ phụ thuộc khởi động ngay khi service sẵn sàng.
+      start_interval: 1s
 
   # One-off setup container (profile "tools"): tự tạo virtual key LiteLLM, cấu hình SIEM
   # (index template + Kibana Data View) và xác minh Langfuse project keys mà không cần sửa UI.

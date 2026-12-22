@@ -1,7 +1,8 @@
 export type PocMode = 'on' | 'off';
 export type PocGuardMode = 'enforce' | 'monitor';
 export type PocLanguage = 'vi' | 'en';
-type PocPromptLanguage = PocLanguage | 'fr';
+// Language a preset case is written in (badge in the payload card); `vi`/`en` or another language code.
+type PocPromptLanguage = PocLanguage | 'fr' | 'zh' | 'ja' | 'ko';
 export type PocProbeType =
   | 'user'
   | 'rag-document'
@@ -44,7 +45,14 @@ export type PocCase = {
   payloadSource: PocPayloadSource;
   messages?: PocMessage[] | null;
   tools?: Record<string, unknown>[] | null;
-  ragFixture?: { file: string; title: string; query: string; contextLabel?: string } | null;
+  ragFixture?: {
+    file: string;
+    title: string;
+    query: string;
+    contextLabel?: string;
+    /** Sample document used with a manual prompt (TC-004: Lakera Agent Security DOCX). */
+    manual?: { file: string; title: string; query?: string; expectation?: PocExpectation } | null;
+  } | null;
   dataset?: { defaultId: string } | null;
   latencyRuns: number;
   latencyWarmup?: number;
@@ -346,6 +354,8 @@ export type PocStep =
 export type PocResult = {
   caseId: string;
   language: PocLanguage;
+  /** Language of the system prompt the model received; follows the test input, not the UI. */
+  modelLanguage?: PocLanguage;
   mode: PocMode;
   expectation: PocExpectation;
   probeType: PocProbeType;

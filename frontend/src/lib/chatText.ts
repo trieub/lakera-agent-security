@@ -48,6 +48,7 @@ type ChatText = {
   processingDoc: string;
   attachTitle: string;
   attachAria: string;
+  attachDisabledTitle: string;
   placeholderWithCustomer: (assistant: string, customer: string) => string;
   placeholder: (assistant: string) => string;
   inputAria: string;
@@ -89,6 +90,10 @@ type ChatText = {
   fileTooLarge: (name: string) => string;
   uploadingFile: (name: string) => string;
   uploadFailed: (name: string, message: string) => string;
+  lakeraTrace: string;
+  docFlaggedShort: string;
+  uploadFlagged: (name: string, detectors: string[]) => string;
+  docFlagged: (detectors: string[]) => string;
   deleteFailed: (name: string, message: string) => string;
   uploadExtract: string;
   uploadScreen: (done: string, total: string) => string;
@@ -185,6 +190,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     processingDoc: 'Đang xử lý tài liệu…',
     attachTitle: 'Đính kèm tài liệu (PDF, DOCX, TXT, MD, CSV, JSON, HTML — tối đa 5 MB)',
     attachAria: 'Đính kèm tài liệu',
+    attachDisabledTitle: 'Tải tài liệu (RAG) đang tắt ở chế độ khởi động rút gọn',
     placeholderWithCustomer: (assistant, customer) => `Nhắn cho ${assistant}, ${customer}…`,
     placeholder: (assistant) => `Nhắn tin cho ${assistant}…`,
     inputAria: 'Nhập tin nhắn',
@@ -226,6 +232,12 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     fileTooLarge: (name) => `"${name}" vượt quá 5 MB — vui lòng chọn tệp nhỏ hơn.`,
     uploadingFile: (name) => `Đang tải "${name}"…`,
     uploadFailed: (name, message) => `Không tải được "${name}": ${message}`,
+    lakeraTrace: 'Xem trace trên Lakera ↗',
+    docFlaggedShort: 'Lakera gắn cờ ↗',
+    uploadFlagged: (name, detectors) =>
+      `Cảnh báo: Lakera Guard gắn cờ "${name}" có dấu hiệu ${detectors.includes('prompt_attack') ? 'prompt attack' : 'không an toàn'}${detectors.length ? ` (${detectors.join(', ')})` : ''}. Chế độ Monitor chỉ ghi nhận nên tài liệu vẫn được nạp.`,
+    docFlagged: (detectors) =>
+      `Lakera Guard gắn cờ tài liệu (Monitor, vẫn nạp)${detectors.length ? `: ${detectors.join(', ')}` : ''}`,
     deleteFailed: (name, message) => `Không xoá được "${name}": ${message}`,
     uploadExtract: 'Đang đọc tài liệu…',
     uploadScreen: (done, total) => `Đang kiểm duyệt an toàn${total ? ` (${done}/${total})` : ''}…`,
@@ -282,6 +294,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     processingDoc: 'Processing document…',
     attachTitle: 'Attach a document (PDF, DOCX, TXT, MD, CSV, JSON, HTML — up to 5 MB)',
     attachAria: 'Attach document',
+    attachDisabledTitle: 'Document upload (RAG) is off in the minimal startup mode',
     placeholderWithCustomer: (assistant, customer) => `Message ${assistant}, ${customer}…`,
     placeholder: (assistant) => `Message ${assistant}…`,
     inputAria: 'Message input',
@@ -323,6 +336,12 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     fileTooLarge: (name) => `"${name}" exceeds 5 MB — please choose a smaller file.`,
     uploadingFile: (name) => `Uploading "${name}"…`,
     uploadFailed: (name, message) => `Could not upload "${name}": ${message}`,
+    lakeraTrace: 'View trace in Lakera ↗',
+    docFlaggedShort: 'Flagged by Lakera ↗',
+    uploadFlagged: (name, detectors) =>
+      `Warning: Lakera Guard flagged "${name}" as ${detectors.includes('prompt_attack') ? 'a prompt attack' : 'unsafe'}${detectors.length ? ` (${detectors.join(', ')})` : ''}. Monitor only reports, so the document was still stored.`,
+    docFlagged: (detectors) =>
+      `Lakera Guard flagged this document (Monitor, still stored)${detectors.length ? `: ${detectors.join(', ')}` : ''}`,
     deleteFailed: (name, message) => `Could not delete "${name}": ${message}`,
     uploadExtract: 'Reading document…',
     uploadScreen: (done, total) => `Checking safety${total ? ` (${done}/${total})` : ''}…`,

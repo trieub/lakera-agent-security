@@ -634,6 +634,29 @@
   background: #fdeeed;
   color: #a3221b;
 }
+.msg-guard {
+  flex-wrap: wrap;
+}
+/* Link to the flagged request on the Lakera dashboard (guard notice and blocked upload). */
+.chat-lakera-link {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.chat-doc-flag {
+  color: #8a4506;
+  font-size: 11px;
+}
+.msg-guard .chat-lakera-link {
+  margin-left: auto;
+}
+.chat-lakera-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
 .typing-wrap {
   display: flex;
   align-items: center;
@@ -1046,6 +1069,23 @@
 .chat-doc-error {
   color: #a3221b;
   font-size: 12px;
+}
+/* Monitor: Lakera flagged an uploaded document that was still stored. */
+.chat-doc-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #fdf4e2;
+  color: #8a4506;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.chat-doc-warning svg {
+  flex: none;
+  margin-top: 2px;
 }
 .chat-drop {
   position: absolute;

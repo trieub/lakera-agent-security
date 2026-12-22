@@ -103,6 +103,7 @@ export function GatewayPanel({
   const lfDisabled = langfuse?.enabled === false;
   const siemDisabled = siem?.enabled === false;
   const ragOnline = Boolean(rag?.online);
+  const ragDisabled = rag?.enabled === false;
   const se = siemStats || siem?.stats;
 
   return (
@@ -202,7 +203,9 @@ export function GatewayPanel({
                 RAG service:{' '}
                 {ragOnline
                   ? tx.ragDocs(rag?.documents ?? 0, rag?.chunks ?? 0, rag?.embeddingModel || 'embedding')
-                  : tx.notConnected}
+                  : ragDisabled
+                    ? tx.disabledLabel
+                    : tx.notConnected}
               </span>
             </div>
             <div className={`gw-branch ${siemOnline ? 'on' : 'off'}`}>
@@ -294,11 +297,13 @@ export function GatewayPanel({
                 <Icon name="search" size={15} />
                 <b>RAG service</b>
                 <span className={`gw-obs-state ${ragOnline ? 'on' : 'off'}`}>
-                  {ragOnline ? tx.onlineLabel : tx.offlineLabel}
+                  {ragOnline ? tx.onlineLabel : ragDisabled ? tx.disabledLabel : tx.offlineLabel}
                 </span>
               </div>
-              <small>{tx.ragVector(rag?.documents ?? 0, rag?.chunks ?? 0, Boolean(rag?.knowledgeBase?.ready))}</small>
-              {rag?.error && <p className="gw-obs-err">{rag.error}</p>}
+              {!ragDisabled && (
+                <small>{tx.ragVector(rag?.documents ?? 0, rag?.chunks ?? 0, Boolean(rag?.knowledgeBase?.ready))}</small>
+              )}
+              {!ragDisabled && rag?.error && <p className="gw-obs-err">{rag.error}</p>}
             </div>
           </div>
         </section>

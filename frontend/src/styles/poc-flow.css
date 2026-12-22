@@ -313,7 +313,7 @@ html[data-theme] body.poc-mode {
     transition: color 0.25s ease;
   }
   .poc-outcome-row.is-zero {
-    opacity: 0.68;
+    opacity: 0.88;
   }
   .poc-outcome-meter {
     grid-column: 2 / 4;
@@ -544,38 +544,13 @@ html[data-theme] body.poc-mode {
       inset 0 -18px 30px -20px color-mix(in srgb, var(--brand-primary) 36%, transparent);
   }
   .poc-donut-center strong {
-    background: linear-gradient(
-      120deg,
-      var(--gl-ink) 22%,
-      color-mix(in srgb, var(--brand-primary) 82%, var(--gl-ink)) 48%,
-      var(--gl-ink) 78%
-    );
-    background-size: 220% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    filter: drop-shadow(0 0 20px color-mix(in srgb, var(--brand-primary) 32%, transparent));
+    color: var(--gl-ink);
   }
   .poc-outcome-row strong {
-    background: linear-gradient(180deg, var(--gl-ink) 28%, color-mix(in srgb, var(--tone) 58%, var(--gl-ink)) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tone) 22%, transparent));
-  }
-  .poc-outcome-row.is-live strong {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 62%, #fff), var(--tone));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    filter: drop-shadow(0 0 12px color-mix(in srgb, var(--tone) 55%, transparent));
+    color: var(--gl-ink);
   }
   .poc-outcome-row.is-zero strong {
-    background: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
-    color: var(--gl-faint);
-    filter: none;
+    color: var(--gl-muted);
   }
   .poc-outcome-meter i {
     position: relative;

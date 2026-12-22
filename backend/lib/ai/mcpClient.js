@@ -6,10 +6,11 @@ import { GATEWAY_URL, gatewayKey } from './gateway.js';
 import { withTimeout } from '../http.js';
 
 const MCP_GATEWAY_URL = `${GATEWAY_URL}/mcp`;
+// `rag` is left out when RAG is switched off (minimal bootstrap, RAG_ENABLED=false).
 const MCP_SERVERS = (process.env.MCP_SERVERS || 'public,bank,rag')
   .split(',')
   .map((s) => s.trim())
-  .filter(Boolean);
+  .filter((s) => s && (s !== 'rag' || process.env.RAG_ENABLED !== 'false'));
 const MCP_TIMEOUT_MS = Number(process.env.MCP_GATEWAY_TIMEOUT_MS) || 12000;
 let rpcSeq = 0;
 // Cache danh sách tool (catalog) để mỗi lượt chat không phải gọi LiteLLM /mcp tools/list lại.

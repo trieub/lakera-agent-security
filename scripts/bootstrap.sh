@@ -4,10 +4,12 @@
 #   2. Build + start stack (mặc định: core nhanh, bỏ qua Langfuse/Elasticsearch/Kibana)
 #   3. Chạy setup container: tạo virtual key LiteLLM + ACCESS.md (--full thêm Langfuse + SIEM)
 #   4. Làm mới kết quả phiên (audit log Console, chế độ POC; giữ cấu hình Lakera)
-#   5. Recreate backend/bank-agent/rag-service để nhận virtual key vừa tạo và session POC mới
-# Cách dùng: ./scripts/bootstrap.sh [--full|--minimal|--init-env-only] [--reset]
-#   --minimal (mặc định): core stack (ai-gateway, mcp, rag, agent, backend, frontend, staff)
-#   --full: bật thêm profile observability (Langfuse) + siem (Elasticsearch/Kibana)
+#   5. Recreate backend/bank-agent (+ rag-service ở --full/--rag) để nhận virtual key vừa tạo và session POC mới
+# Cách dùng: ./scripts/bootstrap.sh [--full|--minimal|--rag|--init-env-only] [--reset]
+#   --minimal (mặc định): core stack (ai-gateway, mcp, agent, backend, frontend, staff), KHÔNG chạy RAG
+#             (rag-service + embedding bge-m3): tắt tải tài liệu và tool kho kiến thức để khởi động nhanh
+#   --rag: core stack + chỉ bật thêm RAG (rag-service + bge-m3), không khởi động Langfuse/SIEM
+#   --full: bật thêm RAG (profile rag) + observability (Langfuse) + siem (Elasticsearch/Kibana)
 #   --reset: xoá sạch cấu hình Console (gồm API key Lakera đã nhập), nhật ký, hội thoại, tài liệu RAG
 #            trước khi khởi động lại; giữ .env, LiteLLM, Langfuse và Elasticsearch
 # Yêu cầu host: Docker + Docker Compose (bash). Không cần python/curl/node trên host.
@@ -16,6 +18,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
 FULL_STACK=0
+WITH_RAG=0
 INIT_ENV_ONLY=0
 RESET_DATA=0
 for arg in "$@"; do
@@ -24,12 +27,13 @@ for arg in "$@"; do
     --minimal|--fast) FULL_STACK=0 ;;
     --init-env-only) INIT_ENV_ONLY=1 ;;
     --reset) RESET_DATA=1 ;;
+    --rag) WITH_RAG=1 ;;
     -h|--help)
-      sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
-      echo "Tùy chọn không hợp lệ: $arg (dùng --full, --minimal, --init-env-only hoặc --reset)" >&2
+      echo "Tùy chọn không hợp lệ: $arg (dùng --full, --minimal, --rag, --init-env-only hoặc --reset)" >&2
       exit 2
       ;;
   esac
@@ -46,18 +50,32 @@ fi
 
 # Minimal/core mode skips optional observability + SIEM services (Compose profiles). An integration is switched off only
 # when its service is not running: after an earlier --full run both keep working and must stay connected.
+# RAG (rag-service + bge-m3 embeddings) runs only with --full or --rag (core + RAG only): minimal never starts it and
+# stops a copy left by an earlier run, so the startup does not wait for the RAG service or load the embedding model.
 LANGFUSE_ON=1
 SIEM_ON=1
+RAG_ON=1
 if [ "$FULL_STACK" = "1" ]; then
-  compose() { "${COMPOSE[@]}" --profile observability --profile siem "$@"; }
+  export RAG_ENABLED=true
+  compose() { "${COMPOSE[@]}" --profile rag --profile observability --profile siem "$@"; }
 else
-  RUNNING="$("${COMPOSE[@]}" --profile observability --profile siem ps --status running --services 2>/dev/null || true)"
+  RUNNING="$("${COMPOSE[@]}" --profile rag --profile observability --profile siem ps --status running --services 2>/dev/null || true)"
   case "$RUNNING" in *langfuse-web*) ;; *) LANGFUSE_ON=0 ;; esac
   case "$RUNNING" in *elasticsearch*) ;; *) SIEM_ON=0 ;; esac
+  STOP_RAG=0
   CORE_ENV=(env)
   [ "$LANGFUSE_ON" = "1" ] || CORE_ENV+=(LANGFUSE_TRACING=false)
   [ "$SIEM_ON" = "1" ] || CORE_ENV+=(SIEM_ENABLED=false)
-  compose() { "${CORE_ENV[@]}" "${COMPOSE[@]}" "$@"; }
+  if [ "$WITH_RAG" = "1" ]; then
+    # --rag: core + RAG only (Langfuse/SIEM follow the same "keep if already running" rule as minimal).
+    export RAG_ENABLED=true
+    compose() { "${CORE_ENV[@]}" "${COMPOSE[@]}" --profile rag "$@"; }
+  else
+    RAG_ON=0
+    export RAG_ENABLED=false
+    case "$RUNNING" in *rag-service*) STOP_RAG=1 ;; esac
+    compose() { "${CORE_ENV[@]}" "${COMPOSE[@]}" "$@"; }
+  fi
 fi
 
 rand_hex() {
@@ -179,17 +197,28 @@ while IFS= read -r line || [ -n "$line" ]; do
   [ "$line" = "$key" ] && continue
   export "$key=${line#*=}"
 done < "$ENV_FILE"
+# The startup mode decides RAG, not a stale value in .env.
+if [ "$RAG_ON" = "1" ]; then export RAG_ENABLED=true; else export RAG_ENABLED=false; fi
 
 if [ "$FULL_STACK" = "1" ]; then
-  echo "→ Chế độ: FULL (core + Langfuse observability + Elasticsearch/Kibana SIEM)"
+  echo "→ Chế độ: FULL (core + RAG bge-m3 + Langfuse observability + Elasticsearch/Kibana SIEM)"
 else
-  echo "→ Chế độ: MINIMAL/core (không khởi động thêm Langfuse/SIEM; dùng --full để bật đầy đủ)"
+  if [ "$RAG_ON" = "1" ]; then
+    echo "→ Chế độ: CORE + RAG (bật rag-service + bge-m3; không khởi động thêm Langfuse/SIEM; dùng --full để bật đầy đủ)"
+  else
+    echo "→ Chế độ: MINIMAL/core (không chạy RAG/bge-m3, không khởi động thêm Langfuse/SIEM; --rag bật RAG, --full bật đầy đủ)"
+  fi
   [ "$LANGFUSE_ON" = "0" ] || echo "  Langfuse đang chạy → giữ kết nối."
   [ "$SIEM_ON" = "0" ] || echo "  Elasticsearch đang chạy → giữ kết nối SIEM."
 fi
 
 echo "→ Kiểm tra cấu hình compose"
 compose config >/dev/null
+
+if [ "${STOP_RAG:-0}" = "1" ]; then
+  echo "→ Dừng rag-service (chế độ minimal không chạy RAG; dữ liệu trên volume rag-data được giữ)"
+  "${COMPOSE[@]}" --profile rag stop rag-service >/dev/null
+fi
 
 echo "→ Build và khởi động stack"
 if [ "${BOOTSTRAP_SKIP_BUILD:-0}" = "1" ]; then
@@ -228,8 +257,10 @@ else
   echo "  Không làm mới được kết quả phiên (bỏ qua)." >&2
 fi
 
-echo "→ Recreate backend/bank-agent/rag-service để nạp virtual key mới và session POC mới"
-compose up -d --force-recreate --wait --wait-timeout 180 backend bank-agent rag-service >/dev/null
+RECREATE=(backend bank-agent)
+[ "$RAG_ON" = "1" ] && RECREATE+=(rag-service)
+echo "→ Recreate ${RECREATE[*]} để nạp virtual key mới và session POC mới"
+compose up -d --force-recreate --wait --wait-timeout 180 "${RECREATE[@]}" >/dev/null
 
 SCHEME="$(env_get PUBLIC_SCHEME)"; SCHEME="${SCHEME:-http}"
 HOST="$(env_get PUBLIC_HOST)"; HOST="${HOST:-localhost}"
@@ -247,6 +278,9 @@ fi
 if [ "$SIEM_ON" = "1" ]; then
   KB_PORT="$(env_get KIBANA_PORT)"; KB_PORT="${KB_PORT:-5601}"
   echo "  Kibana: ${SCHEME}://${HOST}:${KB_PORT}"
+fi
+if [ "$RAG_ON" = "0" ]; then
+  echo "  RAG (rag-service + bge-m3) đang tắt: không tải tài liệu, không tra kho kiến thức — chạy --rag (chỉ RAG) hoặc --full để bật"
 fi
 if [ "$LANGFUSE_ON$SIEM_ON" != "11" ]; then
   echo "  (Langfuse/SIEM chưa chạy nên đang tắt để khởi động nhanh — chạy lại với --full nếu cần)"

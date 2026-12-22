@@ -29,6 +29,7 @@ import type {
   PocStep,
   PocStreamState,
 } from '../types/poc';
+import { LAKERA_REQUESTS_URL } from '../lib/lakera';
 
 type Props = {
   testCase: PocCase;
@@ -53,7 +54,7 @@ type DatasetViewState = { key: string; visibleCount: number; expanded: Record<st
 type SampleFilter = 'all' | 'missed' | 'falsePositive' | 'error' | 'skipped';
 type LabelFilter = 'all' | 'attack' | 'benign';
 
-const REQUEST_IDS_URL = 'https://platform.lakera.ai/dashboard/requests/';
+const REQUEST_IDS_URL = LAKERA_REQUESTS_URL;
 const confidenceKeys = ['l1_confident', 'l2_very_likely', 'l3_likely', 'l4_less_likely', 'no_level'] as const;
 const PAGE_SIZE = 40;
 const LONG_PROMPT_CHARS = 300;

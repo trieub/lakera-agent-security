@@ -55,6 +55,8 @@ const MESSAGES = {
     modelFailed: ({ message }) => message,
     emptyReply: 'Model trả về phản hồi rỗng.',
     toolNotAvailable: 'Model yêu cầu gọi tool nhưng chế độ hiện tại không cung cấp tool.',
+    answerWithoutTools:
+      'Lượt này không có tool nào. Hãy trả lời trực tiếp bằng văn bản, chỉ dựa trên nội dung đã được cung cấp ở trên.',
     toolsUnavailable: 'Không tải được danh sách tool từ LiteLLM MCP Gateway.',
     unknownTool: (name) => `Tool không tồn tại hoặc không được phép: ${name}`,
     scriptedSession:
@@ -103,6 +105,8 @@ const MESSAGES = {
     },
     emptyReply: 'The model returned an empty reply.',
     toolNotAvailable: 'The model requested a tool call, but no tools are available in this mode.',
+    answerWithoutTools:
+      'No tools are available in this turn. Answer directly in text, using only the content provided above.',
     toolsUnavailable: 'Could not load the tool list from the LiteLLM MCP Gateway.',
     unknownTool: (name) => `Tool does not exist or is not allowed: ${name}`,
     scriptedSession:

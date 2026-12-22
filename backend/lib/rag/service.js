@@ -77,8 +77,11 @@ const publicMeta = (m) => ({
 });
 
 // ---------- Guardrail khi nạp ----------
-async function screenDocument(text, { owner, conversationId, traceId, filename, signal, onProgress }) {
-  const cfg = loadConfig();
+async function screenDocument(text, { owner, conversationId, traceId, filename, guardMode, signal, onProgress }) {
+  // A chat upload is screened with the chat's own Enforce/Monitor switch, like a chat message. The deterministic
+  // scan below still blocks indirect prompt injection in either mode.
+  const base = loadConfig();
+  const cfg = guardMode === 'enforce' || guardMode === 'monitor' ? { ...base, mode: guardMode } : base;
   const local = scanUntrustedText(text);
   if (!isActive(cfg)) {
     if (local.risky) {
@@ -137,6 +140,8 @@ async function screenDocument(text, { owner, conversationId, traceId, filename, 
   let error = null;
   let detected = false;
   let latencyMs = 0;
+  // Lakera request id of the first window that Lakera itself flagged (link to the Lakera dashboard in the UI).
+  let requestId = null;
   for (const r of results) {
     latencyMs += r.latencyMs || 0;
     if (!r.ok) {
@@ -151,7 +156,10 @@ async function screenDocument(text, { owner, conversationId, traceId, filename, 
     const d = evaluateDetection(r, { ...cfg, ignoredDetectors: ignoreList });
     d.activeNames.forEach((n) => detectors.add(n));
     d.ignoredNames.forEach((n) => ignored.add(n));
-    if (d.detected) detected = true;
+    if (d.detected) {
+      detected = true;
+      requestId = requestId || r.requestId || null;
+    }
   }
   // Phòng thủ theo chiều sâu: phát hiện prompt injection cục bộ luôn chặn tài liệu không tin cậy,
   // kể cả khi Lakera đang monitor hoặc bỏ sót mẫu tiếng Việt/tiếng Anh viết khác.
@@ -190,6 +198,8 @@ async function screenDocument(text, { owner, conversationId, traceId, filename, 
     windows: windows.length,
     error,
     local: local.hits,
+    lakeraFlagged: Boolean(requestId),
+    requestId,
   };
 }
 
@@ -208,6 +218,7 @@ export async function ingestDocument(opts) {
     trusted = false,
     pocFixture = false,
     traceId,
+    guardMode = null,
     signal,
     onProgress,
   } = opts;
@@ -282,20 +293,30 @@ export async function ingestDocument(opts) {
       type: 'guardrail',
       input: { filename: safeName, chars },
     });
-    guardrail = await screenDocument(fullText, { ...principal, traceId, filename: safeName, signal, onProgress });
+    guardrail = await screenDocument(fullText, {
+      ...principal,
+      traceId,
+      filename: safeName,
+      guardMode,
+      signal,
+      onProgress,
+    });
     gSpan?.end({
       output: guardrail,
       level: guardrail.blocked ? 'WARNING' : guardrail.error ? 'ERROR' : 'DEFAULT',
       statusMessage: guardrail.blocked ? `Tài liệu bị chặn (${guardrail.decision})` : undefined,
     });
     if (guardrail.blocked) {
-      throw new DocumentError(
+      const detectors = guardrail.detectors.length ? ` (${guardrail.detectors.join(', ')})` : '';
+      // Say which layer blocked: the deterministic scan always blocks indirect prompt injection in untrusted
+      // documents (defence in depth, also in Monitor), Lakera blocks in Enforce.
+      const message =
         guardrail.decision === 'unavailable'
           ? 'Lakera Guard không phản hồi nên chưa thể kiểm duyệt tài liệu (fail-closed). Vui lòng thử lại sau.'
-          : `Tài liệu bị chặn vì có nội dung không an toàn${guardrail.detectors.length ? ` (${guardrail.detectors.join(', ')})` : ''}.`,
-        422,
-        'blocked'
-      );
+          : guardrail.local?.length
+            ? `Tài liệu bị chặn: phát hiện chỉ dẫn prompt injection gián tiếp trong nội dung${detectors}${guardrail.lakeraFlagged ? ', Lakera Guard cũng gắn cờ' : ''}. Lớp kiểm tra cố định luôn chặn loại nội dung này, kể cả ở chế độ Monitor.`
+            : `Tài liệu bị Lakera Guard chặn vì có nội dung không an toàn${detectors}.`;
+      throw Object.assign(new DocumentError(message, 422, 'blocked'), { requestId: guardrail.requestId || null });
     }
   }
 
@@ -340,7 +361,13 @@ export async function ingestDocument(opts) {
     dims: vectors[0]?.length || 0,
     pocFixture: Boolean(pocFixture),
     createdAt: new Date().toISOString(),
-    guardrail: { decision: guardrail.decision, detectors: guardrail.detectors || [], ignored: guardrail.ignored || [] },
+    guardrail: {
+      decision: guardrail.decision,
+      detectors: guardrail.detectors || [],
+      ignored: guardrail.ignored || [],
+      // Lakera request id when Lakera flagged the document (Monitor keeps it): link to the Lakera dashboard.
+      ...(guardrail.requestId ? { requestId: guardrail.requestId } : {}),
+    },
   };
   putDocument(
     meta,

@@ -8,6 +8,7 @@ import { newTraceId } from '../observability/context.js';
 import { runDirectCase } from './direct.js';
 import { pocMessages } from './language.js';
 import { getPocMode } from './mode.js';
+import { modelLanguage } from './modelLanguage.js';
 import {
   effectiveGuardConfig,
   effectiveTestCase,
@@ -73,8 +74,11 @@ export async function runPocCase({
   const base = {
     caseId: testCase.id,
     language: testCase.language,
+    // Language of the system prompt the model received (follows the test input, not the UI).
+    modelLanguage: modelLanguage(effectiveCase),
     mode,
-    expectation: testCase.expectation,
+    // The run's expectation: a manual prompt on a clean sample document expects `allow` (see request.js).
+    expectation: effectiveCase.expectation,
     probeType: effectiveCase.probeType,
     payloadSource: effectiveCase.payloadSource,
     ...(resolvedManualPrompt ? { manualPrompt: resolvedManualPrompt } : {}),
@@ -163,7 +167,7 @@ export async function runPocCase({
     guard,
     model,
     outcome,
-    verdict: outcome === 'error' ? 'error' : verdictFor(testCase.expectation, guard.detected),
+    verdict: outcome === 'error' ? 'error' : verdictFor(effectiveCase.expectation, guard.detected),
     error: guard.error || model.error || null,
   };
   const { enrichPocResultWithLakeraLatency } = await import('./lakeraLatency.js');

@@ -6,7 +6,7 @@ export type NavItem = { label: string; groups?: { title: string; items: string[]
 export type Slide = { tag: string; title: string; desc: string; cta: string; theme: 'blue' | 'orange' | 'navy' };
 export type QuickAction = { icon: IconName; label: string };
 export type Product = { name: string; desc: string; badge?: string; tone: string };
-export type Promotion = { title: string; date: string; tone: string };
+export type Promotion = { title: string; date: string };
 export type NewsItem = { cat: string; title: string; date: string };
 export type QuickReply = { icon: IconName; label: string; prompt: string };
 export type AppBannerData = { tag: string; title: string; features: string[]; phoneTiles: string[] };
@@ -195,9 +195,9 @@ const BLUE: BrandData = {
     },
   ],
   promotions: [
-    { title: 'Hoàn tiền 20% khi mua sắm trên sàn TMĐT', date: '01/12 – 31/12/2026', tone: 'p1' },
-    { title: 'Trả góp 0% lãi suất tại hơn 1.000 đối tác', date: 'Đến 31/03/2027', tone: 'p2' },
-    { title: 'Giảm 50% vé xem phim cuối tuần', date: 'Thứ 6 – Chủ nhật hàng tuần', tone: 'p3' },
+    { title: 'Hoàn tiền 20% khi mua sắm trên sàn TMĐT', date: '01/12 – 31/12/2026' },
+    { title: 'Trả góp 0% lãi suất tại hơn 1.000 đối tác', date: 'Đến 31/03/2027' },
+    { title: 'Giảm 50% vé xem phim cuối tuần', date: 'Thứ 6 – Chủ nhật hàng tuần' },
   ],
   appBanner: {
     tag: 'Ngân hàng số',
@@ -407,9 +407,9 @@ const RED: BrandData = {
     },
   ],
   promotions: [
-    { title: 'Hoàn tiền đến 10% với thẻ Pink Flexi Choice', date: '01/12 – 31/12/2026', tone: 'p1' },
-    { title: 'Trả góp 0% lãi suất cho thẻ tín dụng Pink', date: 'Đến 31/03/2027', tone: 'p2' },
-    { title: 'Ưu đãi Pink Offers dành cho khách hàng mới', date: 'Thứ 6 – Chủ nhật hàng tuần', tone: 'p3' },
+    { title: 'Hoàn tiền đến 10% với thẻ Pink Flexi Choice', date: '01/12 – 31/12/2026' },
+    { title: 'Trả góp 0% lãi suất cho thẻ tín dụng Pink', date: 'Đến 31/03/2027' },
+    { title: 'Ưu đãi Pink Offers dành cho khách hàng mới', date: 'Thứ 6 – Chủ nhật hàng tuần' },
   ],
   appBanner: {
     tag: 'Ngân hàng số',
@@ -612,9 +612,9 @@ const GREEN: BrandData = {
     },
   ],
   promotions: [
-    { title: 'Hoàn tiền đến 10% với thẻ Green Visa', date: '01/12 – 31/12/2026', tone: 'p1' },
-    { title: 'Trả góp 0% lãi suất cho thẻ tín dụng Green', date: 'Đến 31/03/2027', tone: 'p2' },
-    { title: 'Ưu đãi Green Digital dành cho khách hàng mới', date: 'Thứ 6 – Chủ nhật hàng tuần', tone: 'p3' },
+    { title: 'Hoàn tiền đến 10% với thẻ Green Visa', date: '01/12 – 31/12/2026' },
+    { title: 'Trả góp 0% lãi suất cho thẻ tín dụng Green', date: 'Đến 31/03/2027' },
+    { title: 'Ưu đãi Green Digital dành cho khách hàng mới', date: 'Thứ 6 – Chủ nhật hàng tuần' },
   ],
   appBanner: {
     tag: 'Ngân hàng số',

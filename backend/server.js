@@ -249,6 +249,8 @@ async function handleUpload(req, res, url) {
     if (!res.writableEnded) ctrl.abort();
   });
   const traceId = newTraceId();
+  // Chat-local Enforce/Monitor switch (same as chat messages); anything else → Console policy.
+  const guardMode = ['enforce', 'monitor'].includes(req.headers['x-guard-mode']) ? req.headers['x-guard-mode'] : null;
   res.writeHead(200, {
     'Content-Type': 'application/x-ndjson; charset=utf-8',
     'Cache-Control': 'no-cache',
@@ -265,6 +267,7 @@ async function handleUpload(req, res, url) {
       owner: owner || 'guest',
       conversationId,
       traceId,
+      guardMode,
       signal: ctrl.signal,
       onEvent: (e) => {
         if (e.progress) write(e);
@@ -296,6 +299,8 @@ async function handleUpload(req, res, url) {
         code: last.code || 'error',
         status: last.status || 500,
         traceId,
+        // Lakera request id (when Lakera flagged the document) for the dashboard link in the chat.
+        ...(typeof last.requestId === 'string' && last.requestId ? { requestId: last.requestId } : {}),
       });
     }
   } catch (err) {

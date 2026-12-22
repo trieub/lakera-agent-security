@@ -11,6 +11,7 @@ import { openGatewayChat, resolveChatModel } from '../ai/gateway.js';
 import { recordGatewayEvent } from '../ai/gatewayEvents.js';
 import { readGatewayStream } from '../ai/gatewayStream.js';
 import { callMcpTool, discoverMcpTools } from '../ai/mcpClient.js';
+import { PRESCREENED_SERVERS } from '../ai/mcpServers.js';
 import { signMcpToken } from '../ai/mcpToken.js';
 import {
   createChatContext,
@@ -48,9 +49,8 @@ const settle = (promise) =>
     (error) => ({ error })
   );
 
-// MCP server có nội dung đã được kiểm duyệt khi nạp (RAG ingest quét Lakera một lần; kho kiến thức là nội dung
-// nội bộ tin cậy) → không quét lại kết quả tool mỗi lần truy hồi (mỗi nội dung chỉ gửi Lakera một lần).
-export const PRESCREENED_SERVERS = new Set(['rag']);
+// MCP server có nội dung đã được kiểm duyệt khi nạp → không quét lại kết quả tool (xem ai/mcpServers.js).
+export { PRESCREENED_SERVERS };
 
 // Trích dẫn từ kết quả tool RAG (search_knowledge_base / read_document) để UI hiển thị nguồn.
 function citationsFrom(result) {

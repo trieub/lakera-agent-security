@@ -48,8 +48,6 @@ export function Hero() {
                 <span className="hero-orb hero-orb-a" />
                 <span className="hero-orb hero-orb-b" />
                 <span className="hero-orb hero-orb-c" />
-                <span className="hero-grid" />
-                <span className="hero-sheen" />
               </div>
               <div className="container hero-inner">
                 <div className="hero-text">
@@ -96,10 +94,13 @@ export function Hero() {
                     const y = (event.clientY - rect.top) / rect.height - 0.5;
                     event.currentTarget.style.setProperty('--tilt-x', `${(y * -8).toFixed(2)}deg`);
                     event.currentTarget.style.setProperty('--tilt-y', `${(x * 12).toFixed(2)}deg`);
+                    // The light on the card surface travels against the tilt, as on a real glossy card.
+                    event.currentTarget.style.setProperty('--sheen', `${((0.5 - x) * 100).toFixed(1)}%`);
                   }}
                   onPointerLeave={(event) => {
                     event.currentTarget.style.setProperty('--tilt-x', '0deg');
                     event.currentTarget.style.setProperty('--tilt-y', '0deg');
+                    event.currentTarget.style.removeProperty('--sheen');
                   }}
                 >
                   <div className="hero-art-glow" />

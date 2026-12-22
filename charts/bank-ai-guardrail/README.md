@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Chart | `bank-ai-guardrail` 1.5.0 (app 1.5.0) |
+| Chart | `bank-ai-guardrail` 1.6.0 (app 1.6.0) |
 | Type | Application (Deployments, Services, ConfigMaps, Secret, PVCs, Ingress, setup Job) |
 | Status | Release-candidate reference stack — apply [`../../docs/SECURITY.md`](../../docs/SECURITY.md) hardening before production |
 
@@ -18,9 +18,9 @@ Resource names use `{{ include "bank.fullname" . }}` + `-<component>` (e.g. rele
 ```bash
 helm upgrade --install bank charts/bank-ai-guardrail \
   --namespace bank-ai-guardrail --create-namespace \
-  --set images.backend.repository=registry.example.com/bank/backend --set images.backend.tag=1.5.0 \
-  --set images.frontend.repository=registry.example.com/bank/frontend --set images.frontend.tag=1.5.0 \
-  --set images.mcpServer.repository=registry.example.com/bank/mcp-server --set images.mcpServer.tag=1.5.0 \
+  --set images.backend.repository=registry.example.com/bank/backend --set images.backend.tag=1.6.0 \
+  --set images.frontend.repository=registry.example.com/bank/frontend --set images.frontend.tag=1.6.0 \
+  --set images.mcpServer.repository=registry.example.com/bank/mcp-server --set images.mcpServer.tag=1.6.0 \
   --set public.ollamaBaseUrl=http://ollama.example.internal:11434 \
   --set public.scheme=https --set public.host=bank.example.com \
   --set frontendProxy.basicAuth=ops:change-me
@@ -38,7 +38,7 @@ helm upgrade --install bank charts/bank-ai-guardrail \
 | Frontend proxy | `frontendProxy.maxUploadBytes`, `frontendProxy.proxyTimeoutMs`, `frontendProxy.hsts`, `frontendProxy.basicAuth` (HTTP Basic for `/console` + `/poc`), `frontendProxy.rateLimitPerMinute` (per-IP edge limit) |
 | Secrets | `secrets.existingSecret`, and generated/retained values `secrets.litellmMasterKey`, `litellmBackendKey`, `litellmAgentKey`, `litellmSaltKey`, `litellmUiUsername/Password`, `staffApiKey`, `bankMcpTokenSecret`, `litellmPostgres*`, `langfusePostgres*`, `langfuseClickhouse*`, `langfuseRedisPassword`, `langfuseMinio*`, `langfuseEncryptionKey/Salt/NextauthSecret`, Langfuse project/org/user init values, `secrets.lakeraApiKey`, `lakeraPlatformApiKey`, `lakeraProjectId`, `lakeraApiBase`, `guardrailIgnoredDetectors` |
 | Guardrails | `guardrail.{mode,failMode,timeoutMs,systemPrompt,requireActive,allowedHosts,allowHttpBaseUrl,platformUrl}` (bootstrap until `/console` saves config; Platform API key falls back to the Guard key), `gateway.guardrails.{enabled,mode,onFlagged,breakdown}` (LiteLLM policy for public `ollama/*` models) |
-| RAG | `rag.{maxUploadBytes,maxChars,maxDocsPerConversation,minScore,embedBatch,embedTimeoutMs,ingestAllowPii,seedKnowledge}` |
+| RAG | `rag.{maxUploadBytes,maxChars,maxDocsPerConversation,minScore,embedBatch,embedTimeoutMs,ingestAllowPii,seedKnowledge}`. The chart always deploys `rag-service` (`RAG_ENABLED` unset = on); only the Compose minimal bootstrap runs without RAG. |
 | Persistence | `persistence.{enabled,storageClass,guardrailSize,conversationSize,ragSize,litellmPostgresSize,langfusePostgresSize,langfuseClickhouseSize,langfuseRedisSize,langfuseMinioSize,elasticsearchSize}` → PVCs `*-guardrail`, `*-conversations`, `*-agent-conversations`, `*-rag` plus infrastructure PVCs |
 | Resources | `resources.<component>.{requests,limits}` for frontend, backend, staffApi, agent, mcpServer, rag, aiGateway and optional infrastructure components |
 | Ingress | `ingress.{enabled,className,annotations,host,path,pathType,tls}` (main app), `adminIngress.{enabled,className,annotations,tls,hosts.{litellm,langfuse,kibana,staff}}` — restrict admin hosts |

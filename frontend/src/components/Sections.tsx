@@ -6,7 +6,17 @@ import { Icon } from './Icon';
 import type { IconName } from './Icon';
 
 const APP_FEATURE_ICONS: IconName[] = ['shield', 'exchange', 'piggy', 'bot'];
-const NEWS_ICONS: IconName[] = ['sparkles', 'shield', 'checks'];
+const STORY_ICONS: IconName[] = ['shield', 'sparkles'];
+// Every skin lists the same products in the same order after the card tab: loans, savings, insurance.
+const PRODUCT_ICONS: IconName[][] = [
+  [],
+  ['home', 'car', 'wallet', 'briefcase'],
+  ['piggy', 'wallet', 'clock'],
+  ['user', 'heart', 'shield'],
+];
+
+/** The number an offer is about ("20%"), taken from its title so the voucher never repeats data by hand. */
+const offerValue = (title: string) => /(\d+(?:[.,]\d+)?)\s?%/.exec(title)?.[1] ?? null;
 
 export function QuickActions() {
   const { data } = useBrand();
@@ -57,16 +67,20 @@ export function Products() {
             <article key={`${tab}-${i}`} className="product-card">
               <div className={`product-visual ${p.tone}`}>
                 {p.badge && <span className="badge">{p.badge}</span>}
-                <span className="mini-card">
-                  <span className="mini-card-top">
-                    <span className="chip" />
-                    <span className="contactless" aria-hidden="true">
-                      )))
+                {tab === 0 ? (
+                  <span className="mini-card" aria-hidden="true">
+                    <span className="mini-card-top">
+                      <span className="chip" />
+                      <span className="contactless">)))</span>
                     </span>
+                    <span className="mini-card-brand">{data.name}</span>
+                    <span className="mini-card-num">{data.cardNumbers[0]}</span>
                   </span>
-                  <span className="mini-card-brand">{data.name}</span>
-                  <span className="mini-card-num">{data.cardNumbers[0]}</span>
-                </span>
+                ) : (
+                  <span className="product-token" aria-hidden="true">
+                    <Icon name={PRODUCT_ICONS[tab]?.[i] ?? 'card'} size={38} />
+                  </span>
+                )}
               </div>
               <div className="product-body">
                 <h3>{p.name}</h3>
@@ -93,7 +107,7 @@ export function Promotions() {
   const { language } = useUiLanguage();
   const site = SITE_TEXT[language];
   return (
-    <section className="section section-alt section-promos">
+    <section className="section section-offers">
       <div className="container">
         <div className="section-head">
           <div className="section-head-copy">
@@ -103,18 +117,28 @@ export function Promotions() {
             {site.viewAll} <Icon name="arrowRight" size={14} />
           </a>
         </div>
-        <div className="promo-grid">
-          {data.promotions.map((p, i) => (
-            <article key={i} className="promo-card">
-              <div className={`promo-visual ${p.tone}`}>
-                <span>%</span>
-              </div>
-              <div className="promo-body">
-                <h3>{p.title}</h3>
-                <small>{p.date}</small>
-              </div>
-            </article>
-          ))}
+        <div className="offer-grid">
+          {data.promotions.map((p, i) => {
+            const value = offerValue(p.title);
+            return (
+              <article key={i} className={`offer ${i === 0 ? 'is-lead' : ''}`}>
+                <div className="offer-stub" aria-hidden="true">
+                  {value ? (
+                    <b>
+                      {value}
+                      <sup>%</sup>
+                    </b>
+                  ) : (
+                    <Icon name="sparkles" size={34} />
+                  )}
+                </div>
+                <div className="offer-body">
+                  <h3>{p.title}</h3>
+                  <p>{p.date}</p>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -127,8 +151,8 @@ export function AppBanner() {
   const site = SITE_TEXT[language];
   const banner = data.appBanner;
   return (
-    <section className="app-banner">
-      <div className="container app-inner">
+    <section className="app-section container">
+      <div className="app-banner app-inner">
         <div className="app-text">
           <span className="hero-tag">{banner.tag}</span>
           <h2>{banner.title}</h2>
@@ -192,6 +216,7 @@ export function News() {
   const { data } = useBrand();
   const { language } = useUiLanguage();
   const site = SITE_TEXT[language];
+  const [lead, ...others] = data.news;
   return (
     <section className="section section-news">
       <div className="container">
@@ -203,16 +228,36 @@ export function News() {
             {site.viewAll} <Icon name="arrowRight" size={14} />
           </a>
         </div>
-        <div className="news-grid">
-          {data.news.map((n, i) => (
-            <article key={i} className="news-card">
-              <div className={`news-visual n${i + 1}`}>
-                <Icon name={NEWS_ICONS[i % NEWS_ICONS.length]} size={30} />
-              </div>
-              <div className="news-body">
-                <span className="news-cat">{n.cat}</span>
+        <div className="story-grid">
+          <article className="story is-lead">
+            {/* The lead story is the assistant launch: show the product itself, with questions it really answers. */}
+            <div className="story-art" aria-hidden="true">
+              {data.guestQuickReplies.slice(0, 3).map((reply, i) => (
+                <span key={i}>
+                  <Icon name={reply.icon} size={16} /> {reply.label}
+                </span>
+              ))}
+              <i>
+                <Icon name="bot" size={26} />
+              </i>
+            </div>
+            <div className="story-body">
+              <p className="story-meta">
+                <b>{lead.cat}</b> <time>{lead.date}</time>
+              </p>
+              <h3>{lead.title}</h3>
+            </div>
+          </article>
+          {others.map((n, i) => (
+            <article key={i} className="story">
+              <span className="story-icon" aria-hidden="true">
+                <Icon name={STORY_ICONS[i % STORY_ICONS.length]} size={22} />
+              </span>
+              <div className="story-body">
+                <p className="story-meta">
+                  <b>{n.cat}</b> <time>{n.date}</time>
+                </p>
                 <h3>{n.title}</h3>
-                <small>{n.date}</small>
               </div>
             </article>
           ))}

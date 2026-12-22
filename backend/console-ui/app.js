@@ -108,7 +108,7 @@
       'events.colResult': 'Kết quả',
       'events.colSource': 'Nguồn',
       'events.colDetector': 'Detector',
-      'events.colLatency': 'Vòng lặp',
+      'events.colLatency': 'Độ trễ khứ hồi',
       'events.colCustomer': 'Khách',
       'events.colRequestId': 'Request ID',
       'events.empty': 'Gửi một tin nhắn trong Chat hoặc thử một câu ở trang Cấu hình để xem sự kiện tại đây.',

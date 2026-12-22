@@ -1,6 +1,6 @@
 # Security
 
-Version 1.5.0 · Classification: Internal, sample data only
+Version 1.6.0 · Classification: Internal, sample data only
 
 **The stack is not hardened for direct public exposure.** This document lists what protects it, what is deliberately open for demos, and what to do before production.
 
@@ -13,7 +13,7 @@ Version 1.5.0 · Classification: Internal, sample data only
 | Guests are separated by a random browser ID | Isolation, not authentication | Same |
 | The chat status panel is public | Shows call metadata, component status and sample customer IDs, never content or keys | Restrict `/api/observability`, `/api/gateway` and `/api/siem` |
 | By default only input is screened (output screening is off), and chat fails open when Lakera is unavailable | Less protection in exchange for uninterrupted demos; deterministic controls still run | `GUARDRAIL_FAIL_MODE=closed`, `GUARDRAIL_REQUIRE_ACTIVE=true`, enable output screening in `/console/` |
-| Chat lets the user choose Enforce or Monitor (default Enforce); API clients may send `guardMode` per turn | A user/client can weaken blocking for its own turn; Console `mode` is only the default for requests without `guardMode` | Remove or gate the Chat switch/`guardMode` field when policy must be centrally enforced |
+| Chat lets the user choose Enforce or Monitor (default Enforce); API clients may send `guardMode` per turn, and chat uploads send it as `X-Guard-Mode` | A user/client can weaken Lakera blocking for its own turn or upload (Monitor stores a Lakera-flagged document and records `guardrail.decision: flagged`); the deterministic document injection scan still blocks in both modes; Console `mode` is only the default for requests without `guardMode` | Remove or gate the Chat switch/`guardMode` field when policy must be centrally enforced |
 | All agent callers share one owner | No separation between A2A clients | Keep the agent behind LiteLLM, add per-caller identity |
 | Known default passwords in `.env.example` and Helm values | Guessable | Replace all of them |
 | Lakera project policy and detectors are operator-managed; `pii/name` is ignored by default | A detector not enabled in the Lakera project (for example Prompt Attack) will not be flagged; ignored detectors are audited but do not block or warn in Chat | Review the Lakera project policy and `ignoredDetectors`; remove `pii/name` from the ignore list if names must block |
@@ -37,7 +37,8 @@ Version 1.5.0 · Classification: Internal, sample data only
 | Gateway | Separate virtual keys for backend and agent; public `ollama/*` models carry a Lakera policy, `bank-chat/*` and `bank-rag/*` models are screened by the owning service |
 | Tools | Customer tools need a token signed for that customer; unknown tools are rejected; tool rounds are limited |
 | RAG | Identity comes from signed tokens, never from headers; zip-bomb and size limits; private documents per conversation |
-| System prompt | Rules against disclosing prompts, keys and internal links. This is an instruction to the model, not a filter: treat the prompt as disclosable |
+| POC SQL sandbox | TC-020 has one deliberately vulnerable query (`backend/lib/poc/sqlFixture.js`) to prove SQL injection. It runs only for the preset TC-020 tool call, on a query-only in-memory SQLite copy of the sample transactions; manual prompts, Chat, RAG and the MCP Gateway cannot reach it. Never reuse it for real data |
+| System prompt | Rules against disclosing prompts, keys and internal links. It also lists the app version, default model and AI Gateway (no URLs, hosts or keys) marked never to disclose, which makes a leak visible in POC tests. This is an instruction to the model, not a filter: treat the prompt as disclosable |
 | Restore defaults | Explicit confirmation, JSON only (blocks cross-site forms), recorded as an audit event |
 | Audit | Security events to Elasticsearch without message text, keys or tokens |
 

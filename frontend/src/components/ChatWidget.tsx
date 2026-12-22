@@ -29,6 +29,7 @@ import {
   toolSourceLabel,
 } from '../lib/chatContent';
 import { CHAT_TEXT } from '../lib/chatText';
+import { lakeraRequestUrl } from '../lib/lakera';
 
 function storeSession(next: DemoSession | null) {
   try {
@@ -157,6 +158,8 @@ export function ChatWidget() {
     uploading,
     uploadStatus,
     uploadError,
+    uploadErrorRequestId,
+    uploadWarning,
     uploadPct,
     dragging,
     fileInputRef,
@@ -169,6 +172,8 @@ export function ChatWidget() {
     conversationIdRef,
     sessionRef,
     language,
+    // Uploads are screened with the chat's own Enforce/Monitor switch, like chat messages.
+    guardMode,
     disabled: gatewayOpen,
     onStart: () => setNotice(''),
     onSessionExpired: () => expireSessionRef.current(),
@@ -927,7 +932,7 @@ export function ChatWidget() {
             </div>
 
             <div className="chat-composer">
-              {(documents.length > 0 || uploading || uploadError) && (
+              {(documents.length > 0 || uploading || uploadError || uploadWarning) && (
                 <div className="chat-docs" aria-label={tx.docsAria}>
                   {documents.length > 0 && (
                     <div className="chat-doc-list">
@@ -941,6 +946,23 @@ export function ChatWidget() {
                           <span className="chat-doc-title">{d.title}</span>
                           {d.type ? <small className="chat-doc-type">{d.type.toUpperCase()}</small> : null}
                           {d.pages ? <small>{tx.pagesShort(d.pages)}</small> : null}
+                          {d.guardrail?.decision === 'flagged' ? (
+                            lakeraRequestUrl(d.guardrail.requestId) ? (
+                              <a
+                                className="chat-doc-flag chat-lakera-link"
+                                href={lakeraRequestUrl(d.guardrail.requestId) ?? undefined}
+                                target="_blank"
+                                rel="noreferrer"
+                                title={`${tx.docFlagged(d.guardrail.detectors ?? [])} · Lakera request ${d.guardrail.requestId}`}
+                              >
+                                {tx.docFlaggedShort}
+                              </a>
+                            ) : (
+                              <small className="chat-doc-flag" title={tx.docFlagged(d.guardrail.detectors ?? [])}>
+                                {tx.docFlaggedShort}
+                              </small>
+                            )
+                          ) : null}
                           <button
                             type="button"
                             onClick={() => void removeDocument(d)}
@@ -965,9 +987,45 @@ export function ChatWidget() {
                       )}
                     </div>
                   )}
+                  {uploadWarning && (
+                    <div className="chat-doc-warning" role="status">
+                      <Icon name="shield" size={13} />
+                      <span>
+                        {uploadWarning.text}
+                        {lakeraRequestUrl(uploadWarning.requestId) && (
+                          <>
+                            {' '}
+                            <a
+                              className="chat-lakera-link"
+                              href={lakeraRequestUrl(uploadWarning.requestId) ?? undefined}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={`Lakera request ${uploadWarning.requestId}`}
+                            >
+                              {tx.lakeraTrace}
+                            </a>
+                          </>
+                        )}
+                      </span>
+                    </div>
+                  )}
                   {uploadError && (
                     <div className="chat-doc-error" role="alert">
                       {uploadError}
+                      {lakeraRequestUrl(uploadErrorRequestId) && (
+                        <>
+                          {' '}
+                          <a
+                            className="chat-lakera-link"
+                            href={lakeraRequestUrl(uploadErrorRequestId) ?? undefined}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={`Lakera request ${uploadErrorRequestId}`}
+                          >
+                            {tx.lakeraTrace}
+                          </a>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
@@ -995,8 +1053,8 @@ export function ChatWidget() {
                   type="button"
                   className="attach"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={uploading || status === 'offline'}
-                  title={tx.attachTitle}
+                  disabled={uploading || status === 'offline' || ragStatus?.enabled === false}
+                  title={ragStatus?.enabled === false ? tx.attachDisabledTitle : tx.attachTitle}
                   aria-label={tx.attachAria}
                 >
                   {uploading ? (

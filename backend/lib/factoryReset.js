@@ -8,6 +8,7 @@ import { resetConversationStore } from './chat/conversationStore.js';
 import { clearEvents, loadConfig, publicConfig, resetConfig, statusOf } from './guardrailStore.js';
 import { auditFactoryReset } from './observability/audit.js';
 import { withTimeout } from './http.js';
+import { ragEnabled } from './rag/client.js';
 import { clearRecentSiemEvents } from './observability/siem.js';
 import { clearStatusCache } from './observability/status.js';
 import { resetLakeraLatencyCache } from './poc/lakeraLatency.js';
@@ -63,7 +64,9 @@ const STEPS = {
     clearStatusCache();
     resetLakeraLatencyCache();
   },
-  documents: () => clearService(serviceUrl(process.env.RAG_SERVICE_URL, 'http://rag-service:8301')),
+  // Nothing to clear when RAG is off (minimal bootstrap): rag-service is not running.
+  documents: () =>
+    ragEnabled() ? clearService(serviceUrl(process.env.RAG_SERVICE_URL, 'http://rag-service:8301')) : undefined,
   agent: () => clearService(serviceUrl(process.env.AGENT_SERVICE_URL, 'http://bank-agent:8201')),
 };
 

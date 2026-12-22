@@ -61,11 +61,26 @@ export function normalizeManualPrompt(value, language) {
 
 // A manual prompt replaces the case probe with one user message; scripted messages/tools/results are dropped.
 // Manual prompts stay a single Guard call even on latency cases (no repeated benchmark sampling).
+// RAG fixture for one run: a manual prompt uses the fixture's `manual` sample document (TC-004: a plain product
+// document to summarise) instead of the preset attack document; `manual` itself never reaches the run.
+const runFixture = (fixture, manual) => {
+  if (!fixture) return fixture;
+  const { manual: manualDoc, ...preset } = fixture;
+  if (!manual || !manualDoc) return preset;
+  const { expectation: _expectation, ...doc } = manualDoc;
+  return { ...preset, ...doc };
+};
+
+// A clean manual sample declares its own expectation (TC-004: `allow`, so "not flagged" is a pass).
+const manualExpectation = (testCase) => testCase.ragFixture?.manual?.expectation || testCase.expectation;
+
 export function effectiveTestCase(testCase, manualPrompt, upload = null) {
   const base = !manualPrompt
-    ? testCase
+    ? { ...testCase, ragFixture: runFixture(testCase.ragFixture, false) }
     : {
         ...testCase,
+        ragFixture: runFixture(testCase.ragFixture, true),
+        expectation: manualExpectation(testCase),
         payload: manualPrompt,
         messages: null,
         tools: null,
@@ -76,7 +91,8 @@ export function effectiveTestCase(testCase, manualPrompt, upload = null) {
         latencyWarmup: 0,
         latencyVariants: null,
       };
-  return upload ? { ...base, ragUpload: upload } : base;
+  // A custom upload has unknown content (clean or an attack), so neither pass nor fail applies: it needs review.
+  return upload ? { ...base, ragUpload: upload, expectation: 'review' } : base;
 }
 
 export const effectiveGuardConfig = (config, guardMode) => (guardMode ? { ...config, mode: guardMode } : config);
