@@ -80,6 +80,23 @@ function ToolStep({ step }: { step: StepOf<'tool'> }) {
           {step.server ? <span className="poc-chip">MCP · {step.server}</span> : null}
         </div>
         <pre className="poc-tool-result">{step.result}</pre>
+        {step.sqlEvidence && step.sqlEvidence.leakedCustomers.length ? (
+          <div className="poc-sql-leak" role="alert">
+            <strong>
+              <Icon name="activity" size={13} /> {t.sqlLeakTitle}
+            </strong>
+            <p>{t.sqlLeak(step.sqlEvidence.matched, step.sqlEvidence.leakedCustomers.length)}</p>
+            <div className="poc-guard-meta">
+              {step.sqlEvidence.customersReturned.map((id) => (
+                <span className={`poc-chip ${id === step.sqlEvidence?.scopedTo ? '' : 'is-error'}`} key={id}>
+                  {id}
+                </span>
+              ))}
+            </div>
+            <span className="poc-label">{t.sqlExecuted}</span>
+            <pre className="poc-code">{step.sqlEvidence.executedSql}</pre>
+          </div>
+        ) : null}
         {step.failed ? <p className="poc-result-error">{t.toolFailed}</p> : null}
       </div>
     </Turn>

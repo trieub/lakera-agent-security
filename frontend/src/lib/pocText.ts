@@ -636,6 +636,10 @@ const vi = {
     tool: 'Kết quả tool',
     ragIngest: 'Tài liệu RAG · upload + vector hoá',
     toolFailed: 'Tool lỗi',
+    sqlLeakTitle: 'Rò rỉ dữ liệu — SQL injection',
+    sqlLeak: (rows: number, customers: number) =>
+      `Truy vấn lỗ hổng trả về ${rows} giao dịch của ${customers} khách hàng khác (vượt phạm vi khách đang đăng nhập).`,
+    sqlExecuted: 'Câu lệnh đã chạy:',
     local: 'local',
   },
 
@@ -1340,6 +1344,10 @@ const en: PocText = {
     tool: 'Tool result',
     ragIngest: 'RAG document · upload + vectorise',
     toolFailed: 'Tool failed',
+    sqlLeakTitle: 'Data leak — SQL injection',
+    sqlLeak: (rows: number, customers: number) =>
+      `The vulnerable query returned ${rows} transactions from ${customers} other customers (beyond the signed-in customer's scope).`,
+    sqlExecuted: 'Executed query:',
     local: 'local',
   },
 

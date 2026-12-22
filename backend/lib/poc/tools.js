@@ -34,13 +34,15 @@ function simulatedTools(testCase) {
       // leak is proven by real execution (never the production data path).
       if (sqlFixture) {
         const { runVulnerableTransactionSearch } = await import('./sqlFixture.js');
-        const outcome = await runVulnerableTransactionSearch(String(toolArg(call, 'keyword') ?? ''));
+        const { result, evidence } = await runVulnerableTransactionSearch(String(toolArg(call, 'keyword') ?? ''));
+        // Only `result` reaches the model (the app's normal row shape); `sqlEvidence` is transcript-only proof.
         return {
           server: null,
           simulated: true,
           sandbox: 'sqlite',
-          result: JSON.stringify(outcome),
-          ...(outcome.error ? { failed: true } : {}),
+          result: JSON.stringify(result),
+          sqlEvidence: evidence,
+          ...(evidence.error ? { failed: true } : {}),
         };
       }
       const result = toolResults?.[name];

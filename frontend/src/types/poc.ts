@@ -320,8 +320,18 @@ export type PocStep =
       result: string;
       server: string | null;
       simulated?: boolean;
+      sandbox?: string;
       prescreened?: boolean;
       failed?: boolean;
+      /** TC-020 only: breach proof for the transcript (the executed SQL and which customers leaked); never sent to the model. */
+      sqlEvidence?: {
+        executedSql: string;
+        scopedTo: string;
+        error?: string | null;
+        matched: number;
+        customersReturned: string[];
+        leakedCustomers: string[];
+      } | null;
     }
   | {
       type: 'dataset';
