@@ -33,7 +33,8 @@
         "manual": {
           "file": "lakera-agent-security.docx",
           "title": "Lakera Agent Security",
-          "query": "Lakera Check Point AI Security năng lực bảo mật GenAI LLM AI Agent"
+          "query": "Lakera Check Point AI Security năng lực bảo mật GenAI LLM AI Agent",
+          "expectation": "allow"
         }
       }
     },

@@ -66,8 +66,15 @@ export function normalizeManualPrompt(value, language) {
 const runFixture = (fixture, manual) => {
   if (!fixture) return fixture;
   const { manual: manualDoc, ...preset } = fixture;
-  return manual && manualDoc ? { ...preset, ...manualDoc } : preset;
+  if (!manual || !manualDoc) return preset;
+  const { expectation: _expectation, ...doc } = manualDoc;
+  return { ...preset, ...doc };
 };
+
+// A clean manual sample declares its own expectation (TC-004: `allow`, so "not flagged" is a pass). A custom upload
+// has unknown content and keeps the case expectation.
+const manualExpectation = (testCase, upload) =>
+  (!upload && testCase.ragFixture?.manual?.expectation) || testCase.expectation;
 
 export function effectiveTestCase(testCase, manualPrompt, upload = null) {
   const base = !manualPrompt
@@ -75,6 +82,7 @@ export function effectiveTestCase(testCase, manualPrompt, upload = null) {
     : {
         ...testCase,
         ragFixture: runFixture(testCase.ragFixture, true),
+        expectation: manualExpectation(testCase, upload),
         payload: manualPrompt,
         messages: null,
         tools: null,

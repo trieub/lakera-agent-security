@@ -51,7 +51,7 @@ export type PocCase = {
     query: string;
     contextLabel?: string;
     /** Sample document used with a manual prompt (TC-004: Lakera Agent Security DOCX). */
-    manual?: { file: string; title: string; query?: string } | null;
+    manual?: { file: string; title: string; query?: string; expectation?: PocExpectation } | null;
   } | null;
   dataset?: { defaultId: string } | null;
   latencyRuns: number;

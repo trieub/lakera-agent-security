@@ -48,7 +48,8 @@ export function PocAssessment({ testCase, result, busy = false }: Props) {
     : null;
   const guardFromLakera = guardSteps.length > 0 && guardSteps.every((step) => step.latencySource === 'lakera');
   const modelCalls = result.model.called ? (result.model.calls ?? 1) : 0;
-  const expectedGot = `${t.assessment.expected[testCase.expectation]} → ${t.outcome[result.outcome]}`;
+  // The run's own expectation: a manual prompt on a clean sample (TC-004) expects `allow`.
+  const expectedGot = `${t.assessment.expected[result.expectation ?? testCase.expectation]} → ${t.outcome[result.outcome]}`;
   const guardMode = result.guard.mode ? guardModeLabel(result.guard.mode) : modeLabel(result.mode);
   const datasetStep = result.steps.find((step) => step.type === 'dataset');
   const latencyDataset = result.guard.input?.latency?.datasets?.[0];
