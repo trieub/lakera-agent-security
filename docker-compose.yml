@@ -290,7 +290,7 @@ services:
     volumes:
       - guardrail-config:/app/data/guardrail
       - agent-conversation-data:/app/data/conversations
-    networks: [ai_gateway]
+    networks: [ai_gateway, observability]
     mem_limit: 256m
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8201/healthz']

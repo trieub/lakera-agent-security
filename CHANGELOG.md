@@ -24,6 +24,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 ### Fixed
 
 - POC history no longer changes with the interface language. Results were stored per language, so switching showed other statuses, counts and transcripts. The uploaded TC-004 document and the selected TC-025 dataset now also survive a switch, and the CSV export reports the prompt and language of the actual run.
+- In Compose, the A2A agent now reaches Langfuse and Elasticsearch. It was missing from their network, so its own traces and audit events were lost.
 - With `LANGFUSE_TRACING=false`, the Compose gateway no longer logs an export error after every model call.
 - Chat shows `*italic*` as italic text instead of printing the asterisks.
 - The loading screen and the selected latency option no longer flash purple.
