@@ -63,6 +63,7 @@ RAG, Langfuse and Elasticsearch/Kibana are optional in Compose. Without RAG the 
 | `observability/` | Trace context, audit events, SIEM queue, Langfuse spans, trace masking, status probes |
 | `poc/`, `pocServer.js` | Case catalog, runner, datasets, latency, Lakera Platform API |
 | `consoleServer.js`, `factoryReset.js` | Console UI and API, restore defaults |
+| `sharedSetting.js` | One-value settings on the shared volume: POC mode, system prompt switch |
 | `sessions.js`, `internal.js`, `publicErrors.js` | Demo sessions, staff API, customer-safe errors |
 
 The frontend is one React application with two lazily loaded routes, `/` and `/poc`, each with its own style sheets. The Console is plain HTML, CSS and JavaScript served by the backend.
@@ -115,7 +116,7 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 
 | State | Location | Lifetime |
 |---|---|---|
-| Guardrail settings, event log, POC mode | Volume `guardrail-config` | Settings until changed. `bootstrap.sh` clears the log and mode. The log keeps about 200 entries |
+| Guardrail settings, event log, POC mode, system prompt switch | Volume `guardrail-config` | Settings until changed. `bootstrap.sh` clears the log, the mode and the switch. The log keeps about 200 entries |
 | Conversations | Volumes `conversation-data`, `agent-conversation-data` | 7 days, 40 messages each |
 | Documents and vectors | Volume `rag-data` | Until deleted; the knowledge base is seeded from `backend/data/knowledge` |
 | Demo sign-in | Backend memory | 60 minutes without activity, or until a restart |

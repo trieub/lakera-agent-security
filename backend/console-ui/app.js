@@ -47,6 +47,12 @@
       'flow.node.model': 'Model AI',
       'flow.node.output': 'Kiểm duyệt ra',
       'flow.node.reply': 'Câu trả lời',
+      'flow.promptOn': 'Có system prompt',
+      'flow.promptOff': 'Không system prompt',
+      'prompt.title': 'Nạp system prompt',
+      'prompt.on': 'Áp dụng ngay cho toàn hệ thống: Chat, POC và agent A2A.',
+      'prompt.off':
+        'Chat, POC và agent A2A đang gọi model mà không kèm chỉ dẫn nào. Các lớp bảo vệ khác không thay đổi.',
       'form.connection': 'Kết nối Lakera',
       'form.enable': 'Bật guardrail',
       'form.enableAria': 'Bật guardrail',
@@ -220,6 +226,12 @@
       'flow.node.model': 'AI model',
       'flow.node.output': 'Output screening',
       'flow.node.reply': 'Reply',
+      'flow.promptOn': 'With system prompt',
+      'flow.promptOff': 'No system prompt',
+      'prompt.title': 'Load system prompt',
+      'prompt.on': 'Applies at once to the whole system: Chat, POC and the A2A agent.',
+      'prompt.off':
+        'Chat, POC and the A2A agent call the model without any instructions. The other protection layers are unchanged.',
       'form.connection': 'Lakera connection',
       'form.enable': 'Enable guardrail',
       'form.enableAria': 'Enable guardrail',
@@ -366,6 +378,7 @@
     presets: [],
     config: null,
     status: null,
+    systemPrompt: true,
     lastTest: null,
     lastTestFingerprint: null,
     lastScreen: null,
@@ -708,6 +721,7 @@
     updatePresetCustomOption();
     updateFormCopy();
     renderFlow();
+    renderSystemPrompt();
     renderOverview();
     renderTestResult(state.lastTest);
     renderScreenResult(state.lastScreen);
@@ -935,6 +949,31 @@
     renderFlow();
   }
 
+  // Applies at once and to the whole system, so it is not part of the form and its Save button.
+  function renderSystemPrompt() {
+    const loaded = state.systemPrompt;
+    $('f-systemPrompt').checked = loaded;
+    $('prompt-note').textContent = t(loaded ? 'prompt.on' : 'prompt.off');
+    $('prompt-card').classList.toggle('is-off', !loaded);
+    const node = $('flow-prompt');
+    node.textContent = t(loaded ? 'flow.promptOn' : 'flow.promptOff');
+    node.classList.toggle('is-off', !loaded);
+  }
+  $('f-systemPrompt').addEventListener('change', async (event) => {
+    const input = event.currentTarget;
+    $('form-msg').hidden = true;
+    input.disabled = true;
+    try {
+      const body = JSON.stringify({ systemPrompt: input.checked });
+      state.systemPrompt = (await api('/system-prompt', { method: 'PUT', body })).systemPrompt;
+    } catch (err) {
+      showBanner('error', err.message);
+    } finally {
+      input.disabled = false;
+      renderSystemPrompt();
+    }
+  });
+
   // The path a message takes under the values on screen, so a change is understood before it is saved.
   function renderFlow() {
     const on = $('f-enabled').checked;
@@ -1070,11 +1109,13 @@
     const data = await api('/config');
     state.config = data.config;
     state.status = data.status;
+    state.systemPrompt = data.systemPrompt;
     state.presets = data.presets || [];
     state.lastTest = loadStoredConnectionTest();
     state.lastTestFingerprint = state.lastTest ? connectionTestFingerprint() : null;
     fillPresetOptions();
     fillForm();
+    renderSystemPrompt();
     renderOverview();
     renderTestResult(state.lastTest);
   }

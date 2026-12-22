@@ -2,13 +2,14 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createConsoleHandler } from '../lib/consoleServer.js';
 import { loadConfig, recentEvents } from '../lib/guardrailStore.js';
 import { verifyMcpToken } from '../lib/ai/mcpToken.js';
 import { ensureConversation } from '../lib/chat/conversationStore.js';
+import { setSystemPromptLoaded, systemPromptLoaded } from '../lib/chat/systemPromptSetting.js';
 import { getPocMode, setPocMode } from '../lib/poc/mode.js';
 import { createOrgDataset, hasOrgDataset } from '../lib/poc/orgDatasets.js';
 import { getPocSessionId } from '../lib/poc/session.js';
@@ -228,6 +229,25 @@ test('console UI hỗ trợ VI/EN, dùng chung khóa ngôn ngữ với POC và A
   const emptyEn = await jsonReq('/console/api/screen?lang=en', { method: 'POST', body: { content: ' ' } });
   assert.equal(emptyEn.status, 400);
   assert.match(emptyEn.data.error, /Enter content/);
+});
+
+test('console: the system prompt switch works without a Lakera key and rejects anything but a boolean', async () => {
+  const put = (body) => jsonReq('/console/api/system-prompt?lang=en', { method: 'PUT', body });
+  assert.equal(loadConfig().apiKey, '');
+  assert.equal((await jsonReq('/console/api/config')).data.systemPrompt, true);
+  for (const value of ['no', 0, null]) {
+    const invalid = await put({ systemPrompt: value });
+    assert.equal(invalid.status, 400);
+    assert.match(invalid.data.error, /must be true or false/);
+  }
+  assert.equal(systemPromptLoaded(), true);
+
+  assert.deepEqual((await put({ systemPrompt: false })).data, { ok: true, systemPrompt: false });
+  assert.equal((await jsonReq('/console/api/config')).data.systemPrompt, false);
+  // A damaged file must not leave the system without its prompt.
+  writeFileSync(path.join(configDir, 'system-prompt.json'), '{"loaded":"no"}');
+  assert.equal(systemPromptLoaded(), true);
+  assert.equal((await put({ systemPrompt: true })).data.systemPrompt, true);
 });
 
 test('bỏ qua đăng nhập: API console mở không cần cookie/key; UI không có màn hình đăng nhập', async () => {
@@ -488,6 +508,7 @@ test('khôi phục mặc định: xoá mọi kho dữ liệu, báo đúng phần
     });
     assert.equal(saved.status, 200);
     setPocMode('off');
+    setSystemPromptLoaded(false);
     const session = getPocSessionId();
     const token = createSession('C001');
     ensureConversation({ conversationId: 'conv-reset', customerId: 'C001' });
@@ -514,6 +535,7 @@ test('khôi phục mặc định: xoá mọi kho dữ liệu, báo đúng phần
     assert.notEqual(loadConfig().apiKey, 'sk_saved_in_console_123');
     assert.doesNotMatch(JSON.stringify(data), /sk_saved_in_console_123/);
     assert.equal(getPocMode(), 'on');
+    assert.equal(systemPromptLoaded(), true);
     assert.notEqual(getPocSessionId(), session);
     assert.equal(sessionFromRequest({ headers: { authorization: `Bearer ${token}` } }).invalid, true);
     assert.deepEqual(readdirSync(conversations), []);

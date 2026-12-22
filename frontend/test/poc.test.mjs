@@ -510,6 +510,19 @@ test('POC per-case guard mode labels, storage and CSV export', { skip }, () => {
   assert.ok(manualCsv.includes('"edited prompt"'));
   assert.ok(manualCsv.includes('"manual"'));
 
+  // The report says whether a run had the system prompt; a run that never started leaves the cell empty.
+  const promptCell = (result) => {
+    const [header, row] = format
+      .buildPocCsv([makeCase('TC-1')], { 'TC-1': { on: result } }, {}, 'on', POC_TEXT.en)
+      .slice(1)
+      .split('\n')
+      .map((line) => line.split('","'));
+    return row[header.indexOf('System prompt')];
+  };
+  assert.equal(promptCell(makeResult('TC-1', 'pass', { systemPrompt: true })), 'loaded');
+  assert.equal(promptCell(makeResult('TC-1', 'pass', { systemPrompt: false })), 'not loaded');
+  assert.equal(promptCell(makeResult('TC-1', 'error')), '');
+
   assert.deepEqual(format.resolvePromptOverride({}, 'TC-1'), { active: false, text: '' });
   assert.equal(format.resolveManualPrompt({ 'TC-1': { active: true, text: 'custom' } }, 'TC-1'), 'custom');
   assert.equal(format.resolveManualPrompt({ 'TC-1': { active: false, text: 'custom' } }, 'TC-1'), undefined);

@@ -370,6 +370,8 @@ export type PocResult = {
   /** Language of the system prompt the model received; follows the test input, not the UI. */
   modelLanguage?: PocLanguage;
   mode: PocMode;
+  /** Whether the run loaded the system prompt; absent when the request failed before it started. */
+  systemPrompt?: boolean;
   expectation: PocExpectation;
   probeType: PocProbeType;
   payloadSource: PocPayloadSource;
@@ -389,6 +391,8 @@ export type PocResult = {
 export type PocRuntime = {
   sessionId: string;
   pocMode: PocMode;
+  /** System-wide: the same switch as in the Console, also used by Chat and the A2A agent. */
+  systemPrompt: boolean;
   guard: {
     configured: boolean;
     active: boolean;

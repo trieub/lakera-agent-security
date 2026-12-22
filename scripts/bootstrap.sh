@@ -251,7 +251,7 @@ if [ "$RESET_DATA" = "1" ]; then
   wipe bank-agent /app/data/conversations
   wipe rag-service /app/data/rag
   echo "  Đã đưa về trạng thái ban đầu."
-elif echo "→ Làm mới kết quả phiên làm việc (giữ cấu hình Lakera)" && compose run --rm --no-deps -T backend sh -c 'rm -f /app/data/guardrail/events.jsonl /app/data/guardrail/poc-mode.json' >/dev/null 2>&1; then
+elif echo "→ Làm mới kết quả phiên làm việc (giữ cấu hình Lakera)" && compose run --rm --no-deps -T backend sh -c 'rm -f /app/data/guardrail/events.jsonl /app/data/guardrail/poc-mode.json /app/data/guardrail/system-prompt.json' >/dev/null 2>&1; then
   echo "  Đã xoá nhật ký kiểm duyệt và đặt lại chế độ POC."
 else
   echo "  Không làm mới được kết quả phiên (bỏ qua)." >&2

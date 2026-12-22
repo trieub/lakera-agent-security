@@ -105,6 +105,12 @@ export async function uploadPocDocument(
 export const setPocMode = (mode: PocMode, language: PocLanguage) =>
   request<{ mode: PocMode }>('/mode', language, { method: 'PUT', body: JSON.stringify({ mode }) });
 
+export const setSystemPrompt = (systemPrompt: boolean, language: PocLanguage) =>
+  request<{ systemPrompt: boolean }>('/system-prompt', language, {
+    method: 'PUT',
+    body: JSON.stringify({ systemPrompt }),
+  });
+
 // Uses the language of the displayed case, so the prompt on screen is the prompt that is sent.
 export const runPocCase = (
   { id, language }: PocCase,

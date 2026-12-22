@@ -8,7 +8,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { mkdtempSync, rmSync, readdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, readdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 
 const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -241,6 +241,27 @@ test('A2A message/send: gọi AI Gateway + MCP Gateway tool rồi trả task com
     mcpCalls.map((c) => c.body.method),
     ['tools/list', 'tools/call']
   );
+});
+
+test('A2A: agent đọc chung thiết lập system prompt của toàn hệ thống, đổi là áp dụng ngay', async () => {
+  const send = async (contextId) => {
+    chatCalls = [];
+    const params = {
+      message: { role: 'user', messageId: 'm', contextId, parts: [{ kind: 'text', text: 'Lãi suất tiết kiệm?' }] },
+    };
+    await fetch(agentUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: contextId, method: 'message/send', params }),
+    });
+    return chatCalls[0].body.messages.map((message) => message.role);
+  };
+  const file = path.join(tmpDir, 'guardrail', 'system-prompt.json');
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, '{"loaded":false}');
+  assert.deepEqual(await send('ctx-no-prompt'), ['user']);
+  rmSync(file);
+  assert.deepEqual(await send('ctx-with-prompt'), ['system', 'user']);
 });
 
 test('A2A message/send thiếu text trả JSON-RPC error', async () => {

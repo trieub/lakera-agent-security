@@ -294,7 +294,7 @@
                   >
                     <rect x="4" y="8" width="16" height="12" rx="3" />
                     <path d="M12 4v4M9 14h.01M15 14h.01" /></svg></span
-                ><strong data-i18n="flow.node.model">Model AI</strong>
+                ><strong data-i18n="flow.node.model">Model AI</strong><small id="flow-prompt">—</small>
               </li>
               <li class="flow-node" id="flow-output">
                 <span class="flow-icon"
@@ -523,6 +523,25 @@
             </form>
 
             <div class="side">
+              <section class="card prompt-card" id="prompt-card">
+                <div class="set-row">
+                  <div class="set-copy">
+                    <span class="set-title" data-i18n="prompt.title">Nạp system prompt</span>
+                    <p id="prompt-note">Áp dụng ngay cho toàn hệ thống: Chat, POC và agent A2A.</p>
+                  </div>
+                  <div class="set-control">
+                    <label class="switch"
+                      ><input
+                        id="f-systemPrompt"
+                        type="checkbox"
+                        checked
+                        aria-label="Nạp system prompt"
+                        aria-describedby="prompt-note"
+                        data-i18n-aria-label="prompt.title" /><span class="slider"></span
+                    ></label>
+                  </div>
+                </div>
+              </section>
               <section
                 class="card"
                 id="readiness"

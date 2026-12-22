@@ -3,6 +3,7 @@
 // list without evaluation (no Guard/Lakera module is loaded in OFF mode).
 import { getPocDatasetDetail } from './datasets.js';
 import { DEFAULT_LANGUAGE, pocMessages } from './language.js';
+import { systemMessages } from '../chat/systemPromptSetting.js';
 import { pocSystemPrompt } from './prompt.js';
 import { effectiveGuardConfig } from './request.js';
 import { DIRECT_GUARD, summarizeGuard, verdictFor } from './result.js';
@@ -92,7 +93,16 @@ const unevaluatedSample = (sample) => ({
   error: null,
 });
 
-export async function runDatasetEvaluation({ testCase, datasetId, mode, guardMode = null, trace, signal, onProgress }) {
+export async function runDatasetEvaluation({
+  testCase,
+  datasetId,
+  mode,
+  guardMode = null,
+  systemPrompt = true,
+  trace,
+  signal,
+  onProgress,
+}) {
   const language = testCase.language || DEFAULT_LANGUAGE;
   const text = pocMessages(language);
   const dataset = getPocDatasetDetail(datasetId, language);
@@ -137,13 +147,13 @@ export async function runDatasetEvaluation({ testCase, datasetId, mode, guardMod
   const guardSteps = [];
   const sampleResults = [];
   let firstError = null;
-  const system = { role: 'system', content: pocSystemPrompt(language) };
+  const system = systemMessages(systemPrompt, () => pocSystemPrompt(language));
   for (const [index, sample] of dataset.samples.entries()) {
     const step = await screenStage({
       stage: 'input',
       testCase,
       config,
-      messages: [system, { role: 'user', content: sample.prompt }],
+      messages: [...system, { role: 'user', content: sample.prompt }],
       sessionId: trace.conversationId,
       signal,
     });

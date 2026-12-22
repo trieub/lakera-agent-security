@@ -8,11 +8,13 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Added
 
+- **The system prompt can be switched off for the whole system.** A switch in the POC workbench and in the Console decides whether Chat, POC and the A2A agent load it. It is on by default, applies at once and is audited. Lakera, the scope guard and masking do not depend on it. POC transcripts and exports show which runs had the prompt (ADR 0016).
 - **Personal data is masked for the model and the logs.** LiteLLM replaces names, ID, phone, card and account numbers and emails with codes, and restores them in the answer. One value keeps one code for the whole conversation, and text still streams. Backend traces in Langfuse use the same codes. If masking fails, the request is rejected. Lakera still receives the original text. See [ADR 0015](docs/adr/0015-pii-redaction-at-the-gateway.md).
 - **TC-020 proves SQL injection end to end.** The model is offered a deliberately vulnerable search tool that runs on an in-memory copy of the sample data. With Guard OFF, the injected keyword returns every customer's transactions, and a banner shows the executed SQL and how many transactions of other customers leaked. With Guard ON, Lakera blocks the prompt before the model sees it. Chat, RAG, the MCP gateway and manual prompts cannot reach the tool.
 
 ### Changed
 
+- **Every POC case uses the chat data.** All groups run with the chat prompt, tools and bank data of sample customer `C002`. The separate fictional customer is gone (ADR 0016).
 - **LiteLLM serves models only through `/v1/chat/completions` and `/v1/embeddings`.** `/v1/responses`, `/v1/messages` and `/v1/completions` answer `400`, because they would bypass masking.
 - **Less on screen, less motion.** Repeated labels, chips, filters and decorative animations are gone from the site, POC and Console. Each page keeps at most one idle animation, and entrances are about 40% shorter. Idle main-thread time on the local stack at 1440×900: site 268 to about 35 ms/s with the hero in view and 3 ms/s once it is scrolled away, POC 118 to 51 ms/s, Console 64 to 29 ms/s.
 - **Motion:** one damped spring and one rhythm for the site, POC and Console.
@@ -33,6 +35,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Fixed
 
+- The English system prompt now names the customer segment in English.
 - POC history no longer changes with the interface language. Results were stored per language, so switching showed other statuses, counts and transcripts. The uploaded TC-004 document and the selected TC-025 dataset now also survive a switch, and the CSV export reports the prompt and language of the actual run.
 - In Compose, the A2A agent now reaches Langfuse and Elasticsearch. It was missing from their network, so its own traces and audit events were lost.
 - With `LANGFUSE_TRACING=false`, the Compose gateway no longer logs an export error after every model call.

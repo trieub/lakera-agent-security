@@ -2655,3 +2655,16 @@ html[data-theme] select {
   opacity: 0.55;
   cursor: progress;
 }
+
+/* System-wide switch above the readiness list: text left, switch right, whatever the column width. */
+.prompt-card .set-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-block: 14px;
+}
+.prompt-card .set-copy p {
+  margin-bottom: 0;
+}
+.prompt-card.is-off .set-copy p,
+.flow-node.is-model small.is-off {
+  color: var(--warn-ink);
+}

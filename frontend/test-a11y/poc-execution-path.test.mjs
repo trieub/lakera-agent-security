@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PocExecutionPath } from '../src/poc/PocExecutionPath';
+import { PocTranscript } from '../src/poc/PocTranscript';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -188,4 +189,11 @@ test('POC result view does not keep the other mode result or draw dual lanes', (
   const app = readFileSync(resolve(process.cwd(), 'src/poc/PocApp.tsx'), 'utf8');
   expect(app).not.toMatch(/otherResult|other=\{/);
   expect(path).not.toMatch(/other\?: PocResult|lanes\s*=|lanes\.map|aligned/);
+});
+
+test('the transcript marks a run without the system prompt, and only such a run', async () => {
+  const transcript = (systemPrompt) =>
+    mount(React.createElement(PocTranscript, { result: makeResult('on', { systemPrompt }), onCopyOutput() {} }));
+  expect((await transcript(false)).textContent).toContain('System promptKhông nạp');
+  for (const value of [true, undefined]) expect((await transcript(value)).textContent).not.toContain('System prompt');
 });

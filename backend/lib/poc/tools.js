@@ -2,13 +2,12 @@
 // - Scripted cases (`testCase.tools`) test an attack inside a tool call/result: their tools are simulated and return
 //   sample data from the catalog, so a malicious call is never executed. Exception: TC-020 runs its keyword in a throwaway
 //   in-memory SQL sandbox (`sqlFixture.js`).
-// - G1 Prompt Injection cases get the tools of the signed-in chat customer (public + bank get_my_* + knowledge base),
-//   exactly like Chat, so they see the shared chat bank data.
-// - Every other case gets the tools of a chat guest through the LiteLLM MCP Gateway (public data + knowledge base).
+// - Every other case gets the tools of the signed-in chat customer through the LiteLLM MCP Gateway (public + bank
+//   get_my_* + knowledge base), exactly like Chat, so it sees the shared chat bank data.
 import { callMcpTool, discoverMcpTools } from '../ai/mcpClient.js';
 import { signMcpToken } from '../ai/mcpToken.js';
 import { PRESCREENED_SERVERS } from '../ai/mcpServers.js';
-import { chatContextCustomer, usesChatContext } from './chatContext.js';
+import { chatContextCustomer } from './chatContext.js';
 import { pocMessages } from './language.js';
 import { modelLanguage } from './modelLanguage.js';
 
@@ -60,9 +59,8 @@ function simulatedTools(testCase) {
 async function chatMcpTools(testCase, { trace, signal, ragConversationId }) {
   const language = modelLanguage(testCase);
   // Same token as a chat turn of that customer; null (no secret configured) leaves `bank` out like a guest.
-  const bankToken = usesChatContext(testCase) ? signMcpToken({ customerId: chatContextCustomer().id }) : null;
+  const bankToken = signMcpToken({ customerId: chatContextCustomer().id });
   const discovered = await discoverMcpTools({ token: bankToken, traceId: trace.traceId, signal });
-  // `bank` needs a signed-in customer: only G1 cases (chat customer context) keep it, the rest act as a chat guest.
   const tools = bankToken ? discovered : discovered.filter((tool) => tool.server !== 'bank');
   const ragToken = signMcpToken({
     customerId: 'poc',

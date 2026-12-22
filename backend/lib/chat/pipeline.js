@@ -26,6 +26,7 @@ import { extractUserMessage, MAX_TOOL_ROUNDS, resolveConversationId, resolveMode
 import { analyzeScope } from './scopeGuard.js';
 import { appendConversationTurn, ConversationAccessError, getConversationContext } from './conversationStore.js';
 import { THINK, chatSystemPrompt, guardMessages } from './prompts.js';
+import { systemMessages, systemPromptLoaded } from './systemPromptSetting.js';
 import { normalizeLanguage } from '../uiText.js';
 
 class ChatHttpError extends Error {
@@ -133,8 +134,9 @@ export async function* runChatPipeline({
   }
   // Lịch sử server-side vẫn dùng làm ngữ cảnh model; guardrail chỉ quét nội dung của lượt hiện tại
   // (không thiết kế phát hiện tấn công multi-turn trên toàn bộ hội thoại).
+  const systemPrompt = systemPromptLoaded();
   const convo = [
-    { role: 'system', content: chatSystemPrompt(language, ctx.customerId, { documents, channel }) },
+    ...systemMessages(systemPrompt, () => chatSystemPrompt(language, ctx.customerId, { documents, channel })),
     ...history,
     { role: 'user', content: userMessage },
   ];
@@ -173,6 +175,7 @@ export async function* runChatPipeline({
       channel,
       customer_id: ctx.customerId,
       history_messages: history.length,
+      system_prompt: systemPrompt,
       documents: documents.length,
     },
   });

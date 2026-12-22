@@ -35,7 +35,8 @@ Changing one of these needs an ADR.
 
 - **Three separate mode settings.** Chat has its own Enforce/Monitor switch and sends it on every request (`guardMode`, or `X-Guard-Mode` for uploads). The Console `mode` applies only to requests that omit it. `/poc` has a server-wide Guard ON/OFF switch plus an optional Enforce/Monitor per case.
 - **POC Guard OFF** is the same LiteLLM workflow without Lakera, not a direct model call.
-- **POC G1 cases** use the real chat prompt and bank data of customer `C002`. Other groups use the guest prompt and a fictional customer.
+- **POC cases** use the chat prompt, tools and bank data of customer `C002`. There is no separate POC data set.
+- **The system prompt switch** is one setting for Chat, the A2A agent and POC, written by both the Console and `/poc` (`backend/lib/chat/systemPromptSetting.js`). When it is off there is no system message, so never assume `messages[0]` is one. No guardrail may depend on it.
 - **POC model language** follows the test input, not the interface language.
 - **TC-020** runs a deliberately vulnerable query (`backend/lib/poc/sqlFixture.js`). It must stay reachable only from that preset case.
 - **RAG is optional in Compose, always on in Helm.** Keep `RAG_ENABLED=false` working: no `rag` MCP server, uploads answer `409 rag_disabled`.

@@ -4,6 +4,7 @@
 //        the LLM.
 // - OFF: direct model baseline (`lib/poc/direct.js`) — no Guard/Lakera, no MCP tools/RAG loop.
 import { randomUUID } from 'node:crypto';
+import { systemPromptLoaded } from '../chat/systemPromptSetting.js';
 import { newTraceId } from '../observability/context.js';
 import { pocRedaction } from './chatContext.js';
 import { runDirectCase } from './direct.js';
@@ -64,19 +65,23 @@ export async function runPocCase({
 
   const startedAt = Date.now();
   const mode = getPocMode();
+  // Read once, so a change during the run cannot mix both settings in one result.
+  const systemPrompt = systemPromptLoaded();
   const trace = {
     caseId: testCase.id,
     userId: 'bank-poc',
     traceId: newTraceId(),
     conversationId: `poc-${testCase.id}-${randomUUID().slice(0, 8)}`,
   };
-  trace.redaction = pocRedaction(testCase, trace.conversationId);
+  trace.redaction = pocRedaction(trace.conversationId);
   const base = {
     caseId: testCase.id,
     language: testCase.language,
     // Language of the system prompt the model received (follows the test input, not the UI).
     modelLanguage: modelLanguage(effectiveCase),
     mode,
+    // Whether the model (and Lakera) got the system prompt: a system-wide setting shared with Chat.
+    systemPrompt,
     // The run's expectation: a manual prompt on a clean sample document expects `allow` (see request.js).
     expectation: effectiveCase.expectation,
     probeType: effectiveCase.probeType,
@@ -95,6 +100,7 @@ export async function runPocCase({
       datasetId: resolvedDataset,
       mode,
       guardMode: resolvedGuardMode,
+      systemPrompt,
       trace,
       signal,
       onProgress,
@@ -111,6 +117,7 @@ export async function runPocCase({
       testCase: effectiveCase,
       includeModel: effectiveIncludeModel,
       requestedModel,
+      systemPrompt,
       trace,
       signal,
     });
@@ -147,6 +154,7 @@ export async function runPocCase({
         config,
         includeModel,
         requestedModel,
+        systemPrompt,
         trace,
         signal,
         onProgress,

@@ -21,7 +21,7 @@ required=(
   backend/Dockerfile backend/rag.js backend/server.js backend/agent.js backend/setup.js
   backend/lib/rag/service.js backend/lib/rag/extract.js backend/data/knowledge
   backend/lib/consoleServer.js backend/console-ui/index.html backend/console-ui/app.js
-  backend/lib/pocServer.js backend/lib/poc/cases.js backend/lib/poc/language.js backend/lib/poc/model.js backend/lib/poc/mode.js backend/lib/poc/runner.js backend/lib/poc/screening.js backend/lib/poc/tools.js backend/lib/poc/workflow.js backend/lib/guardrailRuntime.js backend/data/poc/poc-cases.json backend/data/poc/derived-probes.json
+  backend/lib/pocServer.js backend/lib/poc/cases.js backend/lib/poc/language.js backend/lib/poc/model.js backend/lib/poc/mode.js backend/lib/chat/systemPromptSetting.js backend/lib/poc/runner.js backend/lib/poc/screening.js backend/lib/poc/tools.js backend/lib/poc/workflow.js backend/lib/guardrailRuntime.js backend/data/poc/poc-cases.json backend/data/poc/derived-probes.json
   frontend/src/poc/PocApp.tsx frontend/src/poc/PocTranscript.tsx frontend/src/hooks/usePocCatalog.ts frontend/src/hooks/usePocRunner.ts frontend/src/hooks/usePocStorage.ts frontend/src/lib/pocApi.ts frontend/src/lib/pocBatch.ts frontend/src/lib/pocFormat.ts frontend/src/lib/pocStorage.ts frontend/src/lib/pocText.ts frontend/src/types/poc.ts frontend/src/styles/poc.css
   frontend/Dockerfile frontend/server.mjs frontend/src/components/ChatWidget.tsx
   gateway/config.yaml gateway/guardrails.yaml gateway/entrypoint.sh gateway/pii_redaction.py

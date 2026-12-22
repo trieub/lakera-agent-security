@@ -313,6 +313,18 @@ test('console panels keep full-width radio rows and roomier readiness rows', () 
   assert.match(consoleCss, /\.card-head\s*\{[^}]*border-radius:\s*14px 14px 0 0/);
 });
 
+test('the system prompt switch applies at once, outside the Lakera form, and names its scope on both surfaces', () => {
+  const form = consoleHtml.slice(consoleHtml.indexOf('<form id="config-form"'), consoleHtml.indexOf('</form>'));
+  assert.doesNotMatch(form, /f-systemPrompt/);
+  assert.match(consoleHtml, /id="f-systemPrompt"[\s\S]*?aria-describedby="prompt-note"/);
+  const consoleApp = read('../../backend/console-ui/app.js');
+  const pocText = read('../src/lib/pocText.ts');
+  for (const text of [consoleApp, pocText]) {
+    assert.match(text, /toàn hệ thống: Chat, POC và agent A2A/);
+    assert.match(text, /whole system: Chat, POC and the A2A agent/);
+  }
+});
+
 test('chat reserves stable text slots so switching language barely shifts layout', () => {
   assert.match(premiumCss, /\.site\[data-brand\] \.hero h1\s*\{[^}]*min-height:\s*2\.28em/);
   assert.match(premiumCss, /\.site\[data-brand\] \.footer-name\s*\{[^}]*min-height:\s*2\.9em/);

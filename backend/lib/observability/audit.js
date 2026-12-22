@@ -240,6 +240,18 @@ export function auditConfigChange({ saved, active = false, sourceIp = null } = {
   });
 }
 
+export function auditSystemPromptChange({ loaded, updatedBy = null, sourceIp = null }) {
+  return emitSiemEvent({
+    action: 'system_prompt_updated',
+    category: ['configuration'],
+    outcome: 'success',
+    severity: loaded ? 4 : 6,
+    message: loaded ? 'Nạp system prompt cho toàn hệ thống' : 'Không nạp system prompt cho toàn hệ thống',
+    sourceIp,
+    fields: { configuration: { system_prompt: loaded, updated_by: updatedBy } },
+  });
+}
+
 export function auditFactoryReset({ cleared, failed, sourceIp = null } = {}) {
   return emitSiemEvent({
     action: 'factory_reset',

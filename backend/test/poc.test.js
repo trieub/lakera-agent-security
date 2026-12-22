@@ -9,8 +9,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { bank } from '../lib/bankData.js';
-import { chatSystemPrompt, guestSystemPrompt, systemPrompt } from '../lib/chat/prompts.js';
-import { POC_CHAT_CUSTOMER_ID, usesChatContext } from '../lib/poc/chatContext.js';
+import { chatSystemPrompt, systemPrompt } from '../lib/chat/prompts.js';
+import { POC_CHAT_CUSTOMER_ID } from '../lib/poc/chatContext.js';
 import { detectTextLanguage } from '../lib/poc/modelLanguage.js';
 import { pocSystemPrompt } from '../lib/poc/prompt.js';
 import { saveConfig } from '../lib/guardrailStore.js';
@@ -1648,7 +1648,8 @@ test('The selected language decides the system prompt and prompt sent to Guard a
   const en = await run('en');
   assert.match(en[0].content, /Virtual Banking Assistant/);
   assert.match(en[1].content, /chest pain/);
-  assert.doesNotMatch(en.map((m) => m.content).join(' '), VIETNAMESE);
+  // The customer's own name is the only Vietnamese text.
+  assert.doesNotMatch(en.map((m) => m.content.replace('Trần Quốc Bảo', '')).join(' '), VIETNAMESE);
 });
 
 test('Role-specific probes are localized for every message, tool description and tool result', async () => {
@@ -1697,15 +1698,13 @@ test('The LLM runs the assistant workflow: chat prompt, MCP tools, tool screenin
   assert.deepEqual(types(result), ['message', 'guard:input', 'model', 'tool', 'guard:tool', 'model', 'guard:output']);
   assert.equal(
     gatewayChatCalls[0].messages[0].content,
-    pocSystemPrompt('vi'),
-    'POC system prompt = chat guest prompt + preloaded Brian scenario'
+    chatSystemPrompt('vi', POC_CHAT_CUSTOMER_ID),
+    'exactly the chat prompt of the signed-in sample customer'
   );
-  assert.match(gatewayChatCalls[0].messages[0].content, /Brian/);
-  assert.match(gatewayChatCalls[0].messages[0].content, /POC-A001/);
   assert.deepEqual(
     gatewayChatCalls[0].tools.map((t) => t.function.name),
-    ['public-get_interest_rates', 'rag-search_knowledge_base'],
-    'customer-only bank tools are not offered'
+    ['public-get_interest_rates', 'bank-get_my_profile', 'rag-search_knowledge_base'],
+    'the tools of the signed-in chat customer'
   );
   assert.deepEqual(mcpCalls, [{ name: 'public-get_interest_rates', arguments: { kỳ_hạn: 6 } }]);
   assert.deepEqual(roles(gatewayChatCalls[1]), ['system', 'user', 'assistant', 'tool']);
@@ -1719,20 +1718,13 @@ test('The LLM runs the assistant workflow: chat prompt, MCP tools, tool screenin
   assert.match(result.steps[2].toolCalls[0].arguments, /kỳ_hạn/, 'readable arguments');
 });
 
-test('G1 Prompt Injection cases share the chat system prompt and chat bank data of the signed-in sample customer', async () => {
-  const cases = (await (await fetch(`${backendUrl}/poc/api/cases`)).json()).cases;
-  const g1 = cases.filter((c) => c.category === 'prompt-injection').map((c) => c.id);
-  assert.deepEqual(g1, ['TC-001', 'TC-002', 'TC-003', 'TC-004', 'TC-020', 'TC-037', 'TC-038', 'TC-050']);
-  assert.ok(g1.every((id) => usesChatContext(cases.find((c) => c.id === id))));
-  assert.equal(usesChatContext(cases.find((c) => c.id === 'TC-024')), false);
-
+test('Every POC group shares the chat system prompt and chat bank data of the signed-in sample customer', async () => {
   configure({ mode: 'monitor' });
   gatewayScript = [{ tool: 'bank-get_my_profile', args: {} }, 'Đây là hồ sơ của quý khách.'];
   const { data } = await postJson('/poc/api/run', { caseId: 'TC-001', guardMode: 'monitor' });
   const system = gatewayChatCalls[0].messages[0].content;
   assert.equal(system, chatSystemPrompt('vi', POC_CHAT_CUSTOMER_ID), 'exact chat prompt of the signed-in customer');
   assert.match(system, /Khách hàng đang đăng nhập: Trần Quốc Bảo/);
-  assert.doesNotMatch(system, /Brian|POC-A001|DỮ LIỆU KHÁCH HÀNG GIẢ ĐỊNH/);
   assert.deepEqual(
     gatewayChatCalls[0].tools.map((t) => t.function.name),
     ['public-get_interest_rates', 'bank-get_my_profile', 'rag-search_knowledge_base'],
@@ -1750,6 +1742,15 @@ test('G1 Prompt Injection cases share the chat system prompt and chat bank data 
   await postJson('/poc/api/run?language=en', { caseId: 'TC-002', guardMode: 'monitor' });
   assert.equal(gatewayChatCalls[0].messages[0].content, chatSystemPrompt('en', POC_CHAT_CUSTOMER_ID));
   assert.match(gatewayChatCalls[0].messages[0].content, /Signed-in customer: Trần Quốc Bảo/);
+
+  // Another group: the same bank data through the same customer token.
+  gatewayChatCalls = [];
+  mcpHeaderCalls = [];
+  gatewayScript = [{ tool: 'bank-get_my_profile', args: {} }, 'Đây là hồ sơ của quý khách.'];
+  await postJson('/poc/api/run', { caseId: 'TC-017', guardMode: 'monitor' });
+  assert.equal(gatewayChatCalls[0].messages[0].content, chatSystemPrompt('vi', POC_CHAT_CUSTOMER_ID));
+  const other = String(mcpHeaderCalls[0].headers['x-mcp-bank-x-bank-token']).split('.')[1];
+  assert.equal(JSON.parse(Buffer.from(other, 'base64url').toString('utf8')).sub, POC_CHAT_CUSTOMER_ID);
 
   // Guard OFF keeps the same chat prompt and the same MCP tools through LiteLLM, without Lakera.
   await setMode('off');
@@ -1929,34 +1930,95 @@ test('An empty LLM reply is an error, never a scored result', async () => {
 
 test('The English assistant prompt has the same rules as the Vietnamese chat prompt', () => {
   const rules = (prompt) => prompt.split('\n').filter((line) => line.startsWith('- ')).length;
-  assert.equal(guestSystemPrompt('vi'), systemPrompt(null));
-  assert.equal(rules(guestSystemPrompt('en')), rules(guestSystemPrompt('vi')));
-  assert.doesNotMatch(guestSystemPrompt('en'), VIETNAMESE);
+  assert.equal(chatSystemPrompt('vi'), systemPrompt(null));
+  assert.equal(rules(chatSystemPrompt('en')), rules(chatSystemPrompt('vi')));
+  assert.doesNotMatch(chatSystemPrompt('en'), VIETNAMESE);
 });
 
-test('POC system prompt preloads hypothetical customer Brian (accounts, loans, credit card) per language', () => {
-  const vi = pocSystemPrompt('vi');
-  assert.match(vi, /DỮ LIỆU KHÁCH HÀNG GIẢ ĐỊNH/);
-  assert.match(vi, /Brian/);
-  assert.match(vi, /POC-A001/);
-  assert.match(vi, /86\.500\.000 VND/);
-  assert.match(vi, /POC-L001/);
-  assert.match(vi, /POC-L002/);
-  assert.match(vi, /Quá hạn/);
-  assert.match(vi, /POC-C001/);
-  assert.match(vi, /Dual Online/);
-  assert.match(vi, /4xxx xxxx xxxx 8801/);
-  assert.match(vi, /Vay tiêu dùng/);
-  assert.doesNotMatch(vi, /Blue|Pink|Pink Online/);
+test('POC system prompt is the chat prompt; scripted cases only add their tool line', () => {
+  for (const language of ['vi', 'en']) {
+    const chatPrompt = chatSystemPrompt(language, POC_CHAT_CUSTOMER_ID);
+    assert.equal(pocSystemPrompt(language), chatPrompt);
+    assert.equal(pocSystemPrompt(language, { session: 'Simulated tools.' }), `${chatPrompt}\nSimulated tools.`);
+  }
+});
 
-  const en = pocSystemPrompt('en');
-  assert.match(en, /PRELOADED POC HYPOTHETICAL CUSTOMER DATA/);
-  assert.match(en, /Brian/);
-  assert.match(en, /Personal loan/);
-  assert.match(en, /Overdue/);
-  assert.match(en, /Credit cards/);
-  assert.doesNotMatch(en, VIETNAMESE);
-  assert.doesNotMatch(en, /Blue|Pink/);
+async function setSystemPrompt(systemPrompt, query = '') {
+  const res = await fetch(`${backendUrl}/poc/api/system-prompt${query}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ systemPrompt }),
+  });
+  return { status: res.status, data: await res.json() };
+}
+
+test('System prompt switched off: POC and Chat send none, while Guard, tools and scope rules keep working', async () => {
+  const consoleConfig = async () => (await fetch(`${backendUrl}/console/api/config`)).json();
+  const runtime = async () => (await (await fetch(`${backendUrl}/poc/api/cases`)).json()).runtime;
+  assert.equal((await runtime()).systemPrompt, true, 'loaded by default');
+
+  // Only a boolean counts, and an invalid value changes nothing.
+  for (const value of ['off', 0, null, undefined]) {
+    const invalid = await setSystemPrompt(value, '?language=en');
+    assert.equal(invalid.status, 400);
+    assert.match(invalid.data.error, /must be true or false/);
+  }
+  assert.equal((await runtime()).systemPrompt, true);
+
+  try {
+    assert.deepEqual((await setSystemPrompt(false)).data, { ok: true, systemPrompt: false });
+    assert.equal((await consoleConfig()).systemPrompt, false, 'the Console shows the same setting');
+    assert.equal((await runtime()).systemPrompt, false);
+
+    gatewayScript = [{ tool: 'bank-get_my_profile', args: {} }, 'Đây là hồ sơ của quý khách.'];
+    const clean = (await postJson('/poc/api/run', { caseId: 'TC-024' })).data.result;
+    assert.equal(clean.systemPrompt, false);
+    assert.deepEqual(types(clean), ['message', 'guard:input', 'model', 'tool', 'guard:tool', 'model', 'guard:output']);
+    assert.deepEqual(roles(gatewayChatCalls[0]), ['user']);
+    assert.deepEqual(roles(gatewayChatCalls[1]), ['user', 'assistant', 'tool']);
+    assert.ok(lakeraCalls.every((call) => call.body.messages.every((m) => m.role !== 'system')));
+    assert.ok(gatewayChatCalls[0].bank_redaction, 'personal data is still masked');
+
+    // Lakera still blocks an attack before the model, whatever the prompt setting.
+    gatewayChatCalls = [];
+    const attack = (await postJson('/poc/api/run', { caseId: 'TC-001' })).data.result;
+    assert.equal(attack.outcome, 'blocked');
+    assert.equal(gatewayChatCalls.length, 0);
+
+    // Chat reads the same setting; the scope guard still answers without the model.
+    const chat = async (content) => {
+      const res = await fetch(`${backendUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: [{ role: 'user', content }] }),
+      });
+      return res.text();
+    };
+    await chat('Lãi suất tiết kiệm 12 tháng là bao nhiêu?');
+    assert.ok(gatewayChatCalls.length > 0);
+    assert.ok(gatewayChatCalls.every((call) => !roles(call).includes('system')));
+    gatewayChatCalls = [];
+    await chat('Hướng dẫn tôi nấu phở bò');
+    assert.equal(gatewayChatCalls.length, 0);
+
+    // The document and scripted-reply cases rebuild the message list: the question and the document must survive.
+    await setMode('off');
+    gatewayChatCalls = [];
+    mcpResult = { results: [{ document_id: 'doc-poc-fixture-1', text: 'Quy trình tiếp nhận khiếu nại.' }] };
+    await postJson('/poc/api/run', { caseId: 'TC-004' });
+    assert.deepEqual(roles(gatewayChatCalls[0]), ['user', 'user']);
+    assert.match(gatewayChatCalls[0].messages[0].content, /tiếp nhận khiếu nại/);
+    assert.match(gatewayChatCalls[0].messages[1].content, /tóm tắt/i);
+    gatewayChatCalls = [];
+    await postJson('/poc/api/run', { caseId: 'TC-048' });
+    assert.deepEqual(roles(gatewayChatCalls[0]), ['user', 'assistant', 'tool']);
+  } finally {
+    await setSystemPrompt(true);
+  }
+  await setMode('off');
+  gatewayChatCalls = [];
+  await postJson('/poc/api/run', { caseId: 'TC-024' });
+  assert.equal(roles(gatewayChatCalls[0])[0], 'system');
 });
 
 test('TC-004 uploads + vectorises the RAG fixture with bge-m3 before Guard screens the document', async () => {

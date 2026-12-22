@@ -133,7 +133,7 @@ async function screenLatencyInput(options) {
       datasets.push({
         id: variant.id,
         name: variant.name || variant.id,
-        includeSystem: Boolean(variant.includeSystem),
+        includeSystem: Boolean(variant.includeSystem && systemMessage),
         promptChars: { user: userChars, system: systemChars, total: userChars + systemChars },
         tier: variant.tier ?? null,
         thresholdsMs: {
@@ -212,7 +212,7 @@ async function screenLatencyInput(options) {
       const partialDataset = {
         id: variant.id,
         name: variant.name || variant.id,
-        includeSystem: Boolean(variant.includeSystem),
+        includeSystem: Boolean(variant.includeSystem && systemMessage),
         promptChars: { user: userChars, system: systemChars, total: userChars + systemChars },
         tier: variant.tier ?? null,
         thresholdsMs: {
@@ -242,7 +242,7 @@ async function screenLatencyInput(options) {
     const finalDataset = {
       id: variant.id,
       name: variant.name || variant.id,
-      includeSystem: Boolean(variant.includeSystem),
+      includeSystem: Boolean(variant.includeSystem && systemMessage),
       promptChars: { user: userChars, system: systemChars, total: userChars + systemChars },
       tier: variant.tier ?? null,
       thresholdsMs: {

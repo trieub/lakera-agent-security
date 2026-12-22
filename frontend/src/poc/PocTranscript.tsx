@@ -287,6 +287,11 @@ export function PocTranscript({ result, onCopyOutput }: Props) {
   const inputDisabled = mode === 'on' && guard.active && !guard.inputScreened;
   return (
     <div className="poc-transcript">
+      {result.systemPrompt === false ? (
+        <Turn avatar="bot">
+          <SkippedStep icon="lock" title="System prompt" badge={t.output.systemPromptOff} tone="off" />
+        </Turn>
+      ) : null}
       {mode === 'off' ? (
         <Turn avatar="guard">
           <SkippedStep icon="lock" title="Guardrails OFF" badge="Bypass" tone="off" />

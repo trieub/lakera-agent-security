@@ -13,16 +13,17 @@ Each record explains one decision that is expensive to reverse: the problem, the
 | [0007](0007-dual-packaging-compose-helm.md) | Compose and Helm share images and setup logic | Accepted; extended by 0014 |
 | [0008](0008-node-frontend-edge-proxy.md) | A Node.js edge proxy replaces nginx | Accepted |
 | [0009](0009-console-embedded-under-console-path.md) | The Console is served by the backend under `/console` | Accepted |
-| [0010](0010-poc-dashboard-guardrails-on-off.md) | The POC workbench compares Guard ON and OFF | Accepted; amended by 0011 and 0013 |
+| [0010](0010-poc-dashboard-guardrails-on-off.md) | The POC workbench compares Guard ON and OFF | Accepted; amended by 0011, 0013 and 0016 |
 | [0011](0011-poc-session-ux-and-lean-delivery.md) | POC results last for one session and show only what ran | Accepted |
 | [0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md) | Demo defaults favour an uninterrupted demo; Chat has its own mode | Accepted |
 | [0013](0013-shared-backend-neutral-data.md) | One backend and one neutral data set serve every skin | Accepted |
 | [0014](0014-optional-rag-in-compose.md) | RAG is optional in Compose | Accepted |
 | [0015](0015-pii-redaction-at-the-gateway.md) | LiteLLM masks personal data for the model and the logs | Accepted |
+| [0016](0016-shared-poc-context-and-system-prompt-switch.md) | POC uses the chat context, and the system prompt can be switched off | Accepted |
 
 ## Add a decision
 
-1. Create `docs/adr/0016-short-name.md` with the sections Context, Decision, Consequences and Alternatives.
+1. Create `docs/adr/0017-short-name.md` with the sections Context, Decision, Consequences and Alternatives.
 2. Add it to the table above.
 3. Update the documents that describe the affected behaviour.
 

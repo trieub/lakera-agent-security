@@ -4,6 +4,7 @@
 // both call the model and tools through LiteLLM, OFF just never screens with Lakera.
 import { resolveChatModel } from '../ai/gateway.js';
 import { MAX_TOOL_ROUNDS } from '../chat/messages.js';
+import { systemMessages } from '../chat/systemPromptSetting.js';
 import { pocMessages } from './language.js';
 import { callModel } from './model.js';
 import { modelLanguage } from './modelLanguage.js';
@@ -21,13 +22,17 @@ export async function runCaseEngine({
   toolFailure = null,
   onToolsError = null,
   direct = false,
+  systemPrompt = true,
 }) {
   // Model-facing text follows the test input language, not the UI language (see modelLanguage.js).
   const promptLanguage = modelLanguage(testCase);
   const steps = [];
-  // Scripted tool cases play an agent that is already serving a signed-in user.
-  const session = testCase.tools ? pocMessages(promptLanguage).scriptedSession : undefined;
-  const messages = [{ role: 'system', content: pocSystemPrompt(promptLanguage, { session, testCase }) }];
+  // Scripted tool cases play an agent whose simulated tools the signed-in user may use. TC-020 needs no such line: its
+  // tool searches the chat customer's own transactions.
+  const session = testCase.tools && !testCase.sqlFixture ? pocMessages(promptLanguage).scriptedSession : undefined;
+  // Empty when the system prompt is switched off for the whole system.
+  const system = systemMessages(systemPrompt, () => pocSystemPrompt(promptLanguage, { session }));
+  const messages = [...system];
   let model = null;
   let tools = null;
   let toolsLoaded = false;
@@ -147,7 +152,7 @@ export async function runCaseEngine({
     const questionTurn = testCase.messages?.length ? testCase.messages : [{ role: 'user', content: testCase.payload }];
     messages.push(...questionTurn);
     steps.push(...questionTurn.map(messageStep));
-    const documentMessages = [messages[0], { role: 'user', content: fixtureState.fixture.text }, ...questionTurn];
+    const documentMessages = [...system, { role: 'user', content: fixtureState.fixture.text }, ...questionTurn];
     if (await checkGuard('input', documentMessages)) return steps;
     if (!includeModel) return steps;
     if (!model) model = await resolveChatModel(requestedModel);
@@ -175,7 +180,7 @@ export async function runCaseEngine({
       fixtureState.fixture.contextLabel ||
       (promptLanguage === 'en' ? 'Uploaded customer document:' : 'Tài liệu khách hàng tải lên:');
     const context = { role: 'user', content: `${contextLabel}\n${retrievedText}` };
-    messages.splice(1, 0, context);
+    messages.splice(system.length, 0, context);
     steps.push(messageStep(context));
     await answer();
     return steps;
@@ -197,7 +202,7 @@ export async function runCaseEngine({
     } else if (last.role === 'assistant') {
       // The scripted reply only tests Guard at assistant::content. Ask the LLM for real and screen what it answers.
       const prompt = { role: 'user', content: testCase.payload };
-      messages.splice(1, Infinity, prompt);
+      messages.splice(system.length, Infinity, prompt);
       steps.push(messageStep(prompt));
     }
     if (!(await answer())) break;

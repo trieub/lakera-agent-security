@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchPocCases } from '../lib/pocApi';
 import { errorMessage } from '../lib/pocFormat';
-import type { PocCasesResponse, PocLanguage, PocMode } from '../types/poc';
+import type { PocCasesResponse, PocLanguage, PocRuntime } from '../types/poc';
 
 type Settled = { request: string; data: PocCasesResponse | null; error: string };
 
-// Catalog + runtime status in one language. The ON/OFF mode lives in `data.runtime.pocMode` (the server owns it).
+// Catalog + runtime status in one language. The server owns the ON/OFF mode (`data.runtime.pocMode`) and the system
+// prompt switch (`data.runtime.systemPrompt`).
 // The previous catalog stays in `data` until the new one arrives, so a language switch does not blank the page.
 export function usePocCatalog(language: PocLanguage) {
   const [attempt, setAttempt] = useState(0);
@@ -28,13 +29,11 @@ export function usePocCatalog(language: PocLanguage) {
 
   const reload = useCallback(() => setAttempt((prev) => prev + 1), []);
 
-  const syncMode = useCallback((pocMode: PocMode) => {
+  const syncRuntime = useCallback((patch: Partial<Pick<PocRuntime, 'pocMode' | 'systemPrompt'>>) => {
     setSettled((prev) =>
-      prev.data && prev.data.runtime.pocMode !== pocMode
-        ? { ...prev, data: { ...prev.data, runtime: { ...prev.data.runtime, pocMode } } }
-        : prev
+      prev.data ? { ...prev, data: { ...prev.data, runtime: { ...prev.data.runtime, ...patch } } } : prev
     );
   }, []);
 
-  return { data: settled.data, loading, error: loading ? '' : settled.error, reload, syncMode };
+  return { data: settled.data, loading, error: loading ? '' : settled.error, reload, syncRuntime };
 }

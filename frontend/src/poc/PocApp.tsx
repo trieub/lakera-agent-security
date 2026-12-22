@@ -12,7 +12,7 @@ import { PocBrandContext, PocTextContext, usePocText } from '../hooks/usePocText
 import { downloadBlob } from '../lib/download';
 import { BRAND_OPTIONS, BRAND_STORAGE_KEY, readStoredBrand, type BrandId } from '../lib/brand';
 import { applyTheme } from '../lib/theme';
-import { fetchPocSession, restoreDefaults, setPocMode, uploadPocDocument } from '../lib/pocApi';
+import { fetchPocSession, restoreDefaults, setPocMode, setSystemPrompt, uploadPocDocument } from '../lib/pocApi';
 import {
   buildPocCsv,
   buildPocJsonReport,
@@ -158,7 +158,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     docUploads,
     setDocUploads,
   } = usePocStorage();
-  const { data, loading, error, reload, syncMode } = usePocCatalog(prefs.language);
+  const { data, loading, error, reload, syncRuntime } = usePocCatalog(prefs.language);
   const t = POC_TEXT[prefs.language];
   const { toast, notify } = useToast();
   const { theme, toggleTheme } = useTheme();
@@ -263,17 +263,28 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
 
   const syncExternalMode = useCallback(
     (next: PocMode) => {
-      syncMode(next);
+      syncRuntime({ pocMode: next });
       notify(t.toast.modeChangedElsewhere(modeLabel(next)));
     },
-    [notify, syncMode, t]
+    [notify, syncRuntime, t]
+  );
+  const systemPrompt = runtime?.systemPrompt ?? true;
+  const handleResult = useCallback(
+    (result: PocResult) => {
+      recordResult(result);
+      // Another page (the Console, a second tab) may have switched it since this page loaded.
+      if (result.systemPrompt === undefined || result.systemPrompt === systemPrompt) return;
+      syncRuntime({ systemPrompt: result.systemPrompt });
+      notify(t.toast.systemPromptChangedElsewhere(result.systemPrompt));
+    },
+    [notify, recordResult, syncRuntime, systemPrompt, t]
   );
   const { busyIds, progress, streams, running, runCase, runBatch, stopBatch } = usePocRunner({
     mode,
     includeModel: prefs.includeModel,
     model,
     runOptionsFor,
-    onResult: recordResult,
+    onResult: handleResult,
     onModeChange: syncExternalMode,
     notify,
   });
@@ -446,7 +457,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     setModeSaving(true);
     try {
       const saved = await setPocMode(next, prefs.language);
-      syncMode(saved.mode);
+      syncRuntime({ pocMode: saved.mode });
       notify(t.toast.modeChanged(modeLabel(saved.mode)));
     } catch (err) {
       notify(t.toast.modeFailed(errorMessage(err)));
@@ -454,6 +465,22 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
       setModeSaving(false);
     }
   };
+
+  const changeSystemPrompt = useCallback(
+    async (next: boolean) => {
+      setModeSaving(true);
+      try {
+        const saved = await setSystemPrompt(next, prefs.language);
+        syncRuntime(saved);
+        notify(t.toast.systemPromptChanged(saved.systemPrompt));
+      } catch (err) {
+        notify(t.toast.systemPromptFailed(errorMessage(err)));
+      } finally {
+        setModeSaving(false);
+      }
+    },
+    [notify, prefs.language, syncRuntime, t]
+  );
 
   const runAll = () => {
     const targets = cases.filter((c) => c.runnable);
@@ -675,9 +702,10 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         locked={locked}
         onModelChange={(next) => updatePrefs({ model: next === runtime?.model ? '' : next })}
         onIncludeModelChange={(includeModel) => updatePrefs({ includeModel })}
+        onSystemPromptChange={(loaded) => void changeSystemPrompt(loaded)}
       />
     ),
-    [runtime, mode, model, prefs.includeModel, progress, running, locked, updatePrefs]
+    [runtime, mode, model, prefs.includeModel, progress, running, locked, updatePrefs, changeSystemPrompt]
   );
 
   const settingsLocked = running || busyIds.size > 0 || modeSaving;

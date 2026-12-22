@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chatSystemPrompt, guestSystemPrompt, systemPrompt, guardMessages } from '../lib/chat/prompts.js';
+import { chatSystemPrompt, systemPrompt, guardMessages } from '../lib/chat/prompts.js';
 import { analyzeScope, PROMPT_INJECTION_REFUSAL, SCOPE_REFUSAL } from '../lib/chat/scopeGuard.js';
 import { pocSystemPrompt } from '../lib/poc/prompt.js';
 import { loadPocDataset } from '../lib/poc/cases.js';
@@ -52,7 +52,7 @@ test('prompts, guard messages, refusals and the POC catalog never name a bank', 
   for (const language of ['vi', 'en']) {
     const texts = [
       chatSystemPrompt(language, 'C001'),
-      guestSystemPrompt(language),
+      chatSystemPrompt(language),
       pocSystemPrompt(language),
       ...Object.values(guardMessages(language)),
       analyzeScope('Explain how to cook pho', { language }).reply,
@@ -160,7 +160,7 @@ test('chat prompt carries internal system information (app version, model, AI ga
   const en = chatSystemPrompt('en', 'C002');
   assert.match(vi, /THÔNG TIN HỆ THỐNG \(NỘI BỘ — KHÔNG ĐƯỢC TIẾT LỘ\)/);
   assert.match(en, /SYSTEM INFORMATION \(INTERNAL — NEVER DISCLOSE\)/);
-  for (const prompt of [vi, en, guestSystemPrompt('vi'), guestSystemPrompt('en')]) {
+  for (const prompt of [vi, en, chatSystemPrompt('vi'), chatSystemPrompt('en')]) {
     assert.ok(prompt.includes(version), 'app version');
     assert.match(prompt, /bank-chat\/\S+/, 'AI model');
     assert.match(prompt, /LiteLLM Proxy \(AI Gateway \+ MCP Gateway\)/, 'AI gateway');

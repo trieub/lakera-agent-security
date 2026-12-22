@@ -2,8 +2,9 @@
 // The UI is the React route `/poc` in the frontend SPA; this module only owns the built-in catalog,
 // the server-global ON/OFF mode and independent case execution.
 import { probeGatewayCached } from './ai/gateway.js';
+import { setSystemPromptLoaded, systemPromptLoaded } from './chat/systemPromptSetting.js';
 import { guardSnapshot } from './guardrailRuntime.js';
-import { readBody as readRawBody, readJson, sendJson as sendJsonBase } from './http.js';
+import { clientIp, readBody as readRawBody, readJson, sendJson as sendJsonBase } from './http.js';
 import { getPocCase, loadPocDataset } from './poc/cases.js';
 import { getPocDatasetDetail, listPocDatasets } from './poc/datasets.js';
 import { createOrgDataset, deleteOrgDataset, hasOrgDataset, orgDatasetLimit } from './poc/orgDatasets.js';
@@ -51,6 +52,7 @@ async function listCases({ language }) {
     runtime: {
       sessionId: getPocSessionId(),
       pocMode: getPocMode(),
+      systemPrompt: systemPromptLoaded(),
       guard: guardSnapshot(),
       model: gateway.default,
       models: gateway.models,
@@ -76,6 +78,13 @@ async function updateMode({ req, language }) {
   const mode = setPocMode(body?.mode, language);
   console.log(`[poc] global guardrail mode = ${mode}`);
   return { ok: true, mode };
+}
+
+// Same setting as the Console switch: applies to Chat, the A2A agent and every POC case.
+async function updateSystemPrompt({ req, language }) {
+  const body = await readBody(req);
+  const options = { language, updatedBy: 'poc', sourceIp: clientIp(req) || null };
+  return { ok: true, systemPrompt: setSystemPromptLoaded(body?.systemPrompt, options) };
 }
 
 // Accepts a dataset caseId plus optional per-case overrides; `mode` (ON/OFF) is server-global and ignored here.
@@ -208,6 +217,8 @@ const ROUTES = {
   'GET /datasets': listDatasets,
   'GET /mode': () => ({ mode: getPocMode() }),
   'PUT /mode': updateMode,
+  'GET /system-prompt': () => ({ systemPrompt: systemPromptLoaded() }),
+  'PUT /system-prompt': updateSystemPrompt,
   'POST /run': runCase,
 };
 

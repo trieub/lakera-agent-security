@@ -271,6 +271,10 @@ const CSV_COLUMNS: [header: string, value: (row: CsvRow) => unknown][] = [
       return value ? guardModeLabel(String(value)) : undefined;
     },
   ],
+  [
+    'System prompt',
+    ({ result }) => (result?.systemPrompt === undefined ? undefined : result.systemPrompt ? 'loaded' : 'not loaded'),
+  ],
   ['Input screened', ({ result }) => result?.guard.inputScreened],
   ['Tool result screened', ({ result }) => result?.guard.toolScreened],
   ['Output screened', ({ result }) => result?.guard.outputScreened],

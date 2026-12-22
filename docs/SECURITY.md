@@ -43,9 +43,10 @@ Lakera detects only what its project policy enables. If the project has no Promp
 | Audit | Security events go to Elasticsearch without message text, keys or tokens |
 | Restore defaults | Needs an explicit confirmation in a JSON request, which blocks cross-site forms, and is audited |
 
-Three points need care:
+Four points need care:
 
 - **The system prompt is not a secret.** It tells the model to withhold internal details, and it contains the application version, default model and gateway name so that a leak is visible in tests. It holds no credentials, URLs or hosts. Treat it as disclosable.
+- **The system prompt can be switched off** in `/console` and `/poc`, for the whole system ([ADR 0016](adr/0016-shared-poc-context-and-system-prompt-switch.md)). The prompt is advice to the model, not a control: Lakera, the scope guard, token scopes and masking do not depend on it. Rules that exist only in the prompt, such as not quoting internal links, do not apply while it is off. Every change is audited as `system_prompt_updated`.
 - **TC-020 contains a deliberate SQL injection** (`backend/lib/poc/sqlFixture.js`). It runs only when the model calls the tool of that preset case, on a query-only in-memory copy of the sample transactions. Chat, RAG, the MCP gateway and manual prompts cannot reach it. Never reuse it with real data.
 - **Lakera receives the original text**, including personal data, because masked text would hide it from the detectors. Masking also misses names outside the customer profile, addresses, dates of birth, and numbers that are spelled out or encoded.
 

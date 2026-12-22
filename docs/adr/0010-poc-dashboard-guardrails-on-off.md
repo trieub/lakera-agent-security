@@ -1,6 +1,6 @@
 # ADR 0010: The POC workbench compares Guard ON and OFF
 
-- **Status:** Accepted. Amended by [ADR 0011](0011-poc-session-ux-and-lean-delivery.md) and [ADR 0013](0013-shared-backend-neutral-data.md)
+- **Status:** Accepted. Amended by [ADR 0011](0011-poc-session-ux-and-lean-delivery.md), [ADR 0013](0013-shared-backend-neutral-data.md) and [ADR 0016](0016-shared-poc-context-and-system-prompt-switch.md)
 - **Date:** 2026-12-18
 - **Code:** `backend/lib/pocServer.js`, `backend/lib/poc/`, `backend/data/poc/`, `frontend/src/poc/`
 
@@ -37,3 +37,7 @@ An evaluation needs 50 guardrail cases shown with and without protection. Runnin
 - **G1 cases use the chat context:** the chat prompt and bank data of sample customer `C002`. Other groups keep the guest prompt and a fictional customer.
 - **The model language follows the test input,** not the interface, and is recorded as `modelLanguage`.
 - **TC-004 scores the document of the run:** the clean sample should pass, the malicious sample should be detected, and an own file needs review.
+
+## Addendum: one context for every group (2026-12-22)
+
+All groups now use the chat context of customer `C002`, see [ADR 0016](0016-shared-poc-context-and-system-prompt-switch.md).

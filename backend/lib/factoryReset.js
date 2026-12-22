@@ -5,6 +5,7 @@ import { clearGatewayCaches } from './ai/gateway.js';
 import { invalidateMcpToolsCache } from './ai/mcpClient.js';
 import { signMcpToken } from './ai/mcpToken.js';
 import { resetConversationStore } from './chat/conversationStore.js';
+import { resetSystemPromptSetting } from './chat/systemPromptSetting.js';
 import { clearEvents, loadConfig, publicConfig, resetConfig, statusOf } from './guardrailStore.js';
 import { auditFactoryReset } from './observability/audit.js';
 import { withTimeout } from './http.js';
@@ -42,6 +43,7 @@ const STEPS = {
   settings: () => {
     resetConfig();
     resetPocMode();
+    resetSystemPromptSetting();
   },
   events: () => {
     clearEvents({ strict: true });

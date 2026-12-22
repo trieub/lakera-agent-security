@@ -26,6 +26,7 @@ import {
   testLakeraConnection,
   withOverrides,
 } from './guardrail.js';
+import { setSystemPromptLoaded, systemPromptLoaded } from './chat/systemPromptSetting.js';
 import { restoreDefaults } from './factoryReset.js';
 import { auditConfigChange } from './observability/audit.js';
 import { clientIp, readJson as readJsonBody, sendJson as sendJsonBase } from './http.js';
@@ -108,6 +109,7 @@ export function createConsoleHandler() {
       return sendJson(res, 200, {
         config: publicConfig(raw),
         status: statusOf(raw),
+        systemPrompt: systemPromptLoaded(),
         presets: BASE_URL_PRESETS,
       });
     }
@@ -120,6 +122,12 @@ export function createConsoleHandler() {
       );
       auditConfigChange({ saved, active, sourceIp: clientIp(req) || null });
       return sendJson(res, 200, { ok: true, config: publicConfig(saved), status: statusOf(saved) });
+    }
+    // Applies to the whole system and works without a Lakera key, so it is not part of the form above.
+    if (req.method === 'PUT' && apiPath === '/system-prompt') {
+      const body = await readJson(req);
+      const options = { language, updatedBy: 'console', sourceIp: clientIp(req) || null };
+      return sendJson(res, 200, { ok: true, systemPrompt: setSystemPromptLoaded(body?.systemPrompt, options) });
     }
     if (req.method === 'POST' && apiPath === '/test') {
       const body = await readJson(req);

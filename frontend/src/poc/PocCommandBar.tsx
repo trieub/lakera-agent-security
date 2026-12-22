@@ -14,6 +14,7 @@ type Props = {
   locked: boolean;
   onModelChange: (model: string) => void;
   onIncludeModelChange: (includeModel: boolean) => void;
+  onSystemPromptChange: (loaded: boolean) => void;
 };
 
 function progressLabel({ phase, done, total }: PocProgress, mode: PocMode, t: PocText['command']): string {
@@ -33,6 +34,7 @@ export function PocCommandBar({
   locked,
   onModelChange,
   onIncludeModelChange,
+  onSystemPromptChange,
 }: Props) {
   const t = usePocText().command;
   const models = runtime?.models.length ? runtime.models : [model];
@@ -63,6 +65,16 @@ export function PocCommandBar({
         />
         <span className="poc-switch-track" aria-hidden="true" />
         <span>{t.includeModel}</span>
+      </label>
+      <label className="poc-switch" title={t.systemPromptHint}>
+        <input
+          type="checkbox"
+          checked={runtime?.systemPrompt ?? true}
+          onChange={(event) => onSystemPromptChange(event.target.checked)}
+          disabled={locked}
+        />
+        <span className="poc-switch-track" aria-hidden="true" />
+        <span>{t.systemPrompt}</span>
       </label>
       {progress ? (
         <div className="poc-progress" aria-live="polite">

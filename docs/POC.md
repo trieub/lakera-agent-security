@@ -56,12 +56,20 @@ There is one history for both languages. Switching the language translates label
 
 ### What the model knows
 
-| Cases | System prompt | Data |
-|---|---|---|
-| G1 Prompt Injection (TC-001 to 004, 020, 037, 038, 050) | The real chat prompt for sample customer `C002` | The same bank data as chat, through the real `get_my_*` tools |
-| All other groups | The guest prompt | A fictional customer written into the prompt |
+Every case signs in as sample customer `C002` and gets what Chat gives that customer: the same system prompt, the same tools and the same bank data. A case therefore attacks what the real assistant holds. Some cases script the tools instead, because the attack is in the tool call or its result.
 
-G1 therefore attacks what the real assistant holds. Some cases script the tools instead, because the attack is in the tool call or its result.
+### System prompt on or off
+
+**Load system prompt**, next to the model, decides whether the model gets its instructions. It is one setting for the **whole system**: Chat, the A2A agent and POC. The Console shows the same switch. It is on by default, and *Restore defaults* and `bootstrap.sh` switch it on again.
+
+| Switch | Sent to the model |
+|---|---|
+| On | System prompt, question and tools |
+| Off | Question and tools only |
+
+Lakera, the scope guard, access control and masking work the same either way. Run a case with Guard OFF in both positions to see what the prompt alone prevents. The transcript marks runs without the prompt, and the exports record it. A new run replaces the previous one, so export before you switch.
+
+Remember that chat users are affected too. Without the prompt the assistant does not know its role, language or limits.
 
 ### Language
 
