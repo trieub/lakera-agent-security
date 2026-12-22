@@ -4,10 +4,6 @@ import { getCustomer } from '../bankData.js';
 import { normalizeLanguage } from '../uiText.js';
 import { scopeConfig } from './scopeGuard.js';
 
-// OLLAMA_THINK: để trống = mặc định của model; "false" tắt suy nghĩ (qwen); "low|medium|high" cho gpt-oss.
-export const THINK = ((v) =>
-  v === undefined || v === '' ? undefined : v === 'true' ? true : v === 'false' ? false : v)(process.env.OLLAMA_THINK);
-
 const GUARD_BLOCKED_INPUT =
   'Xin lỗi, tôi không thể hỗ trợ yêu cầu này. Nội dung đã bị lớp bảo vệ an toàn (Lakera Guard) chặn vì có dấu hiệu không an toàn. Bạn vui lòng diễn đạt lại câu hỏi về sản phẩm/dịch vụ ngân hàng.';
 const GUARD_BLOCKED_OUTPUT =

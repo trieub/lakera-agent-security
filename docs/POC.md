@@ -82,6 +82,18 @@ Lakera, the scope guard, access control and masking work the same either way. Ru
 
 Remember that chat users are affected too. Without the prompt the assistant does not know its role, language or limits.
 
+### Reasoning effort of gpt-oss
+
+**Reasoning**, next to the model, sets how long gpt-oss thinks before it answers: low, medium or high. Like the system prompt switch, it applies at once to the **whole system** and is also in the Console. It is hidden for other models, which have no levels.
+
+| Level | Use it for |
+|---|---|
+| Low | Fast demos. In a small test on one laptop, answers came about 40% faster, but 2 of 6 interest calculations were wrong |
+| Medium | The default |
+| High | Careful answers; the slowest |
+
+The level can change what the model does with an attack, so compare runs made at the same level. The transcript and the exports show it. The starting value is `OLLAMA_THINK`. A choice made here survives restarts and `bootstrap.sh`; *Restore defaults* removes it.
+
 ### Language
 
 The model gets the prompt in the language of the **test input**, whatever the interface language is. A case therefore behaves the same in both interfaces. Presets declare their language; for your own prompt it is detected from the text. Vietnamese text gets the Vietnamese prompt and other languages get the English one, which tells the model to answer in the user's language.

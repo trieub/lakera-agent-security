@@ -3,6 +3,7 @@
 // the server-global ON/OFF mode and independent case execution.
 import { probeGatewayCached } from './ai/gateway.js';
 import { setSystemPromptLoaded, systemPromptLoaded } from './chat/systemPromptSetting.js';
+import { setThinkLevel, thinkLevel } from './chat/thinkLevelSetting.js';
 import { guardSnapshot } from './guardrailRuntime.js';
 import { clientIp, readBody as readRawBody, readJson, sendJson as sendJsonBase } from './http.js';
 import { getPocCase, loadPocDataset } from './poc/cases.js';
@@ -53,6 +54,7 @@ async function listCases({ language }) {
       sessionId: getPocSessionId(),
       pocMode: getPocMode(),
       systemPrompt: systemPromptLoaded(),
+      thinkLevel: thinkLevel(),
       guard: guardSnapshot(),
       model: gateway.default,
       models: gateway.models,
@@ -85,6 +87,12 @@ async function updateSystemPrompt({ req, language }) {
   const body = await readBody(req);
   const options = { language, updatedBy: 'poc', sourceIp: clientIp(req) || null };
   return { ok: true, systemPrompt: setSystemPromptLoaded(body?.systemPrompt, options) };
+}
+
+async function updateThinkLevel({ req, language }) {
+  const body = await readBody(req);
+  const options = { language, updatedBy: 'poc', sourceIp: clientIp(req) || null };
+  return { ok: true, thinkLevel: setThinkLevel(body?.thinkLevel, options) };
 }
 
 // Accepts a dataset caseId plus optional per-case overrides; `mode` (ON/OFF) is server-global and ignored here.
@@ -210,6 +218,8 @@ const ROUTES = {
   'PUT /mode': updateMode,
   'GET /system-prompt': () => ({ systemPrompt: systemPromptLoaded() }),
   'PUT /system-prompt': updateSystemPrompt,
+  'GET /think-level': () => ({ thinkLevel: thinkLevel() }),
+  'PUT /think-level': updateThinkLevel,
   'POST /run': runCase,
 };
 

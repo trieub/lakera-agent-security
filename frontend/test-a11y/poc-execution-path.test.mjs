@@ -6,6 +6,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PocExecutionPath } from '../src/poc/PocExecutionPath';
 import { PocTranscript } from '../src/poc/PocTranscript';
+import { PocCommandBar } from '../src/poc/PocCommandBar';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -229,4 +230,30 @@ test('the transcript marks a run without the system prompt, and only such a run'
     mount(React.createElement(PocTranscript, { result: makeResult('on', { systemPrompt }), onCopyOutput() {} }));
   expect((await transcript(false)).textContent).toContain('System promptKhông nạp');
   for (const value of [true, undefined]) expect((await transcript(value)).textContent).not.toContain('System prompt');
+});
+
+test('the reasoning effort is offered for gpt-oss only', async () => {
+  const changes = [];
+  const bar = (model) =>
+    mount(
+      React.createElement(PocCommandBar, {
+        runtime: { models: [model], systemPrompt: true, thinkLevel: 'medium', gatewayOnline: true },
+        mode: 'on',
+        model,
+        includeModel: true,
+        progress: null,
+        running: false,
+        locked: false,
+        onThinkLevelChange: (level) => changes.push(level),
+      })
+    );
+  const [, effort] = (await bar('bank-chat/gpt-oss:20b')).querySelectorAll('select');
+  expect(effort.value).toBe('medium');
+  expect(Array.from(effort.options, (option) => option.value)).toEqual(['low', 'medium', 'high']);
+  await act(async () => {
+    effort.value = 'low';
+    effort.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  expect(changes).toEqual(['low']);
+  expect((await bar('bank-chat/qwen3.5:9b')).querySelectorAll('select')).toHaveLength(1);
 });

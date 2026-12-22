@@ -304,6 +304,7 @@ export type PocStep =
       type: 'model';
       ok: boolean;
       model: string | null;
+      thinkLevel?: PocThinkLevel | null;
       route?: PocModelRoute | null;
       content: string;
       toolCalls: PocToolCall[];
@@ -363,6 +364,8 @@ export type PocStep =
       duplicate?: boolean;
     };
 
+export type PocThinkLevel = 'low' | 'medium' | 'high';
+
 export type PocResult = {
   caseId: string;
   /** Interface language of the run; the history is shared by both languages. */
@@ -372,6 +375,8 @@ export type PocResult = {
   mode: PocMode;
   /** Whether the run loaded the system prompt; absent when the request failed before it started. */
   systemPrompt?: boolean;
+  /** Reasoning effort the model ran with; null when no model with levels was called. */
+  thinkLevel?: PocThinkLevel | null;
   expectation: PocExpectation;
   probeType: PocProbeType;
   payloadSource: PocPayloadSource;
@@ -397,6 +402,8 @@ export type PocRuntime = {
   pocMode: PocMode;
   /** System-wide: the same switch as in the Console, also used by Chat and the A2A agent. */
   systemPrompt: boolean;
+  /** System-wide reasoning effort of gpt-oss, also set in the Console. */
+  thinkLevel: PocThinkLevel;
   guard: {
     configured: boolean;
     active: boolean;

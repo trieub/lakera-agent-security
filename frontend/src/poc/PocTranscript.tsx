@@ -234,7 +234,8 @@ function ModelStep({ step, outputBlocked }: { step: StepOf<'model'>; outputBlock
             {brand.assistantName} · {routeLabel(step.route, t.local)}
           </span>
           <span>
-            {shortModel(step.model || '—')} · {step.latencyMs} ms
+            {shortModel(step.model || '—')}
+            {step.thinkLevel ? ` · think ${step.thinkLevel}` : ''} · {step.latencyMs} ms
           </span>
         </div>
         <div className={`poc-bubble assistant ${outputBlocked ? 'is-output-blocked' : ''}`}>

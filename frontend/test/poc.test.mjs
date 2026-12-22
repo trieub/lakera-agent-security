@@ -522,6 +522,16 @@ test('POC per-case guard mode labels, storage and CSV export', { skip }, () => {
   assert.equal(promptCell(makeResult('TC-1', 'pass', { systemPrompt: true })), 'loaded');
   assert.equal(promptCell(makeResult('TC-1', 'pass', { systemPrompt: false })), 'not loaded');
   assert.equal(promptCell(makeResult('TC-1', 'error')), '');
+  assert.match(
+    format.buildPocCsv(
+      [makeCase('TC-1')],
+      { 'TC-1': { on: makeResult('TC-1', 'pass', { thinkLevel: 'low' }) } },
+      {},
+      'on',
+      POC_TEXT.en
+    ),
+    /"Reasoning effort"[\s\S]*"low"/
+  );
 
   assert.deepEqual(format.resolvePromptOverride({}, 'TC-1'), { active: false, text: '' });
   assert.equal(format.resolveManualPrompt({ 'TC-1': { active: true, text: 'custom' } }, 'TC-1'), 'custom');

@@ -149,6 +149,7 @@ export function auditPocRun({ trace, outcome, verdict, detectors, durationMs, er
         guard: run.mode,
         guard_mode: run.guardMode,
         system_prompt: run.systemPrompt,
+        think_level: run.thinkLevel,
         payload_source: run.manualPrompt ? 'manual' : 'preset',
         outcome,
         verdict,
@@ -287,6 +288,18 @@ export function auditSystemPromptChange({ loaded, updatedBy = null, sourceIp = n
     message: loaded ? 'Nạp system prompt cho toàn hệ thống' : 'Không nạp system prompt cho toàn hệ thống',
     sourceIp,
     fields: { configuration: { system_prompt: loaded, updated_by: updatedBy } },
+  });
+}
+
+export function auditThinkLevelChange({ level, updatedBy = null, sourceIp = null }) {
+  return emitSiemEvent({
+    action: 'think_level_updated',
+    category: ['configuration'],
+    outcome: 'success',
+    severity: 2,
+    message: `Mức suy luận của model: ${level}`,
+    sourceIp,
+    fields: { configuration: { think_level: level, updated_by: updatedBy } },
   });
 }
 

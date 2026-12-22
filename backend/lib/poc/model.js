@@ -2,7 +2,7 @@
 import { openGatewayChat } from '../ai/gateway.js';
 import { readGatewayStream } from '../ai/gatewayStream.js';
 import { recordGatewayEvent } from '../ai/gatewayEvents.js';
-import { THINK } from '../chat/prompts.js';
+import { thinkFor } from '../chat/thinkLevelSetting.js';
 import { withTimeout } from '../http.js';
 import { langfuseMetadata } from '../observability/context.js';
 import { pocMessages } from './language.js';
@@ -41,19 +41,30 @@ async function request({ model, messages, tools, round, trace, language, direct 
   const timeoutMs = modelTimeoutMs();
   // One deadline for the whole call: response headers and stream body.
   const deadline = withTimeout(signal, timeoutMs);
-  const step = { type: 'model', ok: false, model, route: null, content: '', toolCalls: [], usage: null, error: null };
+  const think = thinkFor(model, trace.thinkLevel);
+  const step = {
+    type: 'model',
+    ok: false,
+    model,
+    thinkLevel: typeof think === 'string' ? think : null,
+    route: null,
+    content: '',
+    toolCalls: [],
+    usage: null,
+    error: null,
+  };
   let failure = null;
   const span = trace.recorder.span({
     name: `Bước ${round} · Gọi model`,
     type: 'chain',
-    input: { round, model, messages: messages.length, tools_offered: tools?.length || 0 },
+    input: { round, model, think: think ?? null, messages: messages.length, tools_offered: tools?.length || 0 },
   });
   try {
     const { response, requestId } = await openGatewayChat({
       model,
       messages,
       tools,
-      think: THINK,
+      think,
       user: trace.userId,
       metadata: langfuseMetadata(trace, {
         round,

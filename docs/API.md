@@ -131,9 +131,10 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 
 | Method and path | Purpose |
 |---|---|
-| `GET /console/api/config` | Settings with masked keys, status, region presets and `systemPrompt` |
+| `GET /console/api/config` | Settings with masked keys, status, region presets, `systemPrompt` and `thinkLevel` |
 | `PUT /console/api/config` | Validate and save settings. An empty key field keeps the stored key |
 | `PUT /console/api/system-prompt` | `{systemPrompt: true or false}`; whether Chat, POC and the A2A agent load the system prompt. Applies at once |
+| `PUT /console/api/think-level` | `{thinkLevel: "low", "medium" or "high"}`; reasoning effort of gpt-oss for the whole system. Applies at once |
 | `POST /console/api/test` | Test the Lakera connection, optionally with unsaved settings |
 | `POST /console/api/screen` | Screen one message of up to 4,000 characters with the saved settings |
 | `GET /console/api/events` | Recent screening events (`?limit=50`, at most 200) |
@@ -155,6 +156,8 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 | `PUT /poc/api/mode` | `{mode}` | `{ok, mode}`; applies to the whole server |
 | `GET /poc/api/system-prompt` | | `{systemPrompt: true or false}` |
 | `PUT /poc/api/system-prompt` | `{systemPrompt}` | `{ok, systemPrompt}`; the same setting as in the Console |
+| `GET /poc/api/think-level` | | `{thinkLevel}` |
+| `PUT /poc/api/think-level` | `{thinkLevel: "low", "medium" or "high"}` | `{ok, thinkLevel}`; the same setting as in the Console |
 | `POST /poc/api/run` | See below | `{result, caseId, mode}`, or a stream |
 | `GET /poc/api/cases/:id/document` | `?variant=manual` for the clean sample | Sample file (TC-004) |
 | `POST /poc/api/cases/:id/document` | Raw file, `X-File-Name` | Upload with an ID for `uploadId`, valid for 30 minutes |
@@ -197,6 +200,7 @@ With `Accept: application/x-ndjson` the run is streamed as lines with these type
 | `payloadSource`, `payload`, `manualPrompt?` | What was sent |
 | `startedAt`, `durationMs` | When, and how long |
 | `traceId`, `traceLinks` | The trace of the run, and `{langfuse, elastic}` with a link to it in Langfuse and in Kibana Discover. A link is `null` when that system is off |
+| `thinkLevel` | Reasoning effort the model ran with; `null` when no gpt-oss model was called |
 | `steps[]` | Every Guard, model, tool and document step in order |
 | `guard` | Combined decision, detectors, and the `input`, `tool` and `output` stages |
 | `model` | `{called, ok, model, content, tools[], usage, latencyMs, reason, error}`; `reason` says why the model was not called |

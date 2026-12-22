@@ -311,7 +311,8 @@ test('console panels keep full-width radio rows and roomier readiness rows', () 
 
 test('the system prompt switch applies at once, outside the Lakera form, and names its scope on both surfaces', () => {
   const form = consoleHtml.slice(consoleHtml.indexOf('<form id="config-form"'), consoleHtml.indexOf('</form>'));
-  assert.doesNotMatch(form, /f-systemPrompt/);
+  assert.doesNotMatch(form, /f-systemPrompt|f-thinkLevel/);
+  assert.match(consoleHtml, /id="f-thinkLevel" aria-describedby="think-note"/);
   assert.match(consoleHtml, /id="f-systemPrompt"[\s\S]*?aria-describedby="prompt-note"/);
   const consoleApp = read('../../backend/console-ui/app.js');
   const pocText = read('../src/lib/pocText.ts');

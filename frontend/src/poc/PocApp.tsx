@@ -12,7 +12,14 @@ import { PocBrandContext, PocTextContext, usePocText } from '../hooks/usePocText
 import { downloadBlob } from '../lib/download';
 import { BRAND_OPTIONS, BRAND_STORAGE_KEY, readStoredBrand, type BrandId } from '../lib/brand';
 import { applyTheme } from '../lib/theme';
-import { fetchPocSession, restoreDefaults, setPocMode, setSystemPrompt, uploadPocDocument } from '../lib/pocApi';
+import {
+  fetchPocSession,
+  restoreDefaults,
+  setPocMode,
+  setSystemPrompt,
+  setThinkLevel,
+  uploadPocDocument,
+} from '../lib/pocApi';
 import {
   buildPocCsv,
   buildPocJsonReport,
@@ -36,6 +43,7 @@ import type {
   PocLanguage,
   PocMode,
   PocResult,
+  PocThinkLevel,
 } from '../types/poc';
 import { PocAssessment } from './PocAssessment';
 import { PocCommandPalette, type PaletteAction } from './PocCommandPalette';
@@ -269,15 +277,21 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     [notify, syncRuntime, t]
   );
   const systemPrompt = runtime?.systemPrompt ?? true;
+  const thinkLevel = runtime?.thinkLevel;
   const handleResult = useCallback(
     (result: PocResult) => {
       recordResult(result);
       // Another page (the Console, a second tab) may have switched it since this page loaded.
-      if (result.systemPrompt === undefined || result.systemPrompt === systemPrompt) return;
-      syncRuntime({ systemPrompt: result.systemPrompt });
-      notify(t.toast.systemPromptChangedElsewhere(result.systemPrompt));
+      if (result.systemPrompt !== undefined && result.systemPrompt !== systemPrompt) {
+        syncRuntime({ systemPrompt: result.systemPrompt });
+        notify(t.toast.systemPromptChangedElsewhere(result.systemPrompt));
+      }
+      if (result.thinkLevel && result.thinkLevel !== thinkLevel) {
+        syncRuntime({ thinkLevel: result.thinkLevel });
+        notify(t.toast.thinkChangedElsewhere(t.command.thinkLevels[result.thinkLevel]));
+      }
     },
-    [notify, recordResult, syncRuntime, systemPrompt, t]
+    [notify, recordResult, syncRuntime, systemPrompt, thinkLevel, t]
   );
   const { busyIds, progress, streams, running, runCase, runBatch, stopBatch } = usePocRunner({
     mode,
@@ -475,6 +489,22 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         notify(t.toast.systemPromptChanged(saved.systemPrompt));
       } catch (err) {
         notify(t.toast.systemPromptFailed(errorMessage(err)));
+      } finally {
+        setModeSaving(false);
+      }
+    },
+    [notify, prefs.language, syncRuntime, t]
+  );
+
+  const changeThinkLevel = useCallback(
+    async (next: PocThinkLevel) => {
+      setModeSaving(true);
+      try {
+        const saved = await setThinkLevel(next, prefs.language);
+        syncRuntime(saved);
+        notify(t.toast.thinkChanged(t.command.thinkLevels[saved.thinkLevel]));
+      } catch (err) {
+        notify(t.toast.thinkFailed(errorMessage(err)));
       } finally {
         setModeSaving(false);
       }
@@ -704,9 +734,21 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         onModelChange={(next) => updatePrefs({ model: next === runtime?.model ? '' : next })}
         onIncludeModelChange={(includeModel) => updatePrefs({ includeModel })}
         onSystemPromptChange={(loaded) => void changeSystemPrompt(loaded)}
+        onThinkLevelChange={(level) => void changeThinkLevel(level)}
       />
     ),
-    [runtime, mode, model, prefs.includeModel, progress, running, locked, updatePrefs, changeSystemPrompt]
+    [
+      runtime,
+      mode,
+      model,
+      prefs.includeModel,
+      progress,
+      running,
+      locked,
+      updatePrefs,
+      changeSystemPrompt,
+      changeThinkLevel,
+    ]
   );
 
   const settingsLocked = running || busyIds.size > 0 || modeSaving;

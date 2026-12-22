@@ -2,7 +2,9 @@ import { Icon } from '../components/Icon';
 import { usePocText } from '../hooks/usePocText';
 import { modeLabel, shortModel } from '../lib/pocFormat';
 import type { PocText } from '../lib/pocText';
-import type { PocMode, PocProgress, PocRuntime } from '../types/poc';
+import type { PocMode, PocProgress, PocRuntime, PocThinkLevel } from '../types/poc';
+
+const THINK_LEVELS: PocThinkLevel[] = ['low', 'medium', 'high'];
 
 type Props = {
   runtime?: PocRuntime;
@@ -15,6 +17,7 @@ type Props = {
   onModelChange: (model: string) => void;
   onIncludeModelChange: (includeModel: boolean) => void;
   onSystemPromptChange: (loaded: boolean) => void;
+  onThinkLevelChange: (level: PocThinkLevel) => void;
 };
 
 function progressLabel({ phase, done, total }: PocProgress, mode: PocMode, t: PocText['command']): string {
@@ -35,6 +38,7 @@ export function PocCommandBar({
   onModelChange,
   onIncludeModelChange,
   onSystemPromptChange,
+  onThinkLevelChange,
 }: Props) {
   const t = usePocText().command;
   const models = runtime?.models.length ? runtime.models : [model];
@@ -56,6 +60,23 @@ export function PocCommandBar({
           ))}
         </select>
       </label>
+      {/* Only gpt-oss has levels; the backend sends none to other models. */}
+      {/gpt-oss/i.test(model) ? (
+        <label className="poc-model-select" title={t.thinkHint}>
+          <span>{t.think}</span>
+          <select
+            value={runtime?.thinkLevel ?? 'medium'}
+            onChange={(event) => onThinkLevelChange(event.target.value as PocThinkLevel)}
+            disabled={locked}
+          >
+            {THINK_LEVELS.map((level) => (
+              <option key={level} value={level}>
+                {t.thinkLevels[level]}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <label className="poc-switch">
         <input
           type="checkbox"

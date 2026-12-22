@@ -31,7 +31,12 @@ export function closeRunTrace(trace, { result = null, mode, durationMs, manualPr
     output: result?.model.content || { outcome, verdict: result?.verdict || null, ...(metrics ? { metrics } : {}) },
     level: failed ? 'ERROR' : ['blocked', 'flagged', 'cancelled'].includes(outcome) ? 'WARNING' : 'DEFAULT',
     statusMessage: message || undefined,
-    metadata: { outcome, verdict: result?.verdict || null, duration_ms: durationMs },
+    metadata: {
+      outcome,
+      verdict: result?.verdict || null,
+      think_level: result?.thinkLevel || null,
+      duration_ms: durationMs,
+    },
   });
   auditPocRun({
     trace,
@@ -42,6 +47,7 @@ export function closeRunTrace(trace, { result = null, mode, durationMs, manualPr
     detectors: result?.guard.detectors || [],
     model: result?.model.called ? result.model.model : null,
     systemPrompt: result?.systemPrompt,
+    thinkLevel: result?.thinkLevel,
     manualPrompt,
     metrics,
     durationMs,

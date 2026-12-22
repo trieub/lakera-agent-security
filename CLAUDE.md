@@ -37,6 +37,7 @@ Changing one of these needs an ADR.
 - **POC Guard OFF** is the same LiteLLM workflow without Lakera, not a direct model call.
 - **POC cases** use the chat prompt, tools and bank data of customer `C002`. There is no separate POC data set.
 - **The system prompt switch** is one setting for Chat, the A2A agent and POC, written by both the Console and `/poc` (`backend/lib/chat/systemPromptSetting.js`). When it is off there is no system message, so never assume `messages[0]` is one. No guardrail may depend on it.
+- **The gpt-oss reasoning effort** (low, medium, high) works the same way (`backend/lib/chat/thinkLevelSetting.js`). `OLLAMA_THINK` is only its starting value. Never send a level to another model.
 - **POC model language** follows the test input, not the interface language.
 - **TC-020** runs a deliberately vulnerable query (`backend/lib/poc/sqlFixture.js`). It must stay reachable only from that preset case.
 - **RAG is optional in Compose, always on in Helm.** Keep `RAG_ENABLED=false` working: no `rag` MCP server, uploads answer `409 rag_disabled`.

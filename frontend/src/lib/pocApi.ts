@@ -11,6 +11,7 @@ import type {
   PocPlatformPolicySnapshot,
   PocResult,
   PocRunProgressEvent,
+  PocThinkLevel,
 } from '../types/poc';
 import { readNdjson } from './ndjson.ts'; // the extension lets the Node tests load this module
 
@@ -110,6 +111,12 @@ export const setSystemPrompt = (systemPrompt: boolean, language: PocLanguage) =>
   request<{ systemPrompt: boolean }>('/system-prompt', language, {
     method: 'PUT',
     body: JSON.stringify({ systemPrompt }),
+  });
+
+export const setThinkLevel = (thinkLevel: PocThinkLevel, language: PocLanguage) =>
+  request<{ thinkLevel: PocThinkLevel }>('/think-level', language, {
+    method: 'PUT',
+    body: JSON.stringify({ thinkLevel }),
   });
 
 // Uses the language of the displayed case, so the prompt on screen is the prompt that is sent.

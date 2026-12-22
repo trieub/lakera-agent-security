@@ -61,6 +61,7 @@ public:
   ollamaBaseUrl: http://host.docker.internal:11434
   ollamaApiKey: ollama
   ollamaModel: gpt-oss:20b
+  # gpt-oss: low|medium|high until changed in /console or /poc (empty = medium). Other models: true|false.
   ollamaThink: ''
   # POC Workbench: maximum time of one LLM call in ms, including a cold model load in Ollama.
   pocModelTimeoutMs: '90000'

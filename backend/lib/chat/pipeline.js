@@ -25,8 +25,9 @@ import { redactionContext } from '../observability/redact.js';
 import { extractUserMessage, MAX_TOOL_ROUNDS, resolveConversationId, resolveModel } from './messages.js';
 import { analyzeScope } from './scopeGuard.js';
 import { appendConversationTurn, ConversationAccessError, getConversationContext } from './conversationStore.js';
-import { THINK, chatSystemPrompt, guardMessages } from './prompts.js';
+import { chatSystemPrompt, guardMessages } from './prompts.js';
 import { systemMessages, systemPromptLoaded } from './systemPromptSetting.js';
+import { thinkFor } from './thinkLevelSetting.js';
 import { normalizeLanguage } from '../uiText.js';
 
 class ChatHttpError extends Error {
@@ -135,6 +136,7 @@ export async function* runChatPipeline({
   // Lịch sử server-side vẫn dùng làm ngữ cảnh model; guardrail chỉ quét nội dung của lượt hiện tại
   // (không thiết kế phát hiện tấn công multi-turn trên toàn bộ hội thoại).
   const systemPrompt = systemPromptLoaded();
+  const think = thinkFor(model);
   const convo = [
     ...systemMessages(systemPrompt, () => chatSystemPrompt(language, ctx.customerId, { documents, channel })),
     ...history,
@@ -176,6 +178,7 @@ export async function* runChatPipeline({
       customer_id: ctx.customerId,
       history_messages: history.length,
       system_prompt: systemPrompt,
+      think: think ?? null,
       documents: documents.length,
     },
   });
@@ -557,7 +560,7 @@ export async function* runChatPipeline({
           messages: convo,
           // Vòng cuối không gửi tool để buộc model trả lời bằng văn bản.
           tools: offeredTools,
-          think: THINK,
+          think,
           user: ctx.userId,
           metadata: langfuseMetadata(ctx, {
             round: round + 1,

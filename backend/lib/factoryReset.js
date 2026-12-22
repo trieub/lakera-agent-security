@@ -6,6 +6,7 @@ import { invalidateMcpToolsCache } from './ai/mcpClient.js';
 import { signMcpToken } from './ai/mcpToken.js';
 import { resetConversationStore } from './chat/conversationStore.js';
 import { resetSystemPromptSetting } from './chat/systemPromptSetting.js';
+import { resetThinkLevelSetting } from './chat/thinkLevelSetting.js';
 import { clearEvents, loadConfig, publicConfig, resetConfig, statusOf } from './guardrailStore.js';
 import { auditFactoryReset } from './observability/audit.js';
 import { withTimeout } from './http.js';
@@ -44,6 +45,7 @@ const STEPS = {
     resetConfig();
     resetPocMode();
     resetSystemPromptSetting();
+    resetThinkLevelSetting();
   },
   events: () => {
     clearEvents({ strict: true });

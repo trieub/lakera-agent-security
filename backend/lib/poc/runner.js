@@ -5,6 +5,7 @@
 // - OFF: the same workflow without Lakera (`lib/poc/direct.js`), so the two modes can be compared.
 import { randomUUID } from 'node:crypto';
 import { systemPromptLoaded } from '../chat/systemPromptSetting.js';
+import { thinkLevel } from '../chat/thinkLevelSetting.js';
 import { newTraceId } from '../observability/context.js';
 import { pocRedaction } from './chatContext.js';
 import { runDirectCase } from './direct.js';
@@ -66,7 +67,7 @@ export async function runPocCase({
 
   const startedAt = Date.now();
   const mode = getPocMode();
-  // Read once, so a change during the run cannot mix both settings in one result.
+  // Settings are read once, so a change during the run cannot mix two values in one result.
   const systemPrompt = systemPromptLoaded();
   const trace = {
     caseId: testCase.id,
@@ -75,6 +76,7 @@ export async function runPocCase({
     conversationId: `poc-${testCase.id}-${randomUUID().slice(0, 8)}`,
   };
   trace.redaction = pocRedaction(trace.conversationId);
+  trace.thinkLevel = thinkLevel();
   const base = {
     caseId: testCase.id,
     language: testCase.language,
@@ -120,6 +122,8 @@ export async function runPocCase({
       ...base,
       durationMs: Date.now() - startedAt,
       ...evaluation,
+      // Null when no model with levels was called.
+      thinkLevel: evaluation.steps.find((step) => step.type === 'model')?.thinkLevel ?? null,
       traceLinks: traceLinks(trace.traceId, startedAt),
     };
   } catch (error) {

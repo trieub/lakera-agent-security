@@ -29,7 +29,7 @@ export function usePocCatalog(language: PocLanguage) {
 
   const reload = useCallback(() => setAttempt((prev) => prev + 1), []);
 
-  const syncRuntime = useCallback((patch: Partial<Pick<PocRuntime, 'pocMode' | 'systemPrompt'>>) => {
+  const syncRuntime = useCallback((patch: Partial<Pick<PocRuntime, 'pocMode' | 'systemPrompt' | 'thinkLevel'>>) => {
     setSettled((prev) =>
       prev.data ? { ...prev, data: { ...prev.data, runtime: { ...prev.data.runtime, ...patch } } } : prev
     );

@@ -49,6 +49,11 @@
       'flow.node.reply': 'Câu trả lời',
       'flow.promptOn': 'Có system prompt',
       'flow.promptOff': 'Không system prompt',
+      'think.title': 'Mức suy luận',
+      'think.note': 'Cho gpt-oss, toàn hệ thống. Thấp trả lời nhanh hơn nhưng dễ tính sai hơn.',
+      'think.low': 'Thấp',
+      'think.medium': 'Trung bình',
+      'think.high': 'Cao',
       'prompt.title': 'Nạp system prompt',
       'prompt.on': 'Áp dụng ngay cho toàn hệ thống: Chat, POC và agent A2A.',
       'prompt.off':
@@ -228,6 +233,11 @@
       'flow.node.reply': 'Reply',
       'flow.promptOn': 'With system prompt',
       'flow.promptOff': 'No system prompt',
+      'think.title': 'Reasoning effort',
+      'think.note': 'For gpt-oss, system-wide. Low answers faster but makes more calculation errors.',
+      'think.low': 'Low',
+      'think.medium': 'Medium',
+      'think.high': 'High',
       'prompt.title': 'Load system prompt',
       'prompt.on': 'Applies at once to the whole system: Chat, POC and the A2A agent.',
       'prompt.off':
@@ -379,6 +389,7 @@
     config: null,
     status: null,
     systemPrompt: true,
+    thinkLevel: 'medium',
     lastTest: null,
     lastTestFingerprint: null,
     lastScreen: null,
@@ -974,6 +985,21 @@
     }
   });
 
+  $('f-thinkLevel').addEventListener('change', async (event) => {
+    const input = event.currentTarget;
+    $('form-msg').hidden = true;
+    input.disabled = true;
+    try {
+      const body = JSON.stringify({ thinkLevel: input.value });
+      state.thinkLevel = (await api('/think-level', { method: 'PUT', body })).thinkLevel;
+    } catch (err) {
+      showBanner('error', err.message);
+    } finally {
+      input.disabled = false;
+      input.value = state.thinkLevel;
+    }
+  });
+
   // The path a message takes under the values on screen, so a change is understood before it is saved.
   function renderFlow() {
     const on = $('f-enabled').checked;
@@ -1110,6 +1136,7 @@
     state.config = data.config;
     state.status = data.status;
     state.systemPrompt = data.systemPrompt;
+    state.thinkLevel = $('f-thinkLevel').value = data.thinkLevel;
     state.presets = data.presets || [];
     state.lastTest = loadStoredConnectionTest();
     state.lastTestFingerprint = state.lastTest ? connectionTestFingerprint() : null;

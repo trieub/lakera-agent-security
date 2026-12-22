@@ -541,6 +541,21 @@
                     ></label>
                   </div>
                 </div>
+                <div class="set-row">
+                  <div class="set-copy">
+                    <label class="set-title" for="f-thinkLevel" data-i18n="think.title">Mức suy luận</label>
+                    <p id="think-note" data-i18n="think.note">
+                      Cho gpt-oss, toàn hệ thống. Thấp trả lời nhanh hơn nhưng dễ tính sai hơn.
+                    </p>
+                  </div>
+                  <div class="set-control">
+                    <select id="f-thinkLevel" aria-describedby="think-note">
+                      <option value="low" data-i18n="think.low">Thấp</option>
+                      <option value="medium" data-i18n="think.medium" selected>Trung bình</option>
+                      <option value="high" data-i18n="think.high">Cao</option>
+                    </select>
+                  </div>
+                </div>
               </section>
               <section
                 class="card"

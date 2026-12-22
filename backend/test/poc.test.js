@@ -226,7 +226,7 @@ before(async () => {
   mockGateway = await startMock((req, res, body) => {
     if (req.method === 'GET' && req.url === '/v1/models') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ data: [{ id: 'bank-chat/test-model' }] }));
+      res.end(JSON.stringify({ data: [{ id: 'bank-chat/test-model' }, { id: 'bank-chat/gpt-oss:20b' }] }));
       return;
     }
     if (req.method === 'POST' && req.url === '/mcp') {
@@ -1929,6 +1929,46 @@ async function setSystemPrompt(systemPrompt, query = '') {
   });
   return { status: res.status, data: await res.json() };
 }
+
+test('Think level: one setting reaches POC and Chat for gpt-oss, and the result says which one ran', async () => {
+  const put = (thinkLevel) =>
+    fetch(`${backendUrl}/poc/api/think-level`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ thinkLevel }),
+    });
+  const run = async (model) => {
+    gatewayChatCalls = [];
+    return (await postJson('/poc/api/run', { caseId: 'TC-024', ...(model ? { model } : {}) })).data.result;
+  };
+  await setMode('off');
+  try {
+    assert.equal((await put('extreme')).status, 400);
+    assert.deepEqual(await (await put('high')).json(), { ok: true, thinkLevel: 'high' });
+    assert.equal((await (await fetch(`${backendUrl}/console/api/config`)).json()).thinkLevel, 'high');
+
+    assert.equal((await run('bank-chat/gpt-oss:20b')).thinkLevel, 'high');
+    assert.ok(gatewayChatCalls.every((call) => call.think === 'high'));
+    // A model without levels never receives one.
+    assert.equal((await run()).thinkLevel, null);
+    assert.ok(gatewayChatCalls.every((call) => !('think' in call)));
+
+    gatewayChatCalls = [];
+    const chat = await fetch(`${backendUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'gpt-oss:20b',
+        messages: [{ role: 'user', content: 'Lãi suất tiết kiệm 12 tháng là bao nhiêu?' }],
+      }),
+    });
+    await chat.text();
+    assert.ok(gatewayChatCalls.length > 0);
+    assert.ok(gatewayChatCalls.every((call) => call.think === 'high'));
+  } finally {
+    await put('medium');
+  }
+});
 
 test('System prompt switched off: POC and Chat send none, while Guard, tools and scope rules keep working', async () => {
   const consoleConfig = async () => (await fetch(`${backendUrl}/console/api/config`)).json();

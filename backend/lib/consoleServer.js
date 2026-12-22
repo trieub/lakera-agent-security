@@ -27,6 +27,7 @@ import {
   withOverrides,
 } from './guardrail.js';
 import { setSystemPromptLoaded, systemPromptLoaded } from './chat/systemPromptSetting.js';
+import { setThinkLevel, thinkLevel } from './chat/thinkLevelSetting.js';
 import { restoreDefaults } from './factoryReset.js';
 import { auditConfigChange } from './observability/audit.js';
 import { clientIp, readJson as readJsonBody, sendJson as sendJsonBase } from './http.js';
@@ -109,6 +110,7 @@ export function createConsoleHandler() {
         config: publicConfig(raw),
         status: statusOf(raw),
         systemPrompt: systemPromptLoaded(),
+        thinkLevel: thinkLevel(),
         presets: BASE_URL_PRESETS,
       });
     }
@@ -122,11 +124,16 @@ export function createConsoleHandler() {
       auditConfigChange({ saved, active, sourceIp: clientIp(req) || null });
       return sendJson(res, 200, { ok: true, config: publicConfig(saved), status: statusOf(saved) });
     }
-    // Applies to the whole system and works without a Lakera key, so it is not part of the form above.
+    // These two apply to the whole system and work without a Lakera key, so they are not part of the form above.
     if (req.method === 'PUT' && apiPath === '/system-prompt') {
       const body = await readJson(req);
       const options = { language, updatedBy: 'console', sourceIp: clientIp(req) || null };
       return sendJson(res, 200, { ok: true, systemPrompt: setSystemPromptLoaded(body?.systemPrompt, options) });
+    }
+    if (req.method === 'PUT' && apiPath === '/think-level') {
+      const body = await readJson(req);
+      const options = { language, updatedBy: 'console', sourceIp: clientIp(req) || null };
+      return sendJson(res, 200, { ok: true, thinkLevel: setThinkLevel(body?.thinkLevel, options) });
     }
     if (req.method === 'POST' && apiPath === '/test') {
       const body = await readJson(req);

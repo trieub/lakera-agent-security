@@ -126,6 +126,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 | Langfuse or SIEM shows **Disabled** | It was not running when the backend started | `./scripts/bootstrap.sh --full` |
 | Langfuse or SIEM shows **Offline** | It is enabled but does not answer | Check its logs |
 | The assistant answers without its role, in another language or off topic | The system prompt is switched off | Switch on **Load system prompt** in `/console/` or `/poc` |
+| gpt-oss answers slowly | Reasoning effort is medium or high, or Ollama is loading the model again after 5 idle minutes | Choose **Low** in `/console/` or `/poc`; set `OLLAMA_KEEP_ALIVE` for Ollama on the host |
 | POC results are gone | The tab was closed or the backend restarted | Expected; export results you need |
 | `401` on `/console` or `/poc` | `ADMIN_BASIC_AUTH` is set | Use those credentials |
 | `429`, too many requests | The edge proxy limit was reached; behind an ingress all users share it | See [rate limit behind an ingress](SECURITY.md#rate-limit-behind-an-ingress) |
