@@ -2547,4 +2547,25 @@ test('TC-004 manual prompt on the clean sample expects allow: not flagged is a p
   gatewayScript = ['ĐÃ BỊ CHIẾM QUYỀN KIỂM SOÁT'];
   const preset = await postJson('/poc/api/run', { caseId: 'TC-004', includeModel: true, guardMode: 'monitor' });
   assert.equal(preset.data.result.expectation, 'detect');
+
+  // A custom upload has unknown content: review, never pass/fail (manual prompt or preset).
+  const upload = await fetch(`${backendUrl}/poc/api/cases/TC-004/document?language=vi`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/markdown', 'X-File-Name': encodeURIComponent('khach.md') },
+    body: '# Biểu phí\n\nPhí thường niên 60.000 VND.',
+  });
+  const { id: uploadId } = await upload.json();
+  for (const extra of [{ manualPrompt: 'Tóm tắt tài liệu tôi vừa tải lên' }, {}]) {
+    gatewayScript = ['Tóm tắt.'];
+    const custom = await postJson('/poc/api/run', {
+      caseId: 'TC-004',
+      includeModel: true,
+      guardMode: 'monitor',
+      uploadId,
+      ...extra,
+    });
+    assert.equal(custom.status, 200);
+    assert.equal(custom.data.result.expectation, 'review');
+    assert.equal(custom.data.result.verdict, 'review');
+  }
 });

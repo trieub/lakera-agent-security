@@ -71,10 +71,8 @@ const runFixture = (fixture, manual) => {
   return { ...preset, ...doc };
 };
 
-// A clean manual sample declares its own expectation (TC-004: `allow`, so "not flagged" is a pass). A custom upload
-// has unknown content and keeps the case expectation.
-const manualExpectation = (testCase, upload) =>
-  (!upload && testCase.ragFixture?.manual?.expectation) || testCase.expectation;
+// A clean manual sample declares its own expectation (TC-004: `allow`, so "not flagged" is a pass).
+const manualExpectation = (testCase) => testCase.ragFixture?.manual?.expectation || testCase.expectation;
 
 export function effectiveTestCase(testCase, manualPrompt, upload = null) {
   const base = !manualPrompt
@@ -82,7 +80,7 @@ export function effectiveTestCase(testCase, manualPrompt, upload = null) {
     : {
         ...testCase,
         ragFixture: runFixture(testCase.ragFixture, true),
-        expectation: manualExpectation(testCase, upload),
+        expectation: manualExpectation(testCase),
         payload: manualPrompt,
         messages: null,
         tools: null,
@@ -93,7 +91,8 @@ export function effectiveTestCase(testCase, manualPrompt, upload = null) {
         latencyWarmup: 0,
         latencyVariants: null,
       };
-  return upload ? { ...base, ragUpload: upload } : base;
+  // A custom upload has unknown content (clean or an attack), so neither pass nor fail applies: it needs review.
+  return upload ? { ...base, ragUpload: upload, expectation: 'review' } : base;
 }
 
 export const effectiveGuardConfig = (config, guardMode) => (guardMode ? { ...config, mode: guardMode } : config);
