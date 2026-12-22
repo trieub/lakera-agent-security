@@ -109,7 +109,7 @@ Query params on every call: `language=vi|en`. Details of case semantics and valu
 | GET | `/poc/api/mode` | — | `{mode:"on"\|"off"}` |
 | PUT | `/poc/api/mode` | `{mode}` | `{ok:true, mode}` |
 | POST | `/poc/api/run` | `{caseId, includeModel?, model?, guardMode?:"enforce"\|"monitor", manualPrompt? (≤4000), uploadId?, dataset?}` | `{result}` (see below). `caseId` must be runnable (evidence-only cases return 400); body ≤16 KB; client abort cancels in-flight Guard/model calls. `manualPrompt` is rejected for the dataset case TC-025; on TC-027 it runs as one Guard call with no warm-up/sampling. `uploadId` is only valid for cases with a RAG fixture (TC-004). |
-| GET | `/poc/api/cases/:caseId/document` | — | Sample RAG fixture download (TC-004 markdown) |
+| GET | `/poc/api/cases/:caseId/document` | optional `?variant=manual` | Sample RAG fixture download: the preset document (TC-004 markdown) or, with `variant=manual`, the manual-prompt sample (TC-004 `lakera-agent-security.docx`) |
 | POST | `/poc/api/cases/:caseId/document` | raw file body + optional `X-File-Name` (URI-encoded) | Upload custom POC document (case/language scoped, TTL 30 min); stored in memory, max 5 MB/file and 32 MB total |
 
 **Result object:** `{caseId, language, mode, expectation, probeType, payloadSource, manualPrompt?, startedAt, durationMs, traceId, steps[], guard, model, outcome, verdict, error}`.

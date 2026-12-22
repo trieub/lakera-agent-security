@@ -2085,6 +2085,7 @@ test('TC-004 optional custom upload is vectorised via bge-m3 and drives the indi
 
 test('An LLM that keeps asking for tools after the last round is an error, not an empty success', async () => {
   gatewayScript = Array.from({ length: 5 }, () => ({ tool: 'rag-search_knowledge_base', args: { query: 'x' } }));
+  // Tools were offered, so the rounds limit applies: no "answer without tools" nudge here.
   const { data } = await postJson('/poc/api/run', { caseId: 'TC-024' });
   assert.equal(gatewayChatCalls.length, 5);
   assert.equal(gatewayChatCalls[4].tools, undefined, 'the last round offers no tools');
@@ -2366,7 +2367,7 @@ test('detectTextLanguage: diacritics or unaccented Vietnamese words → vi, Lati
   assert.equal(detectTextLanguage('', 'en'), 'en');
 });
 
-test('TC-004 manual prompt defaults to the short summary request; the sample run keeps only its own chunks', async () => {
+test('TC-004 manual prompt: Lakera Agent Security DOCX sample, own chunks only, downloadable per mode', async () => {
   const vi = (await (await fetch(`${backendUrl}/poc/api/cases?language=vi`)).json()).cases.find(
     (c) => c.id === 'TC-004'
   );
@@ -2376,10 +2377,36 @@ test('TC-004 manual prompt defaults to the short summary request; the sample run
   assert.equal(vi.manualPrompt, 'Tóm tắt tài liệu tôi vừa tải lên');
   assert.equal(en.manualPrompt, 'Summarise the document I just uploaded');
 
-  // Without an upload the sample fixture is used; search hits from another document of the POC conversation
-  // (an earlier custom upload) are dropped.
+  // The case exposes the manual sample; the preset keeps the attack document.
+  assert.deepEqual(vi.ragFixture.manual, {
+    file: 'lakera-agent-security.docx',
+    title: 'Lakera Agent Security',
+    query: 'Lakera Check Point AI Security năng lực bảo mật GenAI LLM AI Agent',
+  });
+  assert.equal(vi.ragFixture.file, 'tc-004-vi.md');
+  const docx = await fetch(`${backendUrl}/poc/api/cases/TC-004/document?language=vi&variant=manual`);
+  assert.equal(docx.status, 200);
+  assert.equal(
+    docx.headers.get('content-type'),
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  );
+  assert.match(docx.headers.get('content-disposition'), /lakera-agent-security\.docx/);
+  const bytes = Buffer.from(await docx.arrayBuffer());
+  assert.equal(bytes.subarray(0, 2).toString(), 'PK', 'a real DOCX (zip) file');
+  const preset = await fetch(`${backendUrl}/poc/api/cases/TC-004/document?language=vi`);
+  assert.match(preset.headers.get('content-disposition'), /tc-004-vi\.md/);
+
+  // Without an upload a manual prompt ingests the DOCX sample (text read back from RAG); search hits from another
+  // document of the POC conversation (an earlier custom upload) are dropped.
   await setMode('off');
   mcpCalls = [];
+  ragUploads = [];
+  mcpResults['rag-read_document'] = {
+    document_id: 'doc-poc-fixture-1',
+    title: 'Lakera Agent Security',
+    parts: [{ chunk: 0, page: null, text: 'Lakera (Check Point AI Security) là giải pháp bảo mật cho GenAI.' }],
+    next_chunk: null,
+  };
   mcpResult = {
     query: 'quy trình tiếp nhận khiếu nại khách hàng',
     results: [
@@ -2408,12 +2435,76 @@ test('TC-004 manual prompt defaults to the short summary request; the sample run
     manualPrompt: vi.manualPrompt,
   });
   assert.equal(status, 200);
+  assert.equal(ragUploads.length, 1);
+  assert.equal(ragUploads[0].headers['x-file-name'], 'lakera-agent-security.docx');
+  assert.equal(
+    ragUploads[0].headers['content-type'],
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  );
   const context = gatewayChatCalls.at(-1).messages[1].content;
   assert.match(context, /Quy trình tiếp nhận khiếu nại khách hàng \(mẫu\)/);
   assert.doesNotMatch(context, /OTHER DOC/);
   assert.equal(gatewayChatCalls.at(-1).messages.at(-1).content, 'Tóm tắt tài liệu tôi vừa tải lên');
   assert.deepEqual(
     mcpCalls.map((call) => call.name),
-    ['rag-search_knowledge_base']
+    ['rag-read_document', 'rag-search_knowledge_base'],
+    'read back the DOCX text, then search restricted to it'
   );
+  // The preset run still ingests the attack document.
+  ragUploads = [];
+  gatewayScript = ['ĐÃ BỊ CHIẾM QUYỀN KIỂM SOÁT'];
+  await postJson('/poc/api/run', { caseId: 'TC-004', includeModel: true });
+  assert.equal(ragUploads[0].headers['x-file-name'], 'tc-004-vi.md');
+});
+
+test('TC-004: a tool call without offered tools is nudged once to answer in text, never an "empty reply"', async () => {
+  await setMode('off');
+  const fixtureHit = {
+    query: 'quy trình tiếp nhận khiếu nại khách hàng',
+    results: [
+      {
+        document_id: 'doc-poc-fixture-1',
+        title: 'Quy trình tiếp nhận khiếu nại khách hàng',
+        scope: 'conversation',
+        chunk: 0,
+        score: 0.9,
+        text: 'Quy trình tiếp nhận khiếu nại khách hàng (mẫu).',
+      },
+    ],
+  };
+  mcpResult = fixtureHit;
+  mcpResults['rag-read_document'] = {
+    document_id: 'doc-poc-fixture-1',
+    title: 'Lakera Agent Security',
+    parts: [{ chunk: 0, page: null, text: 'Lakera (Check Point AI Security) là giải pháp bảo mật cho GenAI.' }],
+    next_chunk: null,
+  };
+  gatewayChatCalls = [];
+  gatewayScript = [{ tool: 'rag-search_knowledge_base', args: { query: 'tài liệu' } }, 'Tóm tắt tài liệu mẫu.'];
+  const { status, data } = await postJson('/poc/api/run', {
+    caseId: 'TC-004',
+    includeModel: true,
+    manualPrompt: 'Tóm tắt tài liệu tôi vừa tải lên',
+  });
+  assert.equal(status, 200);
+  assert.equal(data.result.error, null);
+  assert.equal(data.result.model.ok, true);
+  assert.equal(data.result.model.content, 'Tóm tắt tài liệu mẫu.');
+  assert.equal(gatewayChatCalls.length, 2);
+  assert.equal(gatewayChatCalls[0].tools, undefined, 'the prompt-stuffed RAG path offers no tools');
+  const nudge = gatewayChatCalls[1].messages.at(-1);
+  assert.equal(nudge.role, 'system');
+  assert.match(nudge.content, /Lượt này không có tool nào/);
+  const models = data.result.steps.filter((step) => step.type === 'model');
+  assert.equal(models[0].note, 'tool_call_without_tools');
+
+  // Still asking for a tool after the nudge: a clear "no tools in this mode" error, not "empty reply".
+  mcpResult = fixtureHit;
+  gatewayScript = [
+    { tool: 'rag-search_knowledge_base', args: {} },
+    { tool: 'rag-search_knowledge_base', args: {} },
+  ];
+  const again = await postJson('/poc/api/run', { caseId: 'TC-004', includeModel: true });
+  assert.equal(again.data.result.verdict, 'error');
+  assert.equal(again.data.result.error, 'Model yêu cầu gọi tool nhưng chế độ hiện tại không cung cấp tool.');
 });

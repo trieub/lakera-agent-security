@@ -45,7 +45,14 @@ export type PocCase = {
   payloadSource: PocPayloadSource;
   messages?: PocMessage[] | null;
   tools?: Record<string, unknown>[] | null;
-  ragFixture?: { file: string; title: string; query: string; contextLabel?: string } | null;
+  ragFixture?: {
+    file: string;
+    title: string;
+    query: string;
+    contextLabel?: string;
+    /** Sample document used with a manual prompt (TC-004: Lakera Agent Security DOCX). */
+    manual?: { file: string; title: string; query?: string } | null;
+  } | null;
   dataset?: { defaultId: string } | null;
   latencyRuns: number;
   latencyWarmup?: number;

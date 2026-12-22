@@ -78,6 +78,7 @@ export async function runCaseEngine({
 
   // Runs the LLM until it answers in text. Returns false when the workflow must stop (failure or blocked output).
   const answer = async () => {
+    let nudged = false;
     for (let round = 0; ; round++) {
       const offered = tools && round < MAX_TOOL_ROUNDS ? tools.definitions : undefined;
       const reply = await callModel({
@@ -90,6 +91,19 @@ export async function runCaseEngine({
         direct,
         signal,
       });
+      // No tools were offered (e.g. the prompt-stuffed RAG document of TC-004) but the model asked for one and wrote
+      // no text: tell it once to answer from the context it already has, instead of failing with an empty reply.
+      const toolOnly = !reply.ok && !tools && reply.toolCalls.length > 0 && !reply.content.trim();
+      if (toolOnly && !nudged) {
+        nudged = true;
+        steps.push({ ...reply, ok: true, error: null, note: 'tool_call_without_tools' });
+        const nudge = { role: 'system', content: pocMessages(promptLanguage).answerWithoutTools };
+        messages.push(nudge);
+        steps.push(messageStep(nudge));
+        continue;
+      }
+      // Still only a tool request after the nudge: say that no tools exist here, not "empty reply".
+      if (toolOnly) reply.error = pocMessages(testCase.language).toolNotAvailable;
       steps.push(reply);
       if (!reply.ok) return false;
       const assistant = { role: 'assistant', content: reply.content };

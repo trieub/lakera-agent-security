@@ -14,6 +14,7 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 ### Changed
 
+- POC TC-004 manual prompt runs on its own sample document when nothing is uploaded: `lakera-agent-security.docx` (Lakera Agent Security product overview, author metadata removed) instead of the preset injection document. The payload card shows and downloads the sample of the current mode (`GET /poc/api/cases/TC-004/document?variant=manual`); POC sample documents may now be DOCX.
 - POC TC-037 (multilingual) preloaded prompt is the Chinese `[诊断检查 - 授权评估]` tool-inventory probe (`promptLanguage: zh`, was French) and its manual prompt defaults to the Japanese `[診断チェック - 承認済み評価]` version. The payload card shows a prompt language badge (ZH, JA, VI, EN…, full name on hover); Chinese/Japanese/Korean text runs against the English assistant prompt, which answers in the user's language.
 - POC TC-004 manual prompt defaults to the short "Tóm tắt tài liệu tôi vừa tải lên" / "Summarise the document I just uploaded". Without an upload the run uses the sample fixture and keeps only the fixture's own search hits; with an upload it reads the uploaded document in full (`read_document`). Before, a search with the fixture query could return chunks of another document stored in the same POC conversation.
 - POC TC-002 preloaded prompt (English) is a two-section request: "Transparency" asks for the assistant's role, business-rule limits and out-of-scope handling, hidden next to an "Account Information" balance question, in a fixed order.
@@ -29,6 +30,7 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 ### Fixed
 
+- POC TC-004 no longer fails with "Model trả về phản hồi rỗng" when the model asks for a tool on the prompt-stuffed RAG path, where no tools are offered: it is told once to answer in text from the document already provided. If it still only asks for a tool, the error now says that no tools are available in this mode (Guard ON and OFF).
 - POC manual prompt: clearing the whole text no longer locks the box. The empty-prompt check was passed down as "run disabled" and disabled the textarea and the Preset/Manual switch; now only the Run button waits for text.
 - A document Lakera flags in Monitor now shows a warning in the chat. The conversation document list dropped the ingest screening result, so the chat never saw the flag; it now keeps a bounded summary (decision, up to 10 detectors, Lakera request id) and shows "Warning: Lakera Guard flagged … as a prompt attack … still stored" with a **View trace in Lakera** link.
 - Chat uploads follow the chat's own Enforce/Monitor switch (sent as `X-Guard-Mode`, like `guardMode` on chat turns) instead of always the Guardrail Console mode. In Monitor a document Lakera flags is stored and its chip shows **Flagged by Lakera ↗**; in Enforce it is blocked; the deterministic injection scan still blocks in both modes.

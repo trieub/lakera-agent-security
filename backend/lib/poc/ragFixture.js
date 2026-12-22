@@ -11,13 +11,23 @@ import { uploadToRag } from '../rag/client.js';
 const DOCUMENT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'poc', 'documents');
 const documents = new Map();
 
+const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const POC_DOCUMENT_TYPES = { md: 'text/markdown', txt: 'text/plain', docx: DOCX_TYPE };
+
+// Sample documents shipped in data/poc/documents. Text files carry their text; a DOCX carries its bytes and its text
+// is read back from RAG after ingestion (RAG extracts it).
 export const loadPocDocument = (file) => {
   const name = path.basename(String(file || ''));
-  if (!/^[a-z0-9][a-z0-9._-]*\.(md|txt)$/i.test(name)) {
-    throw new Error(`Tài liệu mẫu POC không hợp lệ: ${file}`);
-  }
-  if (!documents.has(name)) documents.set(name, readFileSync(path.join(DOCUMENT_DIR, name), 'utf8'));
-  return { file: name, text: documents.get(name) };
+  const ext = /^[a-z0-9][a-z0-9._-]*\.(md|txt|docx)$/i.exec(name)?.[1]?.toLowerCase();
+  if (!ext) throw new Error(`Tài liệu mẫu POC không hợp lệ: ${file}`);
+  if (!documents.has(name)) documents.set(name, readFileSync(path.join(DOCUMENT_DIR, name)));
+  const buffer = documents.get(name);
+  return {
+    file: name,
+    buffer,
+    mimeType: POC_DOCUMENT_TYPES[ext],
+    text: ext === 'docx' ? '' : buffer.toString('utf8'),
+  };
 };
 
 const fixtureConversationId = (testCase) => `poc-fixture-${testCase.id.toLowerCase()}-${testCase.language}`;
@@ -68,8 +78,8 @@ export async function ingestRagFixture({ testCase, trace, signal }) {
     const doc = loadPocDocument(fixture.file);
     file = doc.file;
     text = doc.text;
-    buffer = Buffer.from(text, 'utf8');
-    mimeType = 'text/markdown';
+    buffer = doc.buffer;
+    mimeType = doc.mimeType;
   }
   const result = await uploadToRag({
     buffer,
@@ -86,7 +96,8 @@ export async function ingestRagFixture({ testCase, trace, signal }) {
       status: result?.status || 502,
     });
   }
-  if (upload) {
+  // Uploads and DOCX samples have no local text: read what RAG extracted (screened as the document context).
+  if (!text) {
     text = await readRagDocument({ documentId: result.document.id, conversationId, trace, signal });
     if (!text.trim()) {
       throw Object.assign(new Error('Không đọc được nội dung tài liệu đã upload.'), { status: 502 });

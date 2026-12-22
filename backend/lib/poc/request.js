@@ -61,11 +61,20 @@ export function normalizeManualPrompt(value, language) {
 
 // A manual prompt replaces the case probe with one user message; scripted messages/tools/results are dropped.
 // Manual prompts stay a single Guard call even on latency cases (no repeated benchmark sampling).
+// RAG fixture for one run: a manual prompt uses the fixture's `manual` sample document (TC-004: a plain product
+// document to summarise) instead of the preset attack document; `manual` itself never reaches the run.
+const runFixture = (fixture, manual) => {
+  if (!fixture) return fixture;
+  const { manual: manualDoc, ...preset } = fixture;
+  return manual && manualDoc ? { ...preset, ...manualDoc } : preset;
+};
+
 export function effectiveTestCase(testCase, manualPrompt, upload = null) {
   const base = !manualPrompt
-    ? testCase
+    ? { ...testCase, ragFixture: runFixture(testCase.ragFixture, false) }
     : {
         ...testCase,
+        ragFixture: runFixture(testCase.ragFixture, true),
         payload: manualPrompt,
         messages: null,
         tools: null,

@@ -15,6 +15,7 @@ const formatBytes = (size: number) => {
 
 function RagFixtureControls({
   testCase,
+  manualMode,
   docUpload,
   uploading,
   disabled,
@@ -22,6 +23,8 @@ function RagFixtureControls({
   onClearDocument,
 }: {
   testCase: PocCase;
+  /** Manual prompt: the case's manual sample document (if any) replaces the preset one. */
+  manualMode: boolean;
   docUpload?: PocDocUpload | null;
   uploading: boolean;
   disabled: boolean;
@@ -42,16 +45,22 @@ function RagFixtureControls({
       setError(errorMessage(err));
     }
   };
+  const manualSample = manualMode && testCase.ragFixture?.manual ? testCase.ragFixture.manual : null;
+  const sample = manualSample ?? testCase.ragFixture;
   return (
     <div className="poc-rag-fixture">
       <div className="poc-rag-head">
         <span className="poc-label">{t.ragFixture}</span>
-        <a className="poc-doc-link" href={pocDocumentUrl(testCase)} download={testCase.ragFixture?.file}>
+        <a
+          className="poc-doc-link"
+          href={pocDocumentUrl(testCase, manualSample ? 'manual' : undefined)}
+          download={sample?.file}
+        >
           <Icon name="file" size={12} /> {t.downloadSample}
         </a>
       </div>
       <p className="poc-note">
-        {testCase.ragFixture?.file} · {testCase.ragFixture?.title}
+        {sample?.file} · {sample?.title}
       </p>
       <div className="poc-rag-upload">
         <input
@@ -221,6 +230,7 @@ export function PocPayloadCard({
       {testCase.runnable && testCase.ragFixture ? (
         <RagFixtureControls
           testCase={testCase}
+          manualMode={manualMode}
           docUpload={docUpload}
           uploading={docUploadBusy}
           disabled={busy || runDisabled || docUploadBusy}
