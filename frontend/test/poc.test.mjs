@@ -16,6 +16,7 @@ const pocApi = skip ? null : await import('../src/lib/pocApi.ts');
 const chatContent = skip ? null : await import('../src/lib/chatContent.ts');
 const chatText = skip ? null : await import('../src/lib/chatText.ts');
 const language = skip ? null : await import('../src/lib/language.ts');
+const lakera = skip ? null : await import('../src/lib/lakera.ts');
 
 const makeCase = (id, extra = {}) => ({
   id,
@@ -845,4 +846,16 @@ test('manual prompt box defaults to the case manualPrompt and never overwrites u
   assert.equal(manual.defaultManualText(plain), 'preset payload');
   assert.equal(manual.defaultManualText(plain, 'preset payload'), 'preset payload');
   assert.equal(manual.defaultManualText(plain, 'edited'), 'edited');
+});
+
+test('lakeraRequestUrl links a flagged request to the Lakera dashboard and rejects junk ids', { skip }, () => {
+  assert.equal(
+    lakera.lakeraRequestUrl('01a2994a-6058-7dfe-87a2-111a9b8ed2f0'),
+    'https://platform.lakera.ai/dashboard/requests/01a2994a-6058-7dfe-87a2-111a9b8ed2f0'
+  );
+  assert.equal(lakera.lakeraRequestUrl(null), null);
+  assert.equal(lakera.lakeraRequestUrl(''), null);
+  assert.equal(lakera.lakeraRequestUrl('../../evil?x=1'), null);
+  assert.equal(chatText.CHAT_TEXT.vi.lakeraTrace, 'Xem trace trên Lakera ↗');
+  assert.equal(chatText.CHAT_TEXT.en.lakeraTrace, 'View trace in Lakera ↗');
 });

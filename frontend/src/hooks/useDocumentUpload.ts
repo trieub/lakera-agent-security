@@ -1,6 +1,6 @@
 // Reusable document upload lifecycle for the chat (upload queue, progress, drag-and-drop, delete, cleanup).
 import { useCallback, useEffect, useRef, useState, type DragEvent, type MutableRefObject } from 'react';
-import type { ChatDocument, DemoSession } from '../types/chat';
+import type { ChatDocument, DemoSession, GuardMode } from '../types/chat';
 import { api, isSessionExpired, uploadDocument } from '../lib/api';
 import { MAX_UPLOAD_BYTES, uploadProgressLabel } from '../lib/chatConfig';
 import type { UiLanguage } from '../lib/language';
@@ -10,6 +10,7 @@ type UseDocumentUploadOptions = {
   conversationIdRef: MutableRefObject<string>;
   sessionRef: MutableRefObject<DemoSession | null>;
   language: UiLanguage;
+  guardMode?: GuardMode;
   disabled?: boolean;
   onStart?: () => void;
   onSessionExpired: () => void;
@@ -19,6 +20,7 @@ export function useDocumentUpload({
   conversationIdRef,
   sessionRef,
   language,
+  guardMode,
   disabled = false,
   onStart,
   onSessionExpired,
@@ -27,15 +29,17 @@ export function useDocumentUpload({
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
   const [uploadError, setUploadError] = useState('');
+  // Lakera request id of the last failed upload (Lakera flagged the document): shown as a dashboard link.
+  const [uploadErrorRequestId, setUploadErrorRequestId] = useState<string | null>(null);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const uploadAbortRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepthRef = useRef(0);
-  const optionsRef = useRef({ disabled, onStart, onSessionExpired, language });
+  const optionsRef = useRef({ disabled, onStart, onSessionExpired, language, guardMode });
   useEffect(() => {
-    optionsRef.current = { disabled, onStart, onSessionExpired, language };
-  }, [disabled, onStart, onSessionExpired, language]);
+    optionsRef.current = { disabled, onStart, onSessionExpired, language, guardMode };
+  }, [disabled, onStart, onSessionExpired, language, guardMode]);
 
   const resetUploadState = useCallback(() => {
     uploadAbortRef.current?.abort();
@@ -44,6 +48,7 @@ export function useDocumentUpload({
     setUploading(false);
     setUploadStatus('');
     setUploadError('');
+    setUploadErrorRequestId(null);
     setUploadPct(null);
     setDragging(false);
   }, []);
@@ -53,6 +58,7 @@ export function useDocumentUpload({
       const files = Array.from(fileList);
       if (!files.length) return;
       setUploadError('');
+      setUploadErrorRequestId(null);
       setUploadPct(null);
       optionsRef.current.onStart?.();
       uploadAbortRef.current?.abort();
@@ -73,6 +79,7 @@ export function useDocumentUpload({
               conversationId: conversationIdRef.current,
               file,
               token: sessionRef.current?.token,
+              guardMode: optionsRef.current.guardMode,
               signal: ctrl.signal,
               onProgress: (p) => {
                 setUploadStatus(`"${file.name}": ${uploadProgressLabel(p, optionsRef.current.language)}`);
@@ -91,6 +98,7 @@ export function useDocumentUpload({
               return;
             }
             setUploadError(tx.uploadFailed(file.name, (err as Error).message));
+            setUploadErrorRequestId((err as { requestId?: string }).requestId || null);
           }
         }
       } finally {
@@ -161,6 +169,7 @@ export function useDocumentUpload({
     uploading,
     uploadStatus,
     uploadError,
+    uploadErrorRequestId,
     uploadPct,
     dragging,
     fileInputRef,

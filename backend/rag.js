@@ -242,6 +242,8 @@ async function handleUpload(req, res) {
       trusted: pocFixture,
       pocFixture,
       traceId,
+      // Chat-local Enforce/Monitor forwarded by the backend (callers holding a write token); else Console policy.
+      guardMode: ['enforce', 'monitor'].includes(req.headers['x-guard-mode']) ? req.headers['x-guard-mode'] : null,
       span: trace.root,
       signal: ctrl.signal,
       onProgress: (p) => write({ progress: p }),
@@ -258,6 +260,7 @@ async function handleUpload(req, res) {
       code: err.code || 'error',
       status,
       traceId,
+      ...(err.requestId ? { requestId: err.requestId } : {}),
     });
   }
   res.end();

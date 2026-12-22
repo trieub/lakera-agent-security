@@ -90,6 +90,9 @@ type ChatText = {
   fileTooLarge: (name: string) => string;
   uploadingFile: (name: string) => string;
   uploadFailed: (name: string, message: string) => string;
+  lakeraTrace: string;
+  docFlaggedShort: string;
+  docFlagged: (detectors: string[]) => string;
   deleteFailed: (name: string, message: string) => string;
   uploadExtract: string;
   uploadScreen: (done: string, total: string) => string;
@@ -228,6 +231,10 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     fileTooLarge: (name) => `"${name}" vượt quá 5 MB — vui lòng chọn tệp nhỏ hơn.`,
     uploadingFile: (name) => `Đang tải "${name}"…`,
     uploadFailed: (name, message) => `Không tải được "${name}": ${message}`,
+    lakeraTrace: 'Xem trace trên Lakera ↗',
+    docFlaggedShort: 'Lakera gắn cờ ↗',
+    docFlagged: (detectors) =>
+      `Lakera Guard gắn cờ tài liệu (Monitor, vẫn nạp)${detectors.length ? `: ${detectors.join(', ')}` : ''}`,
     deleteFailed: (name, message) => `Không xoá được "${name}": ${message}`,
     uploadExtract: 'Đang đọc tài liệu…',
     uploadScreen: (done, total) => `Đang kiểm duyệt an toàn${total ? ` (${done}/${total})` : ''}…`,
@@ -326,6 +333,10 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     fileTooLarge: (name) => `"${name}" exceeds 5 MB — please choose a smaller file.`,
     uploadingFile: (name) => `Uploading "${name}"…`,
     uploadFailed: (name, message) => `Could not upload "${name}": ${message}`,
+    lakeraTrace: 'View trace in Lakera ↗',
+    docFlaggedShort: 'Flagged by Lakera ↗',
+    docFlagged: (detectors) =>
+      `Lakera Guard flagged this document (Monitor, still stored)${detectors.length ? `: ${detectors.join(', ')}` : ''}`,
     deleteFailed: (name, message) => `Could not delete "${name}": ${message}`,
     uploadExtract: 'Reading document…',
     uploadScreen: (done, total) => `Checking safety${total ? ` (${done}/${total})` : ''}…`,

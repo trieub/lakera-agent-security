@@ -8,6 +8,7 @@ import { shortTrace } from '../lib/links';
 import { CHAT_TEXT } from '../lib/chatText';
 import { dayLabel, formatTime, guardText, shortName, toolSourceLabel } from '../lib/chatContent';
 import type { ChatMessage, ChatStep, DemoSession, Feedback } from '../types/chat';
+import { lakeraRequestUrl } from '../lib/lakera';
 
 export function DaySeparator({ ts }: { ts?: string | null }) {
   const { language } = useUiLanguage();
@@ -148,6 +149,17 @@ export const MessageRow = memo(function MessageRow({
             >
               <Icon name="shield" size={13} />
               <span>{guardText(m.guard, language)}</span>
+              {(m.guard.blocked || m.guard.flagged) && lakeraRequestUrl(m.guard.requestId) && (
+                <a
+                  className="chat-lakera-link"
+                  href={lakeraRequestUrl(m.guard.requestId) ?? undefined}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`Lakera request ${m.guard.requestId}`}
+                >
+                  {tx.lakeraTrace}
+                </a>
+              )}
             </div>
           )}
           {m.scope?.blocked && (

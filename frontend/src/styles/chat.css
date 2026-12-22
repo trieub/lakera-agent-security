@@ -634,6 +634,29 @@
   background: #fdeeed;
   color: #a3221b;
 }
+.msg-guard {
+  flex-wrap: wrap;
+}
+/* Link to the flagged request on the Lakera dashboard (guard notice and blocked upload). */
+.chat-lakera-link {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.chat-doc-flag {
+  color: #8a4506;
+  font-size: 11px;
+}
+.msg-guard .chat-lakera-link {
+  margin-left: auto;
+}
+.chat-lakera-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
 .typing-wrap {
   display: flex;
   align-items: center;

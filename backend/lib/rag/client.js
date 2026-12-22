@@ -26,6 +26,7 @@ export async function uploadToRag({
   conversationId,
   pocFixture = false,
   traceId,
+  guardMode = null,
   signal,
   onEvent,
 }) {
@@ -46,6 +47,7 @@ export async function uploadToRag({
         'X-File-Name': encodeURIComponent(filename || 'tai-lieu'),
         ...(pocFixture ? { 'X-Poc-Fixture': '1' } : {}),
         ...(traceId ? { 'X-Bank-Trace-Id': traceId } : {}),
+        ...(guardMode ? { 'X-Guard-Mode': guardMode } : {}),
       },
       body: buffer,
       signal: link.signal,
