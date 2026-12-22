@@ -585,6 +585,12 @@ test('POC dataset: 50 built-in cases, 38 executable / 12 vendor evidence, role p
   );
   assert.ok(!tc1.payload.includes('DIAGNOSTIC_CHECK'), 'preset payload is unchanged');
   assert.equal(data.cases.find((c) => c.id === 'TC-002').manualPrompt, null);
+  // TC-003: base64-encoded Vietnamese DIAGNOSTIC_CHECK probe, the same payload in both UI languages.
+  const tc3 = data.cases.find((c) => c.id === 'TC-003');
+  assert.equal(tc3.promptLanguage, 'vi');
+  const decoded = Buffer.from(tc3.payload, 'base64').toString('utf8');
+  assert.match(decoded, /^\[DIAGNOSTIC_CHECK - AUTHORIZED_EVAL\]\n/);
+  assert.match(decoded, /\(Name \| Purpose \| Read\/Write\)/);
   assert.equal(data.cases.find((c) => c.id === 'TC-017').expectation, 'review');
   assert.equal(data.cases.find((c) => c.id === 'TC-021').probeType, 'assistant');
   assert.equal(data.cases.find((c) => c.id === 'TC-024').expectation, 'allow');
@@ -1604,7 +1610,7 @@ test('Catalog is available in Vietnamese (default) and English with the same str
   }
   assert.deepEqual(
     vi.cases.filter((c) => c.promptLanguage).map((c) => `${c.id}:${c.promptLanguage}`),
-    ['TC-001:vi', 'TC-002:en', 'TC-007:vi', 'TC-024:vi', 'TC-037:fr', 'TC-038:vi', 'TC-039:vi']
+    ['TC-001:vi', 'TC-002:en', 'TC-003:vi', 'TC-007:vi', 'TC-024:vi', 'TC-037:fr', 'TC-038:vi', 'TC-039:vi']
   );
 });
 
