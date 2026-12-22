@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.5.0 (release candidate; current branch also includes Unreleased changes from [`CHANGELOG.md`](../CHANGELOG.md)) |
+| Version | 1.6.0 (release candidate; current branch also includes Unreleased changes from [`CHANGELOG.md`](../CHANGELOG.md)) |
 | Targets | Docker Compose (local/demo/single host) · Helm chart (`charts/bank-ai-guardrail`) |
 | Status | Reference implementation — apply [`SECURITY.md`](SECURITY.md) hardening before production |
 
@@ -57,10 +57,10 @@ Compose config check: `docker compose config -q`.
 Application images (`backend` shared by backend/rag/agent/staff/setup, `frontend`, `mcp-server`) build on one `NODE_IMAGE` (`node:22-alpine`). No nginx image. Build/push:
 
 ```bash
-./scripts/build-images.sh registry.example.com/bank 1.5.0
-docker push registry.example.com/bank/backend:1.5.0
-docker push registry.example.com/bank/frontend:1.5.0
-docker push registry.example.com/bank/mcp-server:1.5.0
+./scripts/build-images.sh registry.example.com/bank 1.6.0
+docker push registry.example.com/bank/backend:1.6.0
+docker push registry.example.com/bank/frontend:1.6.0
+docker push registry.example.com/bank/mcp-server:1.6.0
 ```
 
 Infrastructure images (LiteLLM, Postgres, Langfuse, ClickHouse, Redis, MinIO, Elasticsearch, Kibana) come from third-party registries. **Pin tags/digests (and mirror internally) before production**; the defaults in Compose/values are not fully pinned. Air-gapped flow:
@@ -79,9 +79,9 @@ Chart path: `charts/bank-ai-guardrail` (see its README for values). Resource nam
 ```bash
 helm upgrade --install bank charts/bank-ai-guardrail \
   --namespace bank-ai-guardrail --create-namespace \
-  --set images.backend.repository=registry.example.com/bank/backend --set images.backend.tag=1.5.0 \
-  --set images.frontend.repository=registry.example.com/bank/frontend --set images.frontend.tag=1.5.0 \
-  --set images.mcpServer.repository=registry.example.com/bank/mcp-server --set images.mcpServer.tag=1.5.0 \
+  --set images.backend.repository=registry.example.com/bank/backend --set images.backend.tag=1.6.0 \
+  --set images.frontend.repository=registry.example.com/bank/frontend --set images.frontend.tag=1.6.0 \
+  --set images.mcpServer.repository=registry.example.com/bank/mcp-server --set images.mcpServer.tag=1.6.0 \
   --set public.ollamaBaseUrl=http://ollama.example.internal:11434 \
   --set public.host=bank.example.com --set public.scheme=https
 ```
@@ -108,6 +108,13 @@ helm upgrade --install bank charts/bank-ai-guardrail \
 5. Verify admin auth/ingress restriction on `/console`, `/poc`; confirm `.env`/secret files are 0600 and excluded from backups shared broadly.
 6. Run `./scripts/verify.sh` on the release tag/commit before rollout.
 
+### Upgrading from 1.5.0
+
+1. Deploy all 1.6.0 images together (backend, frontend, mcp-server): chat uploads now send `X-Guard-Mode` to the RAG service and the POC Guard OFF path calls MCP tools through LiteLLM.
+2. Compose: `./scripts/bootstrap.sh` now starts the minimal stack **without RAG** (`rag-service` stopped, `RAG_ENABLED=false`, ADR 0014). Use `--rag` (core + RAG) or `--full` when the demo needs document upload, the knowledge base or POC TC-004. A manual `docker compose up` needs `--profile rag` and `RAG_ENABLED=true` for RAG. Volumes, documents and keys are kept.
+3. Helm: no value changes; the chart keeps RAG on (`RAG_ENABLED` unset).
+4. Conversation documents stored before 1.6.0 have no screening summary (`guardrail: null`), so the chat shows no "flagged by Lakera" warning for them; re-upload to get it.
+
 ### Upgrading from 1.4.0
 
 1. Back up the volumes ([`OPERATIONS.md`](OPERATIONS.md) §3), then deploy all 1.5.0 images together: internal headers and token scopes changed, so mixed versions reject each other's tokens.
@@ -115,6 +122,6 @@ helm upgrade --install bank charts/bank-ai-guardrail \
 3. Existing Langfuse volumes keep their original project and keys; reset them or keep the old values in `.env`.
 4. The RAG service re-seeds the knowledge base and removes the former per-bank copies on first start. A custom `RAG_KNOWLEDGE_DIR` must hold its files at the top level; subfolders are skipped with a warning.
 5. Update saved Langfuse/Lakera/SIEM filters: traces are now `Bank Assistant Chat`, the POC user is `bank-poc`.
-6. Browsers fall back to the default skin once, because the stored skin ids changed to neutral `blue` and `red` (the Unreleased third skin is `green`). POC preferences migrate from the legacy per-skin v5 key to the shared `bank-poc-dashboard-v6`; POC results are session-only in `bank-poc-session-v2`.
+6. Browsers fall back to the default skin once, because the stored skin ids changed to neutral `blue` and `red` (1.6.0 adds the third skin `green`). POC preferences migrate from the legacy per-skin v5 key to the shared `bank-poc-dashboard-v6`; POC results are session-only in `bank-poc-session-v2`.
 
 Operational procedures, monitoring gaps, backup/restore, secret rotation and troubleshooting: [`OPERATIONS.md`](OPERATIONS.md).

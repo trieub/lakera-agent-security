@@ -17,6 +17,7 @@ import {
 import type { PocCase, PocDatasetSampleResult, PocManualEntry, PocMode, PocResultMap, PocStep } from '../types/poc';
 import { PocSensitivePrompt } from './PocSensitivePrompt';
 import { PocPlatformCard } from './PocPlatformCard';
+import { LAKERA_REQUESTS_URL } from '../lib/lakera';
 
 type TuningFocus = {
   sample: PocDatasetSampleResult;
@@ -35,7 +36,7 @@ type Props = {
   focusSample?: TuningFocus | null;
 };
 
-const REQUESTS_URL = 'https://platform.lakera.ai/dashboard/requests/';
+const REQUESTS_URL = LAKERA_REQUESTS_URL;
 const MAX_REPORT_ITEMS = 50;
 
 const toItem = (

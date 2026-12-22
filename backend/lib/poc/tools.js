@@ -6,7 +6,7 @@
 // - Every other case gets the tools of a chat guest through the LiteLLM MCP Gateway (public data + knowledge base).
 import { callMcpTool, discoverMcpTools } from '../ai/mcpClient.js';
 import { signMcpToken } from '../ai/mcpToken.js';
-import { PRESCREENED_SERVERS } from '../chat/pipeline.js';
+import { PRESCREENED_SERVERS } from '../ai/mcpServers.js';
 import { chatContextCustomer, usesChatContext } from './chatContext.js';
 import { pocMessages } from './language.js';
 import { modelLanguage } from './modelLanguage.js';

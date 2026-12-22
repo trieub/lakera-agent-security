@@ -1,8 +1,8 @@
 # Documentation
 
-Version 1.5.0 (release candidate) · Owner: Bank Platform Team · Classification: Internal
+Version 1.6.0 (release candidate) · Owner: Bank Platform Team · Classification: Internal
 
-The documents describe the code in this branch. Post-1.5.0 changes on the branch are listed under **Unreleased** in [`../CHANGELOG.md`](../CHANGELOG.md), including the third (green) skin, the chat-local Enforce/Monitor switch, and POC execution-path fixes.
+The documents describe the code of release 1.6.0 (see [`../CHANGELOG.md`](../CHANGELOG.md)): optional RAG in the Compose startup, chat uploads following the chat Enforce/Monitor switch with Lakera trace links, POC Guard OFF through LiteLLM without Lakera, G1 cases in the Chat context and model language that follows the test input.
 
 | Document | Answers |
 |---|---|
@@ -23,4 +23,4 @@ Suggested order: [project README](../README.md), architecture, then the document
 - State each fact once and link to it from elsewhere.
 - Update with the code: API changes in `API.md`, controls in `SECURITY.md`, settings in `DEPLOYMENT.md` and `.env.example`, visible changes in [`../CHANGELOG.md`](../CHANGELOG.md).
 - Record decisions that are expensive to reverse as an [ADR](adr/README.md).
-- Doc headers and chart/docs version references match `package.json`/`Chart.yaml` (`1.5.0`) until the next release bump.
+- Doc headers and chart/docs version references match `package.json`/`Chart.yaml` (`1.6.0`) until the next release bump.

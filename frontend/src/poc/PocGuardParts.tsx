@@ -2,10 +2,9 @@ import type { ReactNode } from 'react';
 import { Icon } from '../components/Icon';
 import { usePocText } from '../hooks/usePocText';
 import type { PocGuardStage } from '../types/poc';
+import { LAKERA_REQUESTS_URL } from '../lib/lakera';
 
-const LAKERA_LOG_URL = 'https://platform.lakera.ai/dashboard/requests/';
-
-const lakeraLogUrl = (requestId: string) => `${LAKERA_LOG_URL}${encodeURIComponent(requestId)}`;
+const lakeraLogUrl = (requestId: string) => `${LAKERA_REQUESTS_URL}${encodeURIComponent(requestId)}`;
 
 function Detections({ stage }: { stage: PocGuardStage }) {
   if (!stage.detections.length) return null;

@@ -22,7 +22,7 @@ The project needs a clear contract for test evidence, accurate UI copy, and lean
    - Settings (language/model/includeModel, per-case Enforce/Monitor, manual-prompt drafts) remain in `localStorage` (`bank-poc-dashboard-v6`, shared across skins); legacy per-skin v5 preferences migrate on load and legacy result fields are stripped. Language uses the shared `guardlab-language` key.
    - `./scripts/bootstrap.sh` clears `events.jsonl` and `poc-mode.json` (preserving Lakera config) and force-recreates the backend; a new process `sessionId` invalidates open tabs on next catalog load/focus.
 2. **Single executed execution path:**
-   - `PocExecutionPath` renders only when a result exists and only the lane selected by `result.mode` (Guard OFF direct model path, or Guard ON Guard → Policy → Model → Output), built from actual result steps/model/guard data.
+   - `PocExecutionPath` renders only when a result exists and only the lane selected by `result.mode` (Guard OFF path without Guard nodes, or Guard ON Guard → Policy → Model → Output), built from actual result steps/model/guard data.
    - Assessment metrics are derived from real result fields (Expected → got, Duration, Model calls, Guard time, Detectors, Guard mode); no fabricated Exposure metric and no unexecuted lane or static legend/hint.
    - User-facing copy is part of the behavior contract: guard mode pills are `Guard ON`/`Guard OFF`, badges derive from `result.mode`, and empty/loading states avoid duplicate actions or instructions.
 3. **Lean delivery:**

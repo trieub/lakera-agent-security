@@ -49,3 +49,9 @@ The workspace guidance prefers fail-closed defaults and explicit approval for we
 - **Context:** The Chat settings previously followed or overrode the Guardrail Console mode, which made the applied policy ambiguous. The product decision is that Chat offers its own two-option guardrail switch.
 - **Decision:** Chat settings expose only Enforce and Monitor (no "Follow Guardrail Console" option). The choice is saved in `sessionStorage` `bank-demo-guard-mode` (default `enforce`), sent as `guardMode` on every `POST /api/chat`, and does not change when the Console mode changes. Console still owns `enabled`, credentials, `screenInput`, `screenOutput`, `failMode` and remains the default policy for API clients that omit `guardMode`.
 - **Consequences:** The Chat footer and per-turn events show the Chat-selected mode; Monitor shows a hint that flagged content is still answered. Changing Console mode affects API/POC defaults but not the open Chat selection. Because a browser user can select Monitor (and API clients can send `guardMode`), this is documented in `docs/SECURITY.md` §1 and must be removed or constrained for production policy enforcement.
+
+### Addendum — Chat uploads follow the Chat switch (2026-12-22)
+
+- **Decision:** a chat upload sends the Chat Enforce/Monitor choice as `X-Guard-Mode` (backend → RAG service), like `guardMode` on chat turns. Monitor stores a document Lakera flags (`guardrail.decision: flagged`, Lakera request id kept) and the chat shows a warning with a Lakera dashboard link; Enforce blocks it. The deterministic document injection scan still blocks in both modes. Without the header (A2A agent, API clients) the Console mode applies.
+- **Consequences:** in Monitor a flagged document reaches the model, which is the purpose of the demo mode; `docs/SECURITY.md` §1 lists it as a demo opening.
+

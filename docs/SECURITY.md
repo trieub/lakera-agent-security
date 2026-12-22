@@ -1,6 +1,6 @@
 # Security
 
-Version 1.5.0 · Classification: Internal, sample data only
+Version 1.6.0 · Classification: Internal, sample data only
 
 **The stack is not hardened for direct public exposure.** This document lists what protects it, what is deliberately open for demos, and what to do before production.
 
@@ -37,7 +37,7 @@ Version 1.5.0 · Classification: Internal, sample data only
 | Gateway | Separate virtual keys for backend and agent; public `ollama/*` models carry a Lakera policy, `bank-chat/*` and `bank-rag/*` models are screened by the owning service |
 | Tools | Customer tools need a token signed for that customer; unknown tools are rejected; tool rounds are limited |
 | RAG | Identity comes from signed tokens, never from headers; zip-bomb and size limits; private documents per conversation |
-| System prompt | Rules against disclosing prompts, keys and internal links. This is an instruction to the model, not a filter: treat the prompt as disclosable |
+| System prompt | Rules against disclosing prompts, keys and internal links. It also lists the app version, default model and AI Gateway (no URLs, hosts or keys) marked never to disclose, which makes a leak visible in POC tests. This is an instruction to the model, not a filter: treat the prompt as disclosable |
 | Restore defaults | Explicit confirmation, JSON only (blocks cross-site forms), recorded as an audit event |
 | Audit | Security events to Elasticsearch without message text, keys or tokens |
 

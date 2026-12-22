@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.5.0 |
+| Version | 1.6.0 |
 | Base URL (browser) | same origin through frontend edge proxy (`http://localhost:8080` default) |
 | Content types | JSON (`application/json`), chat/upload/POC progress NDJSON (`application/x-ndjson`), A2A SSE (`text/event-stream`) |
 

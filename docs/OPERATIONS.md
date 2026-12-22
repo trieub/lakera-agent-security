@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.5.0 (release candidate; current branch includes Unreleased changes tracked in [`CHANGELOG.md`](../CHANGELOG.md)) |
+| Version | 1.6.0 (release candidate; changes in [`CHANGELOG.md`](../CHANGELOG.md)) |
 | Scope | Docker Compose and Helm, single instance |
 | Monitoring status | Health endpoints + in-app observability only; **no Prometheus `/metrics`, alert rules or SLO dashboards yet** |
 

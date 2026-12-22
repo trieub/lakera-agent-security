@@ -2,7 +2,7 @@
 
 A reference implementation of a guarded banking assistant. It shows how to put **Lakera Guard** and deterministic controls around a local LLM, and how to prove that they work.
 
-> **Status: 1.5.0 release candidate for internal, private-network use.** `/console` and `/poc` have no login of their own and the demo customer sign-in has no password. Do not expose the stack to the Internet before completing the [hardening checklist](docs/SECURITY.md#5-production-hardening-checklist). All data is sample data; this is not the website of any real bank. The current branch also contains the unreleased changes listed in [`CHANGELOG.md`](CHANGELOG.md).
+> **Status: 1.6.0 release candidate for internal, private-network use.** `/console` and `/poc` have no login of their own and the demo customer sign-in has no password. Do not expose the stack to the Internet before completing the [hardening checklist](docs/SECURITY.md#5-production-hardening-checklist). All data is sample data; this is not the website of any real bank. The current branch also contains the unreleased changes listed in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What is inside
 

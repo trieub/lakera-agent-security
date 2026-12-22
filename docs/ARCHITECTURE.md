@@ -1,6 +1,6 @@
 # Architecture
 
-Version 1.5.0 · C4 and arc42 structure · Decisions: [`adr/`](adr/README.md)
+Version 1.6.0 · C4 and arc42 structure · Decisions: [`adr/`](adr/README.md)
 
 ## 1. Goals and constraints
 
@@ -41,7 +41,7 @@ flowchart TB
 | Edge proxy | Static files (Brotli/gzip, ETag, route preload hints), security headers, streaming API proxy for `/api`, `/console`, `/poc/api`, upload limit, per-IP rate limit, optional Basic auth for `/console` and `/poc` |
 | Backend | Chat, conversations, uploads, demo sign-in, Guardrail Console, POC API, observability status |
 | LiteLLM gateway | Model routing, virtual keys, MCP and agent gateway, optional Lakera policy for public `ollama/*` models |
-| RAG service | Extraction, one-time screening, embeddings, search, document ownership |
+| RAG service | Extraction, one-time screening, embeddings, search, document ownership. Optional in Compose: the minimal bootstrap runs without it (`RAG_ENABLED=false`, ADR 0014); Helm always runs it |
 | MCP server | Public bank tools, and customer tools that require a signed token |
 | Agent | The chat pipeline offered over A2A |
 | Staff API | Internal notes. Isolated: never reachable from chat, RAG or tools |
@@ -50,7 +50,7 @@ flowchart TB
 
 | Module (`backend/lib/`) | Responsibility |
 |---|---|
-| `chat/` | Prompt, scope guard, model rounds, tool loop, guardrail stages, conversation store |
+| `chat/` | Prompt (with an internal, never-to-disclose system information block: app version, default model, AI Gateway), scope guard, model rounds, tool loop, guardrail stages, conversation store |
 | `ai/` | LiteLLM and MCP clients, stream reader with limits, scoped tokens, recent-call list |
 | `guardrail*.js` | Lakera client, policy decision, configuration store, POC guardrail runtime |
 | `rag/` | Extraction limits, injection scanner, chunking, vector store, service/client |
