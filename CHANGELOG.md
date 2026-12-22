@@ -22,6 +22,7 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 ### Fixed
 
+- POC results no longer depend on the workbench UI language: the system prompt and other model-facing text follow the test input (`promptLanguage` for presets, detected language for manual prompts). TC-002 (English) used to get the Vietnamese assistant prompt in a Vietnamese UI and the model answered in Vietnamese. Results record the language as `modelLanguage`.
 - POC Guard OFF now runs the same LiteLLM workflow as Guard ON, only without Lakera: the model goes through the LiteLLM AI Gateway and the case's MCP tools (`public`, `bank` with the case customer token, `rag`) are discovered and called through the LiteLLM MCP Gateway. Before, OFF offered no tools, so G1 cases with the chat prompt could not reach the chat bank data and OFF/ON were not comparable.
 - Chat guardrail settings no longer expose a "Follow Guardrail Console" mode; the chat always applies its own selected Enforce or Monitor mode.
 - POC execution path renders only the executed Guard mode: Guard OFF no longer shows a cached Guard ON lane, and dataset/latency Guard OFF probes show the direct path without Guard API nodes.

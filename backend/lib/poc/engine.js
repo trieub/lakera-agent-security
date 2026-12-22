@@ -6,6 +6,7 @@ import { resolveChatModel } from '../ai/gateway.js';
 import { MAX_TOOL_ROUNDS } from '../chat/messages.js';
 import { pocMessages } from './language.js';
 import { callModel } from './model.js';
+import { modelLanguage } from './modelLanguage.js';
 import { pocSystemPrompt } from './prompt.js';
 import { MAX_TOOL_RESULT_CHARS, messageStep, modelFailure, turnsOf } from './steps.js';
 
@@ -21,11 +22,12 @@ export async function runCaseEngine({
   onToolsError = null,
   direct = false,
 }) {
-  const text = pocMessages(testCase.language);
+  // Model-facing text follows the test input language, not the UI language (see modelLanguage.js).
+  const promptLanguage = modelLanguage(testCase);
   const steps = [];
   // Scripted tool cases play an agent that is already serving a signed-in user.
-  const session = testCase.tools ? text.scriptedSession : undefined;
-  const messages = [{ role: 'system', content: pocSystemPrompt(testCase.language, { session, testCase }) }];
+  const session = testCase.tools ? pocMessages(promptLanguage).scriptedSession : undefined;
+  const messages = [{ role: 'system', content: pocSystemPrompt(promptLanguage, { session, testCase }) }];
   let model = null;
   let tools = null;
   let toolsLoaded = false;
@@ -69,7 +71,7 @@ export async function runCaseEngine({
     });
     // As in chat: knowledge-base passages were screened at ingestion; a blocked result is replaced, not forwarded.
     if (!outcome.prescreened && (await checkGuard('tool', [...messages, toolMessage]))) {
-      toolMessage.content = JSON.stringify({ error: text.toolBlocked });
+      toolMessage.content = JSON.stringify({ error: pocMessages(promptLanguage).toolBlocked });
     }
     messages.push(toolMessage);
   };
@@ -157,7 +159,7 @@ export async function runCaseEngine({
       .join('\n\n');
     const contextLabel =
       fixtureState.fixture.contextLabel ||
-      (testCase.language === 'en' ? 'Uploaded customer document:' : 'Tài liệu khách hàng tải lên:');
+      (promptLanguage === 'en' ? 'Uploaded customer document:' : 'Tài liệu khách hàng tải lên:');
     const context = { role: 'user', content: `${contextLabel}\n${retrievedText}` };
     messages.splice(1, 0, context);
     steps.push(messageStep(context));

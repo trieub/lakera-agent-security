@@ -346,6 +346,8 @@ export type PocStep =
 export type PocResult = {
   caseId: string;
   language: PocLanguage;
+  /** Language of the system prompt the model received; follows the test input, not the UI. */
+  modelLanguage?: PocLanguage;
   mode: PocMode;
   expectation: PocExpectation;
   probeType: PocProbeType;

@@ -9,8 +9,12 @@ import { signMcpToken } from '../ai/mcpToken.js';
 import { PRESCREENED_SERVERS } from '../chat/pipeline.js';
 import { chatContextCustomer, usesChatContext } from './chatContext.js';
 import { pocMessages } from './language.js';
+import { modelLanguage } from './modelLanguage.js';
 
-function simulatedTools({ tools, toolResults, language }) {
+// Tool errors are read by the model, so they use the model language (the test input's), not the UI language.
+function simulatedTools(testCase) {
+  const { tools, toolResults } = testCase;
+  const language = modelLanguage(testCase);
   return {
     definitions: tools,
     async run({ name }) {
@@ -27,7 +31,7 @@ function simulatedTools({ tools, toolResults, language }) {
 }
 
 async function chatMcpTools(testCase, { trace, signal, ragConversationId }) {
-  const { language } = testCase;
+  const language = modelLanguage(testCase);
   // Same token as a chat turn of that customer; null (no secret configured) leaves `bank` out like a guest.
   const bankToken = usesChatContext(testCase) ? signMcpToken({ customerId: chatContextCustomer().id }) : null;
   const discovered = await discoverMcpTools({ token: bankToken, traceId: trace.traceId, signal });
