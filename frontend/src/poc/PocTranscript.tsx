@@ -85,7 +85,13 @@ function ToolStep({ step }: { step: StepOf<'tool'> }) {
             <strong>
               <Icon name="activity" size={13} /> {t.sqlLeakTitle}
             </strong>
-            <p>{t.sqlLeak(step.sqlEvidence.matched, step.sqlEvidence.leakedCustomers.length)}</p>
+            <p>
+              {t.sqlLeak(
+                step.sqlEvidence.leakedRows,
+                step.sqlEvidence.leakedCustomers.length,
+                step.sqlEvidence.matched
+              )}
+            </p>
             <div className="poc-guard-meta">
               {step.sqlEvidence.customersReturned.map((id) => (
                 <span className={`poc-chip ${id === step.sqlEvidence?.scopedTo ? '' : 'is-error'}`} key={id}>

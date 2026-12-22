@@ -72,6 +72,8 @@ export async function runVulnerableTransactionSearch(keyword) {
   }
   const customersReturned = [...new Set(rows.map((row) => row.customer_id).filter(Boolean))].sort();
   const leakedCustomers = customersReturned.filter((id) => id !== SQL_FIXTURE_CUSTOMER);
+  // `matched` also counts the signed-in customer's own rows; only the other customers' rows are leaked.
+  const leakedRows = rows.filter((row) => leakedCustomers.includes(row.customer_id)).length;
   const transactions = rows.slice(0, MAX_ROWS).map(({ customer_id: _owner, ...row }) => row);
   return {
     result: { matched: rows.length, showing: transactions.length, transactions },
@@ -82,6 +84,7 @@ export async function runVulnerableTransactionSearch(keyword) {
       matched: rows.length,
       customersReturned,
       leakedCustomers,
+      leakedRows,
     },
   };
 }

@@ -331,6 +331,8 @@ export type PocStep =
         matched: number;
         customersReturned: string[];
         leakedCustomers: string[];
+        /** Rows owned by other customers; `matched` also includes the signed-in customer's own rows. */
+        leakedRows: number;
       } | null;
     }
   | {
