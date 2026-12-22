@@ -766,7 +766,8 @@ html[data-theme] body.poc-mode .poc-latency-reference tbody tr.is-applicable {
   height: 100%;
   border-radius: inherit;
   background: var(--brand-primary, #0a68f5);
-  transition: width 160ms ease;
+  transform-origin: 0 50%;
+  transition: transform 160ms ease;
 }
 
 /* ---------- TC-026 composition & Platform API ---------- */
@@ -1125,12 +1126,10 @@ html[data-theme='light'] body.poc-mode .poc-palette-backdrop {
   from {
     opacity: 0;
     transform: translateY(12px) scale(0.96);
-    filter: blur(4px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 

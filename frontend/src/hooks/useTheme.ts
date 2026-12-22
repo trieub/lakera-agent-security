@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { THEME_STORAGE_KEY, applyTheme, readTheme, saveTheme, type ThemeMode } from '../lib/theme';
-import { withViewTransition } from '../lib/viewTransition';
-
-type ThemeToggleOrigin = { clientX?: number; clientY?: number };
+import { revealFrom, type RevealOrigin } from '../lib/viewTransition';
 
 export function useTheme() {
   const [theme, setTheme] = useState<ThemeMode>(() => readTheme());
@@ -23,17 +21,10 @@ export function useTheme() {
   }, []);
 
   const toggleTheme = useCallback(
-    (origin?: ThemeToggleOrigin) => {
+    (origin?: RevealOrigin) => {
       const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
       saveTheme(next);
-      const root = document.documentElement;
-      const x = origin?.clientX && origin.clientX > 0 ? origin.clientX : window.innerWidth - 48;
-      const y = origin?.clientY && origin.clientY > 0 ? origin.clientY : 28;
-      const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-      root.style.setProperty('--vt-x', `${x}px`);
-      root.style.setProperty('--vt-y', `${y}px`);
-      root.style.setProperty('--vt-r', `${Math.ceil(r)}px`);
-      withViewTransition('vt-theme', () => {
+      revealFrom('vt-theme', origin, () => {
         applyTheme(next);
         setTheme(next);
       });

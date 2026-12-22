@@ -103,7 +103,26 @@
 
 :root {
   --glide: cubic-bezier(0.22, 1, 0.36, 1);
-  --lift-ease: cubic-bezier(0.34, 1.4, 0.5, 1);
+  /* Same damped spring as --ease-spring in the site and POC. */
+  --lift-ease: linear(
+    0,
+    0.036 3%,
+    0.124 6%,
+    0.284 10%,
+    0.456 14%,
+    0.616 18%,
+    0.75 22%,
+    0.856 26%,
+    0.933 30%,
+    0.994 35%,
+    1.026 40%,
+    1.038 46%,
+    1.035 52%,
+    1.023 60%,
+    1.009 70%,
+    1 82%,
+    1
+  );
 }
 :root,
 [data-theme='light'] {
@@ -352,7 +371,7 @@ code {
     0 8px 20px -12px rgba(0, 0, 0, 0.7);
 }
 .view-thumb.is-ready {
-  transition: transform 0.34s var(--lift-ease);
+  transition: transform 0.5s var(--lift-ease);
 }
 .rail-links {
   display: grid;
@@ -416,15 +435,6 @@ code {
   inset: 0 0 auto;
   z-index: -1;
   pointer-events: none;
-}
-.console-view:not([hidden]) {
-  animation: console-view-in 0.2s var(--glide) both;
-}
-@keyframes console-view-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
 }
 .page-head {
   top: 0;
@@ -835,7 +845,18 @@ input[type='checkbox'] {
   flex: 1 1 0;
   max-width: 22px;
   transform-origin: 50% 100%;
-  animation: grow 0.6s var(--glide) both;
+}
+/* Only calls that were not on screen before: the list refreshes itself and must not replay everything. */
+.event-bars i.is-new {
+  animation: grow 0.6s var(--glide) calc(var(--i, 0) * 12ms) both;
+}
+tr.is-new td {
+  animation: event-new 1.6s ease-out;
+}
+@keyframes event-new {
+  from {
+    background-color: var(--brand-soft);
+  }
 }
 .event-bars i.is-error {
   --tone: var(--idle);
@@ -927,24 +948,9 @@ td code {
   animation: none;
   mix-blend-mode: normal;
 }
+/* Theme and skin both spread from the control that was pressed. */
 .vt-theme::view-transition-new(root) {
   animation: theme-reveal 0.55s cubic-bezier(0.65, 0, 0.35, 1);
-}
-.vt-brand::view-transition-old(root) {
-  animation: console-vt-out 0.16s ease both;
-}
-.vt-brand::view-transition-new(root) {
-  animation: console-vt-in 0.24s var(--glide) both;
-}
-@keyframes console-vt-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes console-vt-in {
-  from {
-    opacity: 0;
-  }
 }
 @keyframes theme-reveal {
   from {
@@ -2505,7 +2511,7 @@ html[data-theme='dark'] .seg-thumb {
 }
 .seg-thumb[data-ready='true'] {
   transition:
-    transform 0.32s var(--lift-ease),
+    transform 0.5s var(--lift-ease),
     width 0.32s var(--glide);
 }
 @keyframes settings-menu-in {

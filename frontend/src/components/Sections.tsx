@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { useBrand } from '../hooks/useBrand';
+import { useIndicator } from '../hooks/useIndicator';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { SITE_TEXT } from '../lib/chatText';
 import { Icon } from './Icon';
@@ -39,6 +40,10 @@ export function Products() {
   const { language } = useUiLanguage();
   const site = SITE_TEXT[language];
   const [tab, setTab] = useState(0);
+  // Which way the shelf moves: new products come in from the side of the tab that was pressed.
+  const [shift, setShift] = useState(0);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const thumb = useIndicator(tabsRef, '[aria-selected="true"]', [tab, data, language]);
   const activeTab = data.productTabs[Math.min(tab, data.productTabs.length - 1)];
   return (
     <section className="section section-products">
@@ -47,7 +52,19 @@ export function Products() {
           <div className="section-head-copy">
             <h2>{site.productsTitle}</h2>
           </div>
-          <div className="tabs" role="tablist" aria-label={site.productGroups}>
+          <div className="tabs" role="tablist" aria-label={site.productGroups} ref={tabsRef}>
+            {thumb ? (
+              <span
+                className="tabs-thumb"
+                aria-hidden="true"
+                data-ready={thumb.ready ? 'true' : 'false'}
+                style={{
+                  transform: `translate(${thumb.left}px, ${thumb.top}px)`,
+                  width: thumb.width,
+                  height: thumb.height,
+                }}
+              />
+            ) : null}
             {data.productTabs.map((t, i) => (
               <button
                 key={i}
@@ -55,16 +72,19 @@ export function Products() {
                 role="tab"
                 aria-selected={i === tab}
                 className={i === tab ? 'active' : ''}
-                onClick={() => setTab(i)}
+                onClick={() => {
+                  setShift(Math.sign(i - tab));
+                  setTab(i);
+                }}
               >
                 {t.label}
               </button>
             ))}
           </div>
         </div>
-        <div className="product-grid" key={tab}>
+        <div className="product-grid" key={tab} style={{ '--shift': shift } as CSSProperties}>
           {activeTab.items.map((p, i) => (
-            <article key={`${tab}-${i}`} className="product-card">
+            <article key={`${tab}-${i}`} className="product-card" style={{ '--i': i } as CSSProperties}>
               <div className={`product-visual ${p.tone}`}>
                 {p.badge && <span className="badge">{p.badge}</span>}
                 {tab === 0 ? (
@@ -172,38 +192,40 @@ export function AppBanner() {
             </a>
           </div>
         </div>
-        <div className="phone" aria-hidden="true">
-          <div className="phone-screen">
-            <div className="ps-status">
-              <span>9:41</span>
-              <span className="ps-status-icons">
+        <div className="phone-stage" aria-hidden="true">
+          <div className="phone">
+            <div className="phone-screen">
+              <div className="ps-status">
+                <span>9:41</span>
+                <span className="ps-status-icons">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </div>
+              <div className="ps-head">
+                <span>{site.phoneHello}</span>
+                <b>{site.phoneGuest}</b>
+              </div>
+              <div className="ps-balance">
+                <small>{site.availableBalance}</small>
+                <b>•••••••• VND</b>
+              </div>
+              <div className="ps-grid">
+                {banner.phoneTiles.map((x, i) => (
+                  <span key={i}>{x}</span>
+                ))}
+              </div>
+              <div className="ps-banner">
+                <span>{site.offers}</span>
+                <b>{site.cashback10}</b>
+              </div>
+              <div className="ps-nav" aria-hidden="true">
+                <i className="on" />
                 <i />
                 <i />
                 <i />
-              </span>
-            </div>
-            <div className="ps-head">
-              <span>{site.phoneHello}</span>
-              <b>{site.phoneGuest}</b>
-            </div>
-            <div className="ps-balance">
-              <small>{site.availableBalance}</small>
-              <b>•••••••• VND</b>
-            </div>
-            <div className="ps-grid">
-              {banner.phoneTiles.map((x, i) => (
-                <span key={i}>{x}</span>
-              ))}
-            </div>
-            <div className="ps-banner">
-              <span>{site.offers}</span>
-              <b>{site.cashback10}</b>
-            </div>
-            <div className="ps-nav" aria-hidden="true">
-              <i className="on" />
-              <i />
-              <i />
-              <i />
+              </div>
             </div>
           </div>
         </div>

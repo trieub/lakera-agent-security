@@ -554,6 +554,25 @@
     }
     if (text) text.textContent = t(theme === 'dark' ? 'theme.light' : 'theme.dark');
   }
+  // Repaint the page as a circle growing from the pointer; keyboard activation starts at the top-right corner.
+  function revealFrom(event, update) {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (typeof document.startViewTransition !== 'function' || reduced) {
+      update();
+      return;
+    }
+    const root = document.documentElement;
+    const x = event.clientX > 0 ? event.clientX : window.innerWidth - 48;
+    const y = event.clientY > 0 ? event.clientY : 28;
+    const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    root.style.setProperty('--vt-x', `${x}px`);
+    root.style.setProperty('--vt-y', `${y}px`);
+    root.style.setProperty('--vt-r', `${Math.ceil(r)}px`);
+    root.classList.add('vt-theme');
+    const transition = document.startViewTransition(update);
+    transition.ready?.catch(() => {});
+    transition.finished?.catch(() => {}).finally(() => root.classList.remove('vt-theme'));
+  }
   function initTheme() {
     applyTheme(readTheme());
     $('theme-toggle')?.addEventListener('click', (event) => {
@@ -563,20 +582,7 @@
       } catch {
         /* storage blocked: keep theme for this page only */
       }
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (typeof document.startViewTransition === 'function' && !reduced) {
-        const root = document.documentElement;
-        const x = event.clientX > 0 ? event.clientX : window.innerWidth - 48;
-        const y = event.clientY > 0 ? event.clientY : 28;
-        const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-        root.style.setProperty('--vt-x', `${x}px`);
-        root.style.setProperty('--vt-y', `${y}px`);
-        root.style.setProperty('--vt-r', `${Math.ceil(r)}px`);
-        root.classList.add('vt-theme');
-        document.startViewTransition(() => applyTheme(next)).finished.finally(() => root.classList.remove('vt-theme'));
-      } else {
-        applyTheme(next);
-      }
+      revealFrom(event, () => applyTheme(next));
     });
     window.addEventListener('storage', (event) => {
       if (event.key === THEME_KEY) applyTheme(readTheme());
@@ -614,7 +620,7 @@
   function initBrand() {
     applyBrand(readBrand());
     for (const button of document.querySelectorAll('[data-brand-choice]')) {
-      button.addEventListener('click', () => {
+      button.addEventListener('click', (event) => {
         const next = button.getAttribute('data-brand-choice');
         if (next === state.brand) return;
         const commit = () => {
@@ -627,16 +633,7 @@
           const menu = $('settings-menu');
           if (menu) menu.open = false;
         };
-        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        if (typeof document.startViewTransition === 'function' && !reduced) {
-          const root = document.documentElement;
-          root.classList.add('vt-brand');
-          const transition = document.startViewTransition(commit);
-          transition.ready?.catch(() => {});
-          transition.finished?.catch(() => {}).finally(() => root.classList.remove('vt-brand'));
-        } else {
-          commit();
-        }
+        revealFrom(event, commit);
       });
     }
     window.addEventListener('storage', (event) => {
@@ -1451,6 +1448,10 @@
     return haystack.includes(query);
   }
 
+  // Calls already shown once. Language changes, filters and refreshes redraw the list without replaying its entrance.
+  let seenEvents = new Set();
+  const eventKey = (e) => `${e.ts}|${e.requestId || ''}|${e.stage || ''}`;
+
   // One bar per screening call: height is latency, colour is the decision.
   function renderEventBars(events) {
     const timed = events.filter((e) => Number(e.latencyMs) > 0).reverse();
@@ -1459,7 +1460,7 @@
     const max = Math.max(...timed.map((e) => e.latencyMs));
     $('event-scale').textContent = t('events.chartScale', { max: Math.round(max) });
     $('event-bars').replaceChildren(
-      ...timed.map((e) => {
+      ...timed.map((e, index) => {
         const tone = e.error
           ? 'error'
           : e.blocked || e.action === 'blocked'
@@ -1467,8 +1468,10 @@
             : e.flagged
               ? 'flagged'
               : 'allowed';
-        const bar = el('i', { class: `is-${tone}`, title: `${fmtTime(e.ts)}: ${e.latencyMs} ms` });
+        const fresh = seenEvents.has(eventKey(e)) ? '' : ' is-new';
+        const bar = el('i', { class: `is-${tone}${fresh}`, title: `${fmtTime(e.ts)}: ${e.latencyMs} ms` });
         bar.style.height = `${Math.max(6, (e.latencyMs / max) * 100)}%`;
+        bar.style.setProperty('--i', String(Math.min(index, 40)));
         return bar;
       })
     );
@@ -1487,6 +1490,9 @@
     $('event-allowed').textContent = String(allowed);
     $('event-error').textContent = String(events.filter((e) => eventMatchesFilter(e, 'error', '')).length);
     renderEventBars(events);
+    const firstLoad = seenEvents.size === 0;
+    const fresh = new Set(firstLoad ? [] : events.map(eventKey).filter((key) => !seenEvents.has(key)));
+    seenEvents = new Set(events.map(eventKey));
     const filter = state.eventFilter;
     const query = ($('events-search')?.value || '').trim().toLowerCase();
     const visible = events.filter((e) => eventMatchesFilter(e, filter, query));
@@ -1542,7 +1548,7 @@
 
       return el(
         'tr',
-        {},
+        fresh.has(eventKey(e)) ? { class: 'is-new' } : {},
         el('td', { class: 'nowrap', 'data-label': t('events.colTime'), text: fmtTime(e.ts) }),
         el('td', { 'data-label': t('events.colResult') }, resultCell),
         el(

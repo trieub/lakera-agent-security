@@ -8,7 +8,7 @@ html[data-theme] body.poc-mode {
   --rail-w: 64px;
   --list-w: 336px;
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-lift: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --ease-lift: var(--ease-spring);
   --move: 0.42s var(--ease-glide);
   margin: 0;
   background: var(--poc-canvas);
@@ -443,6 +443,8 @@ html[data-theme] body.poc-mode {
   }
   .poc-nav-pill {
     position: absolute;
+    top: 0;
+    left: 0;
     border-radius: 8px;
     pointer-events: none;
   }
@@ -1191,7 +1193,8 @@ html[data-theme] body.poc-mode {
   .poc-progress-fill {
     height: 100%;
     border-radius: 3px;
-    transition: width 0.35s ease;
+    transform-origin: 0 50%;
+    transition: transform 0.35s ease;
   }
   .poc-runtime-alert {
     color: var(--warning);
@@ -1633,13 +1636,14 @@ html[data-theme] body.poc-mode {
   }
   .poc-tab-indicator {
     position: absolute;
+    left: 0;
+    width: 100px; /* scaled to the width of the open tab */
     border-bottom: 2px solid var(--brand-primary);
+    transform-origin: 0 50%;
     pointer-events: none;
   }
   .poc-tab-indicator[data-ready='true'] {
-    transition:
-      left var(--move),
-      width var(--move);
+    transition: transform var(--move);
   }
   .poc-tab-body {
     display: flex;

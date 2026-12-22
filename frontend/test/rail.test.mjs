@@ -331,11 +331,12 @@ test('chat keys stay stable across language switches to avoid remount flicker', 
   assert.doesNotMatch(sectionsTsx, /key=\{n\.title\}/);
 });
 
-test('interaction feedback, tab swaps and brand crossfades stay fast and shared', () => {
-  assert.match(consoleCss, /\.vt-brand::view-transition-new\(root\)/);
+test('press feedback and the skin reveal are shared by all three surfaces', () => {
+  const consoleApp = read('../../backend/console-ui/app.js');
+  assert.match(consoleApp, /revealFrom\(event, commit\)/);
+  assert.match(pocApp, /revealFrom\('vt-theme', event, \(\) => onBrandChange\(id\)\)/);
+  assert.match(siteMenu, /revealFrom\('vt-brand', event, \(\) => setBrand\(option\.id\)\)/);
   assert.match(premiumCss, /\.vt-brand::view-transition-new\(root\)/);
-  assert.match(premiumCss, /pr-grid-tab-in 0\.24s/);
-  assert.match(consoleCss, /\.console-view:not\(\[hidden\]\)/);
   assert.match(consoleCss, /scale\(0\.97\)/);
   assert.match(premiumCss, /scale\(0\.97\)/);
   assert.match(pocMotion, /scale\(0\.97\)/);

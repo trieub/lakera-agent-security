@@ -3,7 +3,7 @@ import { useBrand } from '../hooks/useBrand';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { BRAND_OPTIONS } from '../lib/brand';
 import { HEADER_TEXT } from '../lib/chatText';
-import { withViewTransition } from '../lib/viewTransition';
+import { revealFrom } from '../lib/viewTransition';
 import { Icon } from './Icon';
 
 type SegmentedProps = { label: string; activeKey: string; open: boolean; children: ReactNode };
@@ -112,10 +112,10 @@ export function SiteSettingsMenu() {
                 type="button"
                 className={brand === option.id ? 'is-active' : ''}
                 aria-pressed={brand === option.id}
-                onClick={() => {
+                onClick={(event) => {
                   if (brand === option.id) return;
                   closeMenu(true);
-                  withViewTransition('vt-brand', () => setBrand(option.id));
+                  revealFrom('vt-brand', event, () => setBrand(option.id));
                 }}
               >
                 {option.label}

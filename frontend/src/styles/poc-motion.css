@@ -99,9 +99,7 @@ html[data-theme] body.poc-mode {
       0 8px 20px -12px rgba(0, 0, 0, 0.7);
   }
   .poc-nav-pill[data-ready='true'] {
-    transition:
-      top 0.36s var(--ease-lift),
-      left 0.36s var(--ease-lift);
+    transition: transform 0.5s var(--ease-lift);
   }
   .poc-nav-item svg {
     transition: transform 0.35s var(--ease-lift);
@@ -175,7 +173,7 @@ html[data-theme] body.poc-mode {
   }
   .poc-thumb[data-ready='true'] {
     transition:
-      transform 0.32s var(--ease-lift),
+      transform 0.5s var(--ease-lift),
       width 0.32s var(--ease-glide);
   }
   .poc-guard-mode .poc-segmented::after {
@@ -407,10 +405,11 @@ html[data-theme] body.poc-mode {
     animation: poc-tab-in 0.24s var(--ease-glide) both;
   }
 
-  /* ── Execution path: replayed hop by hop ── */
+  /* ── Execution path: replayed hop by hop. Each line is drawn, a light runs along it, and the stop it reaches
+     arrives, so the eye follows the message to where it was blocked. ── */
   .poc-path-flow > * {
     --step: 0;
-    --at: calc(80ms + var(--step) * 60ms);
+    --at: calc(100ms + var(--step) * 80ms);
   }
   .poc-path-flow > :nth-child(2) {
     --step: 1;
@@ -466,6 +465,14 @@ html[data-theme] body.poc-mode {
     overflow: hidden;
     transform-origin: 0 50%;
     animation: poc-draw 0.34s var(--ease-glide) var(--at) both;
+  }
+  .poc-path-link:not(.is-stopped, .is-dashed)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, #fff, transparent);
+    transform: translateX(101%);
+    animation: poc-scan 0.7s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--at) + 160ms) backwards;
   }
   .poc-turn {
     animation: poc-rise 0.36s var(--ease-glide) both;
@@ -674,10 +681,10 @@ html[data-theme='dark'] body.poc-mode {
   height: auto;
 }
 :is(.vt-open, .vt-close)::view-transition-old(poc-main) {
-  animation: 0.08s ease both poc-vt-out;
+  animation: 0.16s ease both poc-vt-out;
 }
 :is(.vt-open, .vt-close)::view-transition-new(poc-main) {
-  animation: 0.28s ease 0.08s both poc-vt-in;
+  animation: 0.3s ease 0.04s both poc-vt-in; /* overlaps the old page: no dark gap between them */
 }
 .vt-open::view-transition-new(poc-list) {
   animation: 0.38s cubic-bezier(0.22, 1, 0.36, 1) both poc-vt-list;

@@ -83,7 +83,7 @@ export function PocNav({ activeId, primary, measure, links, guardActive, gateway
               className="poc-nav-pill"
               aria-hidden="true"
               data-ready={pill.ready ? 'true' : 'false'}
-              style={{ left: pill.left, top: pill.top, width: pill.width, height: pill.height }}
+              style={{ transform: `translate(${pill.left}px, ${pill.top}px)`, width: pill.width, height: pill.height }}
             />
           ) : null}
           {primary.map((item) => (

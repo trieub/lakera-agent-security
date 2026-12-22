@@ -299,12 +299,13 @@ html[data-theme] body.poc-mode {
   }
   .poc-outcome-meter i {
     display: block;
-    width: calc(var(--share, 0) * 100%);
     height: 100%;
     border-radius: inherit;
     background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 52%, transparent), var(--tone));
     box-shadow: 0 0 8px color-mix(in srgb, var(--tone) 55%, transparent);
-    transition: width 0.9s var(--ease-glide);
+    transform: scaleX(var(--share, 0));
+    transform-origin: 0 50%;
+    transition: transform 0.9s var(--ease-glide);
   }
 
   /* Footer stats strip: a little more depth under the control stage */
@@ -445,14 +446,15 @@ html[data-theme] body.poc-mode {
     background: linear-gradient(180deg, var(--brand-accent), var(--brand-primary));
     opacity: 0.35;
     filter: drop-shadow(0 0 5px color-mix(in srgb, var(--brand-primary) 65%, transparent));
+    transform-origin: 0 50%;
     transition:
       opacity 0.25s ease,
-      width 0.25s ease;
+      transform 0.25s ease;
   }
   .poc-sources li.poc-source-row:hover::before,
   .poc-control.is-active .poc-sources li.poc-source-row::before {
-    width: 3px;
     opacity: 1;
+    transform: scaleX(1.5);
   }
 
   /* Gauge face: deep glass, animated number and liquid meters */

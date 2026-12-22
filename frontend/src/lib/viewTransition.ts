@@ -19,3 +19,18 @@ export function withViewTransition(className: string, update: () => void) {
   transition.ready.catch(() => undefined);
   transition.finished.catch(() => undefined).finally(() => root.classList.remove(className));
 }
+
+export type RevealOrigin = { clientX?: number; clientY?: number };
+
+/** Repaint the page as a circle growing from the pointer. Keyboard activation has no position, so it starts at the
+ * top-right corner, where the display options live. Used for the theme and the skin. */
+export function revealFrom(className: string, origin: RevealOrigin | undefined, update: () => void) {
+  const x = origin?.clientX && origin.clientX > 0 ? origin.clientX : window.innerWidth - 48;
+  const y = origin?.clientY && origin.clientY > 0 ? origin.clientY : 28;
+  const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  const { style } = document.documentElement;
+  style.setProperty('--vt-x', `${x}px`);
+  style.setProperty('--vt-y', `${y}px`);
+  style.setProperty('--vt-r', `${Math.ceil(r)}px`);
+  withViewTransition(className, update);
+}

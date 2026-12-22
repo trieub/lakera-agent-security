@@ -62,7 +62,6 @@
   gap: 9px;
   text-align: center;
   padding: 36px 22px;
-  animation: panel-fade-in var(--motion-base) var(--ease-out-quart) both;
 }
 .poc-detail-empty strong {
   font-size: 16px;

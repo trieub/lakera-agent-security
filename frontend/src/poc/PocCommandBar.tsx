@@ -69,7 +69,7 @@ export function PocCommandBar({
           <div className="poc-progress-track">
             <div
               className="poc-progress-fill"
-              style={{ width: `${Math.round((progress.done / Math.max(progress.total, 1)) * 100)}%` }}
+              style={{ transform: `scaleX(${progress.done / Math.max(progress.total, 1)})` }}
             />
           </div>
           <span>{progressLabel(progress, mode, t)}</span>

@@ -12,7 +12,7 @@
   --chat-soft: #f3f6fa;
   --chat-tint: color-mix(in srgb, var(--chat-brand) 9%, white);
   --glide: cubic-bezier(0.22, 1, 0.36, 1);
-  --lift: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --lift: var(--ease-spring);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -83,21 +83,32 @@
   border-radius: 20px;
   color: var(--chat-ink);
   opacity: 0;
-  transform: translateY(22px) scale(0.94);
-  transform-origin: 100% 100%;
+  transform: scale(0.72);
+  transform-origin: calc(100% - 72px) calc(100% - 28px); /* the launcher it grows out of and folds back into */
   visibility: hidden;
   transition:
-    opacity 0.22s ease,
-    transform 0.46s var(--glide),
-    width 0.46s var(--glide),
-    height 0.46s var(--glide),
-    visibility 0s linear 0.3s;
+    opacity 0.16s ease 0.04s,
+    transform 0.24s cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s 0.24s;
 }
 .chat-panel.open {
   opacity: 1;
   transform: none;
   visibility: visible;
-  transition-delay: 0s;
+  transition:
+    opacity 0.18s ease,
+    transform 0.62s var(--lift);
+}
+/* Inside the window, header and composer hold still while the conversation settles between them. */
+.chat-panel .chat-main {
+  transition: opacity 0.12s ease;
+}
+.chat-panel:not(.open) .chat-main {
+  opacity: 0;
+}
+.chat-panel.open .chat-main {
+  opacity: 1;
+  transition: opacity 0.3s ease 0.1s;
 }
 .chat-panel :is(button, select, textarea, input) {
   font-family: inherit;
@@ -373,6 +384,8 @@
 }
 .msg.user {
   justify-content: flex-end;
+  transform-origin: 100% 100%;
+  animation: chat-send 0.5s var(--lift) backwards;
 }
 .msg-avatar {
   display: grid;
@@ -877,7 +890,8 @@
   height: 100%;
   border-radius: 3px;
   background: linear-gradient(90deg, var(--chat-brand), var(--chat-accent));
-  transition: width 0.3s ease;
+  transform-origin: 0 50%;
+  transition: transform 0.3s ease;
 }
 .chat-doc-error {
   color: #a3221b;
@@ -1276,6 +1290,13 @@
   from {
     opacity: 0;
     transform: translateY(12px);
+  }
+}
+/* A sent message leaves the composer: it comes up from below and grows from its own corner. */
+@keyframes chat-send {
+  from {
+    opacity: 0;
+    transform: translateY(34px) scale(0.9);
   }
 }
 @keyframes chat-pop {

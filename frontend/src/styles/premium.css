@@ -322,7 +322,6 @@
 .site[data-brand] .btn-ghost {
   border: 1px solid rgba(255, 255, 255, 0.34);
   background: rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(14px);
   color: #fff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
@@ -352,16 +351,36 @@
   background: var(--pr-deep);
   box-shadow: 0 34px 80px -50px rgba(2, 10, 30, 0.8);
 }
+/* Slides are stacked: the next one fades in over the last, which stays opaque underneath until it is covered. */
 .site[data-brand] .hero-track {
-  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  display: grid;
 }
 .site[data-brand] .hero-slide {
   position: relative;
+  z-index: 0;
+  grid-area: 1 / 1;
+  min-width: 0;
   isolation: isolate;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0s 0.7s,
+    visibility 0s 0.7s;
   background:
     radial-gradient(120% 130% at 84% 18%, color-mix(in srgb, var(--pr-glow-1) 62%, transparent) 0%, transparent 56%),
     radial-gradient(90% 110% at 10% 96%, color-mix(in srgb, var(--pr-glow-2) 32%, transparent) 0%, transparent 58%),
     linear-gradient(128deg, var(--pr-deep) 0%, var(--pr-mid) 52%, var(--pr-bright) 118%);
+}
+.site[data-brand] .hero-slide.is-active {
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.7s ease;
+}
+/* What was on the last slide leaves first, so two headlines never overlap. */
+.site[data-brand] .hero-slide:not(.is-active) :is(.hero-text, .hero-art) {
+  opacity: 0;
+  transition: opacity 0.18s ease;
 }
 .site[data-brand] .hero-slide.theme-orange {
   background:
@@ -450,6 +469,45 @@
 .site[data-brand] .hero h1 span {
   display: block;
 }
+/* The headline is set line by line: each rises out of its own baseline. The padding keeps Vietnamese accents and
+   descenders inside the clip. */
+.site[data-brand] .hero-line {
+  margin: -0.18em 0;
+  padding: 0.18em 0;
+  overflow: clip;
+}
+.site[data-brand] .hero-slide.is-active .hero-line > span {
+  animation: hero-line-in 0.85s var(--ease-out-quart) 0.16s backwards;
+}
+.site[data-brand] .hero-slide.is-active .hero-line:nth-child(2) > span {
+  animation-delay: 0.25s;
+}
+.site[data-brand] .hero-slide.is-active .hero-line:nth-child(3) > span {
+  animation-delay: 0.34s;
+}
+.site[data-brand] .hero-slide.is-active .hero-tag,
+.site[data-brand] .hero-slide.is-active .hero-text > p,
+.site[data-brand] .hero-slide.is-active .hero-ctas {
+  animation: hero-settle 0.7s var(--ease-out-quart) 0.1s backwards;
+}
+.site[data-brand] .hero-slide.is-active .hero-text > p {
+  animation-delay: 0.42s;
+}
+.site[data-brand] .hero-slide.is-active .hero-ctas {
+  animation-delay: 0.5s;
+}
+@keyframes hero-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+}
+@keyframes hero-settle {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
 .site[data-brand] .hero p {
   max-width: 520px;
   margin: 20px 0 30px;
@@ -473,7 +531,6 @@
   perspective: 1200px;
   transform-style: preserve-3d;
   transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 .site[data-brand] .art-circle {
@@ -485,7 +542,6 @@
   box-shadow:
     inset 0 0 90px rgba(255, 255, 255, 0.08),
     0 0 0 22px rgba(255, 255, 255, 0.025);
-  backdrop-filter: blur(2px);
 }
 .site[data-brand] .art-card {
   width: 314px;
@@ -494,33 +550,28 @@
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   overflow: hidden;
-  transform-style: preserve-3d;
-  transition:
-    transform 0.6s var(--ease-out-quart),
-    box-shadow 0.6s ease;
 }
 .site[data-brand] .art-card::before {
   background:
     linear-gradient(150deg, rgba(255, 255, 255, 0.3) 0%, transparent 38%, rgba(255, 255, 255, 0.06) 75%),
     repeating-linear-gradient(115deg, transparent 0 26px, rgba(255, 255, 255, 0.035) 26px 27px);
 }
-/* The card is the glossy object on this page: a band of light crosses its surface against the pointer tilt. */
+/* The card is the glossy object on this page: a band of light sweeps it once as it lands, then crosses its surface
+   against the pointer tilt. The band is wider than the card and only ever translated. */
 .site[data-brand] .art-card::after {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  inset: 0 -80%;
   background: linear-gradient(
-      108deg,
-      transparent 34%,
-      rgba(255, 255, 255, 0.16) 43%,
-      rgba(255, 255, 255, 0.62) 50%,
-      rgba(255, 255, 255, 0.16) 57%,
-      transparent 66%
-    )
-    var(--sheen, 72%) 0 / 260% 100% no-repeat;
+    108deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.16) 43%,
+    rgba(255, 255, 255, 0.62) 50%,
+    rgba(255, 255, 255, 0.16) 57%,
+    transparent 66%
+  );
   mix-blend-mode: soft-light;
-  transition: background-position 0.35s var(--ease-out-quart);
+  transform: translateX(var(--sheen, -13.5%));
   pointer-events: none;
 }
 .site[data-brand] .art-card-1 {
@@ -559,17 +610,31 @@
     0 46px 78px -28px rgba(18, 48, 4, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
-/* The one hero motion: each slide deals its two cards onto the table, then everything rests until the pointer moves. */
+/* Each slide deals its two cards onto the table: they turn over in depth, land and catch the light. */
 .site[data-brand] .hero-slide.is-active .art-card-1 {
-  animation: pr-deal 0.9s var(--ease-out-quart) both;
+  animation: pr-deal 1.1s var(--ease-out-quart) 0.12s backwards;
 }
 .site[data-brand] .hero-slide.is-active .art-card-2 {
-  animation: pr-deal 0.9s var(--ease-out-quart) 0.12s both;
+  animation: pr-deal 1.1s var(--ease-out-quart) 0.26s backwards;
+}
+.site[data-brand] .hero-slide.is-active .art-card-1::after {
+  animation: pr-light 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.4s backwards;
+}
+.site[data-brand] .hero-slide.is-active .art-card-2::after {
+  animation: pr-light 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.6s backwards;
 }
 @keyframes pr-deal {
   from {
     opacity: 0;
-    transform: translate(70px, 90px) rotate(24deg);
+    transform: translate3d(120px, 110px, -220px) rotateY(-46deg) rotate(20deg);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+@keyframes pr-light {
+  from {
+    transform: translateX(46%);
   }
 }
 .site[data-brand] .art-card .brand {
@@ -580,31 +645,45 @@
 .site[data-brand] .hero-dots {
   z-index: 4;
   bottom: 76px;
-  gap: 7px;
-  padding: 7px 10px;
-  border-radius: 999px;
-  background: rgba(8, 16, 32, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(12px);
+  gap: 8px;
 }
 .site[data-brand] .hero-dots button {
   position: relative;
-  width: 7px;
-  height: 7px;
-  background: rgba(255, 255, 255, 0.4);
-  transition:
-    width 0.35s var(--ease-spring),
-    background 0.25s ease;
+  width: 34px;
+  height: 4px;
+  overflow: visible;
+  background: rgba(255, 255, 255, 0.3);
+  transition: background-color 0.25s ease;
+}
+.site[data-brand] .hero-dots button:hover {
+  background: rgba(255, 255, 255, 0.55);
 }
 .site[data-brand] .hero-dots button::before {
   content: '';
   position: absolute;
-  inset: -12px -3px;
+  inset: -12px -4px;
 }
-.site[data-brand] .hero-dots button.active {
-  width: 26px;
+.site[data-brand] .hero-dots i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
   background: linear-gradient(90deg, var(--pr-accent-2), var(--pr-accent));
-  box-shadow: 0 0 12px color-mix(in srgb, var(--pr-accent) 70%, transparent);
+  transform-origin: 0 50%;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+/* The only idle motion on this page: how long this slide stays. */
+.site[data-brand] .hero-dots .active i {
+  opacity: 1;
+  animation: hero-dwell 7s linear;
+}
+.site[data-brand] .hero:is(:hover, :focus-within, [data-away]) .hero-dots i {
+  animation-play-state: paused;
+}
+@keyframes hero-dwell {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 /* ── Quick actions dock ─────────────────────────────────────────────────── */
@@ -750,18 +829,17 @@
   box-shadow:
     inset 0 1px 2px rgba(8, 24, 60, 0.04),
     0 12px 28px -20px rgba(8, 24, 60, 0.4);
-  backdrop-filter: blur(16px);
+  position: relative;
 }
 .site[data-brand] .tabs button {
+  position: relative;
   padding: 9px 19px;
   border-radius: 999px;
   color: var(--pr-muted);
   font-weight: 600;
   font-size: 13px;
   transition:
-    color 0.2s ease,
-    background 0.25s ease,
-    box-shadow 0.25s ease,
+    color 0.25s ease,
     transform 0.16s var(--ease-out-quart);
 }
 .site[data-brand] .tabs button:hover {
@@ -769,15 +847,27 @@
 }
 .site[data-brand] .tabs button.active {
   color: #fff;
+}
+.site[data-brand] .tabs-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  pointer-events: none;
   background: linear-gradient(135deg, var(--pr-mid), var(--pr-bright));
   box-shadow:
     0 8px 18px -8px color-mix(in srgb, var(--pr-bright) 75%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
-.site[data-brand='red'] .tabs button.active {
+.site[data-brand] .tabs-thumb[data-ready='true'] {
+  transition:
+    transform 0.55s var(--ease-spring),
+    width 0.4s var(--ease-out-quart);
+}
+.site[data-brand='red'] .tabs-thumb {
   background: linear-gradient(135deg, #9e1419, #d71920);
 }
-.site[data-brand='green'] .tabs button.active {
+.site[data-brand='green'] .tabs-thumb {
   background: linear-gradient(135deg, #004d2d, #0a8a52);
 }
 
@@ -904,6 +994,7 @@
   border-radius: 14px;
   transform: rotate(-5deg);
   background: var(--tone-surface);
+  overflow: hidden;
   box-shadow:
     0 26px 36px -20px color-mix(in srgb, var(--tone) 80%, #000),
     inset 0 1px 0 rgba(255, 255, 255, 0.42),
@@ -915,15 +1006,14 @@
 .site[data-brand] :is(.mini-card, .product-token)::after {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(108deg, transparent 36%, rgba(255, 255, 255, 0.55) 50%, transparent 64%) 88% 0 / 280% 100%
-    no-repeat;
+  inset: 0 -90%;
+  background: linear-gradient(108deg, transparent 36%, rgba(255, 255, 255, 0.55) 50%, transparent 64%);
   mix-blend-mode: soft-light;
-  transition: background-position 0.8s var(--ease-out-quart);
+  transform: translateX(-24%);
+  transition: transform 0.9s var(--ease-out-quart);
 }
 .site[data-brand] .product-card:hover :is(.mini-card, .product-token)::after {
-  background-position: 12% 0;
+  transform: translateX(24%);
 }
 .site[data-brand] .product-token {
   position: relative;
@@ -931,6 +1021,7 @@
   place-items: center;
   width: 96px;
   height: 96px;
+  overflow: hidden;
   border-radius: 28px;
   color: #fff;
   background: var(--tone-surface);
@@ -958,7 +1049,6 @@
   box-shadow:
     0 8px 18px -8px rgba(0, 0, 0, 0.36),
     inset 0 1px 0 #fff;
-  backdrop-filter: blur(8px);
 }
 .site[data-brand] .product-body {
   display: flex;
@@ -1151,7 +1241,6 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
     0 14px 28px -18px rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(12px);
   transition:
     transform 0.3s var(--ease-spring),
     border-color 0.25s ease,
@@ -1174,8 +1263,11 @@
     0 0 0 9px rgba(255, 255, 255, 0.045),
     0 -14px 50px -24px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  justify-self: center;
-  margin-top: -64px;
+  margin: -64px auto 0;
+}
+/* Open at the top, closed at the banner's lower edge: the phone rises from behind it as the banner scrolls in. */
+.site[data-brand] .phone-stage {
+  clip-path: inset(-140px -60px 0);
 }
 .site[data-brand] .phone::before {
   content: '';
@@ -1276,7 +1368,7 @@
   grid-template-rows: 1fr auto;
   gap: 0;
   padding: 0;
-  overflow: hidden;
+  overflow: clip; /* not hidden: that would make it a scroll container and catch the scroll-linked bubbles below */
 }
 .site[data-brand] .story.is-lead .story-body {
   padding: 26px 30px 30px;
@@ -1473,7 +1565,6 @@
     0 0 0 1px rgba(8, 24, 58, 0.1),
     0 48px 110px -26px rgba(4, 18, 46, 0.58),
     0 18px 40px -24px color-mix(in srgb, var(--chat-brand) 55%, transparent);
-  backdrop-filter: blur(30px) saturate(150%);
 }
 .site[data-brand] .chat-panel.is-expanded {
   width: min(900px, calc(100vw - 48px));
@@ -1518,7 +1609,6 @@
 .site[data-brand] .chat-user-inline {
   background: rgba(255, 255, 255, 0.13);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(8px);
 }
 .site[data-brand] .chat-hbtn {
   border-radius: 11px;
@@ -1532,8 +1622,7 @@
   transform: translateY(-1px);
 }
 .site[data-brand] .chat-settings {
-  background: color-mix(in srgb, #ffffff 94%, transparent);
-  backdrop-filter: blur(20px);
+  background: #fff;
   border-bottom: 1px solid var(--chat-line);
   box-shadow: 0 18px 36px -26px rgba(4, 18, 46, 0.4);
 }
@@ -1602,7 +1691,6 @@
   box-shadow:
     inset 0 1px 0 #fff,
     0 12px 26px -24px rgba(4, 18, 46, 0.4);
-  backdrop-filter: blur(14px);
   transition:
     transform 0.35s var(--ease-spring),
     box-shadow 0.35s ease,
@@ -1704,7 +1792,6 @@
   box-shadow:
     0 16px 32px -22px rgba(4, 18, 46, 0.5),
     inset 0 1px 0 #fff;
-  backdrop-filter: blur(14px);
   transition:
     border-color 0.25s ease,
     box-shadow 0.3s ease,
@@ -1815,7 +1902,6 @@
     border-radius: 0 0 22px 22px;
     background: rgba(255, 255, 255, 0.97);
     box-shadow: 0 30px 60px -28px rgba(3, 14, 38, 0.38);
-    backdrop-filter: blur(24px) saturate(1.5);
   }
   .site[data-brand] .mainnav.open {
     display: flex;
@@ -1926,8 +2012,6 @@
     width: calc(100vw - 24px);
     height: min(760px, calc(100dvh - 24px));
     border-radius: 20px;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
   .site[data-brand] .chat-fab {
     right: 14px;
@@ -2059,6 +2143,10 @@
   .site[data-brand] .hero-art {
     transform: none;
   }
+  /* No timer, no automatic slide change: the active bar is simply full. */
+  .site[data-brand] .hero-dots .active i {
+    animation: none;
+  }
 }
 
 /* ── Display options popover (brand + language), mirroring /poc and /console ── */
@@ -2093,8 +2181,6 @@
   border: 1px solid color-mix(in srgb, var(--pr-ink) 9%, transparent);
   border-radius: 14px;
   background: color-mix(in srgb, #ffffff 96%, transparent);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
   box-shadow:
     var(--pr-shadow),
     0 18px 44px -24px rgba(4, 18, 46, 0.35);
@@ -2224,29 +2310,73 @@
   }
 }
 
-/* ── Interaction polish: snappy tabs, press feedback and brand crossfade ── */
-.site[data-brand] .product-grid {
-  animation: pr-grid-tab-in 0.24s var(--ease-out-quart) both;
+/* ── Tab change, skin change and the chat window: each shows where the new thing came from ── */
+.site[data-brand] .product-card {
+  animation: pr-shelf-in 0.55s var(--ease-out-quart) calc(var(--i, 0) * 45ms) backwards;
 }
-@keyframes pr-grid-tab-in {
+.site[data-brand] .product-visual > :is(.mini-card, .product-token) {
+  animation: pr-object-in 0.8s var(--ease-spring) calc(80ms + var(--i, 0) * 45ms) backwards;
+}
+@keyframes pr-shelf-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateX(calc(var(--shift, 0) * 28px));
   }
 }
-.vt-brand::view-transition-old(root) {
-  animation: vt-brand-out 0.16s ease both;
+@keyframes pr-object-in {
+  from {
+    transform: translateY(26px) rotate(-14deg) scale(0.86);
+  }
+}
+/* The new skin spreads from the button that chose it, like the light/dark switch in /poc and /console. */
+.vt-brand::view-transition-old(root),
+.vt-chat::view-transition-old(root),
+.vt-chat::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 .vt-brand::view-transition-new(root) {
-  animation: vt-brand-in 0.24s var(--ease-out-quart) both;
+  animation: brand-reveal 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+  mix-blend-mode: normal;
 }
-@keyframes vt-brand-out {
+@keyframes brand-reveal {
+  from {
+    clip-path: circle(0 at var(--vt-x) var(--vt-y));
+  }
   to {
-    opacity: 0;
+    clip-path: circle(var(--vt-r) at var(--vt-x) var(--vt-y));
   }
 }
-@keyframes vt-brand-in {
-  from {
+/* Chat window size: the browser morphs a snapshot, so the conversation is laid out once and not on every frame. */
+.vt-chat .chat-panel {
+  view-transition-name: chat-panel;
+  transition: none;
+}
+.vt-chat::view-transition-group(chat-panel) {
+  overflow: clip;
+  border-radius: 20px;
+  background: #fff;
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ease-out-quart);
+}
+.vt-chat::view-transition-old(chat-panel),
+.vt-chat::view-transition-new(chat-panel) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+  mix-blend-mode: normal;
+}
+/* The old layout keeps its size and goes first, so text is never seen stretched. */
+.vt-chat::view-transition-old(chat-panel) {
+  object-fit: none;
+  animation: vt-chat-out 0.14s ease both;
+}
+.vt-chat::view-transition-new(chat-panel) {
+  animation: vt-chat-out 0.2s ease reverse both;
+}
+@keyframes vt-chat-out {
+  to {
     opacity: 0;
   }
 }
@@ -2269,7 +2399,16 @@
   transform: scale(0.97);
 }
 .site[data-brand] .chat-fab {
-  transition: transform 0.22s var(--ease-spring);
+  transition:
+    opacity 0.2s ease,
+    transform 0.5s var(--ease-spring),
+    visibility 0s;
+}
+.site[data-brand] .chat-fab.hidden {
+  transition:
+    opacity 0.14s ease,
+    transform 0.3s var(--ease-out-quart),
+    visibility 0s 0.14s;
 }
 
 .chat-warn-retry {
@@ -2354,5 +2493,39 @@
   .site[data-brand] .section-head .tabs button {
     padding-right: 14px;
     padding-left: 14px;
+  }
+}
+
+/* ── Scroll-linked details. The browser drives them from the scroll position; where that is not supported, or with
+   reduced motion, everything simply stands in its final place. Nothing is hidden while it waits. ── */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site[data-brand] .phone {
+      animation: phone-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    /* The three questions slide up to where a chat would show them, the way they are sent. */
+    .site[data-brand] .story-art span {
+      animation: story-sent linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
+    }
+    .site[data-brand] .story-art span:nth-child(2) {
+      animation-range: entry 0% cover 30%;
+    }
+    .site[data-brand] .story-art span:nth-child(3) {
+      animation-range: entry 0% cover 36%;
+    }
+  }
+}
+@keyframes phone-rise {
+  from {
+    transform: translateY(150px);
+  }
+}
+@keyframes story-sent {
+  from {
+    transform: translateX(30px);
   }
 }

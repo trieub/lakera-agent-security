@@ -27,7 +27,7 @@ import {
   resolvePromptOverride,
 } from '../lib/pocFormat';
 import { POC_TEXT } from '../lib/pocText';
-import { withViewTransition } from '../lib/viewTransition';
+import { revealFrom, withViewTransition } from '../lib/viewTransition';
 import type {
   PocCase,
   PocCategory,
@@ -717,7 +717,9 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
               className={brand === id ? 'is-active' : ''}
               aria-pressed={brand === id}
               disabled={settingsLocked}
-              onClick={() => onBrandChange(id)}
+              onClick={(event) => {
+                if (brand !== id) revealFrom('vt-theme', event, () => onBrandChange(id));
+              }}
             >
               {label}
             </button>
@@ -1001,9 +1003,8 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         aria-hidden="true"
                         data-ready={tabThumb.ready ? 'true' : 'false'}
                         style={{
-                          left: tabThumb.left,
+                          transform: `translateX(${tabThumb.left}px) scaleX(${tabThumb.width / 100})`,
                           top: tabThumb.top,
-                          width: tabThumb.width,
                           height: tabThumb.height,
                         }}
                       />

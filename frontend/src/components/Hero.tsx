@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBrand } from '../hooks/useBrand';
+import { useCardTilt } from '../hooks/useCardTilt';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { SITE_TEXT } from '../lib/chatText';
-import { prefersReducedMotion } from '../lib/theme';
 
 export function Hero() {
   const { data } = useBrand();
@@ -10,28 +10,24 @@ export function Hero() {
   const site = SITE_TEXT[language];
   const slides = data.slides;
   const [idx, setIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
+  useCardTilt(heroRef, '.hero-slide.is-active .hero-card-stage');
 
+  // Out of sight, the timer rests: no work for the browser, and nobody comes back to a different slide.
   useEffect(() => {
-    if (paused || prefersReducedMotion()) return;
-    const t = setInterval(() => setIdx((i) => (i + 1) % slides.length), 6000);
-    return () => clearInterval(t);
-  }, [paused, slides.length]);
+    const hero = heroRef.current;
+    if (!hero || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => hero.toggleAttribute('data-away', !entry.isIntersecting));
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
 
   // Switching skins can change the slide count; modulo keeps the active slide valid.
   const current = idx % slides.length;
 
   return (
-    <section
-      className="hero"
-      aria-roledescription="carousel"
-      aria-label={site.heroOffersAria}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
-    >
-      <div className="hero-track" style={{ transform: `translateX(-${current * 100}%)` }}>
+    <section className="hero" ref={heroRef} aria-roledescription="carousel" aria-label={site.heroOffersAria}>
+      <div className="hero-track">
         {slides.map((s, index) => {
           const activeSlide = index === current;
           return (
@@ -46,10 +42,9 @@ export function Hero() {
                 <div className="hero-text">
                   <span className="hero-tag">{s.tag}</span>
                   <h1>
-                    {s.title.split('\n').map((l, i) => (
-                      <span key={i}>
-                        {l}
-                        <br />
+                    {s.title.split('\n').map((line, i) => (
+                      <span key={i} className="hero-line">
+                        <span>{line} </span>
                       </span>
                     ))}
                   </h1>
@@ -63,26 +58,7 @@ export function Hero() {
                     </a>
                   </div>
                 </div>
-                <div
-                  className="hero-art hero-card-stage"
-                  aria-hidden="true"
-                  onPointerMove={(event) => {
-                    if (!window.matchMedia?.('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches)
-                      return;
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    const x = (event.clientX - rect.left) / rect.width - 0.5;
-                    const y = (event.clientY - rect.top) / rect.height - 0.5;
-                    event.currentTarget.style.setProperty('--tilt-x', `${(y * -8).toFixed(2)}deg`);
-                    event.currentTarget.style.setProperty('--tilt-y', `${(x * 12).toFixed(2)}deg`);
-                    // The light on the card surface travels against the tilt, as on a real glossy card.
-                    event.currentTarget.style.setProperty('--sheen', `${((0.5 - x) * 100).toFixed(1)}%`);
-                  }}
-                  onPointerLeave={(event) => {
-                    event.currentTarget.style.setProperty('--tilt-x', '0deg');
-                    event.currentTarget.style.setProperty('--tilt-y', '0deg');
-                    event.currentTarget.style.removeProperty('--sheen');
-                  }}
-                >
+                <div className="hero-art hero-card-stage" aria-hidden="true">
                   <div className="art-circle" />
                   <div className="art-card art-card-1">
                     <span className="chip" />
@@ -100,6 +76,8 @@ export function Hero() {
           );
         })}
       </div>
+      {/* The active bar fills while its slide is on show and turns the page when it is full. CSS pauses it on hover,
+          on focus and out of sight, and drops it for reduced motion, so the bar and the slide can never disagree. */}
       <div className="hero-dots">
         {slides.map((_, i) => (
           <button
@@ -109,7 +87,9 @@ export function Hero() {
             onClick={() => setIdx(i)}
             aria-label={`Slide ${i + 1}`}
             aria-current={i === current || undefined}
-          />
+          >
+            <i onAnimationEnd={() => setIdx((current + 1) % slides.length)} />
+          </button>
         ))}
       </div>
     </section>

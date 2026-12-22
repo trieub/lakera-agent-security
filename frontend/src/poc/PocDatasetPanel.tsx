@@ -692,7 +692,7 @@ export function PocDatasetPanel({
               >
                 <i
                   style={{
-                    width: `${Math.min(100, liveDataset.total ? (liveDataset.samples.length / liveDataset.total) * 100 : 0)}%`,
+                    transform: `scaleX(${liveDataset.total ? Math.min(1, liveDataset.samples.length / liveDataset.total) : 0})`,
                   }}
                 />
               </div>

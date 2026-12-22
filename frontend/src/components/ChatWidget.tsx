@@ -30,6 +30,7 @@ import {
 } from '../lib/chatContent';
 import { CHAT_TEXT } from '../lib/chatText';
 import { lakeraRequestUrl } from '../lib/lakera';
+import { withViewTransition } from '../lib/viewTransition';
 
 function storeSession(next: DemoSession | null) {
   try {
@@ -721,7 +722,7 @@ export function ChatWidget() {
             <button
               type="button"
               className="chat-hbtn is-expand"
-              onClick={() => setExpanded((v) => !v)}
+              onClick={() => withViewTransition('vt-chat', () => setExpanded((v) => !v))}
               aria-pressed={expanded}
               title={expanded ? tx.collapse : tx.expand}
               aria-label={expanded ? tx.collapse : tx.expand}
@@ -937,7 +938,7 @@ export function ChatWidget() {
                       <span>{uploadStatus || tx.processingDoc}</span>
                       {uploadPct != null && (
                         <span className="chat-doc-bar" aria-hidden="true">
-                          <i style={{ width: `${uploadPct}%` }} />
+                          <i style={{ transform: `scaleX(${uploadPct / 100})` }} />
                         </span>
                       )}
                     </div>

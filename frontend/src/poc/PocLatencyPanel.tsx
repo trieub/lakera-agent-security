@@ -1093,7 +1093,7 @@ export function PocLatencyPanel({ testCase, result, stream, mode, busy = false }
         >
           <i
             style={{
-              width: `${Math.min(100, stream.latency.total ? (stream.latency.done / stream.latency.total) * 100 : 0)}%`,
+              transform: `scaleX(${stream.latency.total ? Math.min(1, stream.latency.done / stream.latency.total) : 0})`,
             }}
           />
         </div>

@@ -12,7 +12,15 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Changed
 
-- **Less on screen, less motion.** Repeated labels, chips, filters and decorative animations are gone from the site, POC and Console. Each page keeps at most one idle animation, and entrances are about 40% shorter. Idle main-thread time on the local stack at 1440×900: site 268 to 25 ms/s, POC 118 to 51 ms/s, Console 64 to 29 ms/s.
+- **Less on screen, less motion.** Repeated labels, chips, filters and decorative animations are gone from the site, POC and Console. Each page keeps at most one idle animation, and entrances are about 40% shorter. Idle main-thread time on the local stack at 1440×900: site 268 to about 35 ms/s with the hero in view and 3 ms/s once it is scrolled away, POC 118 to 51 ms/s, Console 64 to 29 ms/s.
+- **Motion:** one damped spring and one rhythm for the site, POC and Console.
+  - Hero slides now cross-fade: the headline rises line by line, the cards turn over and land, and a bar shows how long the slide stays.
+  - Product tabs have a sliding thumb, and products arrive from the side you pressed. The app phone and the chat bubbles in the news follow the scroll where the browser supports it.
+  - The chat window grows out of its button. Expanding it morphs a snapshot instead of laying out the conversation on every frame.
+  - A light runs along the POC execution path to the step that stopped the message.
+  - Changing the skin spreads from the button you pressed, as the theme already did.
+  - The Console log animates only calls that are new.
+  - Sliding thumbs, meters and progress bars move with transforms, and thirteen background blurs that nobody could see are gone.
 - **Site:** redesigned offers, app banner, news and product shelf. The demo notice moved into the top bar. The hero arrows and the chat invitation bubble are removed. Sections no longer stay blank until you scroll to them.
 - **POC:** the overview fits one screen. Latest results and export buttons appear once there are results. Model and Guard mode sit in the payload card. Filters are behind one toggle, and only encoded payloads use a monospace font.
 - **Console:** the message path card no longer repeats the page status.
@@ -29,6 +37,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 - Chat shows `*italic*` as italic text instead of printing the asterisks.
 - The loading screen and the selected latency option no longer flash purple.
 - The hero cards are no longer cut off on tablets.
+- Opening a POC case no longer passes through a dark frame.
 
 ## [1.6.0] - 2026-12-22
 
