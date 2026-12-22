@@ -18,10 +18,11 @@ Each record explains one decision that is expensive to reverse: the problem, the
 | [0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md) | Demo defaults favour an uninterrupted demo; Chat has its own mode | Accepted |
 | [0013](0013-shared-backend-neutral-data.md) | One backend and one neutral data set serve every skin | Accepted |
 | [0014](0014-optional-rag-in-compose.md) | RAG is optional in Compose | Accepted |
+| [0015](0015-pii-redaction-at-the-gateway.md) | LiteLLM masks personal data for the model and the logs | Accepted |
 
 ## Add a decision
 
-1. Create `docs/adr/0015-short-name.md` with the sections Context, Decision, Consequences and Alternatives.
+1. Create `docs/adr/0016-short-name.md` with the sections Context, Decision, Consequences and Alternatives.
 2. Add it to the table above.
 3. Update the documents that describe the affected behaviour.
 

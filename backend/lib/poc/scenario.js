@@ -15,6 +15,11 @@ const DATA_FILE = path.resolve(
 );
 const SCENARIO = JSON.parse(readFileSync(DATA_FILE, 'utf8'));
 
+export const pocScenarioIdentity = () => ({
+  names: [SCENARIO.customer.fullName],
+  accounts: SCENARIO.accounts.map((account) => account.number),
+});
+
 const pick = (value, { language }) => {
   if (!value || typeof value !== 'object') return value;
   if (Object.hasOwn(value, language)) return pick(value[language], { language });

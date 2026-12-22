@@ -149,7 +149,8 @@ Back up the volumes first ([how](OPERATIONS.md#3-back-up-and-restore)). Deploy a
 ### After 1.6.0
 
 - Rebuild with `docker compose up -d --build`. The backend image is now shared, so the old images `<project>-rag-service`, `<project>-bank-agent`, `<project>-staff-api` and `<project>-setup` are no longer used and can be removed.
-- Run `docker compose restart ai-gateway` to load the new gateway entrypoint.
+- Run `docker compose restart ai-gateway` to load the new gateway entrypoint and the personal data masker.
+- LiteLLM now refuses `/v1/responses`, `/v1/messages` and `/v1/completions`. Move other clients to `/v1/chat/completions`.
 
 ### Upgrading from 1.5.0
 

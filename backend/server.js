@@ -27,6 +27,7 @@ import { getObservabilityStatus, getGatewayEvents, getSiemEvents } from './lib/o
 import { flushSiemQueue, probeSiem, siemStats } from './lib/observability/siem.js';
 import { auditAuth, auditChatFeedback, auditDocument } from './lib/observability/audit.js';
 import { flushLangfuseTraces, sendLangfuseScore } from './lib/observability/langfuseTracer.js';
+import { Redactor, redactionContext } from './lib/observability/redact.js';
 import { publicDocumentError, publicObservability, publicPayload, serviceUnavailable } from './lib/publicErrors.js';
 
 const PORT = Number(process.env.PORT || 3001);
@@ -215,7 +216,7 @@ async function handleFeedback(req, res) {
     name: 'user_feedback',
     value: value === 'up' ? 1 : 0,
     dataType: 'BOOLEAN',
-    comment: comment || undefined,
+    comment: comment ? new Redactor(redactionContext({ conversationId, customerId })).safeMask(comment) : undefined,
   }).then((r) => {
     if (!r.ok && !r.skipped) console.warn(`[langfuse] Không ghi được feedback score: ${r.error || r.status}`);
   });

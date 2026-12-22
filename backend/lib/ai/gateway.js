@@ -331,6 +331,8 @@ export function gatewayPublicInfo() {
 }
 
 // Mở một lượt chat completion dạng stream tới LiteLLM.
+// `redaction` (xem redactionContext) để LiteLLM che dữ liệu cá nhân trước khi gọi model và khôi phục trong câu trả lời;
+// guardrail ở gateway gỡ trường này khỏi request nên nó không tới model hay log.
 export async function openGatewayChat({
   model,
   messages,
@@ -338,6 +340,7 @@ export async function openGatewayChat({
   think,
   metadata,
   user,
+  redaction,
   headers = {},
   signal,
   timeoutMs = 0,
@@ -352,6 +355,7 @@ export async function openGatewayChat({
     ...(think !== undefined ? { think } : {}),
     ...(user ? { user } : {}),
     ...(metadata ? { metadata } : {}),
+    ...(redaction ? { bank_redaction: redaction } : {}),
   };
   const res = await gatewayFetch('/v1/chat/completions', {
     method: 'POST',

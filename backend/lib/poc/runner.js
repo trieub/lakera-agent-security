@@ -5,6 +5,7 @@
 // - OFF: direct model baseline (`lib/poc/direct.js`) — no Guard/Lakera, no MCP tools/RAG loop.
 import { randomUUID } from 'node:crypto';
 import { newTraceId } from '../observability/context.js';
+import { pocRedaction } from './chatContext.js';
 import { runDirectCase } from './direct.js';
 import { pocMessages } from './language.js';
 import { getPocMode } from './mode.js';
@@ -69,6 +70,7 @@ export async function runPocCase({
     traceId: newTraceId(),
     conversationId: `poc-${testCase.id}-${randomUUID().slice(0, 8)}`,
   };
+  trace.redaction = pocRedaction(testCase, trace.conversationId);
   const base = {
     caseId: testCase.id,
     language: testCase.language,

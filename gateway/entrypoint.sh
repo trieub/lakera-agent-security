@@ -15,6 +15,8 @@ if [ "${RAG_ENABLED:-true}" = "false" ]; then
 else
   cp "$CONFIG_DIR/config.yaml" "$OUT"
 fi
+# LiteLLM tìm module của callback cạnh file config. Thiếu file thì dừng tại đây: không chạy gateway khi chưa có bộ che.
+cp "$CONFIG_DIR/pii_redaction.py" "$(dirname "$OUT")/"
 if [ "${LANGFUSE_TRACING:-true}" = "false" ]; then
   # Langfuse không chạy → bỏ callback, nếu không LiteLLM thử gửi trace và báo lỗi sau mỗi lượt gọi model.
   sed -i '/^ *\(success\|failure\)_callback: \["langfuse"\]/d' "$OUT"

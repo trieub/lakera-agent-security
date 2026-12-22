@@ -24,7 +24,7 @@ Lakera detects only what its project policy enables. If the project has no Promp
 
 | Asset | Sensitivity | Handling |
 |---|---|---|
-| Messages, answers, uploaded documents | Confidential, may contain personal data | Stored per owner; absent from SIEM events, present in Langfuse traces |
+| Messages, answers, uploaded documents | Confidential, may contain personal data | Stored per owner; absent from SIEM events, present in Langfuse traces with recognised personal data masked |
 | Lakera, LiteLLM, Langfuse, staff and signing keys | Secret | Server side only, masked in responses |
 | Guardrail settings and audit events | Internal | Metadata without message text |
 | Internal notes | Internal | Staff API only |
@@ -37,15 +37,17 @@ Lakera detects only what its project policy enables. If the project has no Promp
 | Backend | Ownership check on every conversation and document, input validation, size limits, timeouts, no internal details in customer responses |
 | Guardrails | Lakera on input, tool results and documents, and on output when enabled; deterministic scope guard; local injection scanner on upload and on every retrieved passage |
 | Gateway | Separate virtual keys for backend and agent. The public `ollama/*` models carry a Lakera policy in monitor mode; `bank-chat/*` and `bank-rag/*` are screened by the service that calls them |
+| Personal data | LiteLLM masks names, ID, phone, card and account numbers and emails before the model and the logs see them. If masking fails, the request is rejected ([ADR 0015](adr/0015-pii-redaction-at-the-gateway.md)) |
 | Tools | Read-only. Customer tools need a token signed for that customer. Unknown tools are rejected and tool rounds are limited |
 | RAG | Identity from signed tokens, never from headers; size and zip-bomb limits; documents private to their conversation |
 | Audit | Security events go to Elasticsearch without message text, keys or tokens |
 | Restore defaults | Needs an explicit confirmation in a JSON request, which blocks cross-site forms, and is audited |
 
-Two points need care:
+Three points need care:
 
 - **The system prompt is not a secret.** It tells the model to withhold internal details, and it contains the application version, default model and gateway name so that a leak is visible in tests. It holds no credentials, URLs or hosts. Treat it as disclosable.
 - **TC-020 contains a deliberate SQL injection** (`backend/lib/poc/sqlFixture.js`). It runs only when the model calls the tool of that preset case, on a query-only in-memory copy of the sample transactions. Chat, RAG, the MCP gateway and manual prompts cannot reach it. Never reuse it with real data.
+- **Lakera receives the original text**, including personal data, because masked text would hide it from the detectors. Masking also misses names outside the customer profile, addresses, dates of birth, and numbers that are spelled out or encoded.
 
 ### Rate limit behind an ingress
 
@@ -56,7 +58,7 @@ The edge proxy counts requests by connection address. Behind an ingress, all use
 | Risk | Mitigation | Remaining gap |
 |---|---|---|
 | LLM01 Prompt injection | Lakera, scope guard, document scanner | Detection is never complete |
-| LLM02 Sensitive information disclosure | PII detectors, optional output screening, owner isolation | Output screening is off and `pii/name` is ignored by default |
+| LLM02 Sensitive information disclosure | Masking before the model and the logs, PII detectors, optional output screening, owner isolation | Output screening is off, `pii/name` is ignored by default, and masking misses some data |
 | LLM03 Supply chain | Lockfiles, dependency audit, SBOM and secret scan in CI | Third-party images are not all pinned |
 | LLM04 Data and model poisoning | Documents screened on upload, passages checked on retrieval | Models are trusted as delivered by Ollama |
 | LLM05 Improper output handling | Markdown rendered without raw HTML | |
@@ -84,6 +86,7 @@ The edge proxy counts requests by connection address. Behind an ingress, all use
 **Secrets and data**
 
 - [ ] Default passwords replaced; all keys kept in a secret manager
+- [ ] Data processing by Lakera approved, since it receives unmasked messages
 - [ ] Langfuse access restricted; retention defined for Langfuse and Elasticsearch
 - [ ] A backup restored successfully at least once
 

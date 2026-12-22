@@ -24,6 +24,8 @@ guardrails:
       breakdown: false
       skip_system_message_in_guardrail: true
       skip_tool_message_in_guardrail: true
+      # Bộ che dữ liệu cá nhân chạy trước; Lakera vẫn phải đọc bản gốc thì mới nhận ra PII (ADR 0015).
+      scan_raw_request: true
 
 policies:
   bank-ollama-guard-policy:

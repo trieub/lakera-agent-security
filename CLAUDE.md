@@ -24,6 +24,7 @@ Changing one of these needs an ADR.
 - Guardrails stay layered: Lakera, `backend/lib/chat/scopeGuard.js`, `backend/lib/rag/security.js`. Do not remove a deterministic layer or weaken `GUARDRAIL_FAIL_MODE=closed`.
 - Only LiteLLM calls Ollama, MCP servers and the agent. Backend, RAG and agent go through the gateway.
 - LiteLLM's own Lakera policy covers `ollama/*` only. The calling service screens `bank-chat/*` and `bank-rag/*`; adding them to the policy sends every message to Lakera twice.
+- LiteLLM masks personal data before the model and the logs (`gateway/pii_redaction.py`) and fails closed. Lakera gets the original text. Never put the restore table or `bank_redaction` in metadata, headers or logs.
 - Owner and conversation come from the server session or a signed token, never from client history, IDs or headers.
 - `backend/data/internal` is mounted into `staff-api` only. Never reference it from chat, RAG or MCP.
 - Backend code and data contain no bank names; skins are frontend and Console presentation (ADR 0013, enforced by `shared-data.test.js`).
@@ -44,7 +45,8 @@ Changing one of these needs an ADR.
 
 - **Setting:** update `.env.example`, `docker-compose.yml` and the Helm chart together.
 - **Chat model:** update `gateway/config.yaml`, `gateway/guardrails.yaml` and Helm `gateway.models`. A test compares them.
-- **`gateway/*`:** it is mounted, so run `docker compose restart ai-gateway`. The chart keeps its own copy of the entrypoint in `charts/bank-ai-guardrail/files/`, along with copies of the internal notes, SIEM template and ClickHouse limits.
+- **`gateway/*`:** it is mounted, so run `docker compose restart ai-gateway`. The chart keeps its own copy of the entrypoint and `pii_redaction.py` in `charts/bank-ai-guardrail/files/`, along with copies of the internal notes, SIEM template and ClickHouse limits.
+- **PII patterns:** change `gateway/pii_redaction.py` and `backend/lib/observability/redact.js` together, and add a case to `backend/test/fixtures/redaction-cases.json`; both run it.
 - **`frontend/server.mjs`:** Node built-ins only.
 - **CSS and rail layout:** `frontend/test/rail.test.mjs` reads the style sheets as text, so moving a rule can break it.
 - **Interface text:** add both Vietnamese and English. Respect `prefers-reduced-motion` and keep at most one idle animation per page.

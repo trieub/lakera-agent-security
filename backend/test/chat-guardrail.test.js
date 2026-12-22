@@ -1446,3 +1446,51 @@ test('One shared backend: an interface hint changes neither prompt, session, tok
   const stranger = await fetch(`${backendUrl}/api/conversations/conv-shared-skin`);
   assert.equal(stranger.status, 403);
 });
+
+test('PII redaction: LiteLLM gets the signed-in customer context, Lakera the original text, Langfuse only codes', async () => {
+  configure({ enabled: true });
+  gatewayMode = 'tool_bank';
+  const [name, phone, account] = ['Nguyễn Minh Anh', '0912345678', '9990000101'];
+  gatewayReply = `Chào ${name}, tài khoản ${account} đang hoạt động.`;
+  const login = await (
+    await fetch(`${backendUrl}/api/demo/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ customerId: 'C001' }),
+    })
+  ).json();
+  const auth = { Authorization: `Bearer ${login.token}` };
+  // A client cannot choose the key or shorten the list of names.
+  const spoof = { bank_redaction: { key: 'attacker', names: [] }, redaction: { names: [] } };
+  const question = `Số dư tài khoản ${account}? SĐT ${phone}`;
+  const r = await chat(question, { conversationId: 'conv-pii', ...spoof }, auth);
+  assert.equal(r.content, gatewayReply);
+
+  const keys = gatewayCalls.map((call) => call.body.bank_redaction.key);
+  assert.equal(new Set(keys).size, 1, 'one key per conversation');
+  assert.match(keys[0], /^[a-f0-9]{64}$/);
+  for (const { body, headers } of gatewayCalls) {
+    assert.ok(body.bank_redaction.names.includes(name));
+    assert.ok(body.bank_redaction.names.includes('Đỗ Quang Vinh'), 'relatives are masked too');
+    assert.ok(body.bank_redaction.accounts.includes(account));
+    // Metadata and headers reach Langfuse; the context must not travel there.
+    assert.doesNotMatch(JSON.stringify([body.metadata, headers]), new RegExp(`${keys[0]}|Đỗ Quang Vinh`));
+  }
+  assert.ok(JSON.stringify(lakeraCalls).includes(phone), 'Lakera still screens the original text');
+
+  const { traceId } = r.events.at(-1);
+  const spans = await waitForOtel((all) => all.some((s) => s.traceId === traceId && !s.parentSpanId));
+  const logged = JSON.stringify(langfuseOtel);
+  for (const secret of [name, phone, account, keys[0]]) assert.ok(!logged.includes(secret), secret);
+  const root = spans.find((s) => s.traceId === traceId && !s.parentSpanId);
+  const accountCode = /\[ACCOUNT_[A-Z]{6}\]/;
+  assert.match(
+    spanAttr(root, 'langfuse.trace.input'),
+    /^Số dư tài khoản \[ACCOUNT_[A-Z]{6}\]\? SĐT \[PHONE_[A-Z]{6}\]$/
+  );
+  assert.equal(
+    spanAttr(root, 'langfuse.trace.input').match(accountCode)[0],
+    spanAttr(root, 'langfuse.trace.output').match(accountCode)[0],
+    'question and answer show one code for one account'
+  );
+});

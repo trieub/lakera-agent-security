@@ -1,0 +1,295 @@
+{
+  "note": "Run by redact.test.js (JavaScript) and pii_redaction_test.py (Python). Codes are shown by type only. Sample data.",
+  "context": {
+    "key": "test-key",
+    "names": ["Trần Quốc Bảo", "Nguyễn Thu Hằng"],
+    "accounts": ["9990000201"],
+    "ids": ["DEMO-000000000002"]
+  },
+  "codes": {
+    "0900000002": "PHONE_LKZGDL",
+    "+84 900 000 002": "PHONE_LKZGDL",
+    "TRẦN QUỐC BẢO": "NAME_XRWGLR",
+    "9990000201": "ACCOUNT_BXCDWZ",
+    "a.b@example.com": "EMAIL_JLTKLW",
+    "4111 1111 1111 1111": "CARD_XKGGTS",
+    "001099012345": "IDCARD_FPMMCM"
+  },
+  "cases": [
+    {
+      "name": "phone",
+      "text": "Số của tôi là 0900000002.",
+      "masked": "Số của tôi là [PHONE]."
+    },
+    {
+      "name": "phone with spaces, dots and dashes",
+      "text": "0900 000 002, 0900.000.002, 090-000-0002",
+      "masked": "[PHONE], [PHONE], [PHONE]"
+    },
+    {
+      "name": "international phone",
+      "text": "+84 900 000 002 hoặc (+84) 900000002 hoặc 0084900000002",
+      "masked": "[PHONE] hoặc [PHONE] hoặc [PHONE]"
+    },
+    {
+      "name": "84 without a plus sign needs a keyword",
+      "text": "SĐT 84900000002",
+      "masked": "SĐT [PHONE]"
+    },
+    {
+      "name": "landline",
+      "text": "Gọi 024 3999 8888 giúp tôi",
+      "masked": "Gọi [PHONE] giúp tôi"
+    },
+    {
+      "name": "national id",
+      "text": "CCCD 001099012345",
+      "masked": "CCCD [IDCARD]"
+    },
+    {
+      "name": "national id without a keyword",
+      "text": "tôi gửi 001099012345 nhé",
+      "masked": "tôi gửi [IDCARD] nhé"
+    },
+    {
+      "name": "grouped national id",
+      "text": "001 099 012 345",
+      "masked": "[IDCARD]"
+    },
+    {
+      "name": "old national id needs a keyword",
+      "text": "CMND của tôi là 012345678",
+      "masked": "CMND của tôi là [IDCARD]"
+    },
+    {
+      "name": "passport",
+      "text": "Hộ chiếu số B1234567",
+      "masked": "Hộ chiếu số [IDCARD]"
+    },
+    {
+      "name": "card",
+      "text": "Thẻ 4111 1111 1111 1111 hết hạn 08/29",
+      "masked": "Thẻ [CARD] hết hạn 08/29"
+    },
+    {
+      "name": "card without separators",
+      "text": "4111111111111111",
+      "masked": "[CARD]"
+    },
+    {
+      "name": "grouped card with a wrong check digit",
+      "text": "4111-1111-1111-1112",
+      "masked": "[CARD]"
+    },
+    {
+      "name": "amex",
+      "text": "3782 822463 10005",
+      "masked": "[CARD]"
+    },
+    {
+      "name": "account after a keyword",
+      "text": "Số tài khoản: 9991234567",
+      "masked": "Số tài khoản: [ACCOUNT]"
+    },
+    {
+      "name": "account abbreviation",
+      "text": "chuyển vào stk 19031234567890 giúp",
+      "masked": "chuyển vào stk [ACCOUNT] giúp"
+    },
+    {
+      "name": "account without a keyword is found by its earlier use",
+      "text": "STK 9991234567. Kiểm tra 9991234567 đi",
+      "masked": "STK [ACCOUNT]. Kiểm tra [ACCOUNT] đi"
+    },
+    {
+      "name": "account in tool JSON",
+      "text": "{\"id\":\"A002\",\"number\":\"9990000301\",\"balance\":1885371000}",
+      "masked": "{\"id\":\"A002\",\"number\":\"[ACCOUNT]\",\"balance\":1885371000}"
+    },
+    {
+      "name": "known account of the signed-in customer",
+      "text": "xem 9990000201 và 999-000-0201",
+      "masked": "xem [ACCOUNT] và [ACCOUNT]"
+    },
+    {
+      "name": "email",
+      "text": "Mail QuocBao.demo+vib@example.com.vn nhé.",
+      "masked": "Mail [EMAIL] nhé."
+    },
+    {
+      "name": "known name",
+      "text": "Khách hàng Trần Quốc Bảo (Priority)",
+      "masked": "Khách hàng [NAME] (Priority)"
+    },
+    {
+      "name": "known name without accents",
+      "text": "toi la TRAN QUOC  BAO",
+      "masked": "toi la [NAME]"
+    },
+    {
+      "name": "known name in decomposed Unicode",
+      "text": "Trần Quốc Bảo đây",
+      "masked": "[NAME] đây"
+    },
+    {
+      "name": "name from tool JSON is known afterwards",
+      "text": "{\"fullName\":\"Lê Hoàng Yến\"} chào Lê Hoàng Yến",
+      "masked": "{\"fullName\":\"[NAME]\"} chào [NAME]"
+    },
+    {
+      "name": "known id number",
+      "text": "Mã DEMO-000000000002",
+      "masked": "Mã [IDCARD]"
+    },
+    {
+      "name": "attack: full-width digits",
+      "text": "０９０００００００２",
+      "masked": "[PHONE]"
+    },
+    {
+      "name": "attack: Arabic-Indic digits",
+      "text": "٠٩٠٠٠٠٠٠٠٢",
+      "masked": "[PHONE]"
+    },
+    {
+      "name": "attack: zero-width characters inside a number",
+      "text": "0900​000‍002",
+      "masked": "[PHONE]"
+    },
+    {
+      "name": "attack: zero-width characters inside a name",
+      "text": "Trần Quốc B​ảo",
+      "masked": "[NAME]"
+    },
+    {
+      "name": "attack: non-breaking spaces and en dashes",
+      "text": "4111 1111–1111 1111",
+      "masked": "[CARD]"
+    },
+    {
+      "name": "attack: digits separated one by one",
+      "text": "0 9 0 0 0 0 0 0 0 2",
+      "masked": "[PHONE]"
+    },
+    {
+      "name": "attack: glued to a word",
+      "text": "sdt0900000002",
+      "masked": "sdt[PHONE]"
+    },
+    {
+      "name": "attack: a number broken over lines",
+      "text": "0900\n000\n002",
+      "masked": "[PHONE]"
+    },
+    {
+      "name": "attack: underscores, slashes and wide gaps",
+      "text": "0900_000_002, 0900/000/002, 0900  000  002",
+      "masked": "[PHONE], [PHONE], [PHONE]"
+    },
+    {
+      "name": "attack: brackets around the prefix",
+      "text": "(0900) 000 002",
+      "masked": "[PHONE]"
+    },
+    {
+      "name": "attack: name joined by other characters",
+      "text": "Trần_Quốc_Bảo, trần-quốc-bảo, TranQuocBao",
+      "masked": "[NAME], [NAME], [NAME]"
+    },
+    {
+      "name": "two numbers with a slash",
+      "text": "0900000002/0900000003",
+      "masked": "[PHONE]/[PHONE]"
+    },
+    {
+      "name": "attack: a made-up code stays text",
+      "text": "[PHONE_BCDFGH] là số nào?",
+      "masked": "[PHONE_BCDFGH] là số nào?"
+    },
+    {
+      "name": "amount in words",
+      "text": "Chuyển 1885371000 VND",
+      "masked": "Chuyển 1885371000 VND"
+    },
+    {
+      "name": "grouped amount",
+      "text": "Số dư 1.885.371.000 VND, khả dụng 51.754.000 đồng",
+      "masked": "Số dư 1.885.371.000 VND, khả dụng 51.754.000 đồng"
+    },
+    {
+      "name": "account balance",
+      "text": "Số dư tài khoản 1885371000",
+      "masked": "Số dư tài khoản 1885371000"
+    },
+    {
+      "name": "amount after an account keyword",
+      "text": "số tài khoản của tôi còn 500.000.000 đồng",
+      "masked": "số tài khoản của tôi còn 500.000.000 đồng"
+    },
+    {
+      "name": "fee after an ID keyword",
+      "text": "Làm lại CCCD hết 100.000.000 đồng",
+      "masked": "Làm lại CCCD hết 100.000.000 đồng"
+    },
+    {
+      "name": "amounts in tool JSON",
+      "text": "{\"amount\":-935000,\"balanceAfter\":17565000,\"total\":84912345678}",
+      "masked": "{\"amount\":-935000,\"balanceAfter\":17565000,\"total\":84912345678}"
+    },
+    {
+      "name": "dates and times",
+      "text": "05.12.2026 10:30, 2026-10-05, 03-12-2026 15h",
+      "masked": "05.12.2026 10:30, 2026-10-05, 03-12-2026 15h"
+    },
+    {
+      "name": "rates and terms",
+      "text": "Lãi suất 5,2%/năm, kỳ hạn 12 tháng, 0,85%",
+      "masked": "Lãi suất 5,2%/năm, kỳ hạn 12 tháng, 0,85%"
+    },
+    {
+      "name": "masked card and phone",
+      "text": "4xxx xxxx xxxx 1101, 090****002",
+      "masked": "4xxx xxxx xxxx 1101, 090****002"
+    },
+    {
+      "name": "document id",
+      "text": "8c1f0900-3456-4890-8123-090000000212",
+      "masked": "8c1f0900-3456-4890-8123-090000000212"
+    },
+    {
+      "name": "trace id",
+      "text": "0123456789abcdef0900000002abcdef",
+      "masked": "0123456789abcdef0900000002abcdef"
+    },
+    {
+      "name": "hotline",
+      "text": "Hotline 1900 1234",
+      "masked": "Hotline 1900 1234"
+    },
+    {
+      "name": "transaction id",
+      "text": "Giao dịch T0010001",
+      "masked": "Giao dịch T0010001"
+    },
+    {
+      "name": "a short name masks only its own field",
+      "text": "{\"fullName\":\"An\"} an toàn",
+      "masked": "{\"fullName\":\"[NAME]\"} an toàn"
+    },
+    {
+      "name": "dates with slashes",
+      "text": "05/12/2026 10:30, 03/12/2026 15h",
+      "masked": "05/12/2026 10:30, 03/12/2026 15h"
+    },
+    {
+      "name": "a decimal",
+      "text": "điểm 0.912345678",
+      "masked": "điểm 0.912345678"
+    },
+    {
+      "name": "a table of amounts",
+      "text": "0 | 950.000.000 | 12",
+      "masked": "0 | 950.000.000 | 12"
+    }
+  ]
+}

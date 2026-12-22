@@ -55,6 +55,7 @@ async function request({ model, messages, tools, round, trace, language, direct 
         traceName: 'Bank POC',
         tags: ['poc', trace.caseId],
       }),
+      redaction: trace.redaction,
       signal: deadline.signal,
     });
     step.route = routeOf(response.headers);

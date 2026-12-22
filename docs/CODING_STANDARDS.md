@@ -36,6 +36,7 @@ Changing one of these needs an [ADR](adr/README.md).
 ## 4. Tests
 
 - **Backend:** `node:test` against mock Lakera, LiteLLM, Langfuse and Elasticsearch servers. Integration tests start the real processes.
+- **Gateway:** `backend/test/gateway/pii_redaction_test.py` runs with the backend tests and needs Python 3. `litellm_check.py` runs in the LiteLLM image through `./scripts/verify.sh --docker`.
 - **Frontend:** logic and interface contracts with `node:test`; accessibility with Vitest and axe-core.
 - A fix comes with a test that fails without it. A security change comes with an adversarial test.
 - Tests run offline, give the same result every time and finish quickly.

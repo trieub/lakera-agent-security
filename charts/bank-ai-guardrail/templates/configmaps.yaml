@@ -100,6 +100,7 @@ data:
       stream_timeout: 300
       num_retries: 0
       set_verbose: false
+      callbacks: ["pii_redaction.handler"]
       success_callback: ["langfuse"]
       failure_callback: ["langfuse"]
     general_settings:
@@ -127,6 +128,7 @@ data:
           breakdown: {{ .Values.gateway.guardrails.breakdown }}
           skip_system_message_in_guardrail: true
           skip_tool_message_in_guardrail: true
+          scan_raw_request: true
     # Policy chỉ áp cho model công khai (Agent Gateway + client trực tiếp); chatbot dùng model nội bộ
     # chatbotModelPrefix do backend kiểm duyệt. Không dùng default_on vì nó chạy cả trên /a2a (Lakera 400).
     policies:
@@ -148,6 +150,8 @@ data:
     {{- end }}
   entrypoint.sh: |
 {{ .Files.Get "files/entrypoint.sh" | indent 4 }}
+  pii_redaction.py: |
+{{ .Files.Get "files/pii_redaction.py" | indent 4 }}
 ---
 apiVersion: v1
 kind: ConfigMap

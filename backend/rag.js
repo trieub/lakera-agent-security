@@ -27,6 +27,7 @@ import {
   seedKnowledgeBase,
 } from './lib/rag/service.js';
 import { flushLangfuseTraces, startTrace } from './lib/observability/langfuseTracer.js';
+import { redactionContext } from './lib/observability/redact.js';
 import { flushSiemQueue } from './lib/observability/siem.js';
 
 const PORT = Number(process.env.RAG_PORT || 8301);
@@ -168,6 +169,10 @@ async function handleMcp(req, res) {
             type: 'retriever',
             input: args,
             userId: principal.owner || undefined,
+            redaction: redactionContext({
+              conversationId: principal.conversationId,
+              customerId: principal.owner,
+            }),
           })
         : startTrace({});
       try {
@@ -229,6 +234,7 @@ async function handleUpload(req, res) {
     name: 'Bank Document Ingest',
     userId: principal.owner,
     sessionId: principal.conversationId,
+    redaction: redactionContext({ conversationId: principal.conversationId, customerId: principal.owner }),
     tags: ['rag', 'ingest'],
     input: { filename, bytes: buffer.length, content_type: req.headers['content-type'] || null },
   });

@@ -60,7 +60,7 @@ RAG, Langfuse and Elasticsearch/Kibana are optional in Compose. Without RAG the 
 | `ai/` | LiteLLM and MCP clients, bounded stream reader, signed tokens, recent calls |
 | `guardrail.js`, `guardrailRuntime.js`, `guardrailStore.js` | Lakera client, policy decision, saved configuration and event log |
 | `rag/` | Extraction, injection scanner, chunking, vector store, service and client |
-| `observability/` | Trace context, audit events, SIEM queue, Langfuse spans, status probes |
+| `observability/` | Trace context, audit events, SIEM queue, Langfuse spans, trace masking, status probes |
 | `poc/`, `pocServer.js` | Case catalog, runner, datasets, latency, Lakera Platform API |
 | `consoleServer.js`, `factoryReset.js` | Console UI and API, restore defaults |
 | `sessions.js`, `internal.js`, `publicErrors.js` | Demo sessions, staff API, customer-safe errors |
@@ -83,6 +83,7 @@ sequenceDiagram
   S->>S: scope guard
   loop until the model answers, at most 4 tool rounds
     S->>G: chat completion (stream)
+    G->>G: mask personal data, call the model, restore the values
     G-->>S: text or tool calls
     S->>G: call tools through MCP
     S->>L: screen tool results
@@ -96,6 +97,7 @@ sequenceDiagram
 - Chat sends its own Enforce/Monitor choice as `guardMode` on every request. The Console mode applies only when a client omits it.
 - RAG results are not screened again by Lakera, because the documents were screened when they were stored. The local scanner still checks each passage.
 - When output screening is on, the text is held back until it has passed.
+- LiteLLM replaces personal data with codes such as `[PHONE_KXQTRB]` before the model sees it, and restores the values in the answer and in tool arguments. Lakera, the tools and the stored conversation keep the original text ([ADR 0015](adr/0015-pii-redaction-at-the-gateway.md)).
 
 ### Upload
 
@@ -126,7 +128,7 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 
 - **Ownership:** every conversation and document is bound to a customer, a guest ID or the agent, plus a conversation ID.
 - **Bounded work:** external calls have timeouts; bodies, streams, queues and caches have limits.
-- **No content in the SIEM:** events carry metadata only. Langfuse traces do contain prompts and answers, so restrict access to Langfuse.
+- **No content in the SIEM:** events carry metadata only. Langfuse traces contain prompts and answers with recognised personal data masked, so still restrict access to Langfuse.
 - **Streaming:** NDJSON and SSE pass through the edge proxy without buffering or compression.
 
 ## 7. Known limitations
@@ -137,6 +139,7 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 - Vector search compares every chunk in memory, which suits a demo corpus only.
 - Third-party images are not all pinned to digests.
 - Chat and POC share Lakera's daily quota.
+- Masking recognises names only from the customer profile and tool results. Addresses and dates of birth are not masked.
 
 ## 8. Glossary
 

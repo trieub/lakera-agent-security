@@ -113,6 +113,9 @@ This returns the stack to its first-start state and **cannot be undone**.
 | No model available, or timeouts | Ollama is down, still loading, or the model was not pulled | Check Ollama, `/api/models` and `docker compose logs ai-gateway` |
 | The attach button is disabled, RAG shows **Disabled** | The stack was started without RAG | `./scripts/bootstrap.sh --rag` |
 | An upload is refused | Too large, unsupported type, encrypted, no text, or blocked content | See the [limits](API.md#3-rag-service-internal). Scanned PDFs are not supported |
+| The gateway answers `503`, "PII redaction failed" | The masker could not read the request, so nothing was sent to the model | Note the error type in the message and check `docker compose logs ai-gateway`; the text itself is never logged |
+| The gateway answers `400`, "has no PII redaction" | A client used `/v1/responses`, `/v1/messages` or `/v1/completions` | Use `/v1/chat/completions` |
+| An answer shows a code such as `[PHONE_KXQTRB]` | The model changed the code, so the value could not be restored | Ask again; a larger model copies codes more reliably |
 | Answers have no sources | The knowledge base is still loading | Check `knowledgeBase` in `/api/rag/status` |
 | Tool calls fail | `BANK_MCP_TOKEN_SECRET` differs between services, or the MCP server is down | Recreate the services from the same `.env`; check the gateway log |
 

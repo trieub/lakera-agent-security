@@ -21,6 +21,7 @@ import {
 } from '../observability/context.js';
 import { auditMcpGatewayError, auditToolInvocation } from '../observability/audit.js';
 import { startTrace } from '../observability/langfuseTracer.js';
+import { redactionContext } from '../observability/redact.js';
 import { extractUserMessage, MAX_TOOL_ROUNDS, resolveConversationId, resolveModel } from './messages.js';
 import { analyzeScope } from './scopeGuard.js';
 import { appendConversationTurn, ConversationAccessError, getConversationContext } from './conversationStore.js';
@@ -158,8 +159,10 @@ export async function* runChatPipeline({
   };
 
   // ---------- Langfuse: backend sở hữu trace của lượt chat (xem lib/observability/langfuseTracer.js) ----------
+  const redaction = redactionContext({ conversationId, customerId: ctx.customerId });
   const trace = startTrace({
     traceId: ctx.traceId,
+    redaction,
     name: resolvedTraceName,
     userId: ctx.userId,
     sessionId: conversationId,
@@ -559,6 +562,7 @@ export async function* runChatPipeline({
             traceName: resolvedTraceName,
             parentObservationId: step.id,
           }),
+          redaction,
           headers: { ...correlationHeaders(ctx), ...extraHeaders },
           signal,
         });

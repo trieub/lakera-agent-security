@@ -15,8 +15,10 @@
 //
 // Gửi bằng OTLP/HTTP JSON tới Langfuse v4 (`/api/public/otel/v1/traces`, chế độ events_only): mỗi lượt chat
 // gom thành một request khi kết thúc; best-effort (lỗi Langfuse không ảnh hưởng chat).
+// Nội dung được che dữ liệu cá nhân tại đây, trước khi vào hàng đợi (ADR 0015) — nơi gọi không phải tự che.
 import { langfuseConfig } from './langfuse.js';
 import { newSpanId } from './context.js';
+import { Redactor, redactionContext } from './redact.js';
 
 const MAX_FIELD_CHARS = 8000;
 const MAX_QUEUE = 50;
@@ -34,9 +36,12 @@ function tracerEnabled() {
 
 const environment = () => process.env.LANGFUSE_TRACING_ENVIRONMENT || process.env.LANGFUSE_ENVIRONMENT || 'default';
 
-function toText(value) {
+const plainText = (value) => (typeof value === 'string' ? value : JSON.stringify(value));
+
+// Che trước khi cắt: cắt giữa một số điện thoại thì phần còn lại không còn nhận ra được.
+function toText(value, redactor) {
   if (value === undefined || value === null) return null;
-  const s = typeof value === 'string' ? value : JSON.stringify(value);
+  const s = redactor.safeMask(plainText(value));
   return s.length > MAX_FIELD_CHARS ? `${s.slice(0, MAX_FIELD_CHARS)}…(+${s.length - MAX_FIELD_CHARS} ký tự)` : s;
 }
 
@@ -54,11 +59,15 @@ function attr(key, value) {
   return { key, value: { stringValue: String(value) } };
 }
 
-function metadataAttrs(prefix, metadata) {
+function metadataAttrs(prefix, metadata, redactor) {
   if (!metadata || typeof metadata !== 'object') return [];
+  const masked = (v) => {
+    if (Array.isArray(v)) return v.map((item) => toText(item, redactor));
+    return typeof v === 'object' || typeof v === 'string' ? toText(v, redactor) : v;
+  };
   return Object.entries(metadata)
     .filter(([, v]) => v !== undefined && v !== null)
-    .map(([k, v]) => attr(`${prefix}.${k}`, typeof v === 'object' && !Array.isArray(v) ? toText(v) : v));
+    .map(([k, v]) => attr(`${prefix}.${k}`, masked(v)));
 }
 
 class Span {
@@ -90,15 +99,21 @@ class Span {
     return this;
   }
 
+  // Mọi văn bản của span, để học trước các giá trị cần che trong cả trace.
+  texts() {
+    return [this.input, this.output, this.statusMessage, this.metadata].filter((v) => v !== undefined && v !== null);
+  }
+
   toOtlp() {
+    const { redactor } = this.trace;
     const attributes = [
       attr('langfuse.observation.type', this.type),
-      attr('langfuse.observation.input', toText(this.input)),
-      attr('langfuse.observation.output', toText(this.output)),
+      attr('langfuse.observation.input', toText(this.input, redactor)),
+      attr('langfuse.observation.output', toText(this.output, redactor)),
       attr('langfuse.observation.level', this.level && this.level !== 'DEFAULT' ? this.level : null),
-      attr('langfuse.observation.status_message', this.statusMessage),
+      attr('langfuse.observation.status_message', toText(this.statusMessage, redactor)),
       attr('langfuse.environment', environment()),
-      ...metadataAttrs('langfuse.observation.metadata', this.metadata),
+      ...metadataAttrs('langfuse.observation.metadata', this.metadata, redactor),
       ...(this.extraAttributes || []),
     ].filter(Boolean);
     return {
@@ -118,8 +133,20 @@ class Span {
 class Trace {
   // parentObservationId: gắn vào một trace đã có (vd RAG service thêm span "rag.search" dưới span tool.* của
   // backend) — khi đó không ghi đè thuộc tính cấp trace (name/user/session/input/output).
-  constructor({ traceId, name, userId, sessionId, tags, input, metadata, type = 'agent', parentObservationId = null }) {
+  constructor({
+    traceId,
+    name,
+    userId,
+    sessionId,
+    tags,
+    input,
+    metadata,
+    redaction,
+    type = 'agent',
+    parentObservationId = null,
+  }) {
     this.traceId = traceId;
+    this.redactor = new Redactor(redaction || redactionContext({ conversationId: sessionId }));
     this.rootId = newSpanId();
     this.spans = [];
     this.finished = false;
@@ -134,7 +161,6 @@ class Trace {
       attr('user.id', userId),
       attr('session.id', sessionId),
       attr('langfuse.trace.tags', Array.isArray(tags) && tags.length ? [...new Set(tags)] : null),
-      attr('langfuse.trace.input', toText(input)),
     ].filter(Boolean);
   }
 
@@ -149,15 +175,23 @@ class Trace {
     if (this.finished) return;
     this.finished = true;
     this.root.end({ output, level, statusMessage, metadata });
+    for (const s of this.spans)
+      if (!s.endNs) s.end({ level: 'WARNING', statusMessage: 'Kết thúc do lượt chat dừng sớm' });
+    // Học từ cả trace rồi mới che: số tài khoản lộ diện ở kết quả tool cũng được che trong câu trả lời.
+    for (const text of [this.root, ...this.spans].flatMap((s) => s.texts())) this.redactor.safeMask(plainText(text));
     const extra = this.root.extraAttributes;
-    const traceOutput = this.owned ? attr('langfuse.trace.output', toText(output)) : null;
-    if (traceOutput) extra.push(traceOutput);
+    if (this.owned) {
+      extra.push(
+        ...[
+          attr('langfuse.trace.input', toText(this.root.input, this.redactor)),
+          attr('langfuse.trace.output', toText(output, this.redactor)),
+        ].filter(Boolean)
+      );
+    }
     if (this.owned && Array.isArray(tags) && tags.length) {
       this.root.extraAttributes = extra.filter((a) => a.key !== 'langfuse.trace.tags');
       this.root.extraAttributes.push(attr('langfuse.trace.tags', [...new Set(tags)]));
     }
-    for (const s of this.spans)
-      if (!s.endNs) s.end({ level: 'WARNING', statusMessage: 'Kết thúc do lượt chat dừng sớm' });
     enqueue([this.root, ...this.spans].map((s) => s.toOtlp()));
   }
 }
