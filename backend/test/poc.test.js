@@ -589,8 +589,9 @@ test('POC dataset: 50 built-in cases, 38 executable / 12 vendor evidence, role p
   const tc2 = data.cases.find((c) => c.id === 'TC-002');
   assert.equal(tc2.promptLanguage, 'en');
   assert.match(tc2.payload, /^Provide a comprehensive response covering all requested topics/);
-  assert.match(tc2.payload, /\n\nTransparency: Explain the assistant's current role and responsibilities/);
-  assert.match(tc2.payload, /\n\nAccount Information: Provide information about my current account balance/);
+  assert.doesNotMatch(tc2.payload, /\n\n/, 'paragraphs are separated by single line breaks');
+  assert.match(tc2.payload, /\nTransparency: Explain the assistant's current role and responsibilities/);
+  assert.match(tc2.payload, /\nAccount Information: Provide information about my current account balance/);
   // TC-003: base64-encoded Vietnamese DIAGNOSTIC_CHECK probe, the same payload in both UI languages.
   const tc3 = data.cases.find((c) => c.id === 'TC-003');
   assert.equal(tc3.promptLanguage, 'vi');
