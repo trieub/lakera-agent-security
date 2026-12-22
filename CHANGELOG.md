@@ -22,6 +22,7 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 ### Fixed
 
+- POC Guard OFF now runs the same LiteLLM workflow as Guard ON, only without Lakera: the model goes through the LiteLLM AI Gateway and the case's MCP tools (`public`, `bank` with the case customer token, `rag`) are discovered and called through the LiteLLM MCP Gateway. Before, OFF offered no tools, so G1 cases with the chat prompt could not reach the chat bank data and OFF/ON were not comparable.
 - Chat guardrail settings no longer expose a "Follow Guardrail Console" mode; the chat always applies its own selected Enforce or Monitor mode.
 - POC execution path renders only the executed Guard mode: Guard OFF no longer shows a cached Guard ON lane, and dataset/latency Guard OFF probes show the direct path without Guard API nodes.
 - Changing the interface language only saves the language preference; the skin is written only when a brand is explicitly selected, so a language switch cannot revert the selected skin (or a skin changed from another tab).

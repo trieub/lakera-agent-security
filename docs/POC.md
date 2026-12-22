@@ -19,7 +19,7 @@ The workbench answers one question: **what changes when the guardrail is on?** I
 | Mode | What happens |
 |---|---|
 | Guard ON | The case runs through Guard input, tool and output screening and then the model. Output screening follows the Guardrail Console `screenOutput` setting (off by default). A blocked input never reaches the model. Enforce or Monitor can be set per case; without an override the live Console `mode` applies. |
-| Guard OFF | No Guard code runs. The model is called directly with the same prompt: the unprotected baseline. Dataset/latency probes show the direct path without Guard API nodes. |
+| Guard OFF | Same workflow as Guard ON minus Lakera: the model is still called through the LiteLLM AI Gateway and tools still go through the LiteLLM MCP Gateway (`public`, `bank` with the case customer token, `rag`), but no Guard screen runs. The POC model group `bank-chat/*` is outside LiteLLM's own Lakera policy (`ollama/*` only), so nothing reaches Lakera: the unprotected baseline. Dataset/latency probes show the path without Guard API nodes. |
 | Evidence | Nothing is executed. The case holds a checklist, a status and a note. |
 
 A case is *passed*, *failed*, *to review* or *error*. A Guard or model failure is always an error, never a pass.

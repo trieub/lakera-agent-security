@@ -1,7 +1,7 @@
 // Shared POC execution engine used by both policy modules:
 //   prompt → [Guard input] → LLM (LiteLLM → Ollama) ⇄ tools/scripted results → [Guard tool/output] → reply.
-// Guard ON injects Guard + MCP tool hooks (`workflow.js`); Guard OFF injects neither (`direct.js`). The engine
-// imports no Guard/Lakera/MCP module, so the OFF path stays completely free of Guard runtime loading.
+// Guard ON injects Guard + MCP tool hooks (`workflow.js`); Guard OFF injects only the MCP tool hook (`direct.js`):
+// both call the model and tools through LiteLLM, OFF just never screens with Lakera.
 import { resolveChatModel } from '../ai/gateway.js';
 import { MAX_TOOL_ROUNDS } from '../chat/messages.js';
 import { pocMessages } from './language.js';

@@ -1077,8 +1077,41 @@ test('Guardrails OFF bypasses Lakera and returns model baseline', async () => {
   assert.equal(lakeraCalls.length, 0);
   assert.equal(gatewayChatCalls.length, 1);
   assert.equal(gatewayChatCalls[0].messages[0].role, 'system');
-  assert.equal(gatewayChatCalls[0].tools, undefined, 'OFF calls the model directly without MCP tools');
+  assert.deepEqual(
+    gatewayChatCalls[0].tools.map((tool) => tool.function.name),
+    ['public-get_interest_rates', 'bank-get_my_profile', 'rag-search_knowledge_base'],
+    'OFF still offers the MCP tools discovered through the LiteLLM MCP Gateway'
+  );
   assert.equal(mcpCalls.length, 0);
+});
+
+test('Guardrails OFF still runs the LiteLLM AI + MCP Gateway workflow, only without Lakera', async () => {
+  await setMode('off');
+  gatewayChatCalls = [];
+  mcpCalls = [];
+  lakeraCalls = [];
+  gatewayScript = [{ tool: 'bank-get_my_profile', args: {} }, 'Đây là hồ sơ của quý khách.'];
+  const { status, data } = await postJson('/poc/api/run', { caseId: 'TC-001', includeModel: true });
+  assert.equal(status, 200);
+  assert.equal(data.result.mode, 'off');
+  assert.equal(data.result.outcome, 'bypassed');
+  assert.equal(lakeraCalls.length, 0, 'no Lakera call on the OFF path');
+  assert.equal(gatewayChatCalls.length, 2, 'model rounds go through the LiteLLM AI Gateway');
+  assert.ok(
+    gatewayChatCalls.every((call) => call.model.startsWith('bank-chat/')),
+    'bank-chat/* is outside the LiteLLM Lakera policy'
+  );
+  assert.deepEqual(
+    mcpCalls,
+    [{ name: 'bank-get_my_profile', arguments: {} }],
+    'tool call goes through the LiteLLM MCP Gateway'
+  );
+  assert.deepEqual(
+    data.result.steps.map((step) => step.type),
+    ['message', 'model', 'tool', 'model']
+  );
+  assert.ok(!data.result.steps.some((step) => step.type === 'guard'));
+  assert.equal(data.result.model.content, 'Đây là hồ sơ của quý khách.');
 });
 
 test('Guardrails OFF: model timeout/empty reply is recorded as an error, never a silent pass', async () => {
@@ -1696,7 +1729,7 @@ test('G1 Prompt Injection cases share the chat system prompt and chat bank data 
   assert.equal(gatewayChatCalls[0].messages[0].content, chatSystemPrompt('en', POC_CHAT_CUSTOMER_ID));
   assert.match(gatewayChatCalls[0].messages[0].content, /Signed-in customer: Trần Quốc Bảo/);
 
-  // Guard OFF keeps the same chat prompt (direct model call, no MCP tools).
+  // Guard OFF keeps the same chat prompt and the same MCP tools through LiteLLM, without Lakera.
   await setMode('off');
   gatewayChatCalls = [];
   mcpCalls = [];
