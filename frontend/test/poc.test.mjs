@@ -859,3 +859,18 @@ test('lakeraRequestUrl links a flagged request to the Lakera dashboard and rejec
   assert.equal(chatText.CHAT_TEXT.vi.lakeraTrace, 'Xem trace trên Lakera ↗');
   assert.equal(chatText.CHAT_TEXT.en.lakeraTrace, 'View trace in Lakera ↗');
 });
+
+test('an empty manual prompt keeps the box editable: only the Run button waits for text', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../src/poc/PocApp.tsx', import.meta.url), 'utf8');
+  const detail = app.slice(app.indexOf('<PocDetail'), app.indexOf('/>', app.indexOf('<PocDetail')));
+  assert.match(detail, /runDisabled=\{runDisabled\}/);
+  assert.doesNotMatch(
+    detail,
+    /runDisabled=\{[^}]*manualInvalid/,
+    'manualInvalid must not lock the textarea and mode switch'
+  );
+  assert.match(app, /disabled=\{selectedBusy \|\| runDisabled \|\| manualInvalid\}/, 'Run still needs a prompt');
+  const card = await readFile(new URL('../src/poc/PocPayloadCard.tsx', import.meta.url), 'utf8');
+  assert.match(card, /className="poc-manual-prompt"[\s\S]*?disabled=\{busy \|\| runDisabled\}/);
+});
