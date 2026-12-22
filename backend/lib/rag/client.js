@@ -5,11 +5,11 @@ import { withTimeout } from '../http.js';
 
 const RAG_URL = String(process.env.RAG_SERVICE_URL || 'http://rag-service:8301').replace(/\/+$/, '');
 
-// RAG (rag-service + bge-m3 embeddings) is optional: `./scripts/bootstrap.sh` starts it only with --full, and the
+// RAG (rag-service + bge-m3 embeddings) is optional: `./scripts/bootstrap.sh` starts it only with --full or --rag, and the
 // minimal stack sets RAG_ENABLED=false. Unset means enabled (Helm, tests, direct runs).
 export const ragEnabled = () => process.env.RAG_ENABLED !== 'false';
 export const RAG_DISABLED_MESSAGE =
-  'Tính năng tài liệu (RAG) đang tắt ở chế độ khởi động rút gọn. Chạy ./scripts/bootstrap.sh --full để bật.';
+  'Tính năng tài liệu (RAG) đang tắt ở chế độ khởi động rút gọn. Chạy ./scripts/bootstrap.sh --rag (chỉ RAG) hoặc --full để bật.';
 const ragDisabledError = () => Object.assign(new Error(RAG_DISABLED_MESSAGE), { status: 409, code: 'rag_disabled' });
 const writeToken = (owner, conversationId) =>
   signMcpToken({ customerId: owner || 'guest', scope: 'bank:rag:write', conversationId, ttlSeconds: 600 });

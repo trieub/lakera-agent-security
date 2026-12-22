@@ -11,7 +11,7 @@ WORKERS="${LITELLM_NUM_WORKERS:-1}"
 if [ "${RAG_ENABLED:-true}" = "false" ]; then
   # Bootstrap minimal: rag-service không chạy → bỏ MCP server `rag` để LiteLLM không chờ/kết nối tới nó.
   sed '/# >>> rag-mcp/,/# <<< rag-mcp/d' "$CONFIG_DIR/config.yaml" > "$OUT"
-  echo "[gateway] RAG_ENABLED=false — bỏ MCP server rag (chạy bootstrap --full để bật RAG + bge-m3)"
+  echo "[gateway] RAG_ENABLED=false — bỏ MCP server rag (chạy bootstrap --rag hoặc --full để bật RAG + bge-m3)"
 else
   cp "$CONFIG_DIR/config.yaml" "$OUT"
 fi

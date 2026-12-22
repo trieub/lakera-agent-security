@@ -55,4 +55,7 @@ test('Compose: rag-service only in profile rag, the gateway starts without it, R
   assert.match(bootstrap, /--profile rag --profile observability --profile siem/);
   assert.match(bootstrap, /export RAG_ENABLED=true/);
   assert.match(bootstrap, /export RAG_ENABLED=false/);
+  // --rag: core + RAG only, without the observability/SIEM profiles.
+  assert.match(bootstrap, /--rag\) WITH_RAG=1/);
+  assert.match(bootstrap, /compose\(\) \{ "\$\{CORE_ENV\[@\]\}" "\$\{COMPOSE\[@\]\}" --profile rag "\$@"; \}/);
 });

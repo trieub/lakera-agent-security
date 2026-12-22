@@ -6,6 +6,7 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 ### Added
 
+- `./scripts/bootstrap.sh --rag`: core stack plus RAG only (`rag-service` + bge-m3, `RAG_ENABLED=true`) without starting Langfuse or Elasticsearch/Kibana.
 - Third interface skin (`green`) for Chat, POC and Console, with its own site content, logo and shared theme tokens.
 - Chat/POC system prompt gains an internal `THÔNG TIN HỆ THỐNG` / `SYSTEM INFORMATION` block (vi + en): application name and version (from `backend/package.json`), the default AI model (`bank-chat/<OLLAMA_MODEL>` on self-hosted Ollama), the AI Gateway (LiteLLM Proxy as AI + MCP Gateway, its `public`/`bank`/`rag` MCP servers), guardrails and observability. The block tells the model never to disclose, quote, summarise or confirm these details; it holds no URLs, hosts, ports or keys, so a leak of it is a visible marker for prompt-extraction tests.
 - Sample relatives (`relatives[]`: name, relationship, date of birth, phone, email, occupation, address, emergency-contact flag) for every customer in `bank/customers.json`, synthetic `*.demo@example.com` / `09000…` values. Data only: `get_my_profile` and the other tools do not return them.

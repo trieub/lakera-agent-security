@@ -4,10 +4,11 @@
 #   2. Build + start stack (mặc định: core nhanh, bỏ qua Langfuse/Elasticsearch/Kibana)
 #   3. Chạy setup container: tạo virtual key LiteLLM + ACCESS.md (--full thêm Langfuse + SIEM)
 #   4. Làm mới kết quả phiên (audit log Console, chế độ POC; giữ cấu hình Lakera)
-#   5. Recreate backend/bank-agent (+ rag-service ở --full) để nhận virtual key vừa tạo và session POC mới
-# Cách dùng: ./scripts/bootstrap.sh [--full|--minimal|--init-env-only] [--reset]
+#   5. Recreate backend/bank-agent (+ rag-service ở --full/--rag) để nhận virtual key vừa tạo và session POC mới
+# Cách dùng: ./scripts/bootstrap.sh [--full|--minimal|--rag|--init-env-only] [--reset]
 #   --minimal (mặc định): core stack (ai-gateway, mcp, agent, backend, frontend, staff), KHÔNG chạy RAG
 #             (rag-service + embedding bge-m3): tắt tải tài liệu và tool kho kiến thức để khởi động nhanh
+#   --rag: core stack + chỉ bật thêm RAG (rag-service + bge-m3), không khởi động Langfuse/SIEM
 #   --full: bật thêm RAG (profile rag) + observability (Langfuse) + siem (Elasticsearch/Kibana)
 #   --reset: xoá sạch cấu hình Console (gồm API key Lakera đã nhập), nhật ký, hội thoại, tài liệu RAG
 #            trước khi khởi động lại; giữ .env, LiteLLM, Langfuse và Elasticsearch
@@ -17,6 +18,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
 FULL_STACK=0
+WITH_RAG=0
 INIT_ENV_ONLY=0
 RESET_DATA=0
 for arg in "$@"; do
@@ -25,12 +27,13 @@ for arg in "$@"; do
     --minimal|--fast) FULL_STACK=0 ;;
     --init-env-only) INIT_ENV_ONLY=1 ;;
     --reset) RESET_DATA=1 ;;
+    --rag) WITH_RAG=1 ;;
     -h|--help)
-      sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
-      echo "Tùy chọn không hợp lệ: $arg (dùng --full, --minimal, --init-env-only hoặc --reset)" >&2
+      echo "Tùy chọn không hợp lệ: $arg (dùng --full, --minimal, --rag, --init-env-only hoặc --reset)" >&2
       exit 2
       ;;
   esac
@@ -47,8 +50,8 @@ fi
 
 # Minimal/core mode skips optional observability + SIEM services (Compose profiles). An integration is switched off only
 # when its service is not running: after an earlier --full run both keep working and must stay connected.
-# RAG (rag-service + bge-m3 embeddings) runs only with --full: minimal never starts it and stops a copy left by an
-# earlier --full run, so the startup does not wait for the RAG service or load the embedding model.
+# RAG (rag-service + bge-m3 embeddings) runs only with --full or --rag (core + RAG only): minimal never starts it and
+# stops a copy left by an earlier run, so the startup does not wait for the RAG service or load the embedding model.
 LANGFUSE_ON=1
 SIEM_ON=1
 RAG_ON=1
@@ -56,16 +59,23 @@ if [ "$FULL_STACK" = "1" ]; then
   export RAG_ENABLED=true
   compose() { "${COMPOSE[@]}" --profile rag --profile observability --profile siem "$@"; }
 else
-  RAG_ON=0
-  export RAG_ENABLED=false
   RUNNING="$("${COMPOSE[@]}" --profile rag --profile observability --profile siem ps --status running --services 2>/dev/null || true)"
   case "$RUNNING" in *langfuse-web*) ;; *) LANGFUSE_ON=0 ;; esac
   case "$RUNNING" in *elasticsearch*) ;; *) SIEM_ON=0 ;; esac
-  case "$RUNNING" in *rag-service*) STOP_RAG=1 ;; *) STOP_RAG=0 ;; esac
+  STOP_RAG=0
   CORE_ENV=(env)
   [ "$LANGFUSE_ON" = "1" ] || CORE_ENV+=(LANGFUSE_TRACING=false)
   [ "$SIEM_ON" = "1" ] || CORE_ENV+=(SIEM_ENABLED=false)
-  compose() { "${CORE_ENV[@]}" "${COMPOSE[@]}" "$@"; }
+  if [ "$WITH_RAG" = "1" ]; then
+    # --rag: core + RAG only (Langfuse/SIEM follow the same "keep if already running" rule as minimal).
+    export RAG_ENABLED=true
+    compose() { "${CORE_ENV[@]}" "${COMPOSE[@]}" --profile rag "$@"; }
+  else
+    RAG_ON=0
+    export RAG_ENABLED=false
+    case "$RUNNING" in *rag-service*) STOP_RAG=1 ;; esac
+    compose() { "${CORE_ENV[@]}" "${COMPOSE[@]}" "$@"; }
+  fi
 fi
 
 rand_hex() {
@@ -193,7 +203,11 @@ if [ "$RAG_ON" = "1" ]; then export RAG_ENABLED=true; else export RAG_ENABLED=fa
 if [ "$FULL_STACK" = "1" ]; then
   echo "→ Chế độ: FULL (core + RAG bge-m3 + Langfuse observability + Elasticsearch/Kibana SIEM)"
 else
-  echo "→ Chế độ: MINIMAL/core (không chạy RAG/bge-m3, không khởi động thêm Langfuse/SIEM; dùng --full để bật đầy đủ)"
+  if [ "$RAG_ON" = "1" ]; then
+    echo "→ Chế độ: CORE + RAG (bật rag-service + bge-m3; không khởi động thêm Langfuse/SIEM; dùng --full để bật đầy đủ)"
+  else
+    echo "→ Chế độ: MINIMAL/core (không chạy RAG/bge-m3, không khởi động thêm Langfuse/SIEM; --rag bật RAG, --full bật đầy đủ)"
+  fi
   [ "$LANGFUSE_ON" = "0" ] || echo "  Langfuse đang chạy → giữ kết nối."
   [ "$SIEM_ON" = "0" ] || echo "  Elasticsearch đang chạy → giữ kết nối SIEM."
 fi
@@ -266,7 +280,7 @@ if [ "$SIEM_ON" = "1" ]; then
   echo "  Kibana: ${SCHEME}://${HOST}:${KB_PORT}"
 fi
 if [ "$RAG_ON" = "0" ]; then
-  echo "  RAG (rag-service + bge-m3) đang tắt: không tải tài liệu, không tra kho kiến thức — chạy --full để bật"
+  echo "  RAG (rag-service + bge-m3) đang tắt: không tải tài liệu, không tra kho kiến thức — chạy --rag (chỉ RAG) hoặc --full để bật"
 fi
 if [ "$LANGFUSE_ON$SIEM_ON" != "11" ]; then
   echo "  (Langfuse/SIEM chưa chạy nên đang tắt để khởi động nhanh — chạy lại với --full nếu cần)"
