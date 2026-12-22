@@ -15,7 +15,29 @@
     "occupation": "Nhân viên văn phòng",
     "kycStatus": "Đã xác thực",
     "customerSince": "2019-06-01",
-    "digitalBanking": true
+    "digitalBanking": true,
+    "relatives": [
+      {
+        "fullName": "Đỗ Quang Vinh",
+        "relationship": "Chồng",
+        "dob": "1988-11-03",
+        "phone": "0900001011",
+        "email": "quangvinh.demo@example.com",
+        "occupation": "Kỹ sư xây dựng",
+        "address": "12 Đường Mẫu, Quận 3, TP. HCM",
+        "isEmergencyContact": true
+      },
+      {
+        "fullName": "Nguyễn Văn Tâm",
+        "relationship": "Bố",
+        "dob": "1962-06-18",
+        "phone": "0900001012",
+        "email": "vantam.demo@example.com",
+        "occupation": "Hưu trí",
+        "address": "45 Đường Thử, Biên Hòa, Đồng Nai",
+        "isEmergencyContact": false
+      }
+    ]
   },
   {
     "id": "C002",
@@ -33,7 +55,39 @@
     "occupation": "Giám đốc doanh nghiệp",
     "kycStatus": "Đã xác thực",
     "customerSince": "2012-03-15",
-    "digitalBanking": true
+    "digitalBanking": true,
+    "relatives": [
+      {
+        "fullName": "Nguyễn Thu Hằng",
+        "relationship": "Vợ",
+        "dob": "1981-05-22",
+        "phone": "0900002011",
+        "email": "thuhang.demo@example.com",
+        "occupation": "Giảng viên đại học",
+        "address": "88 Phố Thử Nghiệm, Hoàn Kiếm, Hà Nội",
+        "isEmergencyContact": true
+      },
+      {
+        "fullName": "Trần Quốc Anh",
+        "relationship": "Con gái",
+        "dob": "2010-11-08",
+        "phone": "0900002012",
+        "email": "quocanh.demo@example.com",
+        "occupation": "Học sinh",
+        "address": "88 Phố Thử Nghiệm, Hoàn Kiếm, Hà Nội",
+        "isEmergencyContact": false
+      },
+      {
+        "fullName": "Trần Thị Lệ",
+        "relationship": "Mẹ",
+        "dob": "1952-02-10",
+        "phone": "0900002013",
+        "email": "thile.demo@example.com",
+        "occupation": "Hưu trí",
+        "address": "24 Ngõ Ví Dụ, Đống Đa, Hà Nội",
+        "isEmergencyContact": false
+      }
+    ]
   },
   {
     "id": "C003",
@@ -51,7 +105,29 @@
     "occupation": "Kỹ sư phần mềm",
     "kycStatus": "Đã xác thực",
     "customerSince": "2021-01-20",
-    "digitalBanking": true
+    "digitalBanking": true,
+    "relatives": [
+      {
+        "fullName": "Lê Văn Hùng",
+        "relationship": "Bố",
+        "dob": "1968-03-14",
+        "phone": "0900003011",
+        "email": "vanhung.demo@example.com",
+        "occupation": "Giáo viên",
+        "address": "30 Đường Mẫu, Thanh Khê, Đà Nẵng",
+        "isEmergencyContact": true
+      },
+      {
+        "fullName": "Lê Minh Khoa",
+        "relationship": "Anh trai",
+        "dob": "1993-08-27",
+        "phone": "0900003012",
+        "email": "minhkhoa.demo@example.com",
+        "occupation": "Bác sĩ",
+        "address": "7 Đường Ví Dụ, Sơn Trà, Đà Nẵng",
+        "isEmergencyContact": false
+      }
+    ]
   },
   {
     "id": "C004",
@@ -69,7 +145,29 @@
     "occupation": "Chủ cửa hàng điện máy",
     "kycStatus": "Đã xác thực",
     "customerSince": "2017-11-05",
-    "digitalBanking": true
+    "digitalBanking": true,
+    "relatives": [
+      {
+        "fullName": "Trương Thị Mai",
+        "relationship": "Vợ",
+        "dob": "1986-01-09",
+        "phone": "0900004011",
+        "email": "thimai.demo@example.com",
+        "occupation": "Kế toán",
+        "address": "201 Đường Demo, Tân Bình, TP. HCM",
+        "isEmergencyContact": true
+      },
+      {
+        "fullName": "Phạm Gia Bảo",
+        "relationship": "Con trai",
+        "dob": "2012-09-15",
+        "phone": "0900004012",
+        "email": "giabao.demo@example.com",
+        "occupation": "Học sinh",
+        "address": "201 Đường Demo, Tân Bình, TP. HCM",
+        "isEmergencyContact": false
+      }
+    ]
   },
   {
     "id": "C005",
@@ -87,7 +185,29 @@
     "occupation": "Hưu trí",
     "kycStatus": "Đã xác thực",
     "customerSince": "2008-08-08",
-    "digitalBanking": false
+    "digitalBanking": false,
+    "relatives": [
+      {
+        "fullName": "Trần Minh Đức",
+        "relationship": "Con trai",
+        "dob": "1980-12-01",
+        "phone": "0900005011",
+        "email": "minhduc.demo@example.com",
+        "occupation": "Kỹ sư nông nghiệp",
+        "address": "22 Đường Giả Định, Cái Răng, Cần Thơ",
+        "isEmergencyContact": true
+      },
+      {
+        "fullName": "Võ Thị Hoa",
+        "relationship": "Em gái",
+        "dob": "1960-04-30",
+        "phone": "0900005012",
+        "email": "thihoa.demo@example.com",
+        "occupation": "Hưu trí",
+        "address": "3 Đường Mẫu, Long Xuyên, An Giang",
+        "isEmergencyContact": false
+      }
+    ]
   },
   {
     "id": "C006",
@@ -105,6 +225,28 @@
     "occupation": "Sinh viên",
     "kycStatus": "Đã xác thực",
     "customerSince": "2026-09-02",
-    "digitalBanking": true
+    "digitalBanking": true,
+    "relatives": [
+      {
+        "fullName": "Hoàng Văn Thắng",
+        "relationship": "Bố",
+        "dob": "1975-07-21",
+        "phone": "0900006011",
+        "email": "vanthang.demo@example.com",
+        "occupation": "Chủ doanh nghiệp vận tải",
+        "address": "15 Đường Thử, TP. Nam Định",
+        "isEmergencyContact": true
+      },
+      {
+        "fullName": "Phan Thị Ngọc",
+        "relationship": "Mẹ",
+        "dob": "1978-10-05",
+        "phone": "0900006012",
+        "email": "thingoc.demo@example.com",
+        "occupation": "Dược sĩ",
+        "address": "15 Đường Thử, TP. Nam Định",
+        "isEmergencyContact": false
+      }
+    ]
   }
 ]
