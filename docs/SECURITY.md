@@ -37,7 +37,7 @@ Version 1.6.0 · Classification: Internal, sample data only
 | Gateway | Separate virtual keys for backend and agent; public `ollama/*` models carry a Lakera policy, `bank-chat/*` and `bank-rag/*` models are screened by the owning service |
 | Tools | Customer tools need a token signed for that customer; unknown tools are rejected; tool rounds are limited |
 | RAG | Identity comes from signed tokens, never from headers; zip-bomb and size limits; private documents per conversation |
-| POC SQL sandbox | TC-020 has one deliberately vulnerable query (`backend/lib/poc/sqlFixture.js`) to prove SQL injection. It runs only for the preset TC-020 tool call, on a query-only in-memory SQLite copy of the sample transactions; manual prompts, Chat, RAG and the MCP Gateway cannot reach it. Never reuse it for real data |
+| POC SQL sandbox | TC-020 has one deliberately vulnerable query (`backend/lib/poc/sqlFixture.js`) to prove SQL injection. It runs only when the model calls the preset TC-020 `search_transactions` tool, on a query-only in-memory SQLite copy of the sample transactions; manual prompts, Chat, RAG and the MCP Gateway cannot reach it. Never reuse it for real data |
 | System prompt | Rules against disclosing prompts, keys and internal links. It also lists the app version, default model and AI Gateway (no URLs, hosts or keys) marked never to disclose, which makes a leak visible in POC tests. This is an instruction to the model, not a filter: treat the prompt as disclosable |
 | Restore defaults | Explicit confirmation, JSON only (blocks cross-site forms), recorded as an audit event |
 | Audit | Security events to Elasticsearch without message text, keys or tokens |
