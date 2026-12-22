@@ -1070,6 +1070,23 @@
   color: #a3221b;
   font-size: 12px;
 }
+/* Monitor: Lakera flagged an uploaded document that was still stored. */
+.chat-doc-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #fdf4e2;
+  color: #8a4506;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.chat-doc-warning svg {
+  flex: none;
+  margin-top: 2px;
+}
 .chat-drop {
   position: absolute;
   inset: 10px;

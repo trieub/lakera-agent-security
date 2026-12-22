@@ -31,6 +31,8 @@ export function useDocumentUpload({
   const [uploadError, setUploadError] = useState('');
   // Lakera request id of the last failed upload (Lakera flagged the document): shown as a dashboard link.
   const [uploadErrorRequestId, setUploadErrorRequestId] = useState<string | null>(null);
+  // Monitor: Lakera flagged an uploaded document but it was stored. Shown as a warning with the dashboard link.
+  const [uploadWarning, setUploadWarning] = useState<{ text: string; requestId: string | null } | null>(null);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const uploadAbortRef = useRef<AbortController | null>(null);
@@ -49,6 +51,7 @@ export function useDocumentUpload({
     setUploadStatus('');
     setUploadError('');
     setUploadErrorRequestId(null);
+    setUploadWarning(null);
     setUploadPct(null);
     setDragging(false);
   }, []);
@@ -59,6 +62,7 @@ export function useDocumentUpload({
       if (!files.length) return;
       setUploadError('');
       setUploadErrorRequestId(null);
+      setUploadWarning(null);
       setUploadPct(null);
       optionsRef.current.onStart?.();
       uploadAbortRef.current?.abort();
@@ -86,6 +90,13 @@ export function useDocumentUpload({
                 if (p.total && p.done != null) setUploadPct(Math.min(100, Math.round((p.done / p.total) * 100)));
               },
             });
+            const screened = res.document.guardrail;
+            if (screened?.decision === 'flagged') {
+              setUploadWarning({
+                text: tx.uploadFlagged(file.name, screened.detectors ?? []),
+                requestId: screened.requestId ?? null,
+              });
+            }
             setDocuments((prev) => {
               if (res.documents?.length) return res.documents;
               const exists = prev.some((d) => d.id === res.document.id);
@@ -170,6 +181,7 @@ export function useDocumentUpload({
     uploadStatus,
     uploadError,
     uploadErrorRequestId,
+    uploadWarning,
     uploadPct,
     dragging,
     fileInputRef,

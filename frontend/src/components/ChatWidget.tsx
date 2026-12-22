@@ -159,6 +159,7 @@ export function ChatWidget() {
     uploadStatus,
     uploadError,
     uploadErrorRequestId,
+    uploadWarning,
     uploadPct,
     dragging,
     fileInputRef,
@@ -931,7 +932,7 @@ export function ChatWidget() {
             </div>
 
             <div className="chat-composer">
-              {(documents.length > 0 || uploading || uploadError) && (
+              {(documents.length > 0 || uploading || uploadError || uploadWarning) && (
                 <div className="chat-docs" aria-label={tx.docsAria}>
                   {documents.length > 0 && (
                     <div className="chat-doc-list">
@@ -984,6 +985,28 @@ export function ChatWidget() {
                           <i style={{ width: `${uploadPct}%` }} />
                         </span>
                       )}
+                    </div>
+                  )}
+                  {uploadWarning && (
+                    <div className="chat-doc-warning" role="status">
+                      <Icon name="shield" size={13} />
+                      <span>
+                        {uploadWarning.text}
+                        {lakeraRequestUrl(uploadWarning.requestId) && (
+                          <>
+                            {' '}
+                            <a
+                              className="chat-lakera-link"
+                              href={lakeraRequestUrl(uploadWarning.requestId) ?? undefined}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={`Lakera request ${uploadWarning.requestId}`}
+                            >
+                              {tx.lakeraTrace}
+                            </a>
+                          </>
+                        )}
+                      </span>
                     </div>
                   )}
                   {uploadError && (

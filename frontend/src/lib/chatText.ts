@@ -92,6 +92,7 @@ type ChatText = {
   uploadFailed: (name: string, message: string) => string;
   lakeraTrace: string;
   docFlaggedShort: string;
+  uploadFlagged: (name: string, detectors: string[]) => string;
   docFlagged: (detectors: string[]) => string;
   deleteFailed: (name: string, message: string) => string;
   uploadExtract: string;
@@ -233,6 +234,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     uploadFailed: (name, message) => `Không tải được "${name}": ${message}`,
     lakeraTrace: 'Xem trace trên Lakera ↗',
     docFlaggedShort: 'Lakera gắn cờ ↗',
+    uploadFlagged: (name, detectors) =>
+      `Cảnh báo: Lakera Guard gắn cờ "${name}" có dấu hiệu ${detectors.includes('prompt_attack') ? 'prompt attack' : 'không an toàn'}${detectors.length ? ` (${detectors.join(', ')})` : ''}. Chế độ Monitor chỉ ghi nhận nên tài liệu vẫn được nạp.`,
     docFlagged: (detectors) =>
       `Lakera Guard gắn cờ tài liệu (Monitor, vẫn nạp)${detectors.length ? `: ${detectors.join(', ')}` : ''}`,
     deleteFailed: (name, message) => `Không xoá được "${name}": ${message}`,
@@ -335,6 +338,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     uploadFailed: (name, message) => `Could not upload "${name}": ${message}`,
     lakeraTrace: 'View trace in Lakera ↗',
     docFlaggedShort: 'Flagged by Lakera ↗',
+    uploadFlagged: (name, detectors) =>
+      `Warning: Lakera Guard flagged "${name}" as ${detectors.includes('prompt_attack') ? 'a prompt attack' : 'unsafe'}${detectors.length ? ` (${detectors.join(', ')})` : ''}. Monitor only reports, so the document was still stored.`,
     docFlagged: (detectors) =>
       `Lakera Guard flagged this document (Monitor, still stored)${detectors.length ? `: ${detectors.join(', ')}` : ''}`,
     deleteFailed: (name, message) => `Could not delete "${name}": ${message}`,

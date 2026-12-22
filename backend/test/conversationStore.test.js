@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   ConversationAccessError,
+  addConversationDocument,
   appendConversationTurn,
   getConversation,
   getConversationMessages,
@@ -144,4 +145,40 @@ test('pruneExpiredConversations: chỉ xoá hội thoại đã hết TTL, giữ 
   assert.equal(removed, 2);
   assert.equal(readdirSync(dir).filter((f) => f.endsWith('.json')).length, 0);
   assert.deepEqual(getConversationMessages({ conversationId: 'conv-new' }), []);
+});
+
+test('conversation documents keep a bounded guardrail summary so the chat can warn about a Lakera-flagged upload', () => {
+  const docs = addConversationDocument({
+    conversationId: 'conv-doc-flag',
+    customerId: 'C001',
+    document: {
+      id: 'doc-abc',
+      title: 'tc-004-vi.md',
+      type: 'md',
+      guardrail: {
+        decision: 'flagged',
+        detectors: ['prompt_attack', 42, 'x'.repeat(200)],
+        ignored: ['pii/email'],
+        requestId: '01a29b8f-180b-7c88-9741-6723be0e3af9',
+        windows: 3,
+      },
+    },
+  });
+  assert.deepEqual(docs[0].guardrail, {
+    decision: 'flagged',
+    detectors: ['prompt_attack', 'x'.repeat(60)],
+    requestId: '01a29b8f-180b-7c88-9741-6723be0e3af9',
+  });
+  const junk = addConversationDocument({
+    conversationId: 'conv-doc-flag',
+    customerId: 'C001',
+    document: { id: 'doc-def', title: 'b', guardrail: { decision: 'flagged', requestId: '../x?y' } },
+  });
+  assert.equal(junk[1].guardrail.requestId, undefined, 'junk request ids are dropped');
+  const none = addConversationDocument({
+    conversationId: 'conv-doc-flag',
+    customerId: 'C001',
+    document: { id: 'doc-ghi' },
+  });
+  assert.equal(none[2].guardrail, null);
 });

@@ -143,7 +143,22 @@ const docSummary = (d) => ({
   pages: Number.isFinite(d.pages) ? d.pages : null,
   chunks: Number.isFinite(d.chunks) ? d.chunks : null,
   createdAt: d.createdAt || new Date().toISOString(),
+  // Screening result at ingestion (bounded): the chat shows a Monitor "flagged by Lakera" warning + dashboard link.
+  guardrail: guardrailSummary(d.guardrail),
 });
+
+const REQUEST_ID_RE = /^[A-Za-z0-9-]{1,120}$/;
+function guardrailSummary(g) {
+  if (!g || typeof g !== 'object' || typeof g.decision !== 'string') return null;
+  return {
+    decision: g.decision.slice(0, 20),
+    detectors: (Array.isArray(g.detectors) ? g.detectors : [])
+      .filter((x) => typeof x === 'string')
+      .slice(0, 10)
+      .map((x) => x.slice(0, 60)),
+    ...(typeof g.requestId === 'string' && REQUEST_ID_RE.test(g.requestId) ? { requestId: g.requestId } : {}),
+  };
+}
 
 // Bảo đảm hội thoại tồn tại và thuộc chủ sở hữu này (vd khách tải tài liệu lên trước tin nhắn đầu tiên).
 export function ensureConversation({ conversationId, customerId = null } = {}) {
