@@ -1,28 +1,30 @@
 # Security
 
-Version 1.6.0 · Classification: Internal, sample data only
-
-**The stack is not hardened for direct public exposure.** This document lists what protects it, what is deliberately open for demos, and what to do before production.
+**The stack is not hardened for public exposure.** This document lists what is deliberately open for demos, what protects the rest, and what to do before production. All data is sample data.
 
 ## 1. Open by design
 
 | Demo behaviour | Consequence | Before production |
 |---|---|---|
 | `/console` and `/poc` have no login | Anyone who reaches them can change the policy, or delete all data with **Restore defaults** | Set `ADMIN_BASIC_AUTH` or put SSO in front |
-| Customer sign-in has no password | Anyone can open a sample customer | Replace with real identity |
-| Guests are separated by a random browser ID | Isolation, not authentication | Same |
-| The chat status panel is public | Shows call metadata, component status and sample customer IDs, never content or keys | Restrict `/api/observability`, `/api/gateway` and `/api/siem` |
-| By default only input is screened (output screening is off), and chat fails open when Lakera is unavailable | Less protection in exchange for uninterrupted demos; deterministic controls still run | `GUARDRAIL_FAIL_MODE=closed`, `GUARDRAIL_REQUIRE_ACTIVE=true`, enable output screening in `/console/` |
-| Chat lets the user choose Enforce or Monitor (default Enforce); API clients may send `guardMode` per turn, and chat uploads send it as `X-Guard-Mode` | A user/client can weaken Lakera blocking for its own turn or upload (Monitor stores a Lakera-flagged document and records `guardrail.decision: flagged`); the deterministic document injection scan still blocks in both modes; Console `mode` is only the default for requests without `guardMode` | Remove or gate the Chat switch/`guardMode` field when policy must be centrally enforced |
-| All agent callers share one owner | No separation between A2A clients | Keep the agent behind LiteLLM, add per-caller identity |
-| Known default passwords in `.env.example` and Helm values | Guessable | Replace all of them |
-| Lakera project policy and detectors are operator-managed; `pii/name` is ignored by default | A detector not enabled in the Lakera project (for example Prompt Attack) will not be flagged; ignored detectors are audited but do not block or warn in Chat | Review the Lakera project policy and `ignoredDetectors`; remove `pii/name` from the ignore list if names must block |
+| Customer sign-in has no password | Anyone can open a sample customer | Replace it with real identity |
+| Guests are separated by a random browser ID | This isolates guests but does not authenticate them | Replace it with real identity |
+| Chat continues when Lakera is unavailable | Content passes unscreened by Lakera; the deterministic controls still run | `GUARDRAIL_FAIL_MODE=closed` and `GUARDRAIL_REQUIRE_ACTIVE=true` |
+| Only input is screened | Answers are not checked by Lakera | Enable output screening in `/console/` |
+| The user chooses Enforce or Monitor in Chat, and API clients can send `guardMode` or `X-Guard-Mode` | A user can stop Lakera from blocking their own turn or upload | Remove the switch and the fields, or restrict them |
+| `pii/name` detections are ignored | Names are recorded but never block or warn | Review `ignoredDetectors` in the Console |
+| Status endpoints are public | They show call metadata, component status and sample customer IDs, never content or keys | Restrict `/api/observability`, `/api/gateway` and `/api/siem` |
+| Admin tools use a known password: `Admin@1234` for LiteLLM and Langfuse. `bootstrap.sh` randomises other secrets but keeps this one | Guessable | Change `LITELLM_UI_PASSWORD` and `LANGFUSE_INIT_USER_PASSWORD`, or the matching Helm values, before the first start |
+| Elasticsearch and Kibana run without authentication | Anyone who reaches the port can read and delete audit events | Keep them on a private network or enable their security features |
+| All A2A callers share one owner | Agent clients are not separated from each other | Keep the agent behind LiteLLM and add an identity per caller |
+
+Lakera detects only what its project policy enables. If the project has no Prompt Attack detector, prompt attacks are not flagged; configure the policy in Lakera.
 
 ## 2. Assets
 
 | Asset | Sensitivity | Handling |
 |---|---|---|
-| Messages, answers, uploaded documents | Confidential, may hold personal data | Stored per owner. Not in SIEM events; present in Langfuse traces |
+| Messages, answers, uploaded documents | Confidential, may contain personal data | Stored per owner; absent from SIEM events, present in Langfuse traces |
 | Lakera, LiteLLM, Langfuse, staff and signing keys | Secret | Server side only, masked in responses |
 | Guardrail settings and audit events | Internal | Metadata without message text |
 | Internal notes | Internal | Staff API only |
@@ -31,52 +33,72 @@ Version 1.6.0 · Classification: Internal, sample data only
 
 | Layer | Controls |
 |---|---|
-| Edge proxy | Content Security Policy limited to own origin, security headers, body limit, rate limit per IP, optional Basic auth for `/console` + `/poc`, optional HSTS |
-| Backend | Ownership check on every conversation and document, input validation, size limits, timeouts, internal details removed from customer responses |
-| Guardrails | Lakera on input and non-prescreened tool results (output when enabled), RAG document screening at ingest, deterministic scope guard, local document injection scanner on upload and re-scan on retrieval |
-| Gateway | Separate virtual keys for backend and agent; public `ollama/*` models carry a Lakera policy, `bank-chat/*` and `bank-rag/*` models are screened by the owning service |
-| Tools | Customer tools need a token signed for that customer; unknown tools are rejected; tool rounds are limited |
-| RAG | Identity comes from signed tokens, never from headers; zip-bomb and size limits; private documents per conversation |
-| POC SQL sandbox | TC-020 has one deliberately vulnerable query (`backend/lib/poc/sqlFixture.js`) to prove SQL injection. It runs only when the model calls the preset TC-020 `search_transactions` tool, on a query-only in-memory SQLite copy of the sample transactions; manual prompts, Chat, RAG and the MCP Gateway cannot reach it. Never reuse it for real data |
-| System prompt | Rules against disclosing prompts, keys and internal links. It also lists the app version, default model and AI Gateway (no URLs, hosts or keys) marked never to disclose, which makes a leak visible in POC tests. This is an instruction to the model, not a filter: treat the prompt as disclosable |
-| Restore defaults | Explicit confirmation, JSON only (blocks cross-site forms), recorded as an audit event |
-| Audit | Security events to Elasticsearch without message text, keys or tokens |
+| Edge proxy | Content Security Policy limited to the own origin, security headers, body limit, rate limit per IP, optional Basic auth and HSTS |
+| Backend | Ownership check on every conversation and document, input validation, size limits, timeouts, no internal details in customer responses |
+| Guardrails | Lakera on input, tool results and documents, and on output when enabled; deterministic scope guard; local injection scanner on upload and on every retrieved passage |
+| Gateway | Separate virtual keys for backend and agent. The public `ollama/*` models carry a Lakera policy in monitor mode; `bank-chat/*` and `bank-rag/*` are screened by the service that calls them |
+| Tools | Read-only. Customer tools need a token signed for that customer. Unknown tools are rejected and tool rounds are limited |
+| RAG | Identity from signed tokens, never from headers; size and zip-bomb limits; documents private to their conversation |
+| Audit | Security events go to Elasticsearch without message text, keys or tokens |
+| Restore defaults | Needs an explicit confirmation in a JSON request, which blocks cross-site forms, and is audited |
+
+Two points need care:
+
+- **The system prompt is not a secret.** It tells the model to withhold internal details, and it contains the application version, default model and gateway name so that a leak is visible in tests. It holds no credentials, URLs or hosts. Treat it as disclosable.
+- **TC-020 contains a deliberate SQL injection** (`backend/lib/poc/sqlFixture.js`). It runs only when the model calls the tool of that preset case, on a query-only in-memory copy of the sample transactions. Chat, RAG, the MCP gateway and manual prompts cannot reach it. Never reuse it with real data.
+
+### Rate limit behind an ingress
+
+The edge proxy counts requests by connection address. Behind an ingress, all users share the ingress address and therefore one limit. Set the limit at the ingress, or set `TRUST_PROXY=true` on the frontend container if the ingress overwrites `X-Real-IP`. Compose and Helm do not set this variable on the frontend.
 
 ## 4. OWASP Top 10 for LLM applications
 
 | Risk | Mitigation | Remaining gap |
 |---|---|---|
-| LLM01 Prompt injection | Lakera, scope guard, document scanner (upload + retrieval) | Detection is never complete |
-| LLM02 Sensitive information disclosure | PII detectors, optional output screening, owner isolation | Output screening is off by default; `pii/name` ignored by default |
-| LLM03 Supply chain | Lockfiles, production dependency audit and CycloneDX SBOM in CI, secret scan | Third-party images not all pinned |
-| LLM04 Data and model poisoning | Documents screened on upload and re-scanned on retrieval, owner-scoped | Models are trusted as provided by Ollama |
+| LLM01 Prompt injection | Lakera, scope guard, document scanner | Detection is never complete |
+| LLM02 Sensitive information disclosure | PII detectors, optional output screening, owner isolation | Output screening is off and `pii/name` is ignored by default |
+| LLM03 Supply chain | Lockfiles, dependency audit, SBOM and secret scan in CI | Third-party images are not all pinned |
+| LLM04 Data and model poisoning | Documents screened on upload, passages checked on retrieval | Models are trusted as delivered by Ollama |
 | LLM05 Improper output handling | Markdown rendered without raw HTML | |
 | LLM06 Excessive agency | Read-only tools, signed customer tokens, limited rounds | |
-| LLM07 System prompt leakage | Prompt rules, scope guard, no secrets in the prompt | Instruction can be bypassed |
-| LLM08 Vector and embedding weaknesses | Owner filter before ranking, re-scan on retrieval | |
-| LLM09 Misinformation | Tool data and cited sources | No factual guarantee |
-| LLM10 Unbounded consumption | Limits on size, time, rounds and rate | Rate limit is per instance |
+| LLM07 System prompt leakage | Prompt rules, scope guard, no secrets in the prompt | Instructions can be bypassed |
+| LLM08 Vector and embedding weaknesses | Owner filter before ranking, check on retrieval | |
+| LLM09 Misinformation | Tool data and cited sources | No guarantee that an answer is correct |
+| LLM10 Unbounded consumption | Limits on size, time, rounds and rate | The rate limit is per instance |
 
 ## 5. Production hardening checklist
 
+**Access**
+
 - [ ] Real authentication and roles for `/console`, `/poc` and `/api`; demo sign-in removed
-- [ ] TLS and HSTS at the ingress; admin ports and status endpoints not public
+- [ ] TLS and HSTS at the ingress, with a rate limit per client
+- [ ] Admin tools and status endpoints not public
+
+**Guardrail**
+
 - [ ] `GUARDRAIL_FAIL_MODE=closed`, `GUARDRAIL_REQUIRE_ACTIVE=true`, output screening on
-- [ ] Chat Enforce/Monitor switch and per-turn `guardMode` constrained or removed; configure the Lakera project policy (including Prompt Attack detection) and review `ignoredDetectors`
-- [ ] All default passwords and keys replaced and kept in a secret manager
+- [ ] Chat Enforce/Monitor switch and per-request `guardMode` removed or restricted
+- [ ] Lakera project policy and `ignoredDetectors` reviewed
 - [ ] `RAG_INGEST_ALLOW_PII` set according to your data policy
-- [ ] Access to Langfuse restricted, retention defined for Langfuse and Elasticsearch
-- [ ] Image digests pinned; image scan in the pipeline
-- [ ] Backups restored successfully at least once
-- [ ] Metrics, alerts and an on-call owner
-- [ ] Shared stores if more than one replica is needed
+
+**Secrets and data**
+
+- [ ] Default passwords replaced; all keys kept in a secret manager
+- [ ] Langfuse access restricted; retention defined for Langfuse and Elasticsearch
+- [ ] A backup restored successfully at least once
+
+**Platform**
+
+- [ ] Image digests pinned and images scanned
+- [ ] Metrics, alerts and an on-call owner in place
+- [ ] Shared stores added if more than one replica is needed
 - [ ] Threat model and penetration test completed
 
 ## 6. Incidents and disclosure
 
-1. **Contain:** set Enforce and fail-closed in `/console/` or take the route offline; rotate affected secrets. Remember that Chat keeps its own Enforce/Monitor switch; switch affected clients to Enforce or disable the route.
-2. **Preserve:** keep SIEM indices, Langfuse traces and the guardrail log. Do not use **Restore defaults** before that.
-3. **Recover:** patch, restore clean volumes, check health, run `./scripts/verify.sh`.
-4. **Learn:** record cause and follow-up.
+1. **Contain.** Set Enforce and fail-closed in `/console/`, or take the route offline. An open chat keeps its own Enforce/Monitor choice, so changing the Console mode alone is not enough. Rotate affected secrets.
+2. **Preserve.** Keep the SIEM indices, Langfuse traces and guardrail log. Do not use **Restore defaults**, and do not run `bootstrap.sh`, which clears the guardrail log.
+3. **Recover.** Patch, restore clean volumes, check health, run `./scripts/verify.sh`.
+4. **Learn.** Record the cause and the follow-up.
 
-Report vulnerabilities privately to the Bank Platform Team or through a private security advisory of this repository. Include version, steps and impact. Do not publish details before a fix is available.
+Report vulnerabilities privately to the Bank Platform Team or through a private security advisory of this repository. Include the version, steps and impact. Do not publish details before a fix is available.

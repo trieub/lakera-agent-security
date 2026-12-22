@@ -1,18 +1,18 @@
 # Architecture
 
-Version 1.6.0 · C4 and arc42 structure · Decisions: [`adr/`](adr/README.md)
+The reasons behind these choices are recorded as [decisions](adr/README.md).
 
 ## 1. Goals and constraints
 
-| Goal | How |
+| Goal | Approach |
 |---|---|
-| Safe | Lakera Guard plus deterministic scope and document controls that stay active when Lakera is down. Fail mode is configurable: demo `open`, production `closed`. |
-| One control plane | LiteLLM is the only path to models, tools and agents. Browsers never see its keys. |
-| Grounded | Answers about terms and documents cite passages found by the RAG service. |
-| Traceable | One trace ID through backend, LiteLLM, MCP, RAG, Langfuse and the SIEM. |
-| Simple to run | Docker Compose for one host, Helm for Kubernetes, the same images for both. |
+| Safe | Lakera Guard plus deterministic controls that stay active when Lakera is down |
+| One control plane | LiteLLM is the only path to models, tools and agents; browsers never see its keys |
+| Grounded | Answers about terms and documents cite passages found by the RAG service |
+| Traceable | One trace ID through the backend, LiteLLM, MCP, RAG, Langfuse and the SIEM |
+| Simple to run | Compose for one host, Helm for Kubernetes, the same images for both |
 
-Constraints: Ollama runs outside the stack; sign-in is demo only; state is kept in files and memory, so each component runs as a single instance.
+Three constraints shape everything else: Ollama runs outside the stack, sign-in is a demo, and state lives in files and memory, so each component runs as a single instance.
 
 ## 2. Containers
 
@@ -24,46 +24,52 @@ flowchart TB
   be -->|chat · MCP| gw[LiteLLM gateway]
   be -->|upload · delete| rag[RAG service<br/>backend/rag.js]
   gw -->|chat · embeddings| ol[(Ollama)]
-  gw -->|JSON-RPC| mcp[MCP server<br/>mcp/server.js]
-  gw -->|JSON-RPC| rag
+  gw -->|MCP| mcp[MCP server<br/>mcp/server.js]
+  gw -->|MCP| rag
   gw -->|A2A 0.3| ag[Agent<br/>backend/agent.js]
   ag -->|chat · MCP| gw
-  ag --> rag
+  ag -->|attachments| rag
+  ag --> lk
   rag -->|embeddings| gw
   rag --> lk
   be & ag & rag -.->|traces| lf[(Langfuse)]
+  gw -.->|traces| lf
   be & ag & rag & staff -.->|audit events| es[(Elasticsearch)]
   staff[Staff API<br/>backend/staff.js]
 ```
 
 | Container | Responsibility |
 |---|---|
-| Edge proxy | Static files (Brotli/gzip written at build time, ETag, route preload hints), security headers, streaming API proxy for `/api`, `/console`, `/poc/api`, upload limit, per-IP rate limit, optional Basic auth for `/console` and `/poc` |
-| Backend | Chat, conversations, uploads, demo sign-in, Guardrail Console, POC API, observability status |
-| LiteLLM gateway | Model routing, virtual keys, MCP and agent gateway, optional Lakera policy for public `ollama/*` models |
-| RAG service | Extraction, one-time screening, embeddings, search, document ownership. Optional in Compose: the minimal bootstrap runs without it (`RAG_ENABLED=false`, ADR 0014); Helm always runs it |
+| Edge proxy | Static files, security headers, streaming proxy for `/api`, `/console` and `/poc/api`, upload limit, rate limit, optional Basic auth for `/console` and `/poc` |
+| Backend | Chat, conversations, uploads, demo sign-in, Console, POC API, status |
+| LiteLLM gateway | Model routing, virtual keys, MCP and agent gateway, Lakera policy for the public `ollama/*` models |
+| RAG service | Text extraction, screening, embeddings, search, document ownership |
 | MCP server | Public bank tools, and customer tools that require a signed token |
 | Agent | The chat pipeline offered over A2A |
-| Staff API | Internal notes. Isolated: never reachable from chat, RAG or tools |
+| Staff API | Internal notes; not reachable from chat, RAG or tools |
 
-## 3. Backend modules
+The backend, RAG service, agent, staff API and setup job run the same image with different commands.
+
+RAG, Langfuse and Elasticsearch/Kibana are optional in Compose. Without RAG the gateway has no `rag` tools and uploads are refused with `409 rag_disabled`. Helm always deploys everything.
+
+## 3. Code map
 
 | Module (`backend/lib/`) | Responsibility |
 |---|---|
-| `chat/` | Prompt (with an internal, never-to-disclose system information block: app version, default model, AI Gateway), scope guard, model rounds, tool loop, guardrail stages, conversation store |
-| `ai/` | LiteLLM and MCP clients, stream reader with limits, scoped tokens, recent-call list |
-| `guardrail*.js` | Lakera client, policy decision, configuration store, POC guardrail runtime |
-| `rag/` | Extraction limits, injection scanner, chunking, vector store, service/client |
+| `chat/` | System prompt, scope guard, model and tool loop, conversation store |
+| `ai/` | LiteLLM and MCP clients, bounded stream reader, signed tokens, recent calls |
+| `guardrail.js`, `guardrailRuntime.js`, `guardrailStore.js` | Lakera client, policy decision, saved configuration and event log |
+| `rag/` | Extraction, injection scanner, chunking, vector store, service and client |
 | `observability/` | Trace context, audit events, SIEM queue, Langfuse spans, status probes |
 | `poc/`, `pocServer.js` | Case catalog, runner, datasets, latency, Lakera Platform API |
-| `consoleServer.js`, `factoryReset.js` | Embedded Console UI/API and restore defaults |
-| `sessions.js`, `internal.js`, `publicErrors.js` | Demo sessions, Staff API, customer-safe errors and status payloads |
+| `consoleServer.js`, `factoryReset.js` | Console UI and API, restore defaults |
+| `sessions.js`, `internal.js`, `publicErrors.js` | Demo sessions, staff API, customer-safe errors |
 
-The frontend is one React application with two lazily loaded routes (`/` and `/poc`) that use separate route CSS bundles. The Console is plain HTML, CSS and JavaScript served by the backend.
+The frontend is one React application with two lazily loaded routes, `/` and `/poc`, each with its own style sheets. The Console is plain HTML, CSS and JavaScript served by the backend.
 
 ## 4. Main flows
 
-**Chat turn**
+### Chat turn
 
 ```mermaid
 sequenceDiagram
@@ -71,68 +77,74 @@ sequenceDiagram
   participant S as Backend
   participant L as Lakera Guard
   participant G as LiteLLM
-  B->>S: POST /api/chat (guardMode from Chat switch, or Console default)
+  B->>S: POST /api/chat
   S->>S: check owner and conversation
   S->>L: screen input
   S->>S: scope guard
-  loop up to the tool-round limit
+  loop until the model answers, at most 4 tool rounds
     S->>G: chat completion (stream)
     G-->>S: text or tool calls
     S->>G: call tools through MCP
-    S->>L: screen tool results (except prescreened RAG)
+    S->>L: screen tool results
   end
-  S->>L: screen output (if enabled)
+  S->>L: screen output, if enabled
   S-->>B: NDJSON events
-  S->>S: store turn, emit trace and audit event
+  S->>S: store the turn, emit trace and audit event
 ```
 
-The Chat UI has its own Enforce/Monitor switch (`sessionStorage` `bank-demo-guard-mode`) and sends the selected `guardMode` on every request. The switch is independent from the Guardrail Console `mode`; Console remains the default for API clients that omit `guardMode`. In *enforce* mode a detection stops the turn; in *monitor* mode it is recorded and the turn continues. Text is held back until output screening has passed when output screening is enabled. The deterministic scope guard respects a Lakera monitor decision for flagged input, so Monitor remains a true monitor mode.
+- **Enforce** stops the turn on a detection. **Monitor** records the detection and continues, and the scope guard does not override that for input Lakera flagged.
+- Chat sends its own Enforce/Monitor choice as `guardMode` on every request. The Console mode applies only when a client omits it.
+- RAG results are not screened again by Lakera, because the documents were screened when they were stored. The local scanner still checks each passage.
+- When output screening is on, the text is held back until it has passed.
 
-**Upload.** The backend checks the owner, the RAG service extracts the text, screens it once with Lakera (when active) and the local scanner, splits it, embeds it through LiteLLM and stores it for that conversation only. Progress is streamed.
+### Upload
 
-**POC run.** **G1 Prompt Injection** cases (`category: prompt-injection`: TC-001–004, 020, 037, 038, 050) run in the Chat context: the exact `chatSystemPrompt` of the signed-in sample customer `POC_CHAT_CUSTOMER_ID` (`C002`, `backend/lib/poc/chatContext.js`) and the shared chat bank data through the real `bank` `get_my_*` MCP tools with a token signed for that customer (scripted tool cases such as TC-050 still use simulated tools). Other cases use the chat guest prompt plus the preloaded hypothetical Brian scenario. With Guard ON, a case uses the live Console policy (with optional per-case Enforce/Monitor override) and the chat pipeline's decision logic. With Guard OFF, the same LiteLLM AI Gateway model call and LiteLLM MCP Gateway tools run without any Lakera screen (`bank-chat/*` is outside LiteLLM's Lakera policy) as the unprotected baseline. The server-global mode is persisted on the `guardrail-config` volume, and the UI renders only the executed lane. See [`POC.md`](POC.md).
+The backend checks the owner and passes the file to the RAG service. The service extracts the text, screens it once with Lakera and the local scanner, splits it, embeds it through LiteLLM and stores it for that conversation only. Progress is streamed. The upload follows the chat's Enforce/Monitor choice; the local scanner blocks in both modes.
 
-**Agent.** LiteLLM forwards A2A messages to the agent, which runs the same chat pipeline with its own conversation store.
+### POC run
+
+With Guard ON, a case runs through the same screening and decision logic as chat, using the Console policy. With Guard OFF, the same gateway call and tools run without any Lakera screening, which gives an unprotected baseline to compare with. The switch is server-wide and survives a restart. See [POC workbench](POC.md).
+
+### Agent
+
+LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its own conversation store, under the owner `a2a`.
 
 ## 5. State
 
 | State | Location | Lifetime |
 |---|---|---|
-| Guardrail settings and log, POC mode | Volume `guardrail-config` (`config.json`, `events.jsonl`, `poc-mode.json`) | Until changed; event log compacted to about 200 entries |
-| Conversations | Volumes `conversation-data`, `agent-conversation-data` | 7 days, 40 messages per conversation |
-| Documents and vectors | Volume `rag-data` | Until deleted; knowledge base is seeded from `backend/data/knowledge` |
-| Demo sign-in | Memory | 60 minutes sliding TTL, lost on restart |
-| POC uploads · imported datasets | Memory | 30 minutes · 4 hours |
-| Recent calls and SIEM events in the status panel | Memory | Restored from Elasticsearch after a restart (last 24 h, this service only) |
-| Brand, language, POC/Console theme, POC settings | Browser `localStorage` | Until cleared |
-| Chat guard mode | Browser `sessionStorage` (`bank-demo-guard-mode`) | Until the tab closes |
-| POC results and notes | Browser `sessionStorage` (`bank-poc-session-v3`) | Until the tab closes or the backend restarts |
+| Guardrail settings, event log, POC mode | Volume `guardrail-config` | Settings until changed. `bootstrap.sh` clears the log and mode. The log keeps about 200 entries |
+| Conversations | Volumes `conversation-data`, `agent-conversation-data` | 7 days, 40 messages each |
+| Documents and vectors | Volume `rag-data` | Until deleted; the knowledge base is seeded from `backend/data/knowledge` |
+| Demo sign-in | Backend memory | 60 minutes without activity, or until a restart |
+| POC uploads, imported datasets | Backend memory | 30 minutes, 4 hours |
+| Recent calls and SIEM events in the status panel | Backend memory | Restored from Elasticsearch after a restart (last 24 hours) |
+| Skin, language, theme, POC settings | Browser `localStorage` | Until cleared |
+| Chat guard mode, guest ID, POC results | Browser `sessionStorage` | Until the tab closes; POC results also end when the backend restarts |
 
-Files are written atomically with mode `0600`.
+## 6. Rules that apply everywhere
 
-## 6. Cross-cutting rules
-
-- **Ownership:** every conversation and document is bound to a customer, a guest capability or the agent, plus a conversation ID.
-- **Bounded work:** timeouts, body limits, stream limits, capped queues and caches on every external call.
-- **No content in telemetry to the SIEM:** events carry metadata only; keys and message text are stripped. Langfuse traces do contain prompts and answers, so restrict access to it.
+- **Ownership:** every conversation and document is bound to a customer, a guest ID or the agent, plus a conversation ID.
+- **Bounded work:** external calls have timeouts; bodies, streams, queues and caches have limits.
+- **No content in the SIEM:** events carry metadata only. Langfuse traces do contain prompts and answers, so restrict access to Langfuse.
 - **Streaming:** NDJSON and SSE pass through the edge proxy without buffering or compression.
-- **Motion and theme:** all surfaces respect `prefers-reduced-motion`.
 
 ## 7. Known limitations
 
-- No real authentication or roles; Chat lets the user pick Monitor (non-blocking) for a turn and API clients may send `guardMode`.
-- Single instance: conversations, RAG index, sessions, POC org datasets and rate limits are not shared between replicas.
-- No Prometheus metrics or alerts, only health endpoints, logs, traces and audit events.
-- Vector search compares every chunk in memory. Suitable for a demo corpus, not for a large one.
-- Third-party images in Compose and Helm are not all pinned to digests.
-- Lakera's daily quota is shared by chat and POC.
+- There is no real authentication and there are no roles. A chat user can choose Monitor for themselves.
+- Conversations, the RAG index, sessions, imported datasets and rate limits are not shared between replicas.
+- There are no metrics or alerts, only health endpoints, logs, traces and audit events.
+- Vector search compares every chunk in memory, which suits a demo corpus only.
+- Third-party images are not all pinned to digests.
+- Chat and POC share Lakera's daily quota.
 
 ## 8. Glossary
 
 | Term | Meaning |
 |---|---|
-| Guardrails ON / OFF | Server-wide POC switch: screened workflow or unprotected baseline |
+| Guard ON / OFF | Server-wide POC switch: screened workflow or unprotected baseline |
 | Enforce / Monitor | Block a detection, or only record it |
 | Fail open / closed | Continue or block when Lakera does not answer |
-| L1–L4 | Lakera confidence thresholds, from least to most sensitive |
-| Skin | One of the three selectable bank looks of the interface (`blue`, `red`, `green`); no effect on the backend |
+| Scope guard | Deterministic check that a question is about banking and is not an attack |
+| L1 to L4 | Lakera confidence thresholds, from least to most sensitive |
+| Skin | One of three bank looks for the interface; it has no effect on the backend |

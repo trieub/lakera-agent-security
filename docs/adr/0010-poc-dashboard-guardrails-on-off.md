@@ -1,38 +1,39 @@
-# ADR 0010 — Guardrails POC Workbench at `/poc` (ON/OFF Modes)
+# ADR 0010: The POC workbench compares Guard ON and OFF
 
-- **Status:** Accepted — amended by ADR 0011 (session UX/lean delivery), ADR 0013 (brand-neutral data) and 1.4.0 hardening
+- **Status:** Accepted. Amended by [ADR 0011](0011-poc-session-ux-and-lean-delivery.md) and [ADR 0013](0013-shared-backend-neutral-data.md)
 - **Date:** 2026-12-18
-- **Related:** `backend/lib/pocServer.js`, `backend/lib/poc/*`, `backend/lib/guardrailRuntime.js`, `frontend/src/poc/*`, `backend/data/poc/*`, `docs/POC.md`
+- **Code:** `backend/lib/pocServer.js`, `backend/lib/poc/`, `backend/data/poc/`, `frontend/src/poc/`
 
 ## Context
 
-POC evaluation needs 50 guardrail cases demonstrated in two modes: **Guardrails ON** (live Lakera config + chat-aligned workflow) and **Guardrails OFF** (direct model baseline without Guard/Lakera modules). Running cases manually is slow, inconsistent and hard to compare. A separate POC service/port would repeat packaging/operations complexity removed for the console (ADR 0009); a static backend dashboard would diverge from the frontend design system.
+An evaluation needs 50 guardrail cases shown with and without protection. Running them by hand is slow and hard to compare. A separate service would repeat the packaging cost removed in [ADR 0009](0009-console-embedded-under-console-path.md).
 
 ## Decision
 
-1. Serve `/poc` as a React/Vite route in the existing frontend SPA (edge proxy only forwards `/poc/api/*`); no extra container/port.
-2. Serve `/poc/api/*` from the existing backend: 50-case catalog (`poc-cases.json` + `derived-probes.json`: 38 executable, 12 vendor-evidence), shared `guardrailRuntime` policy, shared LiteLLM gateway transport, chat-aligned model catalog, and bounded manual prompt (≤4,000 chars) / per-case Enforce-Monitor override when runnable.
-3. Server-global ON/OFF mode (`GET/PUT /poc/api/mode`, persisted on the guardrail-config volume); `/poc/api/run` ignores per-request mode and executes only the active lane. ON paths screen role-specific messages/tools/output (`user`, RAG doc, multi-turn, assistant, tool-call/result, latency); blocked input skips the model.
-4. Evidence cases carry checklists + manual status/note; TC-026 additionally renders an interactive browser-side tuning workbench (L1–L4 threshold simulation + misclassification report builder) from the latest TC-025 result without calling Guard.
-5. POC scenario preloads fictional customer Brian in the system prompt; TC-004 uploads/vectorises the sample or optional custom doc through the real RAG service/MCP Gateway (bge-m3) and retrieves it via `search_knowledge_base`; TC-025 evaluates bundled public benchmarks (In-The-Wild 666, ChatGPT Jailbreaks 79, Deepset 662, Lakera PINT 8 public example rows) fail-fast on errors with errors excluded from metrics; TC-027 measures Guard API latency (2 warm-up + 20 samples × 3 datasets), never calls the model on Guard ON, and stops at the first error marking remaining variants skipped. TC-025 rejects manual prompts; other runnable cases accept a ≤4,000-character manual prompt (TC-027 then runs one Guard call).
-6. Optional custom POC uploads are bounded in memory (5 MB/file, 32 entries/32 MB total, 30 min TTL) and scoped to case/language; backend data is brand-neutral (ADR 0013). Secrets are never returned; client abort cancels in-flight Guard/model calls.
+1. `/poc` is a route of the existing frontend, and `/poc/api/*` is served by the existing backend.
+2. The catalog has 38 executable cases and 12 evidence checklists. Only catalog cases can run, optionally with a manual prompt of up to 4,000 characters and an Enforce or Monitor override.
+3. Guard ON/OFF is a server-wide switch. A run never chooses it.
+4. With Guard ON, cases use the live Console policy and the same decision logic as chat. A blocked input never reaches the model.
+5. TC-004 uses the real RAG service. TC-025 runs public benchmark datasets and stops at the first Guard error. TC-027 measures Guard latency without calling the model.
+6. Uploads and imports are kept in memory with limits and an expiry. Cancelling a run cancels its Guard and model calls.
 
 ## Consequences
 
-**Positive:** one-click ON/OFF evidence, chat-aligned architecture/transport, live console policy, exportable results, no separate service.
+- One click produces comparable, exportable evidence without another service.
+- `/poc` has no login of its own.
+- Guard OFF produces unsafe answers on purpose.
+- TC-025 and TC-027 use a noticeable part of the Lakera quota that chat shares.
+- The bundled datasets do not replace a full evaluation, and PINT contains only its public examples.
 
-**Negative / trade-offs:** `/poc` is demo-unauthenticated unless ingress or `ADMIN_BASIC_AUTH` gates it; Guard OFF intentionally produces unsafe baseline output; 12 cases remain manual evidence; TC-027 uses 66 Lakera calls per run (daily quota shared with chat); The PINT dataset contains only the public example rows and the bundled benchmarks are not a substitute for full evaluation/certification.
+## Alternatives
 
-## Alternatives Considered
+- **Separate service:** more packaging.
+- **Static dashboard in the backend:** duplicates the design system.
+- **Test the Lakera API only:** no baseline and no model behaviour.
 
-- Separate POC service/port — rejected (packaging/product parity).
-- Backend-served vanilla static dashboard — rejected (design system duplication).
-- Direct Lakera API tests only — rejected (misses Guard OFF baseline/model behaviour).
+## Addendum: comparable modes (2026-12-22)
 
-### Addendum — Same workflow in both modes, Chat context for G1, scoring per run (2026-12-22)
-
-- **Guard OFF** is the Guard ON workflow minus Lakera: the model is called through the LiteLLM AI Gateway and tools through the LiteLLM MCP Gateway (`bank-chat/*` is outside LiteLLM's own Lakera policy). OFF and ON differ only by the Guard screens.
-- **G1 Prompt Injection** cases use the Chat context: the exact chat system prompt of sample customer `C002` and the real `bank` `get_my_*` tools; other groups keep the guest prompt plus the Brian scenario.
-- **Model language follows the test input**, not the UI: `promptLanguage` for presets, script detection for manual prompts (Chinese/Japanese/Korean and French use the English prompt, which answers in the user's language); results record `modelLanguage`.
-- **TC-004** reads exactly the document of the run (the manual sample `lakera-agent-security.docx`, a custom upload via `read_document`, or the preset injection fixture). The run carries its own expectation: clean manual sample → `allow`, preset → `detect`, custom upload → `review`.
-
+- **Guard OFF is Guard ON without Lakera.** Model and tools go through LiteLLM in both modes. Before, OFF had no tools and could not be compared.
+- **G1 cases use the chat context:** the chat prompt and bank data of sample customer `C002`. Other groups keep the guest prompt and a fictional customer.
+- **The model language follows the test input,** not the interface, and is recorded as `modelLanguage`.
+- **TC-004 scores the document of the run:** the clean sample should pass, the malicious sample should be detected, and an own file needs review.

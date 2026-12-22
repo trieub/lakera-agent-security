@@ -1,127 +1,167 @@
 # Deployment
 
-| Field | Value |
-|---|---|
-| Version | 1.6.0 (release candidate; current branch also includes Unreleased changes from [`CHANGELOG.md`](../CHANGELOG.md)) |
-| Targets | Docker Compose (local/demo/single host) · Helm chart (`charts/bank-ai-guardrail`) |
-| Status | Reference implementation — apply [`SECURITY.md`](SECURITY.md) hardening before production |
+Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/bank-ai-guardrail/README.md) for Kubernetes. Both run the same images. Complete the [hardening checklist](SECURITY.md#5-production-hardening-checklist) before any production use.
 
 ## 1. Prerequisites
 
-- Docker Engine 24+ with Compose v2 (or Kubernetes 1.27+ + Helm 3.14+).
-- **Ollama** reachable from containers/pods (`OLLAMA_BASE_URL`, default `http://host.docker.internal:11434`) with `bge-m3` for embeddings and at least one chat model: `gpt-oss:20b` (default), `qwen3.8:27b` or `qwen3.5:9b` (6.6 GB, the lightest). Pull each model you want to offer (`ollama pull qwen3.5:9b`); the selectors in Chat and `/poc` list every chat model configured in the gateway, pulled or not.
-- Node.js **>= 22.18** for local tooling/tests (`npm`, `node --test`); application images use `NODE_IMAGE=node:22-alpine` by default.
-- Lakera Guard SaaS API key + Project ID (configure in `/console/` after start, or seed `LAKERA_API_KEY`/`LAKERA_PROJECT_ID` in `.env`). Configure the project policy and detectors in Lakera as needed; the app does not create detectors.
+| Need | Detail |
+|---|---|
+| Docker Engine 25+ with Compose v2.20+ | Or Kubernetes 1.27+ with Helm 3.14+ |
+| Ollama | Reachable from the containers. The default is `http://host.docker.internal:11434` |
+| A chat model | `gpt-oss:20b` (default), `qwen3.8:27b` or `qwen3.5:9b` (the lightest, 6.6 GB). The model selector lists all three, so pull each one you want to use |
+| `bge-m3` | Only with RAG |
+| Lakera Guard API key and project ID | Enter them in `/console/` after the start, or set them in `.env`. Configure the detectors in the Lakera project |
+| Node.js 22.18+ | Only for development and tests |
 
 ## 2. Configuration
 
-`.env.example` is the authoritative annotated list. Key groups:
+`.env.example` lists every setting with its default. These are the ones you are most likely to change:
 
-| Group | Variables |
+| Topic | Settings |
 |---|---|
-| Publishing / edge | `APP_PORT=8080`, `APP_BIND=127.0.0.1` (set `0.0.0.0` only behind a trusted proxy), `BIND_ADDRESS=127.0.0.1`, `PUBLIC_SCHEME/HOST`, `NODE_IMAGE=node:22-alpine`, `FRONTEND_MAX_UPLOAD_BYTES=8388608`, `PROXY_TIMEOUT_MS=300000`, `ENABLE_HSTS=false`, **`ADMIN_BASIC_AUTH=user:pass`** (protects `/console` + `/poc`), `RATE_LIMIT_PER_MINUTE=600` (per-IP edge limit for `/api`, `/poc/api`, `/console/api`) |
-| Gateway / models | `LITELLM_MASTER_KEY` (required), `LITELLM_BACKEND_KEY`, `LITELLM_AGENT_KEY`, `AI_GATEWAY_PORT`, `AI_GATEWAY_TIMEOUT_MS`, `OLLAMA_BASE_URL`, `OLLAMA_API_KEY`, `OLLAMA_MODEL`, `OLLAMA_THINK`, `CHAT_MODEL_PREFIX`, `RAG_MODEL_PREFIX`, `LITELLM_UI_USERNAME/PASSWORD`, `LITELLM_POSTGRES_*`, `LITELLM_SALT_KEY`, `MODELS_PROBE_CACHE_MS`, `POC_GATEWAY_CACHE_MS` |
-| Guardrails | `LAKERA_API_KEY`, `LAKERA_PROJECT_ID`, `LAKERA_BASE_URL` (backend/Console Guard endpoint, `*.api.lakera.ai`), `LAKERA_API_BASE` (LiteLLM policy endpoint, appends `/v2/guard`), `GUARDRAIL_MODE`, `GUARDRAIL_FAIL_MODE` (demo default `open`; production `closed`), `GUARDRAIL_TIMEOUT_MS`, `GUARDRAIL_IGNORED_DETECTORS` (default `pii/name`), **`GUARDRAIL_REQUIRE_ACTIVE=true`** (production), `LAKERA_ALLOWED_HOSTS` + `LAKERA_ALLOW_HTTP_BASE_URL=true` only for self-hosted Lakera, `SYSTEM_PROMPT`, `LAKERA_PLATFORM_URL`/`LAKERA_PLATFORM_API_KEY` (TC-026 Platform API and POC per-request Lakera latency; use a Platform API key from Dashboard → API Access; also configurable masked in `/console`; Guard-key fallback is kept for compatibility) |
-| RAG | `RAG_EMBEDDING_MODEL`, `RAG_EMBED_BATCH`, `RAG_EMBED_TIMEOUT_MS`, `RAG_MAX_UPLOAD_BYTES`, `RAG_MAX_CHARS`, `RAG_MAX_DOCS_PER_CONVERSATION`, `RAG_MIN_SCORE`, `RAG_INGEST_ALLOW_PII` (`true` default: PII recorded, not blocked), `RAG_SEED_KNOWLEDGE` |
-| MCP / A2A | `BANK_MCP_TOKEN_SECRET` (required, ≥16 chars), `MCP_SERVERS`, `MCP_GATEWAY_TIMEOUT_MS`, `MCP_TOOLS_CACHE_TTL_MS`, `AGENT_MODEL`, `AGENT_TIMEOUT_MS`, `POC_MODEL_TIMEOUT_MS` (one POC model call, default 90 s), `CONVERSATION_MAX_MESSAGES`, `CONVERSATION_MAX_CHARS`, `CONVERSATION_TTL_MS` |
-| Observability | `LANGFUSE_*` (`HOST`, `PUBLIC_URL`, `PROJECT_ID`, `PUBLIC_KEY`, `SECRET_KEY`, `ENVIRONMENT`, image/database/init settings), `SIEM_ENABLED`, `SIEM_INDEX`, `SIEM_TIMEOUT_MS`, `ELASTICSEARCH_URL`, `ELASTICSEARCH_PUBLIC_URL`, `KIBANA_PUBLIC_URL`, `STATUS_CACHE_TTL_MS` |
-| Staff API / setup | `STAFF_API_KEY` (≥16 chars; missing/too short disables the Staff API and its process exits), `STAFF_PORT=3002`, `SETUP_WAIT_TIMEOUT_MS` |
-| Demo only | Demo login passwords/DB defaults in `.env.example`; `scripts/bootstrap.sh` rotates generated secrets. Never reuse demo defaults in a shared environment. |
+| Address | `APP_PORT` (8080), `APP_BIND` (`127.0.0.1`), `PUBLIC_SCHEME`, `PUBLIC_HOST` |
+| Admin access | `ADMIN_BASIC_AUTH=user:password` protects `/console` and `/poc` |
+| Models | `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_THINK`, `AGENT_MODEL` |
+| Lakera | `LAKERA_API_KEY`, `LAKERA_PROJECT_ID`, `LAKERA_BASE_URL` |
+| Lakera Platform (optional) | `LAKERA_PLATFORM_API_KEY` for the TC-026 policy panel and Lakera's own latency figures |
+| Guardrail | `GUARDRAIL_MODE`, `GUARDRAIL_FAIL_MODE`, `GUARDRAIL_REQUIRE_ACTIVE`, `GUARDRAIL_IGNORED_DETECTORS` |
+| Limits | `RATE_LIMIT_PER_MINUTE` (600), `RAG_MAX_UPLOAD_BYTES` (5 MB), `FRONTEND_MAX_UPLOAD_BYTES` (8 MB), `CONVERSATION_TTL_MS` (7 days) |
+| Personal data in documents | `RAG_INGEST_ALLOW_PII` (`true` records it without blocking) |
+| Base image | `NODE_IMAGE`, for a private registry or mirror |
 
-Advanced limits have safe built-in defaults and are read directly by the Node services. They are not wired into Compose or Helm; add them to the service environment only when needed:
+Four things to know:
+
+- **The Console wins over `.env`.** Lakera and `GUARDRAIL_*` values are used until you save settings in `/console/`. After that the saved settings apply.
+- **Two Lakera addresses.** `LAKERA_BASE_URL` is for the backend, RAG service and agent. `LAKERA_API_BASE` is for LiteLLM. Set both when you use another region.
+- **Self-hosted Lakera** needs its host in `LAKERA_ALLOWED_HOSTS`, and `LAKERA_ALLOW_HTTP_BASE_URL=true` if it has no TLS. The production images refuse other addresses.
+- **Check `APP_BIND` in an older `.env`.** If the line is missing, `bootstrap.sh` adds `0.0.0.0`, which publishes the site on every network interface. Set `127.0.0.1` to keep it local.
+
+### Advanced limits
+
+These have safe defaults and are read directly by the Node services. Compose and Helm do not pass them on; add them to the service environment if you need them.
 
 | Service | Variable (default) |
 |---|---|
 | Backend, agent | `AI_GATEWAY_STREAM_IDLE_TIMEOUT_MS` (60000), `AI_GATEWAY_MAX_STREAM_BYTES` (2 MB), `AI_GATEWAY_MAX_OUTPUT_CHARS` (100000), `AI_GATEWAY_MAX_TOOL_CALLS` (8), `RAG_UPLOAD_TIMEOUT_MS` (180000), `RAG_DELETE_TIMEOUT_MS` (10000), `AGENT_MAX_BODY_BYTES` (8 MB) |
 | POC | `POC_IMPORT_MAX_BYTES` (4 MB), `POC_ORG_MAX_DATASETS` (5), `POC_ORG_MAX_SAMPLES` (2000), `POC_ORG_MAX_PROMPT_CHARS` (4000), `POC_ORG_TTL_MS` (4 h), `POC_UPLOAD_MAX_TOTAL_BYTES` (32 MB) |
-| Lakera Platform | `LAKERA_PLATFORM_PROJECT_ID` (Guard project), `LAKERA_PLATFORM_ALLOWED_HOSTS`, `LAKERA_PLATFORM_TIMEOUT_MS` (8000), `LAKERA_PLATFORM_LOGS_TIMEOUT_MS` (4000), `LAKERA_PLATFORM_LOGS_RETRY_MS` |
-
-`NODE_ENV=production` (set in backend and frontend images) enforces the Lakera endpoint allowlist/HTTPS; local non-production runs/tests can target mock `http://127.0.0.1`.
+| Lakera Platform | `LAKERA_PLATFORM_PROJECT_ID` (the Guard project), `LAKERA_PLATFORM_ALLOWED_HOSTS`, `LAKERA_PLATFORM_TIMEOUT_MS` (8000), `LAKERA_PLATFORM_LOGS_TIMEOUT_MS` (4000), `LAKERA_PLATFORM_LOGS_RETRY_MS` |
 
 ## 3. Docker Compose
 
 ```bash
-cp .env.example .env
-# Edit required secrets/keys: LITELLM_MASTER_KEY, BANK_MCP_TOKEN_SECRET, STAFF_API_KEY, LAKERA_*; set ADMIN_BASIC_AUTH for admin UIs
-./scripts/bootstrap.sh          # builds/pulls, starts stack, runs setup container, writes ACCESS.md
+./scripts/bootstrap.sh
 ```
 
-Bootstrap options: `--minimal`/`--fast` (default core stack without RAG: `rag-service` and bge-m3 embeddings are not run, `RAG_ENABLED=false`), `--rag` (core + RAG only, no Langfuse/SIEM), `--full` (adds RAG + Langfuse + Elasticsearch/Kibana), `--reset` (clean state; see [`OPERATIONS.md`](OPERATIONS.md#restore-defaults)), and `--init-env-only`. Set `BOOTSTRAP_SKIP_BUILD=1` when images are already built.
+The script creates `.env` with random secrets if there is none, builds and starts the stack, creates the LiteLLM keys and writes the addresses and passwords to `ACCESS.md`. Running it again is safe: it keeps `.env` and your data, but clears the screening log, the POC mode and POC results.
 
-Manual equivalent: `docker compose up -d --build`, then `docker compose --profile tools run --rm setup` (creates LiteLLM virtual keys, Langfuse verification, SIEM index template/Data View, patches `.env`). Optional profiles: `rag` (`rag-service`; also set `RAG_ENABLED=true`, which Compose defaults to `false`), `observability` (Langfuse stack), `siem` (Elasticsearch + Kibana), `tools` (setup job). `bootstrap.sh --full` starts the first three and `--rag` only `rag`; without RAG the AI Gateway drops its `rag` MCP server, chat uploads are refused with a clear message and the attach button is disabled. Core healthchecks use `start_interval: 1s` during `start_period`, so dependent services start as soon as a dependency is ready instead of waiting for the 15 s interval. Helm always runs RAG. without it, integrations that are not running are switched off and those already running stay connected. Default `APP_BIND=127.0.0.1` binds localhost; set `APP_BIND=0.0.0.0` only behind a reverse proxy/ingress. `ADMIN_BASIC_AUTH` gates `/console` and `/poc`; `/api/*` remains open unless protected by ingress/auth.
+| Option | Effect |
+|---|---|
+| `--minimal`, `--fast` | Core stack only (default). Stops a running RAG service and keeps its data |
+| `--rag` | Core and RAG |
+| `--full` | Core, RAG, Langfuse, Elasticsearch and Kibana |
+| `--reset` | Also delete saved settings, conversations and uploads. See [Restore defaults](OPERATIONS.md#restore-defaults) |
+| `--init-env-only` | Only create or complete `.env` |
 
-Compose config check: `docker compose config -q`.
+Without `--full`, Langfuse and Elasticsearch stay connected if they are already running. Set `BOOTSTRAP_SKIP_BUILD=1` to start without building.
 
-## 4. Container Images and Air-Gapped Deployments
+### Run Compose yourself
 
-Application images (`backend` shared by backend/rag/agent/staff/setup, `frontend`, `mcp-server`) build on one `NODE_IMAGE` (`node:22-alpine`). No nginx image. Build/push:
+Optional services are Compose profiles, and each has a switch that must match:
+
+| Profile | Services | Switch | Compose default |
+|---|---|---|---|
+| `rag` | RAG service | `RAG_ENABLED` | `false` |
+| `observability` | Langfuse and its databases | `LANGFUSE_TRACING` | `true` |
+| `siem` | Elasticsearch, Kibana | `SIEM_ENABLED` | `true` |
+| `tools` | Setup job | | |
+
+```bash
+# Core and RAG, without Langfuse and SIEM
+RAG_ENABLED=true LANGFUSE_TRACING=false SIEM_ENABLED=false \
+  docker compose --profile rag up -d --build --wait
+
+# First start only: create the LiteLLM keys, then load them
+docker compose --profile tools run --rm --no-deps -e SETUP_ONLY=litellm,access setup
+RAG_ENABLED=true LANGFUSE_TRACING=false SIEM_ENABLED=false \
+  docker compose --profile rag up -d --wait
+```
+
+`gateway/` is mounted into the container. After a change there, run `docker compose restart ai-gateway`.
+
+## 4. Images
+
+Compose builds one backend image and shares it between the backend, RAG service, agent, staff API and setup job. To build and publish the three application images:
 
 ```bash
 ./scripts/build-images.sh registry.example.com/bank 1.6.0
-docker push registry.example.com/bank/backend:1.6.0
-docker push registry.example.com/bank/frontend:1.6.0
-docker push registry.example.com/bank/mcp-server:1.6.0
+for name in backend frontend mcp-server; do docker push "registry.example.com/bank/$name:1.6.0"; done
 ```
 
-Infrastructure images (LiteLLM, Postgres, Langfuse, ClickHouse, Redis, MinIO, Elasticsearch, Kibana) come from third-party registries. **Pin tags/digests (and mirror internally) before production**; the defaults in Compose/values are not fully pinned. Air-gapped flow:
+All three use the same base image, `NODE_IMAGE`. The infrastructure images come from third-party registries and are not all pinned. Pin their digests and mirror them before production.
+
+### Without Internet access
+
+Prepare the images on a connected host:
 
 ```bash
-docker compose config --images | sort -u > images.txt   # on connected host
-docker pull $(cat images.txt) && docker save -o bank-images.tar $(cat images.txt)
-docker load -i bank-images.tar                            # on air-gapped host
-# or mirror images and point images.* / Compose image references to your registry
+ALL="--profile rag --profile observability --profile siem --profile tools"
+docker compose $ALL build
+docker compose $ALL pull --ignore-buildable
+docker save -o bank-images.tar $(docker compose $ALL config --images | sort -u)
 ```
 
-## 5. Kubernetes (Helm)
-
-Chart path: `charts/bank-ai-guardrail` (see its README for values). Resource names follow `{{ include "bank.fullname" . }}` — default release `bank` yields `bank-bank-ai-guardrail-<component>` (or set `fullnameOverride: bank` for `bank-<component>`).
+Copy the archive and the repository to the target host. Keep the same folder name, because Compose uses it in the image names. `bootstrap.sh` always builds the setup image, so start the stack without it:
 
 ```bash
-helm upgrade --install bank charts/bank-ai-guardrail \
-  --namespace bank-ai-guardrail --create-namespace \
-  --set images.backend.repository=registry.example.com/bank/backend --set images.backend.tag=1.6.0 \
-  --set images.frontend.repository=registry.example.com/bank/frontend --set images.frontend.tag=1.6.0 \
-  --set images.mcpServer.repository=registry.example.com/bank/mcp-server --set images.mcpServer.tag=1.6.0 \
-  --set public.ollamaBaseUrl=http://ollama.example.internal:11434 \
-  --set public.host=bank.example.com --set public.scheme=https
+docker load -i bank-images.tar
+./scripts/bootstrap.sh --init-env-only
+export RAG_ENABLED=true
+PROFILES="--profile rag --profile observability --profile siem"
+docker compose $PROFILES up -d --no-build --wait
+docker compose --profile tools run --rm --no-deps setup
+docker compose $PROFILES up -d --no-build --wait     # loads the new keys
 ```
 
-- Secrets: Chart generates random secrets on first install (retained on upgrade via `lookup`) or use `secrets.existingSecret` with the same keys (`LITELLM_MASTER_KEY`, `LITELLM_BACKEND_KEY`, `LITELLM_AGENT_KEY`, `BANK_MCP_TOKEN_SECRET`, `STAFF_API_KEY`, `LAKERA_*`, `GUARDRAIL_IGNORED_DETECTORS`, Postgres/Langfuse secrets). Set `secrets.lakeraApiKey`/`lakeraProjectId`/`lakeraApiBase` or configure via console after install.
-- Setup Job (`setup.enabled=true`): post-install/post-upgrade hook creates virtual keys, verifies Langfuse, configures SIEM, patches the Secret and rolls backend, rag-service, bank-agent (RBAC allows all three Deployments).
-- Persistence: PVCs for `guardrail`, `conversations`, `agent-conversations`, `rag` (plus infrastructure data volumes) when `persistence.enabled=true`; otherwise `emptyDir` (data lost on pod restart).
-- Ingress: main `ingress.enabled`, separate `adminIngress` for LiteLLM/Langfuse/Kibana/Staff; restrict admin hosts to internal networks. Terminate TLS at ingress and enable HSTS (`frontendProxy.hsts: true`).
-- Rollback: `helm rollback bank <revision> -n bank-ai-guardrail`; image tags should be immutable. `helm test` is not configured; use `/healthz` probes and post-deploy checks below.
+## 5. Kubernetes
 
-## 6. TLS / Reverse Proxy
+The [chart README](../charts/bank-ai-guardrail/README.md) has the install command, all values, and upgrade and rollback steps. The chart always deploys the full stack, including RAG, Langfuse and Elasticsearch.
 
-- Terminate TLS at ingress/LB; forward `X-Forwarded-Proto: https` (edge preserves it to backend).
-- Body limit ≥ 8 MB for `/api/uploads`; timeouts ≥ 300 s for chat/upload (streaming responses).
-- Keep `/console` and `/poc` private (SSO/IP allowlist or `ADMIN_BASIC_AUTH`); do not expose LiteLLM/Langfuse/ES/Kibana/Staff APIs publicly.
-- Optional HSTS: set `ENABLE_HSTS=true` (Compose) / `frontendProxy.hsts: true` (Helm).
+## 6. TLS and reverse proxy
 
-## 7. Post-Deploy Checklist
+- Terminate TLS at the ingress and forward `X-Forwarded-Proto: https`. Turn on HSTS with `ENABLE_HSTS=true` (Compose) or `frontendProxy.hsts: true` (Helm).
+- Allow bodies of 8 MB and timeouts of 300 seconds, and do not buffer responses: chat and uploads are streamed.
+- Set the rate limit at the ingress. The built-in limit [sees only the ingress address](SECURITY.md#rate-limit-behind-an-ingress).
+- Do not publish LiteLLM, Langfuse, Elasticsearch, Kibana or the staff API.
 
-1. `curl -fsS http://<host>/healthz` and `/api/ping` return 200; backend `/api/guardrail/status` shows active after console configuration.
-2. `docker compose ps` (or `kubectl get pods`) all healthy; RAG knowledge base seeded (`/api/rag/status` online; check logs `Kho kiến thức sẵn sàng`).
-3. Configure Lakera in `/console/` (or env), test connection, verify the project policy/detectors (for example Prompt Attack and PII), verify `mode`/`failMode` and `GUARDRAIL_REQUIRE_ACTIVE=true` for production; enable **Screen output** explicitly if required (demo default only screens input).
-4. Run one chat turn with a banking question and one upload (PDF/TXT) to verify Guard + RAG citations; check `/api/observability/status`. Verify Chat settings show only Enforce/Monitor and the footer reflects the mode sent (Chat does not follow Console mode).
-5. Verify admin auth/ingress restriction on `/console`, `/poc`; confirm `.env`/secret files are 0600 and excluded from backups shared broadly.
-6. Run `./scripts/verify.sh` on the release tag/commit before rollout.
+## 7. Check the deployment
+
+1. All services are healthy: `docker compose ps` or `kubectl get pods`.
+2. `/healthz` and `/api/ping` answer `200`.
+3. The connection test in `/console/` succeeds, and `/api/guardrail/status` shows `active: true`.
+4. A banking question in the chat gets an answer.
+5. With RAG: `/api/rag/status` shows `knowledgeBase.ready: true`, and a question about an uploaded file gets an answer with a source.
+6. `/console` and `/poc` ask for credentials from outside, if you set them.
+
+## 8. Upgrade
+
+Back up the volumes first ([how](OPERATIONS.md#3-back-up-and-restore)). Deploy all application images of a release together.
+
+### After 1.6.0
+
+- Rebuild with `docker compose up -d --build`. The backend image is now shared, so the old images `<project>-rag-service`, `<project>-bank-agent`, `<project>-staff-api` and `<project>-setup` are no longer used and can be removed.
+- Run `docker compose restart ai-gateway` to load the new gateway entrypoint.
 
 ### Upgrading from 1.5.0
 
-1. Deploy all 1.6.0 images together (backend, frontend, mcp-server): chat uploads now send `X-Guard-Mode` to the RAG service and the POC Guard OFF path calls MCP tools through LiteLLM.
-2. Compose: `./scripts/bootstrap.sh` now starts the minimal stack **without RAG** (`rag-service` stopped, `RAG_ENABLED=false`, ADR 0014). Use `--rag` (core + RAG) or `--full` when the demo needs document upload, the knowledge base or POC TC-004. A manual `docker compose up` needs `--profile rag` and `RAG_ENABLED=true` for RAG. Volumes, documents and keys are kept.
-3. Helm: no value changes; the chart keeps RAG on (`RAG_ENABLED` unset).
-4. Conversation documents stored before 1.6.0 have no screening summary (`guardrail: null`), so the chat shows no "flagged by Lakera" warning for them; re-upload to get it.
+- Compose now starts **without RAG** by default. Use `--rag` or `--full` if you need document upload, the knowledge base or TC-004. Existing documents are kept.
+- Documents stored before 1.6.0 have no screening summary, so chat shows no Lakera warning for them. Upload them again to get one.
+- Helm values did not change.
 
 ### Upgrading from 1.4.0
 
-1. Back up the volumes ([`OPERATIONS.md`](OPERATIONS.md) §3), then deploy all 1.5.0 images together: internal headers and token scopes changed, so mixed versions reject each other's tokens.
-2. Run the setup job again (`./scripts/bootstrap.sh`, or the Helm post-upgrade hook): LiteLLM key aliases, model groups and MCP server names changed to `bank-*` and `public`, `bank`, `rag`.
-3. Existing Langfuse volumes keep their original project and keys; reset them or keep the old values in `.env`.
-4. The RAG service re-seeds the knowledge base and removes the former per-bank copies on first start. A custom `RAG_KNOWLEDGE_DIR` must hold its files at the top level; subfolders are skipped with a warning.
-5. Update saved Langfuse/Lakera/SIEM filters: traces are now `Bank Assistant Chat`, the POC user is `bank-poc`.
-6. Browsers fall back to the default skin once, because the stored skin ids changed to neutral `blue` and `red` (1.6.0 adds the third skin `green`). POC preferences migrate from the legacy per-skin v5 key to the shared `bank-poc-dashboard-v6`; POC results are session-only in `bank-poc-session-v3`.
-
-Operational procedures, monitoring gaps, backup/restore, secret rotation and troubleshooting: [`OPERATIONS.md`](OPERATIONS.md).
+- Internal headers and token scopes changed. Services from different versions reject each other's tokens.
+- Run the setup job again: key aliases, model groups and MCP server names changed.
+- Existing Langfuse volumes keep their original project and keys. Reset them, or keep the old values in `.env`.
+- The RAG service seeds the knowledge base again on the first start. A custom `RAG_KNOWLEDGE_DIR` must hold its files at the top level.
+- Update saved filters in Langfuse, Lakera and the SIEM: traces are now named `Bank Assistant Chat`, and the POC user is `bank-poc`.
+- Browsers fall back to the default skin once.

@@ -1,64 +1,64 @@
 # Bank AI Guardrail
 
-A reference implementation of a guarded banking assistant. It shows how to put **Lakera Guard** and deterministic controls around a local LLM, and how to prove that they work.
+A reference banking assistant that shows how to protect a local LLM with **Lakera Guard** and deterministic controls, and how to prove that the protection works.
 
-> **Status: 1.6.0 release candidate for internal, private-network use.** `/console` and `/poc` have no login of their own and the demo customer sign-in has no password. Do not expose the stack to the Internet before completing the [hardening checklist](docs/SECURITY.md#5-production-hardening-checklist). All data is sample data; this is not the website of any real bank. The current branch also contains the unreleased changes listed in [`CHANGELOG.md`](CHANGELOG.md).
-
-## What is inside
-
-| Surface | Route | Purpose |
-|---|---|---|
-| Customer chat | `/` | Demo bank website with the AI assistant: products, rates, branches, own accounts, questions about uploaded documents. Chat has its own Enforce/Monitor guardrail switch. |
-| POC workbench | `/poc` | 50 test cases (38 executable, 12 evidence checklists) run with Guard ON or OFF, public attack datasets, latency baseline, CSV/JSON export |
-| Guardrail Console | `/console/` | Lakera connection, policy, quick screen, audit log and restore defaults |
-
-The interface ships with three bank skins (`blue`, `red`, `green`). Backend, data, prompts and knowledge base are shared and brand-neutral. Chat, POC and Console share the language preference; POC and Console also share the light/dark theme.
-
-## Architecture
-
-```mermaid
-flowchart LR
-  U["Browser<br/>Chat · POC · Console"] --> FE["Edge proxy<br/>static files + API"]
-  FE --> BE["Backend"]
-  BE --> LK["Lakera Guard<br/>(SaaS)"]
-  BE --> GW["LiteLLM<br/>AI · MCP · Agent Gateway"]
-  BE --> RAG["RAG service"]
-  BE --> OBS["Langfuse · Elastic SIEM"]
-  GW --> OL["Ollama on host"]
-  GW --> MCP["MCP server"]
-  GW --> AG["A2A agent"]
-  RAG --> GW
-```
-
-- **One path to the models.** Only LiteLLM talks to Ollama; models, tools and agents all go through it.
-- **Layered guardrails.** Lakera Guard, a deterministic scope guard and a local scanner for documents. The deterministic layers keep working when Lakera is down.
-- **Chat mode is local to Chat.** Chat's settings offer only Enforce or Monitor. The selected mode is sent with every chat request and is independent from the Guardrail Console policy; API clients that omit `guardMode` continue to follow Console.
-- **Server-owned state.** Conversations and documents belong to a customer or guest and are checked on every request; client history is never trusted.
-- **Traceable.** One trace ID links backend, LiteLLM, Langfuse and the SIEM.
-
-Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+> **Status: 1.6.0, release candidate for private networks.** `/console` and `/poc` have no login, and the demo customer sign-in has no password. Complete the [hardening checklist](docs/SECURITY.md#5-production-hardening-checklist) before exposing the stack to the Internet. All data is sample data and no real bank operates this site. Changes made since 1.6.0 are listed in the [changelog](CHANGELOG.md).
 
 ## Quick start
 
-Requirements: Docker with Compose v2, and [Ollama](https://ollama.com) on the host.
+You need Docker with Compose v2, and [Ollama](https://ollama.com) running on the host.
 
 ```bash
-ollama pull gpt-oss:20b      # default chat model
-ollama pull bge-m3           # embeddings
-./scripts/bootstrap.sh       # creates .env with random secrets, builds, starts, writes ACCESS.md
+ollama pull gpt-oss:20b     # default chat model
+./scripts/bootstrap.sh      # creates .env with random secrets, builds, starts, writes ACCESS.md
 ```
 
-| Option | Effect |
+1. Open `http://localhost:8080`, or the `APP_PORT` you set in `.env`.
+2. Enter your Lakera API key and project ID in `/console/`, then test the connection.
+3. Ask a question in the chat, or run the test cases in `/poc`.
+
+The default start leaves out document upload, the knowledge base, tracing and the SIEM so that it comes up quickly. Choose what to add:
+
+| Command | Starts |
 |---|---|
-| `--minimal` / `--fast` (default) | Core stack only, without RAG (`rag-service` + bge-m3 embeddings: no document upload, no knowledge-base tools; a running copy is stopped). Langfuse and Elasticsearch/Kibana are not started unless already running |
-| `--rag` | Core stack plus RAG only (`rag-service` + bge-m3, `RAG_ENABLED=true`); Langfuse and Elasticsearch/Kibana stay off unless already running |
-| `--full` | Also start RAG (Compose profile `rag`, `RAG_ENABLED=true`), Langfuse and Elasticsearch/Kibana |
-| `--reset` | Start clean: delete saved settings, logs, conversations and uploads |
-| `--init-env-only` | Only create or complete `.env` |
+| `./scripts/bootstrap.sh` | Core stack |
+| `./scripts/bootstrap.sh --rag` | Core and RAG: document upload and knowledge base. Run `ollama pull bge-m3` first |
+| `./scripts/bootstrap.sh --full` | Core, RAG, Langfuse, Elasticsearch and Kibana |
 
-Then open `http://localhost:8080` (or your `APP_PORT`), enter the Lakera API key and project ID in `/console/`, and run the cases in `/poc`. Other chat models: `qwen3.8:27b`, `qwen3.5:9b`. In Chat, the **Guardrails** setting in conversation settings lets you choose Enforce (block) or Monitor (warn only) for that chat independently from Console; the footer shows the mode applied to requests.
+All options, including `--reset`, are described in [Deployment](docs/DEPLOYMENT.md#3-docker-compose).
 
-The demo defaults favour uninterrupted demos: by default only input is screened (output screening is off), and chat continues when Lakera is unavailable. For production set `GUARDRAIL_FAIL_MODE=closed`, `GUARDRAIL_REQUIRE_ACTIVE=true` and `ADMIN_BASIC_AUTH`, and enable output screening in `/console/`.
+## What you get
+
+| Surface | Route | Purpose |
+|---|---|---|
+| Customer chat | `/` | Demo bank site with an assistant for products, rates, branches, the customer's own accounts and uploaded documents |
+| POC workbench | `/poc` | 50 test cases (38 executable, 12 evidence checklists) to run with the guardrail on or off, public attack datasets, latency measurement, CSV/JSON export |
+| Guardrail Console | `/console/` | Lakera connection, policy, single-message check, audit log, restore defaults |
+
+The interface has three bank skins (`blue`, `red`, `green`) and two languages (Vietnamese, English). Skins change the look only: the backend, data and prompts are shared.
+
+## How it works
+
+```mermaid
+flowchart LR
+  U["Browser"] --> FE["Edge proxy"]
+  FE --> BE["Backend"]
+  BE --> LK["Lakera Guard<br/>(SaaS)"]
+  BE --> GW["LiteLLM<br/>AI · MCP · Agent Gateway"]
+  BE --> RAG["RAG service<br/>(optional)"]
+  BE -.-> OBS["Langfuse · Elasticsearch<br/>(optional)"]
+  GW --> OL["Ollama on the host"]
+  GW --> MCP["MCP server<br/>bank tools"]
+  GW --> AG["A2A agent"]
+  GW --> RAG
+```
+
+- **One path to the models.** Only LiteLLM talks to Ollama. Tools and agents go through it too.
+- **Layered guardrails.** Lakera Guard, a scope guard and a document scanner. The last two are deterministic and keep working when Lakera is down.
+- **Server-owned state.** Every conversation and document belongs to a customer or guest, and ownership is checked on each request.
+- **Traceable.** One trace ID links the backend, LiteLLM, Langfuse and the SIEM.
+
+The demo defaults favour an uninterrupted demo: only input is screened, and chat continues when Lakera does not answer. [Security](docs/SECURITY.md) explains what to change for production.
 
 ## Development
 
@@ -66,31 +66,32 @@ Requires Node.js 22.18 or later.
 
 ```bash
 npm ci && npm ci --prefix backend && npm ci --prefix frontend
-npm run check          # lint, format, frontend and backend tests
+npm run check          # lint, format, all tests
 npm run build          # type check and production build
-./scripts/verify.sh    # release gate, adds packaging validation (--docker builds the images)
+./scripts/verify.sh    # release gate: the above plus Compose and Helm validation
 ```
 
 | Path | Content |
 |---|---|
-| `backend/` | API, chat pipeline, guardrails, RAG service, A2A agent, staff API, Console UI |
-| `frontend/` | React customer site, POC workbench, Node edge proxy |
-| `mcp/` · `gateway/` | Banking tools · LiteLLM configuration |
-| `charts/` · `docker-compose.yml` | Kubernetes · local deployment |
+| `backend/` | API, chat pipeline, guardrails, RAG service, A2A agent, staff API, Console UI, sample data |
+| `frontend/` | Customer site, POC workbench, edge proxy |
+| `mcp/` | Bank tools served over MCP |
+| `gateway/` | LiteLLM configuration |
+| `docker-compose.yml`, `charts/` | Local and Kubernetes deployment |
 | `docs/` | Documentation and architecture decisions |
 
 ## Documentation
 
-| Read this | To |
+| Goal | Read |
 |---|---|
-| [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/adr/README.md) | Understand the design and why |
-| [Deployment](docs/DEPLOYMENT.md) · [Helm chart](charts/bank-ai-guardrail/README.md) | Install, configure, upgrade |
-| [Operations](docs/OPERATIONS.md) | Monitor, back up, reset, troubleshoot |
-| [Security](docs/SECURITY.md) | Review controls and harden for production |
-| [POC workbench](docs/POC.md) | Run and interpret the evaluation |
-| [API](docs/API.md) | Integrate |
-| [Contributing](CONTRIBUTING.md) · [Coding standards](docs/CODING_STANDARDS.md) · [Changelog](CHANGELOG.md) | Change the code |
+| Understand the design | [Architecture](docs/ARCHITECTURE.md), [decisions](docs/adr/README.md) |
+| Install, configure, upgrade | [Deployment](docs/DEPLOYMENT.md), [Helm chart](charts/bank-ai-guardrail/README.md) |
+| Run it day to day | [Operations](docs/OPERATIONS.md) |
+| Review controls, prepare production | [Security](docs/SECURITY.md) |
+| Evaluate the guardrail | [POC workbench](docs/POC.md) |
+| Integrate | [API](docs/API.md) |
+| Change the code | [Contributing](CONTRIBUTING.md), [coding standards](docs/CODING_STANDARDS.md) |
 
 ## License
 
-Proprietary, internal use only. See [`LICENSE`](LICENSE).
+Proprietary, for internal evaluation and demonstration only. See [LICENSE](LICENSE).

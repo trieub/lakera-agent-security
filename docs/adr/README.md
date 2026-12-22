@@ -1,35 +1,28 @@
-# Architecture Decision Records (ADR)
+# Architecture decisions
 
-This directory records architecturally significant decisions for **Bank AI Guardrail** using the Nygard/MADR format:
+Each record explains one decision that is expensive to reverse: the problem, the choice, what it costs, and the options that were rejected. The current state of the system is described in [Architecture](../ARCHITECTURE.md).
 
-- **Status:** Proposed / Accepted / Superseded / Deprecated
-- **Context:** forces, constraints, and problem statement
-- **Decision:** chosen approach
-- **Consequences:** positive, negative, and follow-up implications
-- **Alternatives:** options considered and why rejected
-
-## ADR Index
-
-| ADR | Title | Status |
+| ADR | Decision | Status |
 |---|---|---|
-| [0001](0001-litellm-unified-gateway.md) | Use LiteLLM as unified AI, Agent, and MCP Gateway | Accepted |
-| [0002](0002-dedicated-rag-service.md) | Dedicated RAG service with file vector store and MCP/REST split | Accepted |
-| [0003](0003-layered-guardrails.md) | Layered guardrails: Lakera + deterministic scope guard + local RAG scanner | Accepted |
-| [0004](0004-guest-capability-isolation.md) | Guest capability (`X-Guest-Id`) for conversation isolation | Accepted |
-| [0005](0005-shared-pipeline-a2a-agent.md) | Shared chat pipeline for the internal A2A agent | Accepted |
-| [0006](0006-file-based-demo-storage.md) | File-based conversation and vector storage for demo scope | Accepted (scale caveat) |
-| [0007](0007-dual-packaging-compose-helm.md) | Dual packaging: Docker Compose bootstrap + Helm chart (fast-start core profile default) | Accepted |
-| [0008](0008-node-frontend-edge-proxy.md) | Node.js frontend edge proxy sharing the application base image | Accepted |
-| [0009](0009-console-embedded-under-console-path.md) | Embed Guardrail Console under `/console` in backend (no separate service/port) | Accepted |
-| [0010](0010-poc-dashboard-guardrails-on-off.md) | Guardrails POC Workbench at `/poc` (React SPA + backend API) with ON/OFF modes | Accepted (amended by 0011, 0013; addendum 2026-12-22) |
-| [0011](0011-poc-session-ux-and-lean-delivery.md) | Session-only POC evidence, single executed-lane execution path, and lean frontend/backend delivery | Accepted |
-| [0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md) | Demo guardrail bootstrap defaults (input-only, continue on Guard outage) and Console key overwrite | Accepted (addenda: Chat-local Enforce/Monitor switch; uploads follow it) |
-| [0013](0013-shared-backend-neutral-data.md) | One backend and one neutral data set for every skin | Accepted |
-| [0014](0014-optional-rag-in-compose.md) | Optional RAG in the Compose startup (minimal without RAG; `--rag`/`--full`) | Accepted |
+| [0001](0001-litellm-unified-gateway.md) | LiteLLM is the single gateway for models, tools and agents | Accepted |
+| [0002](0002-dedicated-rag-service.md) | RAG runs as its own service with a file-based vector store | Accepted; optional in Compose since 0014 |
+| [0003](0003-layered-guardrails.md) | Guardrails are layered: Lakera, scope guard, document scanner | Accepted |
+| [0004](0004-guest-capability-isolation.md) | A random guest ID isolates anonymous conversations | Accepted |
+| [0005](0005-shared-pipeline-a2a-agent.md) | The A2A agent reuses the chat pipeline | Accepted |
+| [0006](0006-file-based-demo-storage.md) | State is stored in files | Accepted for demo scale |
+| [0007](0007-dual-packaging-compose-helm.md) | Compose and Helm share images and setup logic | Accepted; extended by 0014 |
+| [0008](0008-node-frontend-edge-proxy.md) | A Node.js edge proxy replaces nginx | Accepted |
+| [0009](0009-console-embedded-under-console-path.md) | The Console is served by the backend under `/console` | Accepted |
+| [0010](0010-poc-dashboard-guardrails-on-off.md) | The POC workbench compares Guard ON and OFF | Accepted; amended by 0011 and 0013 |
+| [0011](0011-poc-session-ux-and-lean-delivery.md) | POC results last for one session and show only what ran | Accepted |
+| [0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md) | Demo defaults favour an uninterrupted demo; Chat has its own mode | Accepted |
+| [0013](0013-shared-backend-neutral-data.md) | One backend and one neutral data set serve every skin | Accepted |
+| [0014](0014-optional-rag-in-compose.md) | RAG is optional in Compose | Accepted |
 
-## Creating a New ADR
+## Add a decision
 
-1. Copy the next number (`0015-...`).
-2. Keep the filename kebab-case and descriptive.
-3. Link it from this index.
-4. Update affected docs (`ARCHITECTURE.md`, `API.md`, `SECURITY.md`, `DEPLOYMENT.md`) and `CHANGELOG.md`.
+1. Create `docs/adr/0015-short-name.md` with the sections Context, Decision, Consequences and Alternatives.
+2. Add it to the table above.
+3. Update the documents that describe the affected behaviour.
+
+Do not change the substance of an accepted decision. Add a dated addendum for an extension, or write a new record that supersedes it.

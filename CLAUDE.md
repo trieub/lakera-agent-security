@@ -1,42 +1,51 @@
-# CLAUDE.md — Engineering Guide
+# Bank AI Guardrail
 
-Bank AI Guardrail: guarded banking assistant reference stack (LiteLLM AI/Agent/MCP Gateway, RAG, A2A agent, Lakera Guard + deterministic controls, Langfuse/Elastic SIEM, `/poc` workbench, Compose + Helm). Release candidate status and demo-auth caveats: `README.md` / `docs/SECURITY.md`. Current branch: `bobtail`.
+Guarded banking assistant: React site and `/poc` workbench, Node backend with an embedded `/console`, LiteLLM gateway, optional RAG service, A2A agent, Lakera Guard. Design: `docs/ARCHITECTURE.md`. Reasons behind it: `docs/adr/`.
 
-## Start Here
+## Commands
 
-1. `README.md` → `docs/ARCHITECTURE.md` → `docs/CODING_STANDARDS.md` → `docs/SECURITY.md`.
-2. Check `docs/adr/` before changing architecture; add an ADR for significant decisions.
-3. Never commit `.env`, `ACCESS.md`, secrets, real customer data or internal notes.
-4. Documentation describes the current code. Update `CHANGELOG.md`, affected docs and the chart README with behavior or packaging changes.
-
-## Commands (Node >= 22.18)
+Node >= 22.18. Install with `npm ci` in the root, `backend/` and `frontend/`.
 
 ```bash
-npm ci && npm ci --prefix backend && npm ci --prefix frontend
-npm run check                # lint, format, frontend and backend tests
-npm run build                # frontend typecheck + production build
-./scripts/verify.sh          # full gate; --docker builds app images
-./scripts/bootstrap.sh       # local stack: default minimal (no RAG), --rag (core + RAG), --full (RAG + Langfuse + SIEM)
+npm run check                                    # lint, format, all tests; run before finishing any change
+npm run format                                   # fix formatting
+npm run build                                    # frontend type check and production build
+cd backend && node --test test/scope.test.js     # one backend test file
+node --test frontend/test/rail.test.mjs          # one frontend test file
+npm --prefix frontend run test:a11y              # accessibility and UI tests (Vitest)
+./scripts/verify.sh                              # release gate: adds Compose and Helm checks; --docker builds images
+./scripts/bootstrap.sh                           # start the stack; --rag or --full for more services
 ```
 
-## Architecture Boundaries
+## Rules
 
-- Guardrails are layered: Lakera (external) + deterministic `backend/lib/chat/scopeGuard.js` + local `backend/lib/rag/security.js`. Never weaken the production fail-closed path (demo defaults: ADR 0012) or remove deterministic controls.
-- Chat's guardrail switch is local: Chat settings expose only Enforce/Monitor (`sessionStorage` key `bank-demo-guard-mode`, default Enforce), and every chat request sends `guardMode` (chat uploads send it as `X-Guard-Mode`). Changing the Guardrail Console mode does not change Chat's selected mode. Console still owns `enabled`, credentials, `screenInput`, `screenOutput`, `failMode` and is the default for API clients that omit `guardMode` (ADR 0012 addendum, `SECURITY.md`).
-- RAG (`rag-service` + bge-m3) is optional in Compose (profile `rag`, `RAG_ENABLED`, ADR 0014); Helm always runs it. Keep `RAG_ENABLED=false` paths working (no `rag` MCP server, `409 rag_disabled` uploads).
-- Only LiteLLM talks to Ollama/upstreams; backend/RAG/agent use the AI Gateway and MCP Gateway. LiteLLM's Lakera policy applies only to public `ollama/*` models; backend-owned `bank-chat/*` and `bank-rag/*` flows are screened by the owning service to avoid duplicate Lakera calls.
-- RAG documents/history are server-owned and owner-scoped (`customerId`, `guest:<capability>` hashed for audit, `a2a`, conversationId); never trust client history or ids.
-- Backend and data are brand-neutral and shared; the bank skins (`blue`, `red`, `green`) are frontend/console presentation only (ADR 0013).
-- Internal notes (`backend/data/internal`) mount only into `staff-api`; never reference them from chat/RAG/MCP.
-- POC `/poc` is a lazy React route with route-specific CSS (`frontend/src/poc/*`, `poc*.css`); backend `/poc/api/*` is allowlisted cases only (dataset/update ids, bounded manual prompt ≤4,000 chars except the dataset case, per-case guardMode). Guard OFF is the same LiteLLM AI/MCP workflow without Lakera; G1 cases use the Chat prompt/data of `C002`; model language follows the test input (`modelLanguage`). Results are session-only (`sessionStorage` `bank-poc-session-v3`, shared by both UI languages, tied to backend `sessionId`); settings live in `localStorage` `bank-poc-dashboard-v6` with legacy v5 preference migration.
-- Chat, POC and Console share `bank-demo-brand` / `guardlab-language` (and `guardlab-theme` for POC + Console), the 232px rail/display-options pattern and route-veil motion. POC/Console boot scripts (`frontend/public/boot.js`, `backend/console-ui/boot.js`, served no-cache) apply brand/theme before paint; language is applied by the UI after mount. Shared UI contracts are covered by `frontend/test/rail.test.mjs` + `test-a11y/`.
-- Demo auth: `/console` and `/poc` are unprotected unless ingress or `ADMIN_BASIC_AUTH` is set; document/keep production hardening accurate.
-- Frontend edge proxy (`frontend/server.mjs`) is Node built-ins only (no nginx): static Brotli/gzip (written by `frontend/precompress.mjs` at build, runtime fallback) + ETag, route preload hints, CSP `'self'`, self-hosted fonts, streaming API proxy, upload limit, per-IP rate limit and optional Basic auth for `/console` + `/poc`.
+Changing one of these needs an ADR.
 
-## Verification
+- Guardrails stay layered: Lakera, `backend/lib/chat/scopeGuard.js`, `backend/lib/rag/security.js`. Do not remove a deterministic layer or weaken `GUARDRAIL_FAIL_MODE=closed`.
+- Only LiteLLM calls Ollama, MCP servers and the agent. Backend, RAG and agent go through the gateway.
+- LiteLLM's own Lakera policy covers `ollama/*` only. The calling service screens `bank-chat/*` and `bank-rag/*`; adding them to the policy sends every message to Lakera twice.
+- Owner and conversation come from the server session or a signed token, never from client history, IDs or headers.
+- `backend/data/internal` is mounted into `staff-api` only. Never reference it from chat, RAG or MCP.
+- Backend code and data contain no bank names; skins are frontend and Console presentation (ADR 0013, enforced by `shared-data.test.js`).
+- No message text, keys or personal data in logs, SIEM events or public responses.
+- Never commit `.env`, `ACCESS.md`, secrets or real customer data.
 
-- Backend change: `cd backend && npm test` plus relevant integration tests (chat, RAG, scope, agent, console, POC).
-- Frontend change: `npm run test:frontend`, `npm run build`, `npm run lint`, `npm run format:check`.
-- Packaging/env change: `docker compose config -q`, `helm lint charts/bank-ai-guardrail`, `helm template bank charts/bank-ai-guardrail`, `.env.example`/Compose/Helm parity.
-- Security-sensitive change: add adversarial tests and update `docs/SECURITY.md`/ADR; no PII/secrets in logs or public observability payloads.
-- CI (`.github/workflows/ci.yml`) runs production dependency audit, SBOM generation, secret scan, lint/format, `./scripts/verify.sh`, and an image build smoke on pull requests and pushes to `main`/`master`.
+## Behaviour that is easy to get wrong
+
+- **Three separate mode settings.** Chat has its own Enforce/Monitor switch and sends it on every request (`guardMode`, or `X-Guard-Mode` for uploads). The Console `mode` applies only to requests that omit it. `/poc` has a server-wide Guard ON/OFF switch plus an optional Enforce/Monitor per case.
+- **POC Guard OFF** is the same LiteLLM workflow without Lakera, not a direct model call.
+- **POC G1 cases** use the real chat prompt and bank data of customer `C002`. Other groups use the guest prompt and a fictional customer.
+- **POC model language** follows the test input, not the interface language.
+- **TC-020** runs a deliberately vulnerable query (`backend/lib/poc/sqlFixture.js`). It must stay reachable only from that preset case.
+- **RAG is optional in Compose, always on in Helm.** Keep `RAG_ENABLED=false` working: no `rag` MCP server, uploads answer `409 rag_disabled`.
+- **Browser storage keys** are shared across surfaces: `bank-demo-brand`, `guardlab-language`, `guardlab-theme`. Writing one must not touch another. POC results live in `sessionStorage` `bank-poc-session-v3`, one history for both languages.
+
+## When you change something
+
+- **Setting:** update `.env.example`, `docker-compose.yml` and the Helm chart together.
+- **Chat model:** update `gateway/config.yaml`, `gateway/guardrails.yaml` and Helm `gateway.models`. A test compares them.
+- **`gateway/*`:** it is mounted, so run `docker compose restart ai-gateway`. The chart keeps its own copy of the entrypoint in `charts/bank-ai-guardrail/files/`, along with copies of the internal notes, SIEM template and ClickHouse limits.
+- **`frontend/server.mjs`:** Node built-ins only.
+- **CSS and rail layout:** `frontend/test/rail.test.mjs` reads the style sheets as text, so moving a rule can break it.
+- **Interface text:** add both Vietnamese and English. Respect `prefers-reduced-motion` and keep at most one idle animation per page.
+- **Behaviour, packaging or security:** update `CHANGELOG.md` and the affected document in the same change. Security changes also need an adversarial test.

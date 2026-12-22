@@ -1,38 +1,30 @@
-# ADR 0004 — Guest Capability (`X-Guest-Id`) for Conversation Isolation
+# ADR 0004: A random guest ID isolates anonymous conversations
 
 - **Status:** Accepted
 - **Date:** 2026-12-18
-- **Deciders:** Security architecture, platform team
-- **Related:** `backend/server.js`, `backend/lib/chat/conversationStore.js`, `frontend/src/lib/api.ts`, `frontend/src/lib/chatStream.ts`
+- **Code:** `backend/server.js`, `backend/lib/chat/conversationStore.js`, `frontend/src/lib/api.ts`
 
 ## Context
 
-The demo allows anonymous guest chat/upload without customer login. Previously guest conversations were owned by `null`, so any caller who knew/guessed a `conversationId` could read or modify another guest’s conversation history and documents. Full OIDC/auth is out of scope for the demo, but cross-guest isolation is expected.
+Guests can chat and upload without signing in. Their conversations had no owner, so anyone who knew a conversation ID could read or change them. Full authentication is out of scope for the demo, but guests must be isolated from each other.
 
 ## Decision
 
-Introduce a frontend-generated random capability (`X-Guest-Id`, 16–64 URL-safe chars, stored in `sessionStorage`) sent on all backend API requests:
+The browser creates a random ID and sends it as `X-Guest-Id` (16 to 64 URL-safe characters, kept in `sessionStorage`).
 
-- Backend maps valid capability to owner string `guest:<id>` and uses it for conversation store, upload/delete, feedback, and RAG tokens/pipeline owner (`owner` fallback when no customer session).
-- Customer sessions always take precedence; client cannot spoof customer identity.
-- Backward compatibility: legacy guest conversations with owner `null` are adopted by the first valid guest capability that accesses/appends them; subsequent other guests/customers are denied.
-- Invalid/absent header falls back to legacy owner `null` for test/API compatibility.
+- The backend uses `guest:<id>` as the owner of conversations, documents, feedback and RAG tokens.
+- A signed-in customer always takes precedence, and a client cannot claim to be a customer.
+- An old guest conversation without an owner goes to the first guest who opens it.
+- A request without a valid ID is treated as having no owner, for compatibility.
 
 ## Consequences
 
-**Positive**
+- Reading another guest's conversation needs both the conversation ID and the random guest ID.
+- Customer flows and the API did not change.
+- This is not authentication. A script running in the page could read the ID; the Content Security Policy reduces that risk.
+- Closing the tab ends access to the conversation.
 
-- Cross-guest access requires knowing both `conversationId` and the random capability.
-- No change to authenticated customer flows or existing API contracts.
-- Clear ownership persists in conversation store and RAG scope (`sub=guest:<id>`, `cid=conversationId`).
+## Alternatives
 
-**Negative / trade-offs**
-
-- Capability is stored in browser memory/sessionStorage and is not strong authentication (XSS/device compromise risks remain; CSP reduces XSS surface).
-- Closing the browser tab clears the capability/conversation access (acceptable for guest demo).
-- Legacy conversations are adoptable once; migration edge case documented.
-
-## Alternatives Considered
-
-- **Require real login for upload/chat:** more secure but breaks guest demo experience.
-- **Server-set HttpOnly cookie:** stronger against XSS but complicates Node test clients and multi-origin reverse-proxy setups; deferred to production auth integration.
+- **Require sign-in:** safer, but removes the guest demo.
+- **HttpOnly cookie:** better protected from scripts, but harder for test clients and multi-origin setups. Left for real authentication.

@@ -1,32 +1,22 @@
 ## Summary
 
-<!-- What changed, why, and which issue/ADR it addresses. -->
-
-## Type of change
-
-- [ ] Bug fix
-- [ ] Feature
-- [ ] Refactor / code quality
-- [ ] Documentation
-- [ ] Packaging / CI / deployment
-- [ ] Security hardening
+<!-- What changed and why. Link the issue or ADR. -->
 
 ## Verification
 
-- [ ] `npm run lint` passes
-- [ ] `npm run format:check` passes
-- [ ] `./scripts/verify.sh` passes (backend 204 + frontend 52 tests, UI/accessibility tests, frontend build, Compose config, Helm lint/template)
-- [ ] Added/updated regression tests for behaviour changes
-- [ ] Updated docs (`README.md`, `docs/*`, chart README, `CHANGELOG.md`) as needed
-- [ ] Added/updated ADR for architecture-affecting decisions
-- [ ] Checked Chat Enforce/Monitor ↔ Guardrail Console policy behavior if guardrail flow changed
+<!-- How you checked it: commands, cases, screenshots. -->
 
-## Security review
+- [ ] `./scripts/verify.sh` passes
+- [ ] A test covers the changed behaviour
+- [ ] Documentation and `CHANGELOG.md` match the code
+- [ ] An ADR records any architecture decision
 
-- [ ] No secrets/PII/message content added to logs or errors
-- [ ] Ownership/scope/token checks updated if affected
-- [ ] CSP/security headers, edge proxy or dependency changes reviewed
+## Security
+
+- [ ] No secret, personal data or message text reaches logs, events or responses
+- [ ] Ownership, scope and token checks still hold where the change touches them
+- [ ] Guardrail changes were tested in Enforce and Monitor, from Chat and with the Console default
 
 ## Notes for reviewers
 
-<!-- Screenshots, rollout notes, migration/rollback considerations. -->
+<!-- Rollout, migration, rollback, open questions. -->

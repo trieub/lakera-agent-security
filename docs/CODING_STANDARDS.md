@@ -1,52 +1,53 @@
 # Coding standards
 
-Applies to `backend/`, `frontend/`, `mcp/`, `gateway/`, `charts/` and `scripts/`.
+These rules apply to the whole repository. ESLint and Prettier decide on style; do not work around them.
 
-## 1. Toolchain
+## 1. Code
 
-Node.js 22.18 or later, ES modules, no build step for backend code. React 18, Vite and strict TypeScript in the frontend. ESLint and Prettier decide on style; do not work around them.
-
-## 2. Code
-
-- Write small modules with early returns. Export only what is used elsewhere. Delete dead code.
-- Comment the *why*: security boundaries, trade-offs, vendor quirks. The code already says what it does.
-- Give every external call a timeout and an abort signal. Cap bodies, streams, queues and caches.
+- The backend and MCP server are ES modules without a build step. The frontend is React 18 with strict TypeScript and Vite.
+- Write small modules with early returns. Export only what another module uses. Delete dead code.
+- Comment on the reason: a security boundary, a trade-off, a vendor quirk. The code already says what it does.
+- Give every external call a timeout and an abort signal. Put a limit on bodies, streams, queues and caches.
 - Never report success for something that failed. Collect partial failures and name them.
-- Validate IDs, types and ownership at the boundary. Never trust client state.
-- Use design tokens instead of fixed colours, keep POC styles on `/poc`, load no external fonts or scripts, and respect `prefers-reduced-motion`.
-- Use stable keys for translated lists so that switching language does not remount content. Keep the shared preferences (`bank-demo-brand`, `guardlab-language`, POC/Console `guardlab-theme`) independent; writing one preference must not overwrite another.
-- Chat's Enforce/Monitor choice is local to Chat (`bank-demo-guard-mode` in `sessionStorage`) and is sent as `guardMode` on every chat request. Do not silently sync it from the Guardrail Console mode; keep the Console policy default for API clients that omit `guardMode`.
+- Validate identifiers, types and ownership at the boundary.
+
+## 2. Interface
+
+- Use design tokens, not fixed colours. Load no external fonts or scripts; the Content Security Policy blocks them.
+- Keep POC styles in the `poc*.css` files, which load only on `/poc`.
+- Write every text in Vietnamese and English. Use stable keys in translated lists so that switching language does not remount content.
+- Keep the shared preferences (`bank-demo-brand`, `guardlab-language`, `guardlab-theme`) independent. Writing one must not overwrite another.
+- Motion answers an action or shows work in progress. Allow at most one idle animation per page, and respect `prefers-reduced-motion`.
 
 ## 3. Security rules
 
-These need an ADR to change:
+Changing one of these needs an [ADR](adr/README.md).
 
 1. Guardrails stay layered: Lakera, `chat/scopeGuard.js` and `rag/security.js`. Do not remove the deterministic parts or weaken the production fail-closed path.
 2. Only LiteLLM calls models, tools and agents.
-3. Keys, tokens, guest capabilities and message text never go into logs, SIEM events or API responses. Customer endpoints answer through `publicErrors.js`.
+3. Keys, tokens, guest IDs and message text never go into logs, SIEM events or API responses. Customer endpoints answer through `publicErrors.js`.
 4. Uploaded documents and tool results are untrusted input.
-5. Internal notes (`backend/data/internal`) are mounted only into the staff API.
-6. Backend and data are brand-neutral. Bank skins (`blue`, `red`, `green`) exist only in the interface.
-
-Treat everything in the system prompt as disclosable: no credentials, no addresses of running services.
+5. Client history, identifiers and headers never decide who owns something.
+6. Internal notes (`backend/data/internal`) are mounted into the staff API only.
+7. Backend and data are brand-neutral. Skins exist only in the interface.
+8. Treat the system prompt as disclosable: no credentials and no addresses of running services.
 
 ## 4. Tests
 
-- Backend: `node:test` against mock Lakera, LiteLLM, Langfuse and Elasticsearch servers; integration tests start the real processes.
-- Frontend: logic and interface contracts with `node:test`, accessibility with Vitest and axe-core.
-- A fix comes with a test that fails without it. Tests are offline, deterministic and fast.
-- CI (`.github/workflows/ci.yml`) runs a production dependency audit, CycloneDX SBOM generation, secret scan, lint/format, `./scripts/verify.sh` and a release image build smoke on pull requests and pushes to `main`/`master`.
+- **Backend:** `node:test` against mock Lakera, LiteLLM, Langfuse and Elasticsearch servers. Integration tests start the real processes.
+- **Frontend:** logic and interface contracts with `node:test`; accessibility with Vitest and axe-core.
+- A fix comes with a test that fails without it. A security change comes with an adversarial test.
+- Tests run offline, give the same result every time and finish quickly.
 
 ## 5. Configuration and packaging
 
-- A new setting goes into `.env.example`, Compose and Helm together, or is documented as an advanced limit in [`DEPLOYMENT.md`](DEPLOYMENT.md) §2.
-- A new chat model needs its gateway entries, its Lakera policy entry and its Helm value. Tests compare the three.
-- State files are written atomically with mode `0600`.
+- Add a new setting to `.env.example`, Compose and Helm together, or document it as an [advanced limit](DEPLOYMENT.md#advanced-limits).
+- A new chat model needs its gateway entries, its Lakera policy entry and its Helm value. A test compares them.
+- Write state files atomically with mode `0600`.
 
-## 6. Review checklist
+## 6. Before you ask for a review
 
-- [ ] `npm run check` and `npm run build` pass; `./scripts/verify.sh` if packaging changed
-- [ ] The change has a regression test
-- [ ] Ownership, limits and error paths are covered
-- [ ] No secret, personal data or internal address is exposed
-- [ ] Documentation, chart README and changelog match the code
+- [ ] `npm run check` and `npm run build` pass, and `./scripts/verify.sh` if packaging changed
+- [ ] A test covers the change, including its limits and error paths
+- [ ] Nothing exposes a secret, personal data or an internal address
+- [ ] The documentation and changelog match the code

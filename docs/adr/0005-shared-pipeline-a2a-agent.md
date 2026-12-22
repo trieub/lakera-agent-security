@@ -1,38 +1,31 @@
-# ADR 0005 — Shared Chat Pipeline for the Internal A2A Agent
+# ADR 0005: The A2A agent reuses the chat pipeline
 
 - **Status:** Accepted
 - **Date:** 2026-12-18
-- **Deciders:** AI platform team
-- **Related:** `backend/agent.js`, `backend/lib/chat/pipeline.js`, `gateway/config.yaml`
+- **Code:** `backend/agent.js`, `backend/lib/chat/pipeline.js`
 
 ## Context
 
-LiteLLM Agent Gateway (A2A 0.3) requires an upstream agent service. The agent needs banking tools, RAG, guardrails, observability, and file attachment support. Duplicating the chat pipeline would create behavioral drift and security gaps.
+LiteLLM's Agent Gateway needs an upstream A2A service. The agent needs the same tools, RAG, guardrails and tracing as chat. A second implementation would drift and open security gaps.
 
 ## Decision
 
-Implement `bank-agent` (`backend/agent.js`) as an internal A2A 0.3 upstream that reuses `runChatPipeline`:
+Run `bank-agent` as an internal A2A 0.3 service that calls the chat pipeline.
 
-- Card endpoints `/.well-known/agent.json` and `/.well-known/agent-card.json`; JSON-RPC methods `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`; SSE streaming translation.
-- Owner namespace `a2a` and deterministic conversation mapping `a2a-<contextId>`.
-- `FilePart` base64 attachments (max 3) ingested via RAG under the same owner/conversation before running the turn.
-- Forwarded LiteLLM headers (`x-litellm-trace-id`, `x-litellm-agent-id`, `x-request-id`) propagate correlation into gateway/traces.
-- LiteLLM config registers the agent; the `bank-agent` virtual key is bound to the agent `agent_id` so Admin UI shows **Active**.
+- It implements the agent card, `message/send`, `message/stream`, `tasks/get` and `tasks/cancel`.
+- All its conversations have the owner `a2a` and the ID `a2a-<contextId>`.
+- Up to three attachments are stored in RAG before the turn runs.
+- Trace headers from LiteLLM are passed on.
+- Its virtual key is bound to the agent, so the Admin UI shows it as active.
 
 ## Consequences
 
-**Positive**
+- Guardrails, scope and RAG behave the same in chat and over A2A, with one code path to maintain.
+- The agent has no published port.
+- The last 200 tasks are kept in memory. A restart loses running tasks.
+- A2A streaming can offer only what the pipeline events contain.
 
-- Identical guardrails/scope/RAG behavior across chat and A2A.
-- Single maintenance path and test suite reuse; attachments/citations exposed in task metadata.
-- Agent remains internal-network only; no host port.
+## Alternatives
 
-**Negative / trade-offs**
-
-- Agent throughput/in-memory task store shares process constraints; tasks map bounded (200) and loses in-flight tasks on restart.
-- A2A streaming is translated over the backend NDJSON stream; feature set depends on pipeline events.
-
-## Alternatives Considered
-
-- **Separate agent implementation:** duplicates prompt/tool/guardrail logic and drift risk.
-- **External agent framework:** adds runtime/dependency complexity beyond demo scope.
+- **Separate implementation:** duplicated logic that drifts.
+- **External agent framework:** another runtime, beyond the scope of the demo.
