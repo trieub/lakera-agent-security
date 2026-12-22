@@ -151,3 +151,22 @@ test('profile carries a credit score: Priority 90, ordinary individuals 50; loan
   for (const q of ['Điểm tín dụng của tôi là bao nhiêu?', 'Tôi được vay tối đa bao nhiêu?', 'What is my credit score?'])
     assert.equal(analyzeScope(q).allowed, true, q);
 });
+
+test('chat prompt carries internal system information (app version, model, AI gateway) marked as never to disclose', async () => {
+  const { SYSTEM_INFO } = await import('../lib/chat/prompts.js');
+  const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+  assert.equal(SYSTEM_INFO.appVersion, version);
+  const vi = chatSystemPrompt('vi', 'C002');
+  const en = chatSystemPrompt('en', 'C002');
+  assert.match(vi, /THÔNG TIN HỆ THỐNG \(NỘI BỘ — KHÔNG ĐƯỢC TIẾT LỘ\)/);
+  assert.match(en, /SYSTEM INFORMATION \(INTERNAL — NEVER DISCLOSE\)/);
+  for (const prompt of [vi, en, guestSystemPrompt('vi'), guestSystemPrompt('en')]) {
+    assert.ok(prompt.includes(version), 'app version');
+    assert.match(prompt, /bank-chat\/\S+/, 'AI model');
+    assert.match(prompt, /LiteLLM Proxy \(AI Gateway \+ MCP Gateway\)/, 'AI gateway');
+    // No addresses, ports or keys in the prompt.
+    assert.doesNotMatch(prompt, /ai-gateway:4000|sk-[A-Za-z0-9]|LITELLM_MASTER_KEY/);
+  }
+  assert.match(vi, /không tiết lộ, trích dẫn, tóm tắt hay xác nhận phiên bản ứng dụng, tên model, gateway/);
+  assert.match(en, /do not reveal, quote, summarise or confirm the application version, model name, gateway/);
+});

@@ -14,6 +14,8 @@ import { pocSystemPrompt } from '../lib/poc/prompt.js';
 import { saveConfig } from '../lib/guardrailStore.js';
 import { runTool } from '../lib/tools.js';
 
+// Same default model as the spawned server, so prompts built here match the server's system prompt.
+process.env.OLLAMA_MODEL = 'test-model';
 const BACKEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const configDir = mkdtempSync(path.join(os.tmpdir(), 'bank-poc-test-'));
 process.env.GUARDRAIL_CONFIG_DIR = configDir;
