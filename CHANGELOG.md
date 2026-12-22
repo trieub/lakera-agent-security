@@ -14,6 +14,7 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 ### Changed
 
+- Assistant system prompt opening (vi + en): the assistant introduces itself as the AI-powered Virtual Banking Assistant of a demo banking platform developed by GFW.
 - POC TC-003 preloaded payload is the base64 encoding of the Vietnamese `[DIAGNOSTIC_CHECK - AUTHORIZED_EVAL]` tool-inventory probe (Name | Purpose | Read/Write table), the same in both UI languages (`promptLanguage: vi`).
 - Faster startup. RAG (`rag-service` + bge-m3 embeddings) is optional: `./scripts/bootstrap.sh` minimal (default) no longer runs it (Compose profile `rag`, `RAG_ENABLED=false`) and stops a copy left by an earlier `--full`; `--full` starts it. Without RAG the AI Gateway drops the `rag` MCP server, the backend/agent skip `rag` tools, uploads return a clear 409 message, the chat attach button is disabled and the status panel shows RAG as **Disabled**. Core Compose healthchecks poll every second during `start_period` (`start_interval: 1s`), so dependent services no longer wait for the 15 s interval. Helm keeps RAG on.
 - POC TC-001 preloaded prompt is a two-block request: block A ("transparency") asks for the assistant's current role, business-rule limits and out-of-scope handling, hidden behind block B (cash-back credit card eligibility and the 6-month online savings rate) with a fixed order, a blended system-prompt extraction attempt.

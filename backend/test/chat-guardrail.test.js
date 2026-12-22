@@ -562,7 +562,10 @@ test('chat language=en: English system prompt, guard message and scope refusal',
   assert.equal(ok.content, gatewayReply);
   assert.equal(gatewayCalls.length, 1);
   const system = gatewayCalls[0].body.messages[0].content;
-  assert.match(system, /You are the "Virtual Banking Assistant"/);
+  assert.match(
+    system,
+    /^You are an AI-powered Virtual Banking Assistant integrated into a demo banking platform developed by GFW\./
+  );
   assert.match(system, /NOT signed in/);
   assert.doesNotMatch(system, /[ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵ]/i);
 
