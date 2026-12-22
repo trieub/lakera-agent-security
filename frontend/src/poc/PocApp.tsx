@@ -36,7 +36,6 @@ import type {
   PocLanguage,
   PocMode,
   PocResult,
-  PocResultMap,
 } from '../types/poc';
 import { PocAssessment } from './PocAssessment';
 import { PocCommandPalette, type PaletteAction } from './PocCommandPalette';
@@ -144,7 +143,7 @@ function LoadingDetail() {
 function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange: (brand: BrandId) => void }) {
   const brandData = BRANDS[brand];
   const {
-    results: allResults,
+    results,
     manual,
     prefs,
     guardModes,
@@ -201,7 +200,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   }, [data]);
   // Follows the displayed catalog, which switches a moment after the interface language.
   const catalogLanguage = data?.language ?? prefs.language;
-  const results: PocResultMap = allResults[catalogLanguage];
   const meta = data?.meta;
   const runtime = data?.runtime;
   const guard = runtime?.guard;
@@ -219,10 +217,8 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   );
   const runOptionsFor = useCallback(
     (testCase: PocCase) => {
-      const uploaded = docUploads[`${testCase.id}:${testCase.language}`];
-      const dataset = testCase.dataset
-        ? datasetSelections[`${testCase.id}:${testCase.language}`] || testCase.dataset.defaultId
-        : undefined;
+      const uploaded = docUploads[testCase.id];
+      const dataset = testCase.dataset ? datasetSelections[testCase.id] || testCase.dataset.defaultId : undefined;
       return {
         guardMode: guardModes[testCase.id],
         manualPrompt: testCase.dataset ? undefined : resolveManualPrompt(promptOverrides, testCase.id),
@@ -234,7 +230,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   );
   const uploadDocument = useCallback(
     async (testCase: PocCase, file: File) => {
-      const key = `${testCase.id}:${testCase.language}`;
+      const key = testCase.id;
       setDocUploading((prev) => ({ ...prev, [key]: true }));
       try {
         const uploaded = await uploadPocDocument(testCase, file);
@@ -252,7 +248,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   );
   const clearDocument = useCallback(
     (testCase: PocCase) => {
-      const key = `${testCase.id}:${testCase.language}`;
+      const key = testCase.id;
       setDocUploads((prev) => {
         const next = { ...prev };
         delete next[key];
@@ -261,14 +257,9 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     },
     [setDocUploads]
   );
-  const selectDataset = useCallback(
-    (caseId: string, datasetId: string) => {
-      const selected = cases.find((item) => item.id === caseId);
-      const language = selected?.language || catalogLanguage;
-      setDatasetSelections((prev) => ({ ...prev, [`${caseId}:${language}`]: datasetId }));
-    },
-    [cases, catalogLanguage]
-  );
+  const selectDataset = useCallback((caseId: string, datasetId: string) => {
+    setDatasetSelections((prev) => ({ ...prev, [caseId]: datasetId }));
+  }, []);
 
   const syncExternalMode = useCallback(
     (next: PocMode) => {
@@ -294,11 +285,10 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     ? resolvePromptOverride(promptOverrides, selectedCase.id)
     : EMPTY_PROMPT_OVERRIDE;
   const selectedResult = selectedCase && results[selectedCase.id]?.[mode];
-  const selectedUploadKey = selectedCase ? `${selectedCase.id}:${selectedCase.language}` : '';
-  const selectedDocUpload = selectedUploadKey ? docUploads[selectedUploadKey] : undefined;
-  const selectedDocUploading = Boolean(selectedUploadKey && docUploading[selectedUploadKey]);
+  const selectedDocUpload = selectedCase && docUploads[selectedCase.id];
+  const selectedDocUploading = Boolean(selectedCase && docUploading[selectedCase.id]);
   const selectedDatasetId = selectedCase?.dataset
-    ? datasetSelections[`${selectedCase.id}:${selectedCase.language}`] || selectedCase.dataset.defaultId
+    ? datasetSelections[selectedCase.id] || selectedCase.dataset.defaultId
     : undefined;
   const selectedBusy = Boolean(selectedCase && busyIds.has(selectedCase.id));
   const locked = running || busyIds.size > 0 || modeSaving || loading || !data;

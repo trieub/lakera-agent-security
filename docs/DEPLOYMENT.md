@@ -122,6 +122,6 @@ helm upgrade --install bank charts/bank-ai-guardrail \
 3. Existing Langfuse volumes keep their original project and keys; reset them or keep the old values in `.env`.
 4. The RAG service re-seeds the knowledge base and removes the former per-bank copies on first start. A custom `RAG_KNOWLEDGE_DIR` must hold its files at the top level; subfolders are skipped with a warning.
 5. Update saved Langfuse/Lakera/SIEM filters: traces are now `Bank Assistant Chat`, the POC user is `bank-poc`.
-6. Browsers fall back to the default skin once, because the stored skin ids changed to neutral `blue` and `red` (1.6.0 adds the third skin `green`). POC preferences migrate from the legacy per-skin v5 key to the shared `bank-poc-dashboard-v6`; POC results are session-only in `bank-poc-session-v2`.
+6. Browsers fall back to the default skin once, because the stored skin ids changed to neutral `blue` and `red` (1.6.0 adds the third skin `green`). POC preferences migrate from the legacy per-skin v5 key to the shared `bank-poc-dashboard-v6`; POC results are session-only in `bank-poc-session-v3`.
 
 Operational procedures, monitoring gaps, backup/restore, secret rotation and troubleshooting: [`OPERATIONS.md`](OPERATIONS.md).

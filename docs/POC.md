@@ -46,7 +46,7 @@ Preferences are shared between surfaces and open tabs through `localStorage`:
 | `guardlab-theme` | `dark`, `light` | POC, Console |
 | `bank-poc-dashboard-v6` | JSON | POC: model, includeModel, Enforce/Monitor per case, own prompts; legacy v5 per-skin preferences migrate on load |
 
-Results use `sessionStorage` (`bank-poc-session-v2`). Chat's local guard mode uses `sessionStorage` (`bank-demo-guard-mode`) and is unrelated to POC storage.
+Results use `sessionStorage` (`bank-poc-session-v3`): one history shared by both interface languages, holding the latest run per case and Guard mode. Switching the language translates labels and statuses only; the transcript keeps the text that was sent and received. An uploaded TC-004 document and the selected TC-025 dataset are kept too. Chat's local guard mode uses `sessionStorage` (`bank-demo-guard-mode`) and is unrelated to POC storage.
 
 ## 3. Cases worth knowing
 

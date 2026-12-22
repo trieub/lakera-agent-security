@@ -557,26 +557,26 @@ test('POC keeps settings persistently and results only within the backend sessio
 
   const sessionRaw = storage.serializeSession({
     epoch: 'poc-session-1',
-    results: { vi: { 'TC-001': { on: makeResult('TC-001', 'pass') } }, en: {} },
+    results: { 'TC-001': { on: makeResult('TC-001', 'pass') } },
     manual: { 'TC-025': { status: 'pass', note: 'đã xem' } },
     docUploads: {
-      'TC-004:vi': { id: 'poc-0123456789abcdef', filename: 'a.pdf', mimeType: 'application/pdf', size: 123 },
+      'TC-004': { id: 'poc-0123456789abcdef', filename: 'a.pdf', mimeType: 'application/pdf', size: 123 },
       invalid: { id: 'bad', filename: 'x' },
     },
   });
   const hydrated = storage.parseSession(sessionRaw);
   assert.equal(hydrated.epoch, 'poc-session-1');
-  assert.equal(hydrated.results.vi['TC-001'].on.verdict, 'pass');
+  assert.equal(hydrated.results['TC-001'].on.verdict, 'pass');
   assert.equal(hydrated.manual['TC-025'].note, 'đã xem');
-  assert.deepEqual(Object.keys(hydrated.docUploads), ['TC-004:vi']);
-  assert.equal(hydrated.docUploads['TC-004:vi'].filename, 'a.pdf');
+  assert.deepEqual(Object.keys(hydrated.docUploads), ['TC-004']);
+  assert.equal(hydrated.docUploads['TC-004'].filename, 'a.pdf');
   const sameEpoch = storage.parseSession(sessionRaw, 'poc-session-1');
   assert.deepEqual(sameEpoch, hydrated);
   assert.deepEqual(
     storage.parseSession(sessionRaw, 'poc-session-2'),
     {
       epoch: 'poc-session-2',
-      results: { vi: {}, en: {} },
+      results: {},
       manual: {},
       docUploads: {},
     },
@@ -585,7 +585,7 @@ test('POC keeps settings persistently and results only within the backend sessio
   for (const broken of ['{bad', '[]', 'null']) {
     const parsedSession = storage.parseSession(broken, 'poc-session-3');
     assert.equal(parsedSession.epoch, 'poc-session-3');
-    assert.deepEqual(parsedSession.results, { vi: {}, en: {} });
+    assert.deepEqual(parsedSession.results, {});
     assert.deepEqual(parsedSession.manual, {});
     assert.deepEqual(parsedSession.docUploads, {});
   }
@@ -593,6 +593,29 @@ test('POC keeps settings persistently and results only within the backend sessio
     const parsed = storage.parseSettings(broken, null);
     assert.deepEqual(parsed.prefs, { includeModel: true, model: '', language: 'vi' });
   }
+});
+
+test('POC history is one list for both languages: a run in either language replaces the previous one', { skip }, () => {
+  const viRun = makeResult('TC-001', 'fail', { language: 'vi', payload: 'Câu hỏi' });
+  const enRun = makeResult('TC-001', 'pass', { language: 'en', payload: 'Question' });
+  const offRun = makeResult('TC-001', 'bypassed', { language: 'vi', mode: 'off' });
+  const other = makeResult('TC-002', 'pass', { language: 'en' });
+  const results = [viRun, offRun, other, enRun].reduce(storage.withResult, {});
+  assert.deepEqual(results, { 'TC-001': { on: enRun, off: offRun }, 'TC-002': { on: other } });
+
+  // Same history, same numbers, whichever catalog language is on screen.
+  const catalog = (language) =>
+    ['TC-001', 'TC-002'].map((id) => makeCase(id, { language, payload: `${id} ${language}` }));
+  assert.deepEqual(
+    format.pocStats(catalog('vi'), results, {}, 'on'),
+    format.pocStats(catalog('en'), results, {}, 'on')
+  );
+  assert.equal(format.pocStats(catalog('vi'), results, {}, 'on').pass, 2);
+
+  // The export describes the run that happened, not the language on screen.
+  const csv = format.buildPocCsv(catalog('vi'), results, {}, 'on', POC_TEXT.vi);
+  assert.ok(csv.includes('"Question"') && csv.includes('"en"'));
+  assert.ok(!csv.includes('TC-001 vi'));
 });
 
 test(

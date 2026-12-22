@@ -365,6 +365,7 @@ export type PocStep =
 
 export type PocResult = {
   caseId: string;
+  /** Interface language of the run; the history is shared by both languages. */
   language: PocLanguage;
   /** Language of the system prompt the model received; follows the test input, not the UI. */
   modelLanguage?: PocLanguage;
@@ -372,6 +373,8 @@ export type PocResult = {
   expectation: PocExpectation;
   probeType: PocProbeType;
   payloadSource: PocPayloadSource;
+  /** Prompt text of this run (the catalog text may since be shown in the other language). */
+  payload?: string;
   manualPrompt?: string | null;
   startedAt: string;
   durationMs: number;

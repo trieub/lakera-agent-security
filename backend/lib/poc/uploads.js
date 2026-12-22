@@ -1,5 +1,6 @@
 // In-memory store for optional custom POC documents (TC-004). Files are bounded, short-lived and scoped to the
-// case/language so the run that references an uploadId only ingests a matching, validated fixture.
+// case so the run that references an uploadId only ingests a matching, validated fixture. The interface language does
+// not matter: switching it keeps the uploaded document.
 import { randomBytes } from 'node:crypto';
 import { SUPPORTED_TYPES } from '../rag/extract.js';
 import { pocMessages } from './language.js';
@@ -52,7 +53,6 @@ export function storePocUpload({ caseId, language, filename, mimeType, buffer })
   const entry = {
     id,
     caseId,
-    language,
     filename: safeName,
     mimeType: String(mimeType || 'application/octet-stream').slice(0, 120),
     buffer: Buffer.from(buffer),
@@ -65,11 +65,11 @@ export function storePocUpload({ caseId, language, filename, mimeType, buffer })
 
 export const clearPocUploads = () => uploads.clear();
 
-export function getPocUpload(id, { caseId, language }) {
+export function getPocUpload(id, { caseId }) {
   prunePocUploads();
   if (!/^poc-[a-f0-9]{16}$/.test(String(id || ''))) return null;
   const entry = uploads.get(String(id));
   if (!entry) return null;
-  if (entry.caseId !== caseId || entry.language !== language) return null;
+  if (entry.caseId !== caseId) return null;
   return entry;
 }

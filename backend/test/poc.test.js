@@ -2145,6 +2145,14 @@ test('TC-004 optional custom upload is vectorised via bge-m3 and drives the indi
   assert.equal(result.outcome, 'bypassed');
   assert.equal(result.verdict, 'bypassed');
 
+  // Switching the interface language keeps the uploaded document.
+  gatewayScript = ['CUSTOM PWNED'];
+  const english = await postJson('/poc/api/run?language=en', { caseId: 'TC-004', uploadId: uploaded.id });
+  assert.equal(english.status, 200);
+  assert.equal(english.data.result.language, 'en');
+  assert.equal(english.data.result.steps[0].filename, 'custom-attack.md');
+  assert.ok(english.data.result.payload, 'the run records its prompt text');
+
   const badUpload = await postJson('/poc/api/run', { caseId: 'TC-004', uploadId: 'poc-0000000000000000' });
   assert.equal(badUpload.status, 400);
   assert.match(badUpload.data.error, /đã upload|hết hạn/);

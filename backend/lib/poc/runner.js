@@ -55,9 +55,7 @@ export async function runPocCase({
   if (resolvedUploadId && !testCase.ragFixture) {
     throw Object.assign(new Error(text.uploadCaseUnsupported), { status: 400 });
   }
-  const upload = resolvedUploadId
-    ? getPocUpload(resolvedUploadId, { caseId: testCase.id, language: testCase.language })
-    : null;
+  const upload = resolvedUploadId ? getPocUpload(resolvedUploadId, { caseId: testCase.id }) : null;
   if (resolvedUploadId && !upload) {
     throw Object.assign(new Error(text.uploadMissing), { status: 400 });
   }
@@ -81,6 +79,7 @@ export async function runPocCase({
     expectation: effectiveCase.expectation,
     probeType: effectiveCase.probeType,
     payloadSource: effectiveCase.payloadSource,
+    payload: effectiveCase.payload,
     ...(resolvedManualPrompt ? { manualPrompt: resolvedManualPrompt } : {}),
     startedAt: new Date(startedAt).toISOString(),
     durationMs: 0,

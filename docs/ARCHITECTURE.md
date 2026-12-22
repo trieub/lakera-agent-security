@@ -106,7 +106,7 @@ The Chat UI has its own Enforce/Monitor switch (`sessionStorage` `bank-demo-guar
 | Recent calls and SIEM events in the status panel | Memory | Restored from Elasticsearch after a restart (last 24 h, this service only) |
 | Brand, language, POC/Console theme, POC settings | Browser `localStorage` | Until cleared |
 | Chat guard mode | Browser `sessionStorage` (`bank-demo-guard-mode`) | Until the tab closes |
-| POC results and notes | Browser `sessionStorage` (`bank-poc-session-v2`) | Until the tab closes or the backend restarts |
+| POC results and notes | Browser `sessionStorage` (`bank-poc-session-v3`) | Until the tab closes or the backend restarts |
 
 Files are written atomically with mode `0600`.
 

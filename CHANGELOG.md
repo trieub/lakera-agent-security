@@ -17,6 +17,7 @@ All notable changes to Bank AI Guardrail. Format based on Keep a Changelog; vers
 
 ### Fixed
 
+- POC execution history no longer changes with the interface language. Results were stored separately for Vietnamese and English, so switching showed other statuses, counts and transcripts. There is now one history (`bank-poc-session-v3`); the uploaded TC-004 document and the selected TC-025 dataset also survive a switch, and the CSV export reports the prompt and language of the actual run (new `payload` field in the run result).
 - Chat Markdown renders `*italic*` instead of showing the asterisks.
 - The loading screen and the selected latency option no longer flash an off-brand purple.
 

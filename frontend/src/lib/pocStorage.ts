@@ -4,6 +4,7 @@
 //   the shared `guardlab-language` key so /poc and /console stay in sync.
 // - Test results and manual evidence are SESSION-ONLY: kept in sessionStorage scoped to the backend process
 //   sessionId, so closing the tab clears them and a new ./scripts/bootstrap.sh/backend restart resets them.
+//   There is one history for both interface languages: switching the language only translates the labels around it.
 // Pure module (no runtime imports) for unit tests via Node type stripping.
 import type {
   PocDocUpload,
@@ -11,6 +12,7 @@ import type {
   PocLanguage,
   PocManualMap,
   PocPromptOverride,
+  PocResult,
   PocResultMap,
 } from '../types/poc';
 
@@ -25,23 +27,24 @@ export type PocSettings = {
 };
 export type PocSession = {
   epoch: string;
-  results: Record<PocLanguage, PocResultMap>;
+  /** Latest result per case and Guard mode; `result.language` records the interface language of that run. */
+  results: PocResultMap;
   manual: PocManualMap;
+  /** Custom document per case id. */
   docUploads: Record<string, PocDocUpload>;
 };
 
 export const DEFAULT_PREFS: PocPrefs = { includeModel: true, model: '', language: 'vi' };
-const emptyResults = (): Record<PocLanguage, PocResultMap> => ({ vi: {}, en: {} });
 export const emptySession = (epoch = ''): PocSession => ({
   epoch,
-  results: emptyResults(),
+  results: {},
   manual: {},
   docUploads: {},
 });
 
 // One workbench state for every interface skin; the per-skin v5 records are read once as legacy settings.
 export const POC_STORAGE_KEY = 'bank-poc-dashboard-v6';
-export const POC_SESSION_STORAGE_KEY = 'bank-poc-session-v2';
+export const POC_SESSION_STORAGE_KEY = 'bank-poc-session-v3';
 const PER_SKIN_V5_PREFIX = 'bank-poc-dashboard-v5:';
 const LEGACY_STORAGE_KEYS = ['bank-poc-dashboard-v4', 'bank-poc-dashboard-v3', 'bank-poc-dashboard-v2'];
 
@@ -141,14 +144,19 @@ export function parseSession(raw: string | null, expectedEpoch?: string): PocSes
   const data = parse(raw);
   const storedEpoch = typeof data.epoch === 'string' ? data.epoch : '';
   if (expectedEpoch !== undefined && storedEpoch !== expectedEpoch) return emptySession(expectedEpoch);
-  const resultsRaw = asRecord<Partial<Record<PocLanguage, unknown>>>(data.results);
   return {
     epoch: storedEpoch,
-    results: { vi: asRecord(resultsRaw.vi), en: asRecord(resultsRaw.en) },
+    results: asRecord(data.results),
     manual: asRecord(data.manual),
     docUploads: parseDocUploads(data.docUploads),
   };
 }
+
+/** A run replaces the previous result of the same case and mode, whichever interface language either ran in. */
+export const withResult = (results: PocResultMap, result: PocResult): PocResultMap => ({
+  ...results,
+  [result.caseId]: { ...results[result.caseId], [result.mode]: result },
+});
 
 export function serializeSession(session: PocSession): string {
   return JSON.stringify(session);

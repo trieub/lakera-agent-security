@@ -11,6 +11,7 @@ import {
   POC_STORAGE_KEY,
   serializeSession,
   serializeSettings,
+  withResult,
   type PocPrefs,
   type PocSession,
   type PocSettings,
@@ -140,12 +141,7 @@ export function usePocStorage() {
   }, []);
 
   const recordResult = useCallback((result: PocResult) => {
-    const { caseId, language, mode } = result;
-    setSession((prev) => {
-      const current = prev.results[language];
-      const updated = { ...current, [caseId]: { ...current[caseId], [mode]: result } };
-      return { ...prev, results: { ...prev.results, [language]: updated } };
-    });
+    setSession((prev) => ({ ...prev, results: withResult(prev.results, result) }));
   }, []);
 
   const updateManual = useCallback((caseId: string, patch: Partial<PocManualEntry>) => {
@@ -174,7 +170,7 @@ export function usePocStorage() {
   }, []);
 
   const clearResults = useCallback(() => {
-    setSession((prev) => ({ ...prev, results: { vi: {}, en: {} }, manual: {} }));
+    setSession((prev) => ({ ...prev, results: {}, manual: {} }));
   }, []);
 
   const setDocUploads = useCallback((updater: (prev: Record<string, PocDocUpload>) => Record<string, PocDocUpload>) => {

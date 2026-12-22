@@ -18,7 +18,7 @@ The project needs a clear contract for test evidence, accurate UI copy, and lean
 ## Decision
 
 1. **Session-scoped evidence:**
-   - POC test results and manual evidence live only in `sessionStorage` (`bank-poc-session-v2`, shared across skins) and are tied to a process-scoped backend `sessionId` (`GET /poc/api/session` and `/poc/api/cases` runtime).
+   - POC test results and manual evidence live only in `sessionStorage` (`bank-poc-session-v3`, shared across skins and interface languages) and are tied to a process-scoped backend `sessionId` (`GET /poc/api/session` and `/poc/api/cases` runtime).
    - Settings (language/model/includeModel, per-case Enforce/Monitor, manual-prompt drafts) remain in `localStorage` (`bank-poc-dashboard-v6`, shared across skins); legacy per-skin v5 preferences migrate on load and legacy result fields are stripped. Language uses the shared `guardlab-language` key.
    - `./scripts/bootstrap.sh` clears `events.jsonl` and `poc-mode.json` (preserving Lakera config) and force-recreates the backend; a new process `sessionId` invalidates open tabs on next catalog load/focus.
 2. **Single executed execution path:**

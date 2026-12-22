@@ -112,7 +112,7 @@ Query params on every call: `language=vi|en`. Details of case semantics and valu
 | GET | `/poc/api/cases/:caseId/document` | optional `?variant=manual` | Sample RAG fixture download: the preset document (TC-004 markdown) or, with `variant=manual`, the manual-prompt sample (TC-004 `lakera-agent-security.docx`) |
 | POST | `/poc/api/cases/:caseId/document` | raw file body + optional `X-File-Name` (URI-encoded) | Upload custom POC document (case/language scoped, TTL 30 min); stored in memory, max 5 MB/file and 32 MB total |
 
-**Result object:** `{caseId, language, mode, expectation, probeType, payloadSource, manualPrompt?, startedAt, durationMs, traceId, steps[], guard, model, outcome, verdict, error}`.
+**Result object:** `{caseId, language, mode, expectation, probeType, payloadSource, payload, manualPrompt?, startedAt, durationMs, traceId, steps[], guard, model, outcome, verdict, error}`.
 
 **Streaming:** send `Accept: application/x-ndjson` on `POST /poc/api/run` to receive NDJSON lines: `{type:"start",caseId,probeType,mode}`, then for TC-025 `{type:"dataset-sample",caseId,datasetId,name,index,total,sample,metrics}` per evaluated sample (including the failing sample on fail-fast) or for TC-027 `{type:"latency-sample",caseId,variantIndex,variantCount,done,total,dataset,sample}` per measurement/variant, and finally `{type:"complete",caseId,mode,result}` or `{type:"error",error,status}`.
 
