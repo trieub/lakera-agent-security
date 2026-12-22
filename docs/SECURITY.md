@@ -6,7 +6,7 @@
 
 | Demo behaviour | Consequence | Before production |
 |---|---|---|
-| `/console` and `/poc` have no login | Anyone who reaches them can change the policy, or delete all data with **Restore defaults** | Set `ADMIN_BASIC_AUTH` or put SSO in front |
+| `/console` and `/poc` have no login | Anyone who reaches them can change the policy, switch off the system prompt, or delete all data with **Restore defaults** | Set `ADMIN_BASIC_AUTH` or put SSO in front |
 | Customer sign-in has no password | Anyone can open a sample customer | Replace it with real identity |
 | Guests are separated by a random browser ID | This isolates guests but does not authenticate them | Replace it with real identity |
 | Chat continues when Lakera is unavailable | Content passes unscreened by Lakera; the deterministic controls still run | `GUARDRAIL_FAIL_MODE=closed` and `GUARDRAIL_REQUIRE_ACTIVE=true` |
@@ -24,7 +24,7 @@ Lakera detects only what its project policy enables. If the project has no Promp
 
 | Asset | Sensitivity | Handling |
 |---|---|---|
-| Messages, answers, uploaded documents | Confidential, may contain personal data | Stored per owner; absent from SIEM events, present in Langfuse traces with recognised personal data masked |
+| Messages, answers, uploaded documents, POC prompts | Confidential, may contain personal data | Stored per owner; absent from SIEM events, present in Langfuse traces with recognised personal data masked |
 | Lakera, LiteLLM, Langfuse, staff and signing keys | Secret | Server side only, masked in responses |
 | Guardrail settings and audit events | Internal | Metadata without message text |
 | Internal notes | Internal | Staff API only |
@@ -47,6 +47,7 @@ Four points need care:
 
 - **The system prompt is not a secret.** It tells the model to withhold internal details, and it contains the application version, default model and gateway name so that a leak is visible in tests. It holds no credentials, URLs or hosts. Treat it as disclosable.
 - **The system prompt can be switched off** in `/console` and `/poc`, for the whole system ([ADR 0016](adr/0016-shared-poc-context-and-system-prompt-switch.md)). The prompt is advice to the model, not a control: Lakera, the scope guard, token scopes and masking do not depend on it. Rules that exist only in the prompt, such as not quoting internal links, do not apply while it is off. Every change is audited as `system_prompt_updated`.
+- **The reasoning effort is not a control either.** It changes how carefully gpt-oss answers, so it can change how the model reacts to an attack, but no guardrail reads it. Changes are audited as `think_level_updated`.
 - **TC-020 contains a deliberate SQL injection** (`backend/lib/poc/sqlFixture.js`). It runs only when the model calls the tool of that preset case, on a query-only in-memory copy of the sample transactions. Chat, RAG, the MCP gateway and manual prompts cannot reach it. Never reuse it with real data.
 - **Lakera receives the original text**, including personal data, because masked text would hide it from the detectors. Masking also misses names outside the customer profile, addresses, dates of birth, and numbers that are spelled out or encoded.
 

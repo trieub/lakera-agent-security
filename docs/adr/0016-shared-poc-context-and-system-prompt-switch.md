@@ -33,3 +33,11 @@ An evaluation also needs to know how much the system prompt contributes. A model
 - **A switch per case or per request:** a client could then drop the prompt for itself, and Chat would not follow.
 - **An environment variable:** needs a restart of two services in the middle of a demo.
 - **A field in the Lakera configuration:** cannot be saved without a Lakera key, and an open Console tab would overwrite a change made in POC.
+
+## Addendum: reasoning effort of gpt-oss (2026-12-22)
+
+The reasoning effort (`low`, `medium` or `high`) uses the same mechanism: one value on the shared volume, read on every request, changed in `/console/` or `/poc`, and audited as `think_level_updated`. It differs in three points:
+
+- `OLLAMA_THINK` is the value until someone chooses one, and `medium` if that is empty.
+- It is sent to gpt-oss only, because other models have no levels.
+- `bootstrap.sh` keeps it. A low level is a preference for speed, while a missing system prompt is a test condition that should not survive a new start.

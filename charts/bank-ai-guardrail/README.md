@@ -35,8 +35,8 @@ Resources are named `<release>-bank-ai-guardrail-<component>`. Set `fullnameOver
 | Area | Values |
 |---|---|
 | Images | `images.<component>.repository`, `.tag`, `imagePullPolicy`, `imagePullSecrets` |
-| Public addresses | `public.scheme`, `public.host`, `public.langfuseUrl`, `public.kibanaUrl`, `public.litellmUrl` |
-| Models | `public.ollamaBaseUrl`, `public.ollamaModel`, `gateway.models` |
+| Public addresses | `public.scheme`, `public.host`, `public.litellmUrl`; `public.langfuseUrl` and `public.kibanaUrl` are also the links in POC results |
+| Models | `public.ollamaBaseUrl`, `public.ollamaModel`, `gateway.models`; `public.ollamaThink` is the starting reasoning effort of gpt-oss |
 | Edge proxy | `frontendProxy.basicAuth`, `.hsts`, `.maxUploadBytes`, `.proxyTimeoutMs`, `.rateLimitPerMinute` |
 | Lakera | `secrets.lakeraApiKey`, `.lakeraProjectId`, `.lakeraPlatformApiKey`, `.lakeraApiBase` |
 | Guardrail defaults | `guardrail.mode`, `.failMode`, `.requireActive`, `.timeoutMs`; used until settings are saved in `/console/` |

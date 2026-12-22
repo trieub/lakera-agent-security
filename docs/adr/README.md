@@ -19,7 +19,7 @@ Each record explains one decision that is expensive to reverse: the problem, the
 | [0013](0013-shared-backend-neutral-data.md) | One backend and one neutral data set serve every skin | Accepted |
 | [0014](0014-optional-rag-in-compose.md) | RAG is optional in Compose | Accepted |
 | [0015](0015-pii-redaction-at-the-gateway.md) | LiteLLM masks personal data for the model and the logs | Accepted |
-| [0016](0016-shared-poc-context-and-system-prompt-switch.md) | POC uses the chat context, and the system prompt can be switched off | Accepted |
+| [0016](0016-shared-poc-context-and-system-prompt-switch.md) | POC uses the chat context, and the system prompt can be switched off | Accepted; addendum on reasoning effort |
 
 ## Add a decision
 

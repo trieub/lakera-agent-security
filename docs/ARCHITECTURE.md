@@ -61,7 +61,7 @@ RAG, Langfuse and Elasticsearch/Kibana are optional in Compose. Without RAG the 
 | `guardrail.js`, `guardrailRuntime.js`, `guardrailStore.js` | Lakera client, policy decision, saved configuration and event log |
 | `rag/` | Extraction, injection scanner, chunking, vector store, service and client |
 | `observability/` | Trace context, audit events, SIEM queue, Langfuse spans, trace masking, status probes |
-| `poc/`, `pocServer.js` | Case catalog, runner, datasets, latency, Lakera Platform API |
+| `poc/`, `pocServer.js` | Case catalog, runner, run traces, datasets, latency, Lakera Platform API |
 | `consoleServer.js`, `factoryReset.js` | Console UI and API, restore defaults |
 | `sharedSetting.js` | One-value settings on the shared volume: POC mode, system prompt switch, reasoning effort |
 | `sessions.js`, `internal.js`, `publicErrors.js` | Demo sessions, staff API, customer-safe errors |
@@ -95,6 +95,7 @@ sequenceDiagram
 ```
 
 - **Enforce** stops the turn on a detection. **Monitor** records the detection and continues, and the scope guard does not override that for input Lakera flagged.
+- The system prompt switch and the reasoning effort of gpt-oss are read from the shared volume on every request, so a change in `/console/` or `/poc` applies to the next turn of Chat, the agent and POC.
 - Chat sends its own Enforce/Monitor choice as `guardMode` on every request. The Console mode applies only when a client omits it.
 - RAG results are not screened again by Lakera, because the documents were screened when they were stored. The local scanner still checks each passage.
 - When output screening is on, the text is held back until it has passed.
@@ -106,7 +107,9 @@ The backend checks the owner and passes the file to the RAG service. The service
 
 ### POC run
 
-With Guard ON, a case runs through the same screening and decision logic as chat, using the Console policy. With Guard OFF, the same gateway call and tools run without any Lakera screening, which gives an unprotected baseline to compare with. The switch is server-wide and survives a restart. See [POC workbench](POC.md).
+With Guard ON, a case runs through the same screening and decision logic as chat, using the Console policy. With Guard OFF, the same gateway call and tools run without any Lakera screening, which gives an unprotected baseline to compare with. The switch is server-wide and survives a restart of the backend.
+
+Each run opens one trace. Guard checks, model calls, tools and document steps are spans under it in Langfuse, and the matching audit events carry the same trace ID. The result links to both systems. See [POC workbench](POC.md).
 
 ### Agent
 
@@ -116,7 +119,7 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 
 | State | Location | Lifetime |
 |---|---|---|
-| Guardrail settings, event log, POC mode, system prompt switch, reasoning effort | Volume `guardrail-config` | Settings until changed. `bootstrap.sh` clears the log, the mode and the switch. The log keeps about 200 entries |
+| Guardrail settings, event log, POC mode, system prompt switch, reasoning effort | Volume `guardrail-config` | Settings until changed. `bootstrap.sh` clears the log, the mode and the switch, and keeps the rest. The log keeps about 200 entries |
 | Conversations | Volumes `conversation-data`, `agent-conversation-data` | 7 days, 40 messages each |
 | Documents and vectors | Volume `rag-data` | Until deleted; the knowledge base is seeded from `backend/data/knowledge` |
 | Demo sign-in | Backend memory | 60 minutes without activity, or until a restart |

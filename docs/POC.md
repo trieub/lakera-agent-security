@@ -194,5 +194,7 @@ Chat and POC share Lakera's daily quota. When it is used up, cases end in an err
 | Interface | `frontend/src/poc/`, `frontend/src/lib/poc*.ts` |
 | Runner and API | `backend/lib/poc/`, `backend/lib/pocServer.js` |
 | Cases, datasets, sample documents | `backend/data/poc/` |
-| Customer used by G1 | `backend/lib/poc/chatContext.js` |
+| Customer and prompt of every case | `backend/lib/poc/chatContext.js`, `prompt.js` |
+| Langfuse and SIEM records of a run | `backend/lib/poc/observability.js` |
+| System-wide switches | `backend/lib/chat/systemPromptSetting.js`, `thinkLevelSetting.js` |
 | Styles, loaded only on `/poc` | `frontend/src/styles/poc*.css` |

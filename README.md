@@ -32,8 +32,10 @@ All options, including `--reset`, are described in [Deployment](docs/DEPLOYMENT.
 | Surface | Route | Purpose |
 |---|---|---|
 | Customer chat | `/` | Demo bank site with an assistant for products, rates, branches, the customer's own accounts and uploaded documents |
-| POC workbench | `/poc` | 50 test cases (38 executable, 12 evidence checklists) to run with the guardrail on or off, public attack datasets, latency measurement, CSV/JSON export |
-| Guardrail Console | `/console/` | Lakera connection, policy, single-message check, audit log, restore defaults |
+| POC workbench | `/poc` | 50 test cases (38 executable, 12 evidence checklists) to run with the guardrail on or off, public attack datasets, latency measurement, a Langfuse and Elastic trace per run, CSV/JSON export |
+| Guardrail Console | `/console/` | Lakera connection, policy, single-message check, screening log, restore defaults |
+
+Two settings apply to the whole system and can be changed in `/poc` or `/console/` while it runs: whether the model gets its **system prompt**, and the **reasoning effort** of gpt-oss (low is faster, high is more careful).
 
 The interface has three bank skins (`blue`, `red`, `green`) and two languages (Vietnamese, English). Skins change the look only: the backend, data and prompts are shared.
 
@@ -56,7 +58,8 @@ flowchart LR
 - **One path to the models.** Only LiteLLM talks to Ollama. Tools and agents go through it too.
 - **Layered guardrails.** Lakera Guard, a scope guard and a document scanner. The last two are deterministic and keep working when Lakera is down.
 - **Server-owned state.** Every conversation and document belongs to a customer or guest, and ownership is checked on each request.
-- **Traceable.** One trace ID links the backend, LiteLLM, Langfuse and the SIEM.
+- **Personal data is masked** by LiteLLM before the model and the logs see it. Lakera receives the original text.
+- **Traceable.** One trace ID links the backend, LiteLLM, Langfuse and the SIEM, for chat turns and POC runs alike.
 
 The demo defaults favour an uninterrupted demo: only input is screened, and chat continues when Lakera does not answer. [Security](docs/SECURITY.md) explains what to change for production.
 

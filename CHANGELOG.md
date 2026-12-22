@@ -35,7 +35,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 - **Styles:** 825 CSS declarations that a later rule always overrode are deleted, and 94 repeated Console rule blocks are merged into one block per component.
 - **One boot script.** The Console loads the frontend's `/boot.js` instead of its own copy, so theme, skin and page transitions have one source. `/console/boot.js` is gone.
 - **POC datasets and tuning:** TC-025 shows the label filter only when a dataset has both labels, and how samples were chosen only when it is a subset. TC-026 says what to run first when there are no results to simulate.
-- **Documentation:** rewritten to be shorter and checked against the code. It now also covers the POC verdict for Guard OFF, the rate limit behind an ingress, and the admin password that `bootstrap.sh` keeps.
+- **Documentation:** rewritten to be shorter and checked against the code. It now also covers the POC verdict for Guard OFF, the rate limit behind an ingress, the admin password that `bootstrap.sh` keeps, how to find a request by its trace ID, the list of audit events, and the settings that apply to the whole system.
 
 ### Fixed
 

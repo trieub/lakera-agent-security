@@ -28,6 +28,20 @@ The addresses and passwords of your installation are in `ACCESS.md`.
 
 Available today: health endpoints, container logs, audit events in Elasticsearch, traces in Langfuse and the status panel in the chat. There are **no metrics, alerts or dashboards**. Before production, add alerts at least for error rate, latency, Lakera errors and quota (`429`), and disk space.
 
+### Find a request
+
+Every chat answer and every POC result has a trace ID. In Langfuse it opens the full trace. In Kibana, open Discover with the data view `bank-security-*` and search for `trace.id:"<id>"`. POC results link to both directly.
+
+| Audit event | Written when |
+|---|---|
+| `guardrail_<stage>_<result>`, for example `guardrail_input_blocked` | A message, tool result, answer or document was screened |
+| `llm_gateway_call`, `tool_invoked`, `mcp_gateway_error` | A model or tool was called, or the tools could not be reached |
+| `poc_case_completed` | A POC run ended, with its outcome and verdict |
+| `document_uploaded`, `document_rejected`, `document_deleted` | A document changed |
+| `guardrail_config_updated`, `system_prompt_updated`, `think_level_updated`, `factory_reset` | Someone changed a setting or restored defaults |
+| `demo_login`, `demo_logout`, `chat_feedback` | Demo sign-in, or a rating |
+| `staff_api_access`, `staff_api_auth_failed`, `staff_note_created` | The staff API was used |
+
 The event lists in the interface are short and are not an archive. Define retention for Elasticsearch and Langfuse yourself.
 
 ## 3. Back up and restore
@@ -88,7 +102,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 | Deleted | Kept |
 |---|---|
 | Console settings, **including Lakera keys entered there** | `.env`; its values apply again |
-| Screening log and POC mode | LiteLLM keys and usage |
+| Screening log, POC mode, system prompt switch and reasoning effort | LiteLLM keys and usage |
 | Conversations and demo sessions | Langfuse traces |
 | Uploaded documents, imported datasets | Elasticsearch events |
 | Agent history | Sample data and knowledge base |
@@ -111,7 +125,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 | Symptom | Cause | Action |
 |---|---|---|
 | No model available, or timeouts | Ollama is down, still loading, or the model was not pulled | Check Ollama, `/api/models` and `docker compose logs ai-gateway` |
-| The attach button is disabled, RAG shows **Disabled** | The stack was started without RAG | `./scripts/bootstrap.sh --rag` |
+| The attach button is disabled, RAG shows **Disabled** | The stack was started without RAG, or rebuilt with `docker compose up` without `RAG_ENABLED=true` | `./scripts/bootstrap.sh --rag`, or `--full` if you use Langfuse and Elastic too |
 | An upload is refused | Too large, unsupported type, encrypted, no text, or blocked content | See the [limits](API.md#3-rag-service-internal). Scanned PDFs are not supported |
 | The gateway answers `503`, "PII redaction failed" | The masker could not read the request, so nothing was sent to the model | Note the error type in the message and check `docker compose logs ai-gateway`; the text itself is never logged |
 | The gateway answers `400`, "has no PII redaction" | A client used `/v1/responses`, `/v1/messages` or `/v1/completions` | Use `/v1/chat/completions` |
@@ -125,7 +139,10 @@ This returns the stack to its first-start state and **cannot be undone**.
 |---|---|---|
 | Langfuse or SIEM shows **Disabled** | It was not running when the backend started | `./scripts/bootstrap.sh --full` |
 | Langfuse or SIEM shows **Offline** | It is enabled but does not answer | Check its logs |
+| A trace is missing in Langfuse | It can take a few seconds. Otherwise ClickHouse may have run out of memory and Langfuse dropped it | Look for `memory limit exceeded` in `docker compose logs langfuse-worker`. Installations from before the current release need the [upgrade step](DEPLOYMENT.md#after-160) |
+| A POC result says Langfuse or Elastic is off | The backend runs with `LANGFUSE_TRACING=false` or `SIEM_ENABLED=false` | `./scripts/bootstrap.sh --full`, then run the case again |
 | The assistant answers without its role, in another language or off topic | The system prompt is switched off | Switch on **Load system prompt** in `/console/` or `/poc` |
+| Wrong amounts, for example interest | Reasoning effort is low | Choose **Medium** or **High** in `/console/` or `/poc` |
 | gpt-oss answers slowly | Reasoning effort is medium or high, or Ollama is loading the model again after 5 idle minutes | Choose **Low** in `/console/` or `/poc`; set `OLLAMA_KEEP_ALIVE` for Ollama on the host |
 | POC results are gone | The tab was closed or the backend restarted | Expected; export results you need |
 | `401` on `/console` or `/poc` | `ADMIN_BASIC_AUTH` is set | Use those credentials |

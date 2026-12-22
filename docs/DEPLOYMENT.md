@@ -8,20 +8,21 @@ Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/b
 |---|---|
 | Docker Engine 25+ with Compose v2.20+ | Or Kubernetes 1.27+ with Helm 3.14+ |
 | Ollama | Reachable from the containers. The default is `http://host.docker.internal:11434` |
-| A chat model | `gpt-oss:20b` (default), `qwen3.8:27b` or `qwen3.5:9b` (the lightest, 6.6 GB). The model selector lists all three, so pull each one you want to use |
+| A chat model | `gpt-oss:20b` (default), `qwen3.8:27b` or `qwen3.5:9b` (the lightest, 7.6 GB). The model selector lists all three, so pull each one you want to use |
 | `bge-m3` | Only with RAG |
 | Lakera Guard API key and project ID | Enter them in `/console/` after the start, or set them in `.env`. Configure the detectors in the Lakera project |
 | Node.js 22.18+ | Only for development and tests |
 
 ## 2. Configuration
 
-`.env.example` lists every setting with its default. These are the ones you are most likely to change:
+`.env.example` lists the settings with their defaults. These are the ones you are most likely to change:
 
 | Topic | Settings |
 |---|---|
 | Address | `APP_PORT` (8080), `APP_BIND` (`127.0.0.1`), `PUBLIC_SCHEME`, `PUBLIC_HOST` |
 | Admin access | `ADMIN_BASIC_AUTH=user:password` protects `/console` and `/poc` |
-| Models | `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_THINK`, `AGENT_MODEL` |
+| Models | `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `AGENT_MODEL`, `OLLAMA_THINK` (gpt-oss: `low`, `medium` or `high`; other models: `true` or `false`), `POC_MODEL_TIMEOUT_MS` (90 s per model call) |
+| Links to Langfuse and Kibana | `LANGFUSE_PUBLIC_URL`, `KIBANA_PUBLIC_URL`, used in POC results. Optional: by default they are built from `PUBLIC_SCHEME`, `PUBLIC_HOST` and the ports |
 | Lakera | `LAKERA_API_KEY`, `LAKERA_PROJECT_ID`, `LAKERA_BASE_URL` |
 | Lakera Platform (optional) | `LAKERA_PLATFORM_API_KEY` for the TC-026 policy panel and Lakera's own latency figures |
 | Guardrail | `GUARDRAIL_MODE`, `GUARDRAIL_FAIL_MODE`, `GUARDRAIL_REQUIRE_ACTIVE`, `GUARDRAIL_IGNORED_DETECTORS` |
@@ -31,7 +32,7 @@ Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/b
 
 Four things to know:
 
-- **The Console wins over `.env`.** Lakera and `GUARDRAIL_*` values are used until you save settings in `/console/`. After that the saved settings apply.
+- **The Console wins over `.env`.** Lakera and `GUARDRAIL_*` values are used until you save settings in `/console/`. After that the saved settings apply. In the same way, `OLLAMA_THINK` is only the starting value for the reasoning effort of gpt-oss.
 - **Two Lakera addresses.** `LAKERA_BASE_URL` is for the backend, RAG service and agent. `LAKERA_API_BASE` is for LiteLLM. Set both when you use another region.
 - **Self-hosted Lakera** needs its host in `LAKERA_ALLOWED_HOSTS`, and `LAKERA_ALLOW_HTTP_BASE_URL=true` if it has no TLS. The production images refuse other addresses.
 - **Check `APP_BIND` in an older `.env`.** If the line is missing, `bootstrap.sh` adds `0.0.0.0`, which publishes the site on every network interface. Set `127.0.0.1` to keep it local.
@@ -52,7 +53,7 @@ These have safe defaults and are read directly by the Node services. Compose and
 ./scripts/bootstrap.sh
 ```
 
-The script creates `.env` with random secrets if there is none, builds and starts the stack, creates the LiteLLM keys and writes the addresses and passwords to `ACCESS.md`. Running it again is safe: it keeps `.env` and your data, but clears the screening log, the POC mode and POC results.
+The script creates `.env` with random secrets if there is none, builds and starts the stack, creates the LiteLLM keys and writes the addresses and passwords to `ACCESS.md`. Running it again is safe: it keeps `.env` and your data, but clears the screening log, the POC mode and POC results, and switches the system prompt on. The reasoning effort is kept.
 
 | Option | Effect |
 |---|---|
@@ -148,9 +149,11 @@ Back up the volumes first ([how](OPERATIONS.md#3-back-up-and-restore)). Deploy a
 
 ### After 1.6.0
 
-- Rebuild with `docker compose up -d --build`. The backend image is now shared, so the old images `<project>-rag-service`, `<project>-bank-agent`, `<project>-staff-api` and `<project>-setup` are no longer used and can be removed.
+- Rebuild with `./scripts/bootstrap.sh` and the option you normally use. The backend image is now shared, so the old images `<project>-rag-service`, `<project>-bank-agent`, `<project>-staff-api` and `<project>-setup` are no longer used and can be removed.
 - Run `docker compose restart ai-gateway` to load the new gateway entrypoint and the personal data masker.
 - LiteLLM now refuses `/v1/responses`, `/v1/messages` and `/v1/completions`. Move other clients to `/v1/chat/completions`.
+- Restart ClickHouse once to switch off its diagnostic logs, which could make Langfuse drop traces: `docker compose --profile observability restart langfuse-clickhouse`, or restart the matching pod on Kubernetes. The old `system.*_log` tables stay on disk and can be dropped.
+- `OLLAMA_THINK=low`, `medium` or `high` now applies to gpt-oss only. Other models no longer receive a level.
 - POC cases outside G1 now run as customer `C002`. Do not compare their results with earlier exports.
 
 ### Upgrading from 1.5.0
