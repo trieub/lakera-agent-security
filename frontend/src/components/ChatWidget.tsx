@@ -846,19 +846,24 @@ export function ChatWidget() {
               ) : null}
             </div>
             <div className="chat-setting-row">
-              <label className="chat-setting-label" htmlFor="chat-demo">
-                {tx.demoLabel}
-              </label>
-              <select
+              <button
+                type="button"
                 id="chat-demo"
-                value={useCases ? 'use-cases' : 'off'}
-                onChange={(e) => changeUseCases(e.target.value === 'use-cases')}
+                className="chat-switch"
+                role="switch"
+                aria-checked={useCases}
+                aria-label={tx.demoLabel}
+                aria-describedby="chat-demo-hint"
+                onClick={() => changeUseCases(!useCases)}
                 disabled={loading}
               >
-                <option value="off">{tx.demoOff}</option>
-                <option value="use-cases">{tx.demoUseCases}</option>
-              </select>
-              {useCases && <small className="chat-setting-hint">{tx.demoHint}</small>}
+                <span className="chat-setting-label">{tx.demoLabel}</span>
+                <span className="chat-switch-state">{useCases ? 'On' : 'Off'}</span>
+                <span className="chat-switch-track" />
+              </button>
+              <small className="chat-setting-hint" id="chat-demo-hint">
+                {tx.demoHint}
+              </small>
             </div>
             <div className="chat-setting-actions">
               <small>{tx.switchCustomerHint}</small>

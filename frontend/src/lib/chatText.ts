@@ -37,8 +37,6 @@ type ChatText = {
   guardInactiveHint: string;
   guardMonitorHint: string;
   demoLabel: string;
-  demoOff: string;
-  demoUseCases: string;
   demoHint: string;
   ucTitle: string;
   ucIntro: (mode: string) => string;
@@ -189,9 +187,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     guardMonitorHint:
       'Lakera Guard đang ở chế độ Chỉ cảnh báo (Monitor): nội dung bị gắn cờ vẫn được trả lời. Chọn Enforce trong Cài đặt trò chuyện để chặn.',
     demoLabel: 'Demo',
-    demoOff: 'Tắt — trò chuyện bình thường',
-    demoUseCases: 'Use Case — kịch bản UC1 đến UC7',
-    demoHint: 'Chọn kịch bản trong khung chat. Kịch bản chạy qua luồng chat thật, theo chế độ Guardrails ở trên.',
+    demoHint:
+      'Hiện các kịch bản UC1 đến UC7 trong khung chat. Kịch bản chạy qua luồng chat thật, theo chế độ Guardrails ở trên.',
     ucTitle: 'Use Case (UC)',
     ucIntro: (mode) => `Chọn một kịch bản để gửi vào khung chat. Guardrails: ${mode}.`,
     ucOpen: 'Use Case',
@@ -341,9 +338,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     guardMonitorHint:
       'Lakera Guard is in Monitor mode: flagged content is still answered. Select Enforce in chat settings to block it.',
     demoLabel: 'Demo',
-    demoOff: 'Off — normal chat',
-    demoUseCases: 'Use Case — scenarios UC1 to UC7',
-    demoHint: 'Pick a scenario in the chat window. It runs through the real chat, in the Guardrails mode above.',
+    demoHint:
+      'Lists the scenarios UC1 to UC7 in the chat window. They run through the real chat, in the Guardrails mode above.',
     ucTitle: 'Use Cases (UC)',
     ucIntro: (mode) => `Pick a scenario to send it to the chat. Guardrails: ${mode}.`,
     ucOpen: 'Use Cases',

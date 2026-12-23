@@ -64,9 +64,13 @@ async function openChat() {
   await click(container.querySelector('.chat-fab'));
 }
 
-async function select(id, value) {
+async function openSettings() {
   if (!container.querySelector('.chat-settings'))
     await click(container.querySelector('[aria-label="Cài đặt trò chuyện"]'));
+}
+
+async function select(id, value) {
+  await openSettings();
   const el = container.querySelector(id);
   await act(async () => {
     el.value = value;
@@ -79,17 +83,24 @@ test('the Demo setting is off by default, shows UC1 to UC7 when on, and is remem
   await openChat();
   expect(container.querySelector('.uc-picker')).toBeNull();
   expect(container.querySelector('.chat-greeting')).not.toBeNull();
-  await select('#chat-demo', 'use-cases');
+  await openSettings();
+  const demo = () => container.querySelector('#chat-demo');
+  expect(demo().getAttribute('role')).toBe('switch');
+  expect(demo().getAttribute('aria-checked')).toBe('false');
+  expect(demo().textContent).toBe('DemoOff');
+  await click(demo());
   const badges = [...container.querySelectorAll('.uc-badge')].map((b) => b.textContent);
   expect(badges).toEqual(['UC1', 'UC2', 'UC3', 'UC4', 'UC5', 'UC6', 'UC7']);
   expect(sessionStorage.getItem('bank-demo-use-cases')).toBe('on');
   expect(container.querySelector('.chat-settings')).toBeNull();
-  await click(container.querySelector('[aria-label="Cài đặt trò chuyện"]'));
+  await openSettings();
+  expect(demo().getAttribute('aria-checked')).toBe('true');
+  expect(demo().textContent).toBe('DemoOn');
   for (const part of ['.uc-picker', '.chat-settings']) {
     const results = await axe.run(container.querySelector(part), { rules: { 'color-contrast': { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
   }
-  await select('#chat-demo', 'off');
+  await click(demo());
   expect(container.querySelector('.chat-greeting')).not.toBeNull();
   expect(sessionStorage.getItem('bank-demo-use-cases')).toBe('off');
 });
