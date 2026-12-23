@@ -28,6 +28,7 @@ import { CHAT_TEXT, GUARD_TEXT } from '../lib/chatText';
 import type { UseCaseScenario } from '../lib/chatUseCases';
 import { lakeraRequestUrl } from '../lib/lakera';
 import { withViewTransition } from '../lib/viewTransition';
+import { NO_AUTOFILL } from '../lib/noAutofill';
 
 // `null` is stored for a guest: a choice of the user, unlike an empty key, where the default customer is signed in.
 let guestInMemory = false;
@@ -1060,6 +1061,7 @@ export function ChatWidget() {
                   )}
                 </button>
                 <textarea
+                  {...NO_AUTOFILL}
                   ref={inputRef}
                   rows={1}
                   value={input}

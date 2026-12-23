@@ -70,17 +70,17 @@
       'prompt.on': 'Áp dụng ngay cho toàn hệ thống: Chat, POC và agent A2A.',
       'prompt.off':
         'Chat, POC và agent A2A đang gọi model mà không kèm chỉ dẫn nào. Các lớp bảo vệ khác không thay đổi.',
-      'form.connection': 'Kết nối Lakera',
-      'form.ownConnection': '{surface} dùng kết nối riêng: {project}, key {key}',
+      'lakera.title': 'Lakera của Console',
+      'lakera.own': '{surfaces} đang dùng kết nối riêng.',
+      'lakera.save': 'Kiểm tra và lưu',
+      'lakera.saved': 'Đã lưu kết nối Lakera của Console',
+      'lakera.notSaved': 'Chưa lưu. {error}',
+      'lakera.needBoth': 'Cần cả Project ID và API key.',
       'guard.group': 'Guardrail mặc định của toàn hệ thống',
       'guard.modeGroup': 'Chọn Enforce hoặc Monitor',
       'guard.missingNote': 'Lakera chưa quét gì vì thiếu API key hoặc Project ID.',
       'guard.saved': 'Mặc định của toàn hệ thống: {value}',
-      'form.apiKeyPlaceholder': 'Nhập API key',
-      'form.apiKeyNewPlaceholder': 'Nhập key mới (đang dùng {masked})',
-      'form.platformApiKey': 'Platform API key',
-      'form.platformApiKeyPlaceholder': 'Nhập Platform API key (tùy chọn)',
-      'form.platformApiKeyNewPlaceholder': 'Nhập key mới (đang dùng {masked})',
+      'form.platformApiKey': 'Platform API key (cho POC, tuỳ chọn)',
       'form.region': 'Vùng xử lý',
       'form.customOption': 'Khác (nhập URL)…',
       'form.customBaseUrl': 'Base URL tùy chỉnh',
@@ -178,7 +178,7 @@
       'status.missing': 'Thiếu cấu hình',
       'status.off': 'Đang tắt',
       'readiness.notTested': 'Chưa kiểm tra',
-      'connection.ok': 'Đã kết nối, {ms} ms',
+      'connection.ok': 'Đã kết nối',
       'connection.error': 'Lỗi kết nối',
       'readiness.missing': 'Còn thiếu',
       'readiness.idleTitle': 'Guardrail bật nhưng chưa kiểm duyệt',
@@ -268,17 +268,17 @@
       'prompt.on': 'Applies at once to the whole system: Chat, POC and the A2A agent.',
       'prompt.off':
         'Chat, POC and the A2A agent call the model without any instructions. The other protection layers are unchanged.',
-      'form.connection': 'Lakera connection',
-      'form.ownConnection': '{surface} has its own connection: {project}, key {key}',
+      'lakera.title': 'Lakera of the Console',
+      'lakera.own': '{surfaces} on a connection of their own.',
+      'lakera.save': 'Check and save',
+      'lakera.saved': 'Lakera connection of the Console saved',
+      'lakera.notSaved': 'Not saved. {error}',
+      'lakera.needBoth': 'Both a Project ID and an API key are needed.',
       'guard.group': 'Default guardrail for the whole system',
       'guard.modeGroup': 'Choose Enforce or Monitor',
       'guard.missingNote': 'Lakera screens nothing: the API key or Project ID is missing.',
       'guard.saved': 'Default for the whole system: {value}',
-      'form.apiKeyPlaceholder': 'Enter API key',
-      'form.apiKeyNewPlaceholder': 'Enter a new key (currently using {masked})',
-      'form.platformApiKey': 'Platform API key',
-      'form.platformApiKeyPlaceholder': 'Enter Platform API key (optional)',
-      'form.platformApiKeyNewPlaceholder': 'Enter a new key (currently using {masked})',
+      'form.platformApiKey': 'Platform API key (for POC, optional)',
       'form.region': 'Processing region',
       'form.customOption': 'Other (enter URL)…',
       'form.customBaseUrl': 'Custom base URL',
@@ -376,7 +376,7 @@
       'status.missing': 'Missing configuration',
       'status.off': 'Off',
       'readiness.notTested': 'Not tested',
-      'connection.ok': 'Connected, {ms} ms',
+      'connection.ok': 'Connected',
       'connection.error': 'Connection error',
       'readiness.missing': 'Missing',
       'readiness.idleTitle': 'Guardrail is on but screens no messages',
@@ -567,14 +567,10 @@
     }
     return stored.test;
   }
-  function testMatchesSavedConnection() {
-    const c = state.config;
-    if (!c) return false;
-    if ($('f-apiKey').value.trim()) return false;
-    if ($('f-projectId').value.trim() !== (c.projectId || '')) return false;
-    if (selectedBaseUrl() !== (c.baseUrl || '')) return false;
-    if (Number($('f-timeout').value) !== Number(c.timeoutMs)) return false;
-    return true;
+  function setLastTest(test) {
+    state.lastTest = test;
+    state.lastTestFingerprint = test && connectionTestFingerprint();
+    saveStoredConnectionTest(test);
   }
 
   // Repaint the page as a circle growing from the pointer; keyboard activation starts at the top-right corner.
@@ -684,14 +680,8 @@
   function updateFormCopy() {
     const c = state.config;
     if (!c) return;
-    $('f-apiKey').placeholder = c.hasApiKey
-      ? t('form.apiKeyNewPlaceholder', { masked: c.apiKeyMasked })
-      : t('form.apiKeyPlaceholder');
-    const platformKey = $('f-platformApiKey');
-    if (platformKey)
-      platformKey.placeholder = c.hasPlatformApiKey
-        ? t('form.platformApiKeyNewPlaceholder', { masked: c.platformApiKeyMasked })
-        : t('form.platformApiKeyPlaceholder');
+    $('f-apiKey').placeholder = c.apiKeyMasked || '';
+    $('f-platformApiKey').placeholder = c.platformApiKeyMasked || '';
     $('updated-at').textContent = c.updatedAt ? t('form.lastSaved', { time: fmtTime(c.updatedAt) }) : '';
   }
 
@@ -719,6 +709,7 @@
     renderModel();
     renderOverview();
     renderOwnConnections();
+    renderLakeraButton();
     renderTestResult(state.lastTest);
     renderScreenResult(state.lastScreen);
     renderDirty();
@@ -918,23 +909,6 @@
   function fillForm() {
     const c = state.config;
     if (!c) return;
-    $('f-apiKey').value = '';
-    updateFormCopy();
-    const platformKey = $('f-platformApiKey');
-    if (platformKey) platformKey.value = '';
-    $('f-projectId').value = c.projectId || '';
-
-    const preset = state.presets.find((p) => p.url === c.baseUrl);
-    if (preset) {
-      $('f-baseUrl').value = preset.url;
-      $('f-baseUrlCustom').value = '';
-      $('custom-url-field').hidden = true;
-    } else {
-      $('f-baseUrl').value = 'custom';
-      $('f-baseUrlCustom').value = c.baseUrl || '';
-      $('custom-url-field').hidden = false;
-    }
-
     setRadio('failMode', c.failMode);
     $('f-timeout').value = c.timeoutMs;
     $('f-screenInput').checked = c.screenInput;
@@ -1238,8 +1212,7 @@
   function renderFlow() {
     const on = Boolean(state.config?.enabled);
     // Without a key and project Lakera is never called, whatever the switches say.
-    const configured =
-      Boolean(state.config?.hasApiKey || $('f-apiKey').value.trim()) && Boolean($('f-projectId').value.trim());
+    const configured = Boolean(state.config?.hasApiKey && state.config.projectId);
     const enforce = state.config?.mode !== 'monitor';
     const stage = (id, field) => {
       const node = $(id);
@@ -1258,10 +1231,6 @@
 
   // ---------- Unsaved changes: only what differs from the saved settings, so undoing by hand counts too ----------
   const FIELD_LABELS = {
-    apiKey: 'readiness.apiKey',
-    platformApiKey: 'form.platformApiKey',
-    projectId: 'readiness.project',
-    baseUrl: 'form.region',
     failMode: 'policy.failAria',
     timeoutMs: 'form.timeout',
     screenInput: 'policy.screenInput',
@@ -1299,9 +1268,7 @@
   });
 
   function collectPatch() {
-    const patch = {
-      projectId: $('f-projectId').value.trim(),
-      baseUrl: selectedBaseUrl(),
+    return {
       failMode: radio('failMode'),
       timeoutMs: Number($('f-timeout').value),
       screenInput: $('f-screenInput').checked,
@@ -1312,11 +1279,6 @@
         .map((s) => s.trim())
         .filter(Boolean),
     };
-    const apiKey = $('f-apiKey').value.trim();
-    if (apiKey) patch.apiKey = apiKey;
-    const platformApiKey = $('f-platformApiKey')?.value.trim();
-    if (platformApiKey) patch.platformApiKey = platformApiKey;
-    return patch;
   }
 
   // Confirmations leave by themselves; an error stays until it is closed or the next action starts.
@@ -1345,29 +1307,6 @@
   }
   $('form-msg-close').addEventListener('click', hideBanner);
 
-  $('f-baseUrl').addEventListener('change', () => {
-    const isCustom = $('f-baseUrl').value === 'custom';
-    $('custom-url-field').hidden = !isCustom;
-    if (isCustom) $('f-baseUrlCustom').focus();
-  });
-
-  function invalidateTest() {
-    const hadTest = Boolean(state.lastTest);
-    state.lastTest = null;
-    state.lastTestFingerprint = null;
-    clearStoredConnectionTest();
-    if (hadTest) {
-      renderOverview();
-      renderTestResult(null);
-    }
-  }
-  for (const id of ['f-apiKey', 'f-projectId', 'f-baseUrlCustom', 'f-timeout']) {
-    $(id).addEventListener('input', invalidateTest);
-  }
-  for (const id of ['f-baseUrl']) {
-    $(id).addEventListener('change', invalidateTest);
-  }
-
   $('config-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     hideBanner();
@@ -1375,7 +1314,6 @@
     // Only what changed, so a setting saved in another tab meanwhile is not overwritten.
     const patch = changedSettings();
     if (!Object.keys(patch).length) return;
-    const testedBeforeSave = state.lastTest;
     btn.disabled = true;
     btn.textContent = t('save.saving');
     try {
@@ -1383,13 +1321,7 @@
       state.config = data.config;
       state.status = data.status;
       fillForm();
-      if (state.lastTest && state.lastTest === testedBeforeSave) {
-        state.lastTestFingerprint = connectionTestFingerprint();
-        saveStoredConnectionTest(state.lastTest);
-      } else {
-        state.lastTestFingerprint = null;
-        clearStoredConnectionTest();
-      }
+      if (state.lastTestFingerprint !== connectionTestFingerprint()) setLastTest(null);
       renderOverview();
       renderTestResult(state.lastTest);
       showBanner(
@@ -1420,15 +1352,20 @@
 
   async function loadConfig() {
     const data = await api('/config');
+    const first = !state.config;
     state.config = data.config;
     state.status = data.status;
     state.systemPrompt = data.systemPrompt;
     state.thinkLevel = $('f-thinkLevel').value = data.thinkLevel;
     state.connections = data.connections;
-    state.presets = data.presets || [];
     state.lastTest = loadStoredConnectionTest();
     state.lastTestFingerprint = state.lastTest ? connectionTestFingerprint() : null;
-    fillPresetOptions();
+    if (first) {
+      state.presets = data.presets || [];
+      fillPresetOptions();
+    }
+    // Not while it is open: whoever fetches the key from another tab keeps what was typed.
+    if (!lakeraMenu.open) fillLakera();
     fillForm();
     renderSystemPrompt();
     renderOverview();
@@ -1436,21 +1373,102 @@
     renderTestResult(state.lastTest);
   }
 
-  // Chat and POC may have a Lakera project or key of their own, set on their pages; this card is then not theirs.
-  function renderOwnConnections() {
-    const { default: shared, ...surfaces } = state.connections || {};
-    const lines = Object.entries(surfaces)
-      .filter(([, own]) => own.projectId || own.apiKeyMasked)
-      .map(([name, own]) =>
-        t('form.ownConnection', {
-          surface: name === 'poc' ? 'POC' : 'Chat',
-          project: own.projectId || shared.projectId,
-          key: own.apiKeyMasked || shared.apiKeyMasked,
-        })
-      );
-    $('connection-own').textContent = lines.join('\n');
-    $('connection-own').hidden = !lines.length;
+  // ---------- Lakera connection: the key icon, as in Chat and POC. Saved only after Lakera accepted it. ----------
+  const lakeraMenu = $('lakera-menu');
+  let lakeraBusy = false;
+  function fillLakera() {
+    const c = state.config;
+    if (!c) return;
+    const preset = state.presets.find((p) => p.url === c.baseUrl);
+    $('f-projectId').value = c.projectId || '';
+    $('f-apiKey').value = '';
+    $('f-platformApiKey').value = '';
+    $('f-baseUrl').value = preset ? preset.url : 'custom';
+    $('f-baseUrlCustom').value = preset ? '' : c.baseUrl || '';
+    $('custom-url-field').hidden = Boolean(preset);
+    renderTestResult(state.lastTest);
+    renderLakeraButton();
   }
+  function lakeraPatch() {
+    const c = state.config || {};
+    const patch = {};
+    const [projectId, baseUrl] = [$('f-projectId').value.trim(), selectedBaseUrl()];
+    if (projectId !== (c.projectId || '')) patch.projectId = projectId;
+    if (baseUrl !== (c.baseUrl || '')) patch.baseUrl = baseUrl;
+    for (const key of ['apiKey', 'platformApiKey']) {
+      const value = $(`f-${key}`).value.trim();
+      if (value) patch[key] = value;
+    }
+    return patch;
+  }
+  function renderLakeraButton() {
+    const changed = Object.keys(lakeraPatch()).length > 0;
+    $('lakera-btn').disabled = lakeraBusy || !state.config;
+    $('lakera-btn').classList.toggle('primary', changed);
+    $('lakera-btn').textContent = t(lakeraBusy ? 'test.checking' : changed ? 'lakera.save' : 'actions.test');
+  }
+  // Chat and POC may have a connection of their own; the one here is then not theirs.
+  function renderOwnConnections() {
+    const own = Object.entries(state.connections || {})
+      .filter(([name, value]) => name !== 'default' && (value.projectId || value.apiKeyMasked))
+      .map(([name]) => (name === 'poc' ? 'POC' : 'Chat'));
+    $('connection-own').textContent = own.length
+      ? t('lakera.own', { surfaces: own.join(state.language === 'en' ? ' and ' : ' và ') })
+      : '';
+    $('connection-own').hidden = !own.length;
+  }
+  function openLakera(id) {
+    lakeraMenu.open = true;
+    fillLakera();
+    $(id).focus();
+  }
+  lakeraMenu.addEventListener('toggle', () => {
+    // What was typed and not saved is dropped, as in Chat and POC.
+    if (!lakeraMenu.open && !lakeraBusy) fillLakera();
+  });
+  for (const type of ['input', 'change']) $('lakera-form').addEventListener(type, renderLakeraButton);
+  $('f-baseUrl').addEventListener('change', () => {
+    const isCustom = $('f-baseUrl').value === 'custom';
+    $('custom-url-field').hidden = !isCustom;
+    if (isCustom) $('f-baseUrlCustom').focus();
+  });
+  $('lakera-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (lakeraBusy || !state.config) return;
+    const patch = lakeraPatch();
+    const saving = Object.keys(patch).length > 0;
+    const fail = (error) => renderTestResult({ ok: false, error: saving ? t('lakera.notSaved', { error }) : error });
+    if (patch.projectId === '') return fail(t('lakera.needBoth'));
+    lakeraBusy = true;
+    renderLakeraButton();
+    try {
+      const { apiKey, projectId, baseUrl } = patch;
+      const result = await api('/test', { method: 'POST', body: JSON.stringify({ apiKey, projectId, baseUrl }) });
+      if (saving && !result.ok) return fail(result.error || t('error.testFallback'));
+      if (saving) {
+        const data = await api('/config', { method: 'PUT', body: JSON.stringify(patch) });
+        state.config = data.config;
+        state.status = data.status;
+      }
+      setLastTest({ ...result, testedAt: new Date().toISOString() });
+      updateFormCopy();
+      fillLakera();
+      renderOverview();
+      renderFlow();
+      renderDirty();
+      if (!saving) return;
+      const inside = lakeraMenu.contains(document.activeElement);
+      lakeraMenu.open = false;
+      if (inside) lakeraMenu.querySelector('summary').focus();
+      showToast(t('lakera.saved'));
+    } catch (err) {
+      fail(err.message);
+    } finally {
+      lakeraBusy = false;
+      renderLakeraButton();
+      if (state.view === 'events') void loadEvents({ silent: true });
+    }
+  });
 
   // ---------- Overview ----------
   function renderOverview() {
@@ -1474,22 +1492,12 @@
     renderGuardMenu();
   }
 
-  function focusField(id) {
-    const field = $(id);
-    field.scrollIntoView({ block: 'center' });
-    field.focus({ preventScroll: true });
-  }
-
   // The saved state in one line, and what to do about it when something is missing.
   function renderReadiness(c, s) {
     const test = state.lastTest;
     const status = $('connection-status');
     status.className = `badge ${!test ? 'gray' : test.ok ? 'green' : 'red'}`;
-    status.textContent = !test
-      ? t('readiness.notTested')
-      : test.ok
-        ? t('connection.ok', { ms: Math.round(test.latencyMs || 0) })
-        : t('connection.error');
+    status.textContent = !test ? t('readiness.notTested') : test.ok ? t('connection.ok') : t('connection.error');
 
     const view = !c.enabled
       ? { tone: 'off', title: 'readiness.offTitle', sub: [] }
@@ -1498,7 +1506,11 @@
         : !c.screenInput && !c.screenOutput
           ? { tone: 'warn', title: 'readiness.idleTitle', sub: [t('readiness.idleSub')] }
           : test && !test.ok
-            ? { tone: 'warn', title: 'readiness.activeTitle', sub: [t('readiness.testFailed')] }
+            ? {
+                tone: 'warn',
+                title: 'readiness.activeTitle',
+                sub: [lakeraLink(t('readiness.testFailed'), 'lakera-btn')],
+              }
             : { tone: 'ok', title: 'readiness.activeTitle', sub: [] };
     $('readiness-orb').className = `readiness-orb is-${view.tone}`;
     $('readiness-title').textContent = t(view.title);
@@ -1506,57 +1518,20 @@
     sub.replaceChildren(...view.sub);
     sub.hidden = !view.sub.length;
   }
+  function lakeraLink(text, id) {
+    const button = el('button', { type: 'button', class: 'link-btn', text });
+    button.addEventListener('click', () => openLakera(id));
+    return button;
+  }
   function missingFields(missing) {
     const fields = { apiKey: ['f-apiKey', 'readiness.apiKey'], projectId: ['f-projectId', 'readiness.project'] };
     const buttons = (missing || [])
       .filter((key) => fields[key])
-      .map((key) => {
-        const [id, label] = fields[key];
-        const button = el('button', { type: 'button', class: 'link-btn', text: t(label) });
-        button.addEventListener('click', () => focusField(id));
-        return button;
-      });
+      .map((key) => lakeraLink(t(fields[key][1]), fields[key][0]));
     return [`${t('readiness.missing')}: `, ...buttons.flatMap((button, index) => (index ? [', ', button] : [button]))];
   }
 
-  // ---------- Test connection ----------
-  $('test-btn').addEventListener('click', async () => {
-    const btn = $('test-btn');
-    const overrides = {};
-    const key = $('f-apiKey').value.trim();
-    if (key) overrides.apiKey = key;
-    const projectId = $('f-projectId').value.trim();
-    const baseUrl = selectedBaseUrl();
-    const timeoutMs = Number($('f-timeout').value);
-    if (projectId) overrides.projectId = projectId;
-    if (baseUrl) overrides.baseUrl = baseUrl;
-    if (Number.isFinite(timeoutMs) && timeoutMs > 0) overrides.timeoutMs = timeoutMs;
-
-    btn.disabled = true;
-    btn.textContent = t('test.checking');
-    const matchesSaved = testMatchesSavedConnection();
-    let result;
-    try {
-      result = await api('/test', { method: 'POST', body: JSON.stringify(overrides) });
-    } catch (err) {
-      result = { ok: false, error: err.message };
-    } finally {
-      btn.disabled = false;
-      btn.textContent = t('actions.test');
-    }
-    state.lastTest = { ...result, testedAt: new Date().toISOString() };
-    if (matchesSaved && testMatchesSavedConnection()) {
-      state.lastTestFingerprint = connectionTestFingerprint();
-      saveStoredConnectionTest(state.lastTest);
-    } else {
-      state.lastTestFingerprint = null;
-      clearStoredConnectionTest();
-    }
-    renderTestResult(state.lastTest);
-    renderOverview();
-    if (state.view === 'events') void loadEvents({ silent: true });
-  });
-
+  // ---------- Connection test result ----------
   window.addEventListener('storage', (event) => {
     if (event.key !== CONNECTION_TEST_KEY) return;
     state.lastTest = loadStoredConnectionTest();
@@ -1576,7 +1551,9 @@
       return;
     }
     if (!r.ok) {
-      box.replaceChildren(el('div', { class: 'banner error', text: r.error || t('error.testFallback') }));
+      box.replaceChildren(
+        el('div', { class: 'banner error', role: 'alert', text: r.error || t('error.testFallback') })
+      );
       return;
     }
     const nodes = [];
@@ -1601,6 +1578,8 @@
         { class: 'result-meta' },
         el('dt', { text: t('test.endpoint') }),
         el('dd', { text: r.endpoint || '—' }),
+        el('dt', { text: t('events.colLatency') }),
+        el('dd', { text: `${Math.round(r.latencyMs || 0)} ms` }),
         el('dt', { text: t('test.requestId') }),
         el('dd', { text: r.requestId || '—' }),
         el('dt', { text: t('test.action') }),

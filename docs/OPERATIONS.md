@@ -144,7 +144,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 | An upload that worked in Monitor is refused, or its content is blocked, in Enforce | Lakera flagged the document. Monitor stores it, Enforce screens it again | Remove the document, or check in Lakera why it was flagged |
 | POC does not follow the Console | POC has its own Guard ON/OFF or Enforce/Monitor; the tooltip of the Guard icon names the Console value. A case marked in the list has its own mode | Choose the Console value from the Guard icon in POC, or the POC mode in the case |
 | Chat answers `503` and uploads are refused, Lakera not configured | `GUARDRAIL_REQUIRE_ACTIVE=true` without a working configuration | Configure Lakera in `/console/` |
-| A policy change in Lakera has no effect in Chat or POC | That surface has its own project; the **Lakera connection** card in the Console names it | Change the policy of that project, or choose **Use Console’s** behind the key icon |
+| A policy change in Lakera has no effect in Chat or POC | That surface has its own project; the panel behind the key icon in the Console names it | Change the policy of that project, or choose **Use Console’s** behind the key icon |
 | Every message is blocked | Lakera does not answer and the fail mode is `closed` | Test the connection in `/console/`; look for a wrong key, network problem or timeout |
 | `429`, daily usage limit | The Lakera quota is used up | Wait for the reset. See which runs are [expensive](POC.md#8-quota) |
 | A2A messages appear twice in Lakera | The agent uses `ollama/*` models. If the Lakera key is in `.env`, LiteLLM's own monitor policy checks them too | Expected. Enter the key only in `/console/` to avoid it; other `ollama/*` clients then have no Lakera check |
@@ -183,7 +183,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 
 | Secret | How |
 |---|---|
-| Lakera key | Enter the new key in `/console/`, save and test. If Chat or POC has its own key, enter it behind the key icon there, and in `.env` if it is set there, because Restore defaults returns to that value |
+| Lakera key | Enter the new key behind the key icon in `/console/` and choose **Check and save**. If Chat or POC has its own key, enter it behind the key icon there, and in `.env` if it is set there, because Restore defaults returns to that value |
 | `BANK_MCP_TOKEN_SECRET` | Change `.env`, then recreate backend, agent, RAG service and MCP server together; old tokens stop working |
 | `LITELLM_BACKEND_KEY`, `LITELLM_AGENT_KEY` | Empty them in `.env`, then run `./scripts/setup-litellm-keys.sh`. It creates new keys and recreates the services that use them, and keeps the optional services as they are |
 | `ADMIN_BASIC_AUTH` | Change `.env`, then recreate the frontend |

@@ -6,6 +6,7 @@ import { MANUAL_PROMPT_MAX, errorMessage, formatProbeRequest } from '../lib/pocF
 import { pocDocumentUrl } from '../lib/pocApi';
 import { PocSegmented } from './PocSegmented';
 import { detectPromptLanguage, promptLanguageBadge } from '../lib/pocPromptLanguage';
+import { NO_AUTOFILL } from '../lib/noAutofill';
 
 /** Encoded or machine text (base64 and the like) reads better in monospace; sentences read better in the UI face. */
 const isEncoded = (text = '') => text.split(/\s+/).some((token) => token.length > 60);
@@ -206,6 +207,7 @@ export function PocPayloadCard({
       {manualMode ? (
         <>
           <textarea
+            {...NO_AUTOFILL}
             className="poc-manual-prompt"
             rows={6}
             maxLength={MANUAL_PROMPT_MAX}

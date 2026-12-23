@@ -10,7 +10,7 @@ Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/b
 | Ollama | On the Docker host (default, `http://host.docker.internal:11434`) or on [another machine](#ollama-on-another-machine) |
 | A chat model | `gpt-oss:20b` (default), `qwen3.8:27b` or `qwen3.5:9b` (the lightest, 7.6 GB). The model selector lists all three, so pull each one you want to use |
 | `bge-m3` | Only with RAG |
-| Lakera Guard API key and project ID | Enter them in `/console/` after the start, or set them in `.env`. Chat and POC can each get their own, behind the key icon in their top bar or in `.env`. Configure the detectors in the Lakera project |
+| Lakera Guard API key and project ID | Enter them behind the key icon in `/console/` after the start, or set them in `.env`. Chat and POC can each get their own, behind the key icon in their top bar or in `.env`. Configure the detectors in the Lakera project |
 | Node.js 22.18+ | Only for development and tests |
 
 ## 2. Configuration

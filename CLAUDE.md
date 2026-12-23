@@ -67,6 +67,7 @@ Changing one of these needs an ADR.
 - **Page transitions** between Chat, POC and Console are in `frontend/public/boot.js`, which the Console loads too. The Console style sheet must come before it. The `vt-*` CSS block exists in `tokens.css` and in the Console `styles.css`; change both. Each app calls `window.__guardlabRevealPage()` once when it is on screen.
 - **There is only a light theme.** `data-theme="light"` is constant and only gives the style rules their weight. Do not add a dark variant to one surface alone.
 - **Console form:** controls outside the form element need `form="config-form"`. Only changed fields are sent.
+- **Text fields** carry `NO_AUTOFILL` (`frontend/src/lib/noAutofill.ts`; plain attributes in the Console), and an API key uses `.secret-input`, never `type="password"`: browser extensions take that for a sign-up form and cover the page.
 - **Browser storage keys** are shared across surfaces: `bank-demo-brand`, `guardlab-language`. Writing one must not touch the other. POC results live in `sessionStorage` `bank-poc-session-v3`, one history for both languages.
 - **The use cases UC1 to UC7** in Chat are adapted from https://github.com/quantodh/cp-guardrail/ by quandinh. Keep the link in the list, and the author and link in the README and `docs/OPERATIONS.md`; a test checks them.
 - **RAG is optional in Compose, always on in Helm.** Keep `RAG_ENABLED=false` working: no `rag` MCP server, uploads answer `409 rag_disabled`, and the agent answers the question and names the file it could not store.

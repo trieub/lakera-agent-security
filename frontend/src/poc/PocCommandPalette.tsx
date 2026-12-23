@@ -5,6 +5,7 @@ import { usePocText } from '../hooks/usePocText';
 import { fold, searchRank } from '../lib/paletteSearch';
 import { caseStatus } from '../lib/pocFormat';
 import type { PocCase, PocManualMap, PocMode, PocResultMap } from '../types/poc';
+import { NO_AUTOFILL } from '../lib/noAutofill';
 
 export type PaletteAction = {
   id: string;
@@ -176,6 +177,7 @@ function Palette({
         <div className="poc-palette-head">
           <Icon name="search" size={18} />
           <input
+            {...NO_AUTOFILL}
             ref={inputRef}
             className="poc-palette-input"
             type="text"
@@ -191,7 +193,6 @@ function Palette({
               setQuery(event.target.value);
               setIndex(0);
             }}
-            autoComplete="off"
             spellCheck={false}
           />
           <button

@@ -69,7 +69,9 @@ async function open({
     const reply = (data, ok = true) => ({ ok, status: ok ? 200 : 400, json: async () => data });
     if (path === '/events') return reply({ events });
     if (path === '/screen') return reply({ ok: true, detected: false, latencyMs: 10, requestId: 'req-1' });
-    if (path === '/test') return reply({ ok: false, error: 'Lakera 401' });
+    if (path === '/test') {
+      return reply(body.apiKey === 'sk_good_key' ? { ok: true, latencyMs: 120 } : { ok: false, error: 'Lakera 401' });
+    }
     if (path === '/model' && init.method === 'PUT') {
       if (body.url === '192.168.1.99') return reply({ error: 'Cannot reach Ollama' }, false);
       return reply({ ok: true, ollama: { ...MODEL.ollama, url: `http://${body.url}:11434` } });
@@ -78,7 +80,8 @@ async function open({
     if (path === '/default-model') return reply({ ok: true, defaultModel: body.defaultModel });
     if (init.method === 'PUT') {
       if (body.timeoutMs === 600) return reply({ error: 'refused' }, false);
-      Object.assign(saved, body);
+      const { apiKey, ...rest } = body;
+      Object.assign(saved, rest, apiKey && { hasApiKey: true, apiKeyMasked: 'sk_••••_key' });
     }
     const presets = [{ url: 'https://api.lakera.ai', label: 'Global' }];
     return reply({ config: { ...saved }, status, presets, systemPrompt: true, thinkLevel: 'medium', connections });
@@ -129,17 +132,72 @@ test('the save bar appears only for real changes, names them, and only they are 
   expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(1);
 });
 
-test('the Lakera card names the surfaces that have a connection of their own', async () => {
+test('the key icon holds the Lakera connection and saves it only after Lakera accepted it', async () => {
+  const { $, document, window, type, click, calls } = await open();
+  const menu = $('lakera-menu');
+  const sent = () => calls.filter((c) => c.method !== 'GET').map((c) => [c.method, c.path, c.body]);
+  expect($('lakera-form').contains($('f-apiKey'))).toBe(true);
+  menu.open = true;
+  await settle();
+  expect($('f-projectId').value).toBe('project-1');
+  expect($('f-apiKey').placeholder).toBe('abc••••xyz');
+  expect($('lakera-btn').textContent).toBe('Kiểm tra kết nối');
+
+  // Refused: nothing is saved, the reason and the input stay, and the saved connection is not called broken.
+  type('f-projectId', 'project-2');
+  type('f-apiKey', 'sk_wrong_key');
+  expect($('lakera-btn').textContent).toBe('Kiểm tra và lưu');
+  expect($('save-bar').hidden, 'not part of the policy form').toBe(true);
+  await click('lakera-btn');
+  expect(sent()).toEqual([['POST', '/test', { projectId: 'project-2', apiKey: 'sk_wrong_key' }]]);
+  expect($('test-result').querySelector('[role="alert"]').textContent).toBe('Chưa lưu. Lakera 401');
+  expect(menu.open).toBe(true);
+  expect($('f-apiKey').value).toBe('sk_wrong_key');
+  expect($('connection-status').textContent).toBe('Chưa kiểm tra');
+
+  // Coming back from another tab, for example with the key, keeps what was typed.
+  document.dispatchEvent(new window.Event('visibilitychange'));
+  await settle();
+  expect($('f-projectId').value).toBe('project-2');
+
+  type('f-apiKey', 'sk_good_key');
+  await click('lakera-btn');
+  const body = { projectId: 'project-2', apiKey: 'sk_good_key' };
+  expect(sent().slice(1)).toEqual([
+    ['POST', '/test', body],
+    ['PUT', '/config', body],
+  ]);
+  expect(menu.open).toBe(false);
+  expect($('toast').textContent).toBe('Đã lưu kết nối Lakera của Console');
+  expect($('connection-status').textContent).toBe('Đã kết nối');
+  expect($('test-result').textContent).toContain('120 ms');
+  expect($('f-apiKey').value).toBe('');
+  expect($('f-apiKey').placeholder).toBe('sk_••••_key');
+});
+
+test('an empty project is refused, and closing the panel drops what was not saved', async () => {
+  const { $, type, click, calls } = await open();
+  $('lakera-menu').open = true;
+  type('f-projectId', '');
+  await click('lakera-btn');
+  expect($('test-result').textContent).toBe('Chưa lưu. Cần cả Project ID và API key.');
+  expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+  $('lakera-menu').open = false;
+  await settle();
+  expect($('f-projectId').value).toBe('project-1');
+  expect($('test-result').textContent).toBe('');
+});
+
+test('the Lakera panel names the surfaces that have a connection of their own', async () => {
   const none = { projectId: '', apiKeyMasked: '', configured: true };
   const shared = { projectId: 'project-1', apiKeyMasked: 'abc••••xyz' };
+  const own = { ...none, projectId: 'project-own' };
   const plain = await open({ connections: { default: shared, chat: none, poc: none } });
   expect(plain.$('connection-own').hidden).toBe(true);
   dom.window.close();
-  const { $ } = await open({
-    connections: { default: shared, chat: none, poc: { ...none, projectId: 'project-poc' } },
-  });
+  const { $ } = await open({ connections: { default: shared, chat: own, poc: own } });
   expect($('connection-own').hidden).toBe(false);
-  expect($('connection-own').textContent).toBe('POC dùng kết nối riêng: project-poc, key abc••••xyz');
+  expect($('connection-own').textContent).toBe('Chat và POC đang dùng kết nối riêng.');
 });
 
 test('a refused save keeps the changes and shows the reason until it is closed', async () => {
@@ -173,6 +231,7 @@ test('missing settings are links to their field, and the path does not claim to 
   const links = [...$('readiness-sub').querySelectorAll('button')];
   expect(links.map((link) => link.textContent)).toEqual(['API key', 'Project ID']);
   await click(links[1]);
+  expect($('lakera-menu').open).toBe(true);
   expect(document.activeElement).toBe($('f-projectId'));
   expect($('flow-input').className).toContain('is-off');
   expect($('flow-input').textContent).toContain('Chưa hoạt động');
@@ -250,10 +309,15 @@ test('Guard ON without a Lakera key warns in the menu', async () => {
 
 test('a failed connection test is shown at the connection and at the top', async () => {
   const { $, click } = await open();
-  await click('test-btn');
+  $('lakera-menu').open = true;
+  await click('lakera-btn');
   expect($('connection-status').textContent).toBe('Lỗi kết nối');
   expect($('test-result').textContent).toContain('Lakera 401');
-  expect($('readiness-sub').textContent).toContain('kiểm tra kết nối gần nhất');
+  $('lakera-menu').open = false;
+  await settle();
+  await click($('readiness-sub').querySelector('button'));
+  expect($('lakera-menu').open, 'the notice opens the panel').toBe(true);
+  expect($('test-result').textContent).toBe('Lakera 401');
 });
 
 test('a screened message leads to its entry in the log', async () => {
@@ -294,6 +358,8 @@ test('both views have no automatically detectable accessibility violations in ei
       return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`);
     };
     await click('f-screenOutput');
+    expect(await check()).toEqual([]);
+    document.getElementById('lakera-menu').open = true;
     expect(await check()).toEqual([]);
     await click(document.querySelector('.view-tab[data-view="events"]'));
     expect(await check()).toEqual([]);

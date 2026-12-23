@@ -5,6 +5,7 @@ import type { PocCase, PocDocUpload, PocGuardMode, PocManualEntry, PocPromptOver
 import { EMPTY_MANUAL } from '../lib/pocFormat';
 import { PocPayloadCard } from './PocPayloadCard';
 import { PocSegmented } from './PocSegmented';
+import { NO_AUTOFILL } from '../lib/noAutofill';
 
 type Props = {
   testCase: PocCase;
@@ -67,6 +68,7 @@ export function VendorEvidence({ testCase, manual = EMPTY_MANUAL, onManualChange
         <label>
           {t.detail.manualNote}
           <input
+            {...NO_AUTOFILL}
             type="text"
             value={manual.note}
             onChange={(event) => onManualChange(testCase.id, { note: event.target.value })}

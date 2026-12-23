@@ -69,6 +69,13 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
+/* An API key is hidden by style: a real password field makes the browser and its extensions see a sign-up form. */
+.secret-input {
+  -webkit-text-security: disc;
+}
+.secret-input::placeholder {
+  -webkit-text-security: none;
+}
 .lakera-actions {
   display: flex;
   flex-wrap: wrap;

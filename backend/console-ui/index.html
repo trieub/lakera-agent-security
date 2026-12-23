@@ -79,6 +79,110 @@
             <strong id="view-crumb" data-i18n="nav.config">Cấu hình</strong>
           </div>
           <div class="topbar-actions">
+            <details class="settings-menu" id="lakera-menu">
+              <summary
+                class="icon-btn"
+                aria-label="Lakera của Console"
+                title="Lakera của Console"
+                data-i18n-aria-label="lakera.title"
+                data-i18n-title="lakera.title"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="8" cy="15.5" r="4.5" />
+                  <path d="M11.3 12.2 20 3.5M16.5 7l2.8 2.8M13.7 9.8l1.9 1.9" />
+                </svg>
+              </summary>
+              <form
+                class="settings-panel"
+                id="lakera-form"
+                autocomplete="off"
+                aria-label="Lakera của Console"
+                data-i18n-aria-label="lakera.title"
+              >
+                <div class="lakera-head">
+                  <strong data-i18n="lakera.title">Lakera của Console</strong>
+                  <span id="connection-status" class="badge gray" role="status"></span>
+                </div>
+                <p id="connection-own" hidden></p>
+                <label
+                  >Project ID<input
+                    autocomplete="off"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
+                    data-lpignore="true"
+                    data-protonpass-ignore="true"
+                    data-form-type="other"
+                    id="f-projectId"
+                    type="text"
+                    placeholder="project-…"
+                    spellcheck="false"
+                    maxlength="200"
+                /></label>
+                <label
+                  >API key<input
+                    autocomplete="off"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
+                    data-lpignore="true"
+                    data-protonpass-ignore="true"
+                    data-form-type="other"
+                    id="f-apiKey"
+                    type="text"
+                    class="secret-input"
+                    spellcheck="false"
+                    maxlength="500"
+                /></label>
+                <label
+                  ><span data-i18n="form.platformApiKey">Platform API key (cho POC, tuỳ chọn)</span
+                  ><input
+                    autocomplete="off"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
+                    data-lpignore="true"
+                    data-protonpass-ignore="true"
+                    data-form-type="other"
+                    id="f-platformApiKey"
+                    type="text"
+                    class="secret-input"
+                    spellcheck="false"
+                    maxlength="500"
+                /></label>
+                <label
+                  ><span data-i18n="form.region">Vùng xử lý</span
+                  ><select id="f-baseUrl">
+                    <option value="https://api.lakera.ai">Global (api.lakera.ai)</option>
+                    <option value="custom" data-i18n="form.customOption">Khác (nhập URL)…</option>
+                  </select></label
+                >
+                <label id="custom-url-field" hidden
+                  ><span data-i18n="form.customBaseUrl">Base URL tùy chỉnh</span
+                  ><input
+                    autocomplete="off"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
+                    data-lpignore="true"
+                    data-protonpass-ignore="true"
+                    data-form-type="other"
+                    id="f-baseUrlCustom"
+                    type="text"
+                    inputmode="url"
+                    placeholder="https://api.lakera.ai"
+                    spellcheck="false"
+                /></label>
+                <div id="test-result" class="result-box"></div>
+                <button id="lakera-btn" type="submit" class="btn is-small">Kiểm tra kết nối</button>
+              </form>
+            </details>
             <div class="guard-menu" id="guard-menu">
               <button
                 id="guard-toggle"
@@ -454,6 +558,12 @@
                         >Detector bỏ qua</label
                       >
                       <input
+                        autocomplete="off"
+                        data-1p-ignore="true"
+                        data-bwignore="true"
+                        data-lpignore="true"
+                        data-protonpass-ignore="true"
+                        data-form-type="other"
                         id="f-ignoredDetectors"
                         type="text"
                         placeholder="pii/name, pii/credit_card"
@@ -476,58 +586,6 @@
                       ></label>
                     </div>
                   </div>
-                </section>
-
-                <section class="card" id="connection">
-                  <div class="card-head">
-                    <h2 data-i18n="form.connection">Kết nối Lakera</h2>
-                    <div class="actions">
-                      <span id="connection-status" class="badge gray" role="status"></span
-                      ><button id="test-btn" type="button" class="btn is-small" data-i18n="actions.test">
-                        Kiểm tra kết nối
-                      </button>
-                    </div>
-                  </div>
-                  <p id="connection-own" class="card-note" hidden></p>
-                  <div class="field-grid">
-                    <div class="field">
-                      <label class="set-title" for="f-apiKey">API key</label
-                      ><input
-                        id="f-apiKey"
-                        type="password"
-                        placeholder="Nhập API key"
-                        autocomplete="new-password"
-                        data-i18n-placeholder="form.apiKeyPlaceholder"
-                      />
-                    </div>
-                    <div class="field">
-                      <label class="set-title" for="f-projectId">Project ID</label
-                      ><input id="f-projectId" type="text" placeholder="project-..." spellcheck="false" />
-                    </div>
-                    <div class="field">
-                      <label class="set-title" for="f-platformApiKey" data-i18n="form.platformApiKey"
-                        >Platform API key</label
-                      ><input
-                        id="f-platformApiKey"
-                        type="password"
-                        placeholder="Nhập Platform API key (tùy chọn)"
-                        autocomplete="new-password"
-                        data-i18n-placeholder="form.platformApiKeyPlaceholder"
-                      />
-                    </div>
-                    <div class="field">
-                      <label class="set-title" for="f-baseUrl" data-i18n="form.region">Vùng xử lý</label>
-                      <select id="f-baseUrl">
-                        <option value="https://api.lakera.ai">Global (api.lakera.ai)</option>
-                        <option value="custom" data-i18n="form.customOption">Khác (nhập URL)…</option>
-                      </select>
-                      <label id="custom-url-field" hidden
-                        ><span class="sr-only" data-i18n="form.customBaseUrl">Base URL tùy chỉnh</span
-                        ><input id="f-baseUrlCustom" type="url" placeholder="https://api.lakera.ai" spellcheck="false"
-                      /></label>
-                    </div>
-                  </div>
-                  <div id="test-result" class="result-box"></div>
                 </section>
               </form>
               <section class="card" id="ollama">
@@ -563,12 +621,17 @@
                   <div class="field" id="ollama-address" hidden>
                     <label class="set-title" for="f-ollamaUrl" data-i18n="ollama.address">Địa chỉ IP và cổng</label>
                     <input
+                      autocomplete="off"
+                      data-1p-ignore="true"
+                      data-bwignore="true"
+                      data-lpignore="true"
+                      data-protonpass-ignore="true"
+                      data-form-type="other"
                       id="f-ollamaUrl"
                       type="text"
                       inputmode="url"
                       maxlength="300"
                       placeholder="192.168.1.50:11434"
-                      autocomplete="off"
                       spellcheck="false"
                       aria-describedby="ollama-note"
                     />
@@ -623,6 +686,12 @@
                   <label
                     ><span class="sr-only" data-i18n="quick.inputAria">Nội dung cần kiểm tra</span
                     ><textarea
+                      autocomplete="off"
+                      data-1p-ignore="true"
+                      data-bwignore="true"
+                      data-lpignore="true"
+                      data-protonpass-ignore="true"
+                      data-form-type="other"
                       id="screen-input"
                       rows="3"
                       maxlength="4000"
@@ -737,6 +806,12 @@
                   <path d="m20 20-3.500-3.500" /></svg
                 ><span class="sr-only" data-i18n="events.searchAria">Tìm sự kiện</span
                 ><input
+                  autocomplete="off"
+                  data-1p-ignore="true"
+                  data-bwignore="true"
+                  data-lpignore="true"
+                  data-protonpass-ignore="true"
+                  data-form-type="other"
                   id="events-search"
                   type="search"
                   placeholder="Tìm request ID, khách, detector…"

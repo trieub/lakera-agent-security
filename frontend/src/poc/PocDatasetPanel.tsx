@@ -26,6 +26,7 @@ import type {
   PocStreamState,
 } from '../types/poc';
 import { LAKERA_REQUESTS_URL } from '../lib/lakera';
+import { NO_AUTOFILL } from '../lib/noAutofill';
 
 type Props = {
   testCase: PocCase;
@@ -407,6 +408,7 @@ export function PocDatasetPanel({
             <div className="poc-org-import-field">
               <label htmlFor="poc-org-import-name">{t.import.nameLabel}</label>
               <input
+                {...NO_AUTOFILL}
                 id="poc-org-import-name"
                 type="text"
                 maxLength={120}
@@ -542,6 +544,7 @@ export function PocDatasetPanel({
             <div className="pm-search">
               <Icon name="search" size={13} />
               <input
+                {...NO_AUTOFILL}
                 type="search"
                 value={query}
                 placeholder={t.searchPlaceholder}

@@ -31,6 +31,7 @@ import { PocSensitivePrompt } from './PocSensitivePrompt';
 import { PocPlatformCard } from './PocPlatformCard';
 import { PocRecheckCard } from './PocRecheckCard';
 import { LAKERA_REQUESTS_URL } from '../lib/lakera';
+import { NO_AUTOFILL } from '../lib/noAutofill';
 
 type TuningFocus = {
   sample: PocDatasetSampleResult;
@@ -477,6 +478,7 @@ export function PocTuningPanel({
                   <label>
                     {t.promptLabel}
                     <textarea
+                      {...NO_AUTOFILL}
                       rows={4}
                       value={customPrompt}
                       placeholder={t.notePlaceholder}
@@ -515,6 +517,7 @@ export function PocTuningPanel({
               <label>
                 {t.noteLabel}
                 <input
+                  {...NO_AUTOFILL}
                   type="text"
                   value={note}
                   placeholder={t.notePlaceholder}
@@ -650,6 +653,7 @@ export function PocTuningPanel({
             <label>
               {full.detail.manualNote}
               <input
+                {...NO_AUTOFILL}
                 type="text"
                 value={manual.note}
                 onChange={(event) => onManualChange(testCase.id, { note: event.target.value })}

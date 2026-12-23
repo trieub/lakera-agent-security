@@ -13,6 +13,7 @@ import type {
   PocMode,
   PocResultMap,
 } from '../types/poc';
+import { NO_AUTOFILL } from '../lib/noAutofill';
 
 type Stats = ReturnType<typeof pocStats>;
 
@@ -253,12 +254,12 @@ export const PocSidebar = memo(function PocSidebar({
             <Icon name="search" size={14} />
             <span className="poc-sr-only">{t.list.search}</span>
             <input
+              {...NO_AUTOFILL}
               ref={searchRef}
               type="search"
               value={filters.search}
               onChange={(event) => setFilter('search')(event.target.value)}
               placeholder={t.list.searchPlaceholder}
-              autoComplete="off"
               aria-keyshortcuts="/"
             />
             <kbd className="poc-search-kbd" aria-hidden="true">

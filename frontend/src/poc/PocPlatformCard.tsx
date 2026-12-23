@@ -5,6 +5,7 @@ import { errorMessage } from '../lib/pocFormat';
 import { applyPlatformPolicy, createPlatformPolicy, fetchPlatformPolicy } from '../lib/pocApi';
 import { POLICY_LEVELS, type PolicyLevel } from '../lib/pocTuning';
 import type { PocLanguage, PocPlatformPolicySnapshot } from '../types/poc';
+import { NO_AUTOFILL } from '../lib/noAutofill';
 
 type Props = {
   language: PocLanguage;
@@ -200,6 +201,7 @@ export function PocPlatformCard({ language, level, next = false, onPolicy }: Pro
               <label>
                 {t.nameLabel}
                 <input
+                  {...NO_AUTOFILL}
                   type="text"
                   value={name}
                   maxLength={120}

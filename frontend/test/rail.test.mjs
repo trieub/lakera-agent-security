@@ -215,6 +215,11 @@ test('Console and POC link to the other two surfaces with icons beside the displ
     /href="\/"[\s\S]*?data-i18n-title="nav\.chat"[\s\S]*?href="\/poc"[\s\S]*?data-i18n-title="nav\.poc"/
   );
   assert.ok(bar.indexOf('href="/poc"') < bar.indexOf('id="settings-menu"'));
+  // The Lakera connection is left of the Guard switch on all three surfaces, and nowhere else.
+  assert.ok(bar.indexOf('id="lakera-menu"') > 0 && bar.indexOf('id="lakera-menu"') < bar.indexOf('id="guard-menu"'));
+  assert.match(header, /<LakeraMenu[\s\S]*?\/>\s*<GuardMenu \/>/);
+  assert.match(pocApp, /\{lakeraMenu\}\s*\{guardSwitch\}/);
+  assert.equal(consoleHtml.match(/id="f-(?:apiKey|projectId|platformApiKey|baseUrl)"/g).length, 4);
   const rail = consoleHtml.slice(consoleHtml.indexOf('<header class="rail">'), consoleHtml.indexOf('<main'));
   assert.doesNotMatch(rail, /href="\/(?:poc)?"/);
   assert.match(
@@ -493,4 +498,26 @@ test('the header tools of Chat have the size and place of those in POC and the C
     rule(premiumCss, '.site[data-brand] .mainbar-inner'),
     /height:\s*var\(--mainbar-h\)[\s\S]*padding:\s*0 var\(--gutter\)/
   );
+});
+
+// A password field next to a text field looks like a sign-up form: extensions then cover it with "New email alias".
+test('no surface has a password field, and every text field tells password managers to stay away', () => {
+  const sources = readdirSync(new URL('../src', import.meta.url), { recursive: true })
+    .filter((name) => name.endsWith('.tsx'))
+    .map((name) => [name, read(`../src/${name}`)]);
+  for (const [name, text] of [...sources, ['Console', consoleHtml]]) {
+    assert.doesNotMatch(text, /type="password"/, name);
+    const fields = text.split(/<(?=input\b|textarea\b)/).slice(1);
+    for (const field of fields) {
+      if (/^input/.test(field) && !/^[^<]*?type="(?:text|search)"/.test(field)) continue;
+      assert.match(field, /^(?:input|textarea)\s+(?:\{\.\.\.NO_AUTOFILL\}|autocomplete="off"\s+data-1p-ignore)/, name);
+    }
+  }
+  const [shared, page] = [read('../src/lib/noAutofill.ts'), consoleHtml];
+  for (const text of [shared, page])
+    for (const name of ['data-1p-ignore', 'data-bwignore', 'data-lpignore', 'data-protonpass-ignore', 'data-form-type'])
+      assert.ok(text.includes(name), name);
+  for (const css of [consoleCss, read('../src/styles/lakera-menu.css')]) {
+    assert.match(css, /\.secret-input \{\s*-webkit-text-security: disc/, 'the key stays hidden');
+  }
 });

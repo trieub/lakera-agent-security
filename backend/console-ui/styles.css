@@ -764,15 +764,6 @@ code {
   font-size: 12.5px;
   line-height: 1.5;
 }
-.card-note {
-  margin: 0;
-  padding: 14px 20px 0;
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.6;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
 .field-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1024,9 +1015,6 @@ textarea {
 }
 .result-box > * {
   animation: console-rise 0.4s var(--glide) both;
-}
-#test-result {
-  padding: 0 20px 18px;
 }
 .test-details summary {
   width: fit-content;
@@ -1645,6 +1633,55 @@ tbody tr:last-child td {
 .segmented button:disabled {
   opacity: 0.65;
   cursor: default;
+}
+/* Lakera connection: the same form as in Chat and POC (frontend/src/styles/lakera-menu.css). */
+#lakera-form {
+  max-height: calc(100dvh - 72px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.lakera-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lakera-head > * {
+  white-space: nowrap;
+}
+.lakera-head strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+#lakera-form > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+#lakera-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+/* An API key is hidden by style: a real password field makes the browser and its extensions see a sign-up form. */
+.secret-input {
+  -webkit-text-security: disc;
+}
+.secret-input::placeholder {
+  -webkit-text-security: none;
+}
+#lakera-form label[hidden] {
+  display: none;
+}
+#lakera-form .banner {
+  padding: 8px 10px;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+#lakera-btn {
+  justify-self: end;
 }
 /* Guard ON/OFF: the same switch and panel as in Chat (frontend/src/styles/guard-menu.css). */
 .guard-menu .settings-panel {

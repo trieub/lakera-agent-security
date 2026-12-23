@@ -10,6 +10,7 @@ import {
   type LakeraSurface,
 } from '../lib/lakeraConnection';
 import { Icon } from './Icon';
+import { NO_AUTOFILL } from '../lib/noAutofill';
 
 type Props = {
   surface: LakeraSurface;
@@ -89,10 +90,10 @@ export function LakeraMenu({ surface, language, disabled = false, notify, onChan
         <label>
           {tx.projectId}
           <input
+            {...NO_AUTOFILL}
             type="text"
             value={projectId}
             placeholder={data?.default.projectId || 'project-…'}
-            autoComplete="off"
             spellCheck={false}
             maxLength={200}
             disabled={locked}
@@ -102,10 +103,12 @@ export function LakeraMenu({ surface, language, disabled = false, notify, onChan
         <label>
           {tx.apiKey}
           <input
-            type="password"
+            {...NO_AUTOFILL}
+            type="text"
+            className="secret-input"
+            spellCheck={false}
             value={apiKey}
             placeholder={own?.apiKeyMasked || data?.default.apiKeyMasked || ''}
-            autoComplete="new-password"
             maxLength={500}
             disabled={locked}
             onChange={(event) => setApiKey(event.target.value)}

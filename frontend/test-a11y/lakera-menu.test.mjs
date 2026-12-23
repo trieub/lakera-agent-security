@@ -68,8 +68,8 @@ const open = async () => {
   await settle();
 };
 const [project, key] = [
-  () => host.querySelector('input[type="text"]'),
-  () => host.querySelector('input[type="password"]'),
+  () => host.querySelector('input:not(.secret-input)'),
+  () => host.querySelector('.secret-input'),
 ];
 const type = (input, value) =>
   act(async () => {

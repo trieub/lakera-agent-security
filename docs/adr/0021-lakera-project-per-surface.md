@@ -13,8 +13,8 @@ One Lakera project served everything. POC changes the policy of that project in 
 
 1. The Console keeps the default connection. Chat and POC may each have a project ID, an API key, or both. What one leaves empty comes from the Console.
 2. **Chat** covers everything that runs the chat pipeline: Chat, its uploads in the RAG service, and the A2A agent. **POC** covers its cases, datasets and latency runs, and the Platform API calls.
-3. Both are set behind the key icon in the top bar of `/` and `/poc`, through the Console API. The value is server-wide, like the settings of the Console. The Console names a surface that has its own connection.
-4. A connection is saved only after Lakera accepted it. Each save is one Guard call.
+3. Both are set behind the key icon in the top bar of `/` and `/poc`, through the Console API. The value is server-wide, like the settings of the Console. The default connection is behind the same icon in the Console, with the region and the Platform API key; that panel names the surfaces with their own connection.
+4. A connection, also the default one, is saved in the interface only after Lakera accepted it. Each save is one Guard call.
 5. Only the project and the key can differ. Region, mode, fail mode, timeout and detectors stay in the Console, so a key is only sent to the address that is set there.
 6. An own value stays until it is removed, also when it equals the Console's. This differs from the mode in ADR 0019: whoever enters a project for POC expects POC to keep it when the Console changes.
 7. A key is stored in a file on the shared volume, readable by the service user only, and leaves the server only masked. The audit event `lakera_connection_updated` says which surface changed and whether it has its own project or key, never their values.
