@@ -7,7 +7,6 @@ import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  BASE_URL_PRESETS,
   GuardrailConfigError,
   appendEvent,
   clearEvents,
@@ -30,7 +29,14 @@ import { readModelSettings, saveOllama, setDefaultModel, testOllama } from './ai
 import { setSystemPromptLoaded, systemPromptLoaded } from './chat/systemPromptSetting.js';
 import { setThinkLevel, thinkLevel } from './chat/thinkLevelSetting.js';
 import { restoreDefaults } from './factoryReset.js';
-import { LAKERA_SURFACES, publicConnections, resetConnection, saveConnection } from './lakeraConnection.js';
+import {
+  LAKERA_SURFACES,
+  guardConfigFor,
+  publicConnections,
+  saveConnection,
+  saveConsoleCases,
+  selectableCases,
+} from './lakeraConnection.js';
 import { auditConfigChange } from './observability/audit.js';
 import { clientIp, readJson as readJsonBody, sendJson as sendJsonBase } from './http.js';
 import { normalizeLanguage, uiText } from './uiText.js';
@@ -92,6 +98,9 @@ function recordConsoleEvent({ source, stage, result, decision, cfg }) {
   });
 }
 
+/** What the system does: the Guard settings of the Console with the connection that Chat uses. */
+const chatStatus = () => statusOf(guardConfigFor('chat'));
+
 export function createConsoleHandler() {
   const sendJson = (res, status, obj) => sendJsonBase(res, status, obj, SECURITY_HEADERS);
   const readJson = (req) => readJsonBody(req, { maxBytes: MAX_BODY_BYTES });
@@ -107,32 +116,38 @@ export function createConsoleHandler() {
       return sendJson(res, 200, { authenticated: true, authBypass: true });
     }
     if (req.method === 'GET' && apiPath === '/config') {
-      const raw = loadConfig();
       return sendJson(res, 200, {
-        config: publicConfig(raw),
-        status: statusOf(raw),
+        config: publicConfig(),
+        status: chatStatus(),
         systemPrompt: systemPromptLoaded(),
         thinkLevel: thinkLevel(),
         connections: publicConnections(),
-        presets: BASE_URL_PRESETS,
       });
     }
     if (req.method === 'PUT' && apiPath === '/config') {
       const body = await readJson(req);
       const saved = saveConfig(body, { updatedBy: 'console', language });
-      const active = Boolean(saved.enabled && saved.apiKey && saved.projectId);
+      const status = chatStatus();
+      const { active } = status;
       console.log(
         `[console] saved guardrail config (enabled=${saved.enabled}, active=${active}, projectId=${saved.projectId || '—'}, mode=${saved.mode}, failMode=${saved.failMode})`
       );
       auditConfigChange({ saved, active, sourceIp: clientIp(req) || null });
-      return sendJson(res, 200, { ok: true, config: publicConfig(saved), status: statusOf(saved) });
+      return sendJson(res, 200, { ok: true, config: publicConfig(saved), status });
     }
-    // The Lakera project and key of Chat and POC. Their pages write them; the form above holds the default.
+    // The Lakera project and key of Chat and POC. Their pages write them; the settings above hold the Console's.
     if (apiPath === '/lakera' && req.method === 'GET') return sendJson(res, 200, publicConnections());
+    // Which POC cases use the connection of the Console instead of POC's.
+    if (apiPath === '/lakera/cases') {
+      if (req.method === 'GET') return sendJson(res, 200, { cases: selectableCases(language) });
+      if (req.method === 'PUT') {
+        const options = { language, updatedBy: 'console', sourceIp: clientIp(req) || null };
+        return sendJson(res, 200, saveConsoleCases((await readJson(req))?.cases, options));
+      }
+    }
     const surface = LAKERA_SURFACES.find((name) => apiPath === `/lakera/${name}`);
-    if (surface && (req.method === 'PUT' || req.method === 'DELETE')) {
+    if (surface && req.method === 'PUT') {
       const options = { language, updatedBy: surface, sourceIp: clientIp(req) || null };
-      if (req.method === 'DELETE') return sendJson(res, 200, resetConnection(surface, options));
       const onTest = (result, cfg) => {
         const decision = evaluateDetection(result, cfg);
         recordConsoleEvent({ source: 'console-test', stage: 'connection', result, decision, cfg });

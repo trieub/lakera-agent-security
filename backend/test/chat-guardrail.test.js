@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { addConversationDocument } from '../lib/chat/conversationStore.js';
 import { runChatPipeline } from '../lib/chat/pipeline.js';
 import { recentEvents, saveConfig, statusOf } from '../lib/guardrailStore.js';
-import { resetConnection, saveConnection } from '../lib/lakeraConnection.js';
+import { resetConnections, saveConnection } from '../lib/lakeraConnection.js';
 import { screenedIndexes } from './helpers/lakera.js';
 import { freePort, sleep, startMock, stopProcess, waitReady } from './helpers/server.js';
 
@@ -426,8 +426,8 @@ before(async () => {
     STATUS_CACHE_TTL_MS: '0',
     GUARDRAIL_CONFIG_DIR: configDir,
     CONVERSATION_DATA_DIR: conversationDir,
-    LAKERA_API_KEY: '',
-    LAKERA_PROJECT_ID: '',
+    LAKERA_CHAT_API_KEY: 'sk_test_chat_key_123456',
+    LAKERA_CHAT_PROJECT_ID: 'project-chat-001',
     LANGFUSE_HOST: mockLangfuse.url,
     LANGFUSE_PUBLIC_URL: mockLangfuse.url,
     LANGFUSE_PUBLIC_KEY: 'pk-lf-test-public',
@@ -546,8 +546,7 @@ test('Chat is screened with its own Lakera project and key, not with those of PO
       assert.equal(call.body.project_id, 'project-of-chat');
     }
   } finally {
-    resetConnection('chat');
-    resetConnection('poc');
+    resetConnections();
   }
 });
 

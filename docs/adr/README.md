@@ -24,7 +24,7 @@ Each record explains one decision that is expensive to reverse: the problem, the
 | [0018](0018-scope-guard-blocks-known-patterns-only.md) | The scope guard blocks only attacks and topics it recognises | Accepted |
 | [0019](0019-console-sets-the-system-default.md) | The Console sets the guardrail default, POC and Chat may differ | Accepted |
 | [0020](0020-ollama-address-at-the-gateway.md) | LiteLLM keeps the address of Ollama, and the Console changes it | Accepted |
-| [0021](0021-lakera-project-per-surface.md) | Chat and POC may each have their own Lakera project and key | Accepted |
+| [0021](0021-lakera-project-per-surface.md) | Chat, POC and the Console each have their own Lakera project and key | Accepted |
 
 ## Add a decision
 

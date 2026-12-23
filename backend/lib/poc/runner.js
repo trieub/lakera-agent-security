@@ -181,7 +181,7 @@ async function execute({ testCase, mode, guardMode, dataset, datasetRun, ...run 
     import('../guardrailRuntime.js'),
     import('./workflow.js'),
   ]);
-  const config = effectiveGuardConfig(guardConfigFor('poc'), guardMode);
+  const config = effectiveGuardConfig(guardConfigFor('poc', testCase.id), guardMode);
   const snapshot = guardSnapshot(config);
   const inactive = !snapshot.active;
   const steps = inactive ? [] : await runWorkflow({ testCase, config, ...run });

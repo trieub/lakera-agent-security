@@ -64,8 +64,8 @@ test('cấu hình mặc định chưa có key/project thì chưa active', () => 
   assert.equal(raw.screenOutput, false);
   assert.equal(raw.failMode, 'open');
   const p = publicConfig(raw);
-  assert.equal(p.configured, false);
-  assert.equal(p.active, false);
+  assert.equal(p.hasApiKey, false);
+  assert.equal(statusOf(raw).active, false);
   assert.deepEqual(statusOf(raw).missing, ['apiKey', 'projectId']);
 });
 
@@ -80,16 +80,9 @@ test('cấu hình mặc định có thể ghi đè failMode closed qua biến m�
   }
 });
 
-test('saveConfig yêu cầu API key + Project ID khi bật, che key khi trả ra', () => {
-  assert.throws(
-    () => saveConfig({ enabled: true, apiKey: 'sk_1234567890' }),
-    (err) => err instanceof GuardrailConfigError && /API key.*Project ID/.test(err.message)
-  );
-  assert.throws(
-    () => saveConfig({ enabled: true, projectId: 'project-abc' }),
-    (err) => err instanceof GuardrailConfigError && /API key.*Project ID/.test(err.message)
-  );
-
+test('saveConfig bật Guard không cần key của Console, che key khi trả ra', () => {
+  // Chat and POC have connections of their own, so the Console can switch Guard on without one.
+  assert.equal(saveConfig({ enabled: true }).enabled, true);
   const raw = saveConfig({
     enabled: true,
     apiKey: 'sk_lakera_secret_key_9999',
@@ -109,7 +102,7 @@ test('saveConfig yêu cầu API key + Project ID khi bật, che key khi trả ra
   const pub = publicConfig(loaded);
   assert.equal(pub.hasApiKey, true);
   assert.equal(pub.apiKeyMasked, 'sk_••••9999');
-  assert.equal(pub.active, true);
+  assert.equal(statusOf(loaded).active, true);
   assert.ok(!JSON.stringify(pub).includes('sk_lakera_secret_key_9999'));
 
   // Bỏ trống apiKey = giữ nguyên key cũ.
@@ -117,12 +110,8 @@ test('saveConfig yêu cầu API key + Project ID khi bật, che key khi trả ra
   assert.equal(loadConfig().apiKey, 'sk_lakera_secret_key_9999');
   assert.equal(loadConfig().mode, 'monitor');
 
-  // clearApiKey=true + apiKey rỗng = xóa key; phải tắt enabled trước.
-  assert.throws(
-    () => saveConfig({ apiKey: '', clearApiKey: true }),
-    (err) => err instanceof GuardrailConfigError
-  );
-  const cleared = saveConfig({ enabled: false, apiKey: '', clearApiKey: true });
+  // clearApiKey=true + apiKey rỗng = xóa key, cả khi Guard đang bật.
+  const cleared = saveConfig({ apiKey: '', clearApiKey: true });
   assert.equal(cleared.apiKey, '');
   assert.equal(publicConfig(cleared).hasApiKey, false);
   assert.equal(statusOf(cleared).active, false);

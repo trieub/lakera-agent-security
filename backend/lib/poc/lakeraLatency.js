@@ -55,8 +55,8 @@ function retryDelayMs() {
   return Number.isFinite(n) && n >= 0 ? n : 350;
 }
 
-function platformCredentials() {
-  const { apiKey, projectId } = platformAccess();
+function platformCredentials(caseId) {
+  const { apiKey, projectId } = platformAccess(caseId);
   if (!apiKey || !projectId) return null;
   let baseUrl;
   try {
@@ -313,10 +313,10 @@ async function fetchListLatencies(credentials, wanted, latencies, { startedAt, e
  * Looks up Lakera-reported latency for a set of Guard request UUIDs.
  * Returns a Map<requestUuid, latencyMs>; empty when logs/latency are unavailable.
  */
-async function fetchLakeraGuardLatencies(requestIds, { startedAt, endedAt, signal } = {}) {
+async function fetchLakeraGuardLatencies(requestIds, { caseId, startedAt, endedAt, signal } = {}) {
   const ids = [...new Set(Array.from(requestIds || []).filter((id) => typeof id === 'string' && id.trim()))];
   if (!ids.length) return new Map();
-  const credentials = platformCredentials();
+  const credentials = platformCredentials(caseId);
   if (!credentials) return new Map();
   if (logsSupport.key !== credentials.key) {
     logsSupport = { key: credentials.key, supported: true, detail: null };
@@ -362,7 +362,7 @@ async function fetchLakeraGuardLatencies(requestIds, { startedAt, endedAt, signa
  * beside it, in `lakeraLatencyMs` and `lakeraStats`.
  */
 export async function enrichPocResultWithLakeraLatency(result, { signal } = {}) {
-  if (!result || typeof result !== 'object' || !platformCredentials()) return result;
+  if (!result || typeof result !== 'object' || !platformCredentials(result.caseId)) return result;
   const targets = [];
   const seen = new WeakSet();
   const requestIds = new Set();
@@ -393,6 +393,7 @@ export async function enrichPocResultWithLakeraLatency(result, { signal } = {}) 
 
   const parseTimes = times.map((value) => Date.parse(value)).filter(Number.isFinite);
   const latencies = await fetchLakeraGuardLatencies(requestIds, {
+    caseId: result.caseId,
     startedAt: parseTimes.length ? new Date(Math.min(...parseTimes)).toISOString() : undefined,
     endedAt: parseTimes.length ? new Date(Math.max(...parseTimes)).toISOString() : undefined,
     signal,

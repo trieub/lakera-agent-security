@@ -212,8 +212,8 @@ export async function* runChatPipeline({
     if (!guardActive && process.env.GUARDRAIL_REQUIRE_ACTIVE === 'true') {
       throw new ChatHttpError(
         language === 'en'
-          ? 'Lakera Guard is not configured or is switched off. Set it up at /console/ before chatting.'
-          : 'Lakera Guard chưa được cấu hình hoặc đang tắt. Cấu hình tại /console/ trước khi chat.',
+          ? 'Lakera Guard has no API key or Project ID, or is switched off. Set the key behind the key icon of the chat, and the Guard switch at /console/.'
+          : 'Lakera Guard chưa có API key hoặc Project ID, hoặc đang tắt. Nhập key ở biểu tượng chìa khoá của Chat, bật Guard tại /console/.',
         503
       );
     }

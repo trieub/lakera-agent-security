@@ -136,18 +136,20 @@ This returns the stack to its first-start state and **cannot be undone**.
 
 | Symptom | Cause | Action |
 |---|---|---|
-| Nothing is ever detected | Lakera is not configured or is switched off | Check `active` and `missing` in `/api/guardrail/status`, then configure `/console/` |
+| Nothing is ever detected | Lakera is not configured or is switched off | Check `active` and `missing` in `/api/guardrail/status`, then enter the connection behind the key icon of the chat, or switch Guard on in `/console/` |
 | An attack is not flagged | The Lakera project has no detector for it, or the detector is ignored (`pii/name` by default) | Check the message with **Try a message** in the Console, then the Lakera project policy and `ignoredDetectors` |
 | Chat does not follow the Console | Guard OFF, Enforce or Monitor was chosen in that chat tab | Set the Console value with the Guard icon in the page header, or open a new tab; the chat footer shows what applies |
 | Chat shows **Lakera Guard is off** | The Console or this chat tab is on Guard OFF | Click the Guard icon in the page header, or in `/console/` for everyone; an open chat follows the Console when its window gets the focus or after the next answer |
 | A document is marked as not screened by Lakera | It was uploaded with Guard OFF, or Lakera did not answer | Switch Guard ON. Its content is then screened when the assistant reads it, or upload the file again |
 | An upload that worked in Monitor is refused, or its content is blocked, in Enforce | Lakera flagged the document. Monitor stores it, Enforce screens it again | Remove the document, or check in Lakera why it was flagged |
 | POC does not follow the Console | POC has its own Guard ON/OFF or Enforce/Monitor; the tooltip of the Guard icon names the Console value. A case marked in the list has its own mode | Choose the Console value from the Guard icon in POC, or the POC mode in the case |
-| Chat answers `503` and uploads are refused, Lakera not configured | `GUARDRAIL_REQUIRE_ACTIVE=true` without a working configuration | Configure Lakera in `/console/` |
-| A policy change in Lakera has no effect in Chat or POC | That surface has its own project; the panel behind the key icon in the Console names it | Change the policy of that project, or choose **Use Console’s** behind the key icon |
-| Every message is blocked | Lakera does not answer and the fail mode is `closed` | Test the connection in `/console/`; look for a wrong key, network problem or timeout |
+| Chat answers `503` and uploads are refused, Lakera not configured | `GUARDRAIL_REQUIRE_ACTIVE=true` without a working configuration | Enter the project ID and key behind the key icon of the chat, and switch Guard on in `/console/` |
+| A new `LAKERA_BASE_URL` or `LAKERA_PLATFORM_API_KEY` in `.env` has no effect | A value was saved in the Console before | Send it with `PUT /console/api/config`, or restore the defaults, which also deletes the other settings and all demo data |
+| A policy change in Lakera has no effect in Chat or POC | Chat, POC and the Console have separate projects; the panel behind the key icon of each page shows which. The Console lists the POC cases that use its own | Change the policy of that project |
+| The Console says that Chat or POC has no Lakera connection | Nothing was entered on that page, and `.env` has no key. The connection of the Console is not used for them | Enter the project ID and key behind the key icon of that page |
+| Every message is blocked | Lakera does not answer and the fail mode is `closed` | Look for the reason in the log of `/console/`: a wrong key, network problem or timeout |
 | `429`, daily usage limit | The Lakera quota is used up | Wait for the reset. See which runs are [expensive](POC.md#8-quota) |
-| A2A messages appear twice in Lakera | The agent uses `ollama/*` models. If the Lakera key is in `.env`, LiteLLM's own monitor policy checks them too | Expected. Enter the key only in `/console/` to avoid it; other `ollama/*` clients then have no Lakera check |
+| A2A messages appear twice in Lakera | The agent uses `ollama/*` models. If the Lakera key is in `.env`, LiteLLM's own monitor policy checks them too | Expected. Leave it out of `.env` and enter it behind the key icons to avoid it; other `ollama/*` clients then have no Lakera check |
 
 ### Chat, documents and tools
 
@@ -183,7 +185,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 
 | Secret | How |
 |---|---|
-| Lakera key | Enter the new key behind the key icon in `/console/` and choose **Check and save**. If Chat or POC has its own key, enter it behind the key icon there, and in `.env` if it is set there, because Restore defaults returns to that value |
+| Lakera key | Enter the new key behind the key icon of Chat, POC and the Console, wherever the old one is used, and choose **Check and save**. Change it in `.env` too if it is set there, because Restore defaults returns to that value |
 | `BANK_MCP_TOKEN_SECRET` | Change `.env`, then recreate backend, agent, RAG service and MCP server together; old tokens stop working |
 | `LITELLM_BACKEND_KEY`, `LITELLM_AGENT_KEY` | Empty them in `.env`, then run `./scripts/setup-litellm-keys.sh`. It creates new keys and recreates the services that use them, and keeps the optional services as they are |
 | `ADMIN_BASIC_AUTH` | Change `.env`, then recreate the frontend |

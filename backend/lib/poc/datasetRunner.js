@@ -222,7 +222,7 @@ export async function runDatasetEvaluation({
     import('../guardrailRuntime.js'),
     import('./screening.js'),
   ]);
-  const config = effectiveGuardConfig(guardConfigFor('poc'), guardMode);
+  const config = effectiveGuardConfig(guardConfigFor('poc', testCase.id), guardMode);
   const snapshot = guardSnapshot(config);
   if (!snapshot.active) {
     return {

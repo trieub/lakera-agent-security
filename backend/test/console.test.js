@@ -352,16 +352,7 @@ test('bỏ qua đăng nhập: API console mở không cần cookie/key; UI khôn
   assert.ok(!html.includes('Đăng xuất'));
 });
 
-test('lưu cấu hình: bắt buộc API key + Project ID, không bao giờ trả lại key gốc', async () => {
-  const missing = await jsonReq('/console/api/config', {
-    method: 'PUT',
-    headers: withKey,
-    useCookie: false,
-    body: { enabled: true, projectId: 'project-console-001' },
-  });
-  assert.equal(missing.status, 400);
-  assert.match(missing.data.error, /API key.*Project ID/);
-
+test('lưu cấu hình: trạng thái theo kết nối của Chat, không bao giờ trả lại key gốc', async () => {
   const saved = await jsonReq('/console/api/config', {
     method: 'PUT',
     headers: withKey,
@@ -381,7 +372,9 @@ test('lưu cấu hình: bắt buộc API key + Project ID, không bao giờ tr�
     },
   });
   assert.equal(saved.status, 200);
-  assert.equal(saved.data.config.active, true);
+  // The key above only serves the chosen POC cases: Chat is not screened with it.
+  assert.equal(saved.data.status.active, false);
+  assert.deepEqual(saved.data.status.missing, ['apiKey', 'projectId']);
   assert.equal(saved.data.config.hasApiKey, true);
   assert.equal(saved.data.config.apiKeyMasked, 'sk_••••7654');
   assert.equal(saved.data.config.hasPlatformApiKey, true);
@@ -394,8 +387,7 @@ test('lưu cấu hình: bắt buộc API key + Project ID, không bao giờ tr�
   assert.ok(!JSON.stringify(loaded.data).includes(API_KEY));
   assert.ok(!JSON.stringify(loaded.data).includes(PLATFORM_KEY));
   assert.equal(loaded.data.config.projectId, 'project-console-001');
-  assert.ok(Array.isArray(loaded.data.presets));
-  assert.equal(loaded.data.status.active, true);
+  assert.equal(loaded.data.status.active, false);
 
   // Nhập key mới rồi lưu sẽ ghi đè key cũ, không cần checkbox xóa key.
   const NEW_API_KEY = 'sk_console_overwrite_222222';
@@ -436,14 +428,15 @@ test('lưu cấu hình: bắt buộc API key + Project ID, không bao giờ tr�
   assert.equal(platformCleared.data.config.hasPlatformApiKey, false);
   assert.equal(platformCleared.data.config.platformApiKeyMasked, '');
 
-  // Xóa key khi chưa tắt enabled -> lỗi; tắt rồi thì xóa được.
+  // Guard không phụ thuộc key của Console, nên xoá được cả khi Guard đang bật.
   const clearButEnabled = await jsonReq('/console/api/config', {
     method: 'PUT',
     headers: withKey,
     useCookie: false,
     body: { apiKey: '', clearApiKey: true },
   });
-  assert.equal(clearButEnabled.status, 400);
+  assert.equal(clearButEnabled.status, 200);
+  assert.equal(clearButEnabled.data.config.hasApiKey, false);
   const cleared = await jsonReq('/console/api/config', {
     method: 'PUT',
     headers: withKey,

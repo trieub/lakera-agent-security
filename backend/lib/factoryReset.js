@@ -8,8 +8,8 @@ import { signMcpToken } from './ai/mcpToken.js';
 import { resetConversationStore } from './chat/conversationStore.js';
 import { resetSystemPromptSetting } from './chat/systemPromptSetting.js';
 import { resetThinkLevelSetting } from './chat/thinkLevelSetting.js';
-import { clearEvents, loadConfig, publicConfig, resetConfig, statusOf } from './guardrailStore.js';
-import { resetConnections } from './lakeraConnection.js';
+import { clearEvents, publicConfig, resetConfig, statusOf } from './guardrailStore.js';
+import { guardConfigFor, resetConnections } from './lakeraConnection.js';
 import { auditFactoryReset } from './observability/audit.js';
 import { withTimeout } from './http.js';
 import { ragEnabled } from './rag/client.js';
@@ -89,6 +89,5 @@ export async function restoreDefaults({ sourceIp = null } = {}) {
     return failed.push(names[index]);
   });
   auditFactoryReset({ cleared, failed, sourceIp });
-  const config = loadConfig();
-  return { ok: failed.length === 0, cleared, failed, config: publicConfig(config), status: statusOf(config) };
+  return { ok: failed.length === 0, cleared, failed, config: publicConfig(), status: statusOf(guardConfigFor('chat')) };
 }

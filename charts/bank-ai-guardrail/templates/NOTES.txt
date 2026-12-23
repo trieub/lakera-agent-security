@@ -30,6 +30,6 @@ Bank AI Guardrail (release {{ .Release.Name }}) has been deployed to namespace {
    - Docker Desktop: http://host.docker.internal:11434
    - Production clusters: set public.ollamaBaseUrl to an Ollama endpoint (or reverse proxy) reachable from pods.
 
-4) Guardrails: backend/Guardrail Console use LAKERA_API_KEY + LAKERA_PROJECT_ID (editable in Guardrail Console).
+4) Guardrails: Chat, POC and the Console start with LAKERA_API_KEY + LAKERA_PROJECT_ID (editable behind the key icon of each page).
    LiteLLM guardrail (Lakera v2 pre_call + post_call, monitor) is enabled only when both are provided.
    Deterministic scope guard and local RAG scanner remain active even without Lakera credentials.

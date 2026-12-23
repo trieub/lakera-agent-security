@@ -1,5 +1,5 @@
 // Lakera project and API key of Chat and POC (lib/lakeraConnection.js) over the Console API: each surface has its own,
-// an empty part comes from the Console, a key never leaves the server, and only a connection Lakera accepts is saved.
+// none uses another one's, a key never leaves the server, and only a connection Lakera accepts is saved.
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -7,16 +7,15 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync
 import os from 'node:os';
 import path from 'node:path';
 import { createConsoleHandler } from '../lib/consoleServer.js';
-import { saveConfig } from '../lib/guardrailStore.js';
-import { guardConfigFor, platformAccess, resetConnections } from '../lib/lakeraConnection.js';
+import { isActive, saveConfig } from '../lib/guardrailStore.js';
+import { TUNING_CASE, guardConfigFor, platformAccess, resetConnections } from '../lib/lakeraConnection.js';
 import { recentSiemEvents } from '../lib/observability/siem.js';
 import { startMock } from './helpers/server.js';
 
 const configDir = mkdtempSync(path.join(os.tmpdir(), 'lakera-connection-test-'));
 process.env.GUARDRAIL_CONFIG_DIR = configDir;
 delete process.env.LAKERA_PLATFORM_API_KEY;
-delete process.env.LAKERA_PLATFORM_PROJECT_ID;
-const STARTING_VALUES = ['CHAT', 'POC'].flatMap((name) => [`LAKERA_${name}_PROJECT_ID`, `LAKERA_${name}_API_KEY`]);
+const STARTING_VALUES = ['', 'CHAT_', 'POC_'].flatMap((name) => [`LAKERA_${name}PROJECT_ID`, `LAKERA_${name}API_KEY`]);
 const clearStartingValues = () => STARTING_VALUES.forEach((name) => delete process.env[name]);
 
 const KEYS = { console: 'sk_console_key_0001', chat: 'sk_chat_key_0002', poc: 'sk_poc_key_0003' };
@@ -62,11 +61,12 @@ const used = (surface) => {
   const { projectId, apiKey } = guardConfigFor(surface);
   return { projectId, apiKey };
 };
+const NONE = { projectId: '', apiKey: '' };
 const CONSOLE = { projectId: 'project-console', apiKey: KEYS.console };
 
-test('Chat and POC follow the Console until they get a project and key of their own', async () => {
-  assert.deepEqual(used('chat'), CONSOLE);
-  assert.deepEqual(used('poc'), CONSOLE);
+test('Chat and POC never use the connection of the Console, only their own', async () => {
+  assert.deepEqual([used('chat'), used('poc')], [NONE, NONE]);
+  assert.equal(isActive(guardConfigFor('chat')), false);
 
   const chat = await call('PUT', 'chat', { projectId: 'project-chat', apiKey: KEYS.chat });
   assert.equal(chat.status, 200);
@@ -82,20 +82,42 @@ test('Chat and POC follow the Console until they get a project and key of their 
   saveConfig({ projectId: 'project-new', mode: 'enforce' });
   assert.equal(guardConfigFor('chat').projectId, 'project-chat');
   assert.equal(guardConfigFor('poc').mode, 'enforce');
-
-  assert.equal((await call('DELETE', 'chat')).status, 200);
-  assert.deepEqual(used('chat'), { projectId: 'project-new', apiKey: KEYS.console });
-  assert.equal(guardConfigFor('poc').projectId, 'project-poc', 'the other surface keeps its own');
 });
 
-test('a part left empty comes from the Console, and an empty key keeps the one in use', async () => {
-  await call('PUT', 'poc', { projectId: 'project-poc', apiKey: '' });
-  assert.deepEqual(used('poc'), { projectId: 'project-poc', apiKey: KEYS.console });
+test('every other setting of the Console stays the default of the whole system', async () => {
+  await call('PUT', 'chat', { projectId: 'project-chat', apiKey: KEYS.chat });
+  await call('PUT', 'poc', { projectId: 'project-poc', apiKey: KEYS.poc });
+  await call('PUT', 'cases', { cases: ['TC-001'] });
+  const global = {
+    enabled: false,
+    mode: 'enforce',
+    failMode: 'closed',
+    timeoutMs: 4321,
+    screenInput: false,
+    screenOutput: true,
+    breakdown: false,
+    ignoredDetectors: ['pii/email'],
+    baseUrl: 'https://eu.api.lakera.ai',
+  };
+  saveConfig(global);
+  for (const config of [guardConfigFor('chat'), guardConfigFor('poc', 'TC-002'), guardConfigFor('poc', 'TC-001')]) {
+    for (const [name, value] of Object.entries(global)) assert.deepEqual(config[name], value, name);
+  }
+});
+
+test('both parts are needed, and an empty key keeps the one in use', async () => {
+  for (const body of [{ projectId: 'project-poc' }, { apiKey: KEYS.poc }, { projectId: '', apiKey: KEYS.poc }]) {
+    const { status, data } = await call('PUT', 'poc', body);
+    assert.equal(status, 400);
+    assert.match(data.error, /Project ID and an API key/);
+  }
+  assert.equal(calls.length, 0, 'the key of the Console is not tried instead');
   await call('PUT', 'poc', { projectId: 'project-poc', apiKey: KEYS.poc });
   await call('PUT', 'poc', { projectId: 'project-poc-2', apiKey: '' });
   assert.deepEqual(used('poc'), { projectId: 'project-poc-2', apiKey: KEYS.poc });
-  await call('PUT', 'poc', { projectId: '' });
-  assert.deepEqual(used('poc'), { projectId: 'project-console', apiKey: KEYS.poc });
+  assert.equal((await call('PUT', 'poc', { projectId: '' })).status, 400);
+  assert.equal((await call('DELETE', 'poc')).status, 404, 'there is nothing to go back to');
+  assert.equal(guardConfigFor('poc').projectId, 'project-poc-2');
 });
 
 test('a connection that Lakera refuses is not saved, and the one in use stays', async () => {
@@ -108,25 +130,16 @@ test('a connection that Lakera refuses is not saved, and the one in use stays', 
   assert.deepEqual(used('chat'), { projectId: 'project-chat', apiKey: KEYS.chat });
 });
 
-test('without a key anywhere nothing is sent to Lakera', async () => {
-  saveConfig({ enabled: false, clearApiKey: true });
-  const { status, data } = await call('PUT', 'chat', { projectId: 'project-chat' });
-  assert.equal(status, 400);
-  assert.match(data.error, /API key/);
-  assert.equal(calls.length, 0);
-});
-
 test('no answer, event or public file permission exposes a key', async () => {
   const answers = [
     await call('PUT', 'chat', { projectId: 'project-chat', apiKey: KEYS.chat }),
-    await call('PUT', 'poc', { apiKey: KEYS.poc }),
+    await call('PUT', 'poc', { projectId: 'project-poc', apiKey: KEYS.poc }),
     await call('PUT', 'poc', { apiKey: 'sk_wrong_key_9999' }),
     await call('GET'),
   ];
   const { data } = answers.at(-1);
   assert.deepEqual(data.chat, { projectId: 'project-chat', apiKeyMasked: 'sk_••••0002', configured: true });
-  assert.deepEqual(data.poc, { projectId: '', apiKeyMasked: 'sk_••••0003', configured: true });
-  assert.deepEqual(data.default, { projectId: 'project-console', apiKeyMasked: 'sk_••••0001' });
+  assert.deepEqual(data.poc, { projectId: 'project-poc', apiKeyMasked: 'sk_••••0003', configured: true });
   const events = recentSiemEvents(20);
   assert.ok(
     events.some(
@@ -170,11 +183,14 @@ test('only the project and key can be set: not the address the key is sent to, n
   assert.equal(calls.length, sent, 'refused before Lakera is asked');
 });
 
-test('a damaged file falls back to the Console, so messages are still screened', () => {
-  writeFileSync(path.join(configDir, 'lakera-chat.json'), '{broken');
-  assert.deepEqual(used('chat'), CONSOLE);
-  writeFileSync(path.join(configDir, 'lakera-chat.json'), JSON.stringify({ connection: { projectId: 7, apiKey: [] } }));
-  assert.deepEqual(used('chat'), CONSOLE);
+test('a damaged file falls back to the environment, never to the Console', () => {
+  for (const content of ['{broken', JSON.stringify({ connection: { projectId: 7, apiKey: [] } })]) {
+    writeFileSync(path.join(configDir, 'lakera-chat.json'), content);
+    assert.deepEqual(used('chat'), NONE);
+    Object.assign(process.env, { LAKERA_PROJECT_ID: 'project-env', LAKERA_API_KEY: KEYS.chat });
+    assert.deepEqual(used('chat'), { projectId: 'project-env', apiKey: KEYS.chat });
+    clearStartingValues();
+  }
 });
 
 test('values from the environment count until something is saved, and again after Restore defaults', async () => {
@@ -193,29 +209,73 @@ test('values from the environment count until something is saved, and again afte
   assert.equal(shown.data.poc.apiKeyMasked, 'sk_••••0003');
   for (const key of Object.values(KEYS)) assert.ok(!JSON.stringify(shown).includes(key));
 
-  // Changing one part keeps the other; "Use Console's" wins over the environment.
+  // Changing one part keeps the other.
   await call('PUT', 'poc', { projectId: 'project-poc-2' });
   assert.deepEqual(used('poc'), { projectId: 'project-poc-2', apiKey: KEYS.poc });
-  await call('DELETE', 'chat');
-  assert.deepEqual(used('chat'), CONSOLE);
-
   // A damaged file must not leave the surface without a connection.
   writeFileSync(path.join(configDir, 'lakera-chat.json'), '{broken');
   assert.deepEqual(used('chat'), CHAT);
 
   resetConnections();
   assert.deepEqual([used('chat'), used('poc')], [CHAT, POC]);
+
+  // An installation with one key in .env keeps screening Chat and POC with it.
+  clearStartingValues();
+  Object.assign(process.env, { LAKERA_PROJECT_ID: 'project-env', LAKERA_API_KEY: KEYS.console });
+  const ENV = { projectId: 'project-env', apiKey: KEYS.console };
+  assert.deepEqual([used('chat'), used('poc')], [ENV, ENV]);
+});
+
+test('the Console takes single POC cases back to its own connection', async () => {
+  await call('PUT', 'poc', { projectId: 'project-poc', apiKey: KEYS.poc });
+  const POC = { projectId: 'project-poc', apiKey: KEYS.poc };
+  const usedBy = (caseId) => {
+    const { projectId, apiKey } = guardConfigFor('poc', caseId);
+    return { projectId, apiKey };
+  };
+  calls = [];
+  const saved = await call('PUT', 'cases', { cases: ['TC-025', 'TC-001', 'TC-001'] });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.data.consoleCases, ['TC-001', 'TC-025']);
+  assert.equal(calls.length, 0, 'choosing cases is no Guard call');
+  assert.deepEqual([usedBy('TC-001'), usedBy('TC-002'), used('poc')], [CONSOLE, POC, POC]);
+  // TC-026 changes the policy that TC-025 is measured on, so the Platform API has to follow TC-025.
+  assert.deepEqual([platformAccess(TUNING_CASE), platformAccess('TC-002')], [CONSOLE, POC]);
+  // Chat has no cases: the choice never moves it to another project.
+  await call('PUT', 'chat', { projectId: 'project-chat', apiKey: KEYS.chat });
+  assert.equal(guardConfigFor('chat', 'TC-001').projectId, 'project-chat');
+
+  assert.deepEqual((await call('PUT', 'cases', { cases: [] })).data.consoleCases, []);
+  assert.deepEqual(usedBy('TC-001'), POC);
+  await call('PUT', 'cases', { cases: ['TC-001'] });
+  // Without a connection there is nothing the cases could use.
+  saveConfig({ clearApiKey: true });
+  assert.equal((await call('PUT', 'cases', { cases: ['TC-002'] })).status, 400);
+  assert.equal((await call('PUT', 'cases', { cases: [] })).status, 200);
+  saveConfig({ apiKey: KEYS.console });
+  await call('PUT', 'cases', { cases: ['TC-001'] });
+  resetConnections();
+  assert.deepEqual((await call('GET')).data.consoleCases, [], 'Restore defaults clears the choice');
+});
+
+test('only cases of the catalog that call Lakera can be chosen, and a refused list changes nothing', async () => {
+  const { data } = await call('GET', 'cases');
+  const ids = data.cases.map(({ id }) => id);
+  assert.ok(ids.includes('TC-025') && !ids.includes('TC-026'));
+  assert.deepEqual(Object.keys(data.cases[0]), ['id', 'name'], 'no prompts');
+  await call('PUT', 'cases', { cases: ['TC-002'] });
+  for (const cases of [undefined, 'TC-001', { 0: 'TC-001' }, ['TC-001', 'TC-999'], ['TC-026'], [null], ['../config']]) {
+    assert.equal((await call('PUT', 'cases', { cases })).status, 400, JSON.stringify(cases));
+  }
+  assert.deepEqual((await call('GET')).data.consoleCases, ['TC-002']);
+  assert.equal((await call('DELETE', 'cases')).status, 404);
+  writeFileSync(path.join(configDir, 'lakera-console-cases.json'), JSON.stringify({ cases: { includes: 1 } }));
+  assert.deepEqual((await call('GET')).data.consoleCases, [], 'a damaged file means no choice');
 });
 
 test('the Platform API of TC-026 works on the project of POC', async () => {
-  process.env.LAKERA_PLATFORM_PROJECT_ID = 'project-env';
-  try {
-    assert.equal(platformAccess().projectId, 'project-env');
-    await call('PUT', 'poc', { projectId: 'project-poc', apiKey: KEYS.poc });
-    assert.deepEqual(platformAccess(), { apiKey: KEYS.poc, projectId: 'project-poc' });
-    saveConfig({ platformApiKey: 'sk_platform_0004' });
-    assert.equal(platformAccess().apiKey, 'sk_platform_0004');
-  } finally {
-    delete process.env.LAKERA_PLATFORM_PROJECT_ID;
-  }
+  await call('PUT', 'poc', { projectId: 'project-poc', apiKey: KEYS.poc });
+  assert.deepEqual(platformAccess(TUNING_CASE), { apiKey: KEYS.poc, projectId: 'project-poc' });
+  saveConfig({ platformApiKey: 'sk_platform_0004' });
+  assert.equal(platformAccess(TUNING_CASE).apiKey, 'sk_platform_0004');
 });

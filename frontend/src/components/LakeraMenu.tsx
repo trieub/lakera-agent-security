@@ -1,10 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { Fragment, useState, type FormEvent } from 'react';
 import { useDetailsMenu } from '../hooks/useDetailsMenu';
 import type { UiLanguage } from '../lib/language';
 import {
   LAKERA_TEXT,
   fetchLakera,
-  resetLakera,
   saveLakera,
   type LakeraConnections,
   type LakeraSurface,
@@ -23,7 +22,7 @@ type Props = {
   onChange: (connections: LakeraConnections) => void;
 };
 
-/** Lakera project and API key of Chat or POC, behind one icon. What stays empty comes from the Console. */
+/** Lakera project and API key of Chat or POC, behind one icon. The Console has a connection of its own. */
 export function LakeraMenu({ surface, language, disabled = false, notify, onChange, ...classes }: Props) {
   const tx = LAKERA_TEXT[language];
   const { open, closeMenu, menuProps } = useDetailsMenu();
@@ -34,7 +33,6 @@ export function LakeraMenu({ surface, language, disabled = false, notify, onChan
   const [error, setError] = useState('');
 
   const own = data?.[surface];
-  const isOwn = Boolean(own && (own.projectId || own.apiKeyMasked));
   const changed = Boolean(own) && (projectId.trim() !== own?.projectId || Boolean(apiKey.trim()));
   const locked = disabled || busy || !data;
 
@@ -53,17 +51,18 @@ export function LakeraMenu({ surface, language, disabled = false, notify, onChan
       setBusy(false);
     }
   };
-  const apply = (work: () => Promise<LakeraConnections>) =>
-    run(work, (next) => {
-      const now = next[surface];
-      notify(now.projectId || now.apiKeyMasked ? tx.saved[surface] : tx.followed[surface]);
-      onChange(next);
-      closeMenu(true);
-    });
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (changed && !locked) void apply(() => saveLakera(surface, { projectId, apiKey }, language));
+    if (!changed || locked) return;
+    void run(
+      () => saveLakera(surface, { projectId, apiKey }, language),
+      (next) => {
+        notify(tx.saved[surface]);
+        onChange(next);
+        closeMenu(true);
+      }
+    );
   };
 
   return (
@@ -85,7 +84,7 @@ export function LakeraMenu({ surface, language, disabled = false, notify, onChan
       <form className={classes.panelClass} aria-label={tx.title[surface]} aria-busy={busy} onSubmit={onSubmit}>
         <div className="lakera-head">
           <strong>{tx.title[surface]}</strong>
-          {data && <span className={isOwn ? 'is-own' : ''}>{isOwn ? tx.own : tx.shared}</span>}
+          {own && !own.configured && <span>{tx.missing}</span>}
         </div>
         <label>
           {tx.projectId}
@@ -93,7 +92,7 @@ export function LakeraMenu({ surface, language, disabled = false, notify, onChan
             {...NO_AUTOFILL}
             type="text"
             value={projectId}
-            placeholder={data?.default.projectId || 'project-…'}
+            placeholder="project-…"
             spellCheck={false}
             maxLength={200}
             disabled={locked}
@@ -108,19 +107,25 @@ export function LakeraMenu({ surface, language, disabled = false, notify, onChan
             className="secret-input"
             spellCheck={false}
             value={apiKey}
-            placeholder={own?.apiKeyMasked || data?.default.apiKeyMasked || ''}
+            placeholder={own?.apiKeyMasked || ''}
             maxLength={500}
             disabled={locked}
             onChange={(event) => setApiKey(event.target.value)}
           />
         </label>
+        {surface === 'poc' && data && data.consoleCases.length > 0 && (
+          <p className="lakera-cases">
+            {tx.consoleCases}{' '}
+            {data.consoleCases.map((id, index) => (
+              <Fragment key={id}>
+                {index > 0 && ', '}
+                <span>{id}</span>
+              </Fragment>
+            ))}
+          </p>
+        )}
         {error && <p role="alert">{error}</p>}
         <div className="lakera-actions">
-          {isOwn && (
-            <button type="button" disabled={locked} onClick={() => void apply(() => resetLakera(surface, language))}>
-              {tx.reset}
-            </button>
-          )}
           <button type="submit" className="is-primary" disabled={locked || !changed}>
             {busy && data ? tx.saving : tx.save}
           </button>

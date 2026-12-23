@@ -14,11 +14,15 @@ let notes;
 let changes;
 let store;
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
-const view = (own) => ({ projectId: own.projectId, apiKeyMasked: own.apiKey && 'sk_••••0003', configured: true });
+const view = (own) => ({
+  projectId: own.projectId,
+  apiKeyMasked: own.apiKey && 'sk_••••0003',
+  configured: Boolean(own.projectId && own.apiKey),
+});
 const answer = () => ({
-  default: { projectId: 'project-console', apiKeyMasked: 'sk_••••0001' },
   chat: view({ projectId: '', apiKey: '' }),
   poc: view(store),
+  consoleCases: ['TC-001', 'TC-025'],
 });
 
 beforeEach(() => {
@@ -31,7 +35,6 @@ beforeEach(() => {
       return new Response(JSON.stringify({ error: 'Chưa lưu. API key không hợp lệ' }), { status: 400 });
     }
     if (body) store = { projectId: body.projectId, apiKey: body.apiKey || store.apiKey };
-    if (init.method === 'DELETE') store = { projectId: '', apiKey: '' };
     return new Response(JSON.stringify(answer()));
   });
   host = document.createElement('div');
@@ -86,32 +89,29 @@ test('an own project and key are saved together, and the key is never shown', as
   await render();
   expect(calls).toEqual([]); // nothing is read before the panel opens
   await open();
-  expect(host.querySelector('.lakera-head span').textContent).toBe('Theo Console');
-  expect(project().placeholder).toBe('project-console');
-  expect(key().placeholder).toBe('sk_••••0001');
+  expect(host.querySelector('.lakera-head span').textContent).toBe('Chưa có kết nối');
+  expect(host.textContent).not.toContain('Theo Console');
+  expect(project().placeholder).toBe('project-…');
+  expect(key().placeholder).toBe('');
   expect(button('Kiểm tra và lưu').disabled).toBe(true);
-  expect(button('Theo Console')).toBeUndefined();
 
   await type(project(), 'project-poc');
   await type(key(), 'sk_poc_key_0003');
   await press('Kiểm tra và lưu');
   const body = { projectId: 'project-poc', apiKey: 'sk_poc_key_0003' };
   expect(calls.at(-1)).toEqual(['PUT', '/console/api/lakera/poc?lang=vi', body]);
-  expect(notes).toEqual(['POC dùng kết nối Lakera riêng']);
+  expect(notes).toEqual(['Đã lưu kết nối Lakera của POC']);
   expect(changes).toEqual([{ projectId: 'project-poc', apiKeyMasked: 'sk_••••0003', configured: true }]);
   expect(menu().open).toBe(false);
 
   await open();
-  expect(host.querySelector('.lakera-head span').textContent).toBe('Dùng riêng');
+  expect(host.querySelector('.lakera-head span')).toBeNull();
+  expect(host.querySelector('.lakera-cases').textContent).toBe('Dùng Lakera của Console: TC-001, TC-025');
   expect(project().value).toBe('project-poc');
   expect(key().value).toBe('');
   expect(key().placeholder).toBe('sk_••••0003');
   const { violations } = await axe.run(host, { rules: { 'color-contrast': { enabled: false } } });
   expect(violations.map((v) => v.id)).toEqual([]);
-
-  await press('Theo Console');
-  expect(calls.at(-1).slice(0, 2)).toEqual(['DELETE', '/console/api/lakera/poc?lang=vi']);
-  expect(notes.at(-1)).toBe('POC dùng kết nối Lakera của Console');
 });
 
 test('a refused key keeps the panel open with the reason and the input', async () => {

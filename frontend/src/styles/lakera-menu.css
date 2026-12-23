@@ -31,10 +31,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.lakera-head .is-own {
-  background: color-mix(in srgb, var(--lk-solid) 12%, transparent);
-  color: color-mix(in srgb, var(--lk-solid) 82%, #000);
-}
 .lakera-menu label {
   display: grid;
   gap: 6px;
@@ -68,6 +64,15 @@
   font-size: 12.5px;
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+/* Up to 38 case numbers: the list scrolls instead of stretching the panel. */
+.lakera-menu .lakera-cases {
+  max-height: 56px;
+  overflow-y: auto;
+  color: var(--lk-muted);
+}
+.lakera-cases span {
+  white-space: nowrap;
 }
 /* An API key is hidden by style: a real password field makes the browser and its extensions see a sign-up form. */
 .secret-input {

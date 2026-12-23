@@ -1,7 +1,7 @@
 // Lakera Platform API (Policies V2 + Projects beta) integration for TC-026.
 // Reads the live project's assigned policy/threshold and can create a policy at L1–L4 and optionally apply it.
 // Secrets stay server-side; only sanitized policy/project metadata is returned to the POC UI.
-import { platformAccess } from '../lakeraConnection.js';
+import { TUNING_CASE, platformAccess } from '../lakeraConnection.js';
 import { withTimeout } from '../http.js';
 import { auditLakeraPolicyChange } from '../observability/audit.js';
 
@@ -88,7 +88,7 @@ export function platformBaseUrl() {
 }
 
 function platformConfig() {
-  const { apiKey, projectId } = platformAccess();
+  const { apiKey, projectId } = platformAccess(TUNING_CASE);
   return {
     apiKey,
     projectId,

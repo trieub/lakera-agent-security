@@ -14,7 +14,7 @@ ollama pull gpt-oss:20b     # default chat model
 ```
 
 1. Open `http://localhost:8080`, or the `APP_PORT` you set in `.env`.
-2. Enter your Lakera API key and project ID behind the key icon in `/console/`, then choose **Check and save**.
+2. Enter your Lakera API key and project ID behind the key icon of the chat, then choose **Check and save**. Do the same in `/poc` before you run test cases. One key for everything can also be set in `.env` as `LAKERA_API_KEY` and `LAKERA_PROJECT_ID`.
 3. Ask a question in the chat, or run the test cases in `/poc`.
 
 The default start leaves out document upload, the knowledge base, tracing and the SIEM so that it comes up quickly. Choose what to add:

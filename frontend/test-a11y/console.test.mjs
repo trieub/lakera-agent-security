@@ -47,10 +47,11 @@ afterEach(() => dom?.window.close());
 
 const settle = () => new Promise((done) => setTimeout(done, 20));
 
+const CASES = ['TC-001', 'TC-002', 'TC-025'].map((id) => ({ id, name: `Case ${id}` }));
 async function open({
-  connections,
+  connections = { chat: { configured: true }, poc: { configured: true }, consoleCases: [] },
   config = {},
-  status = { active: true, missing: [] },
+  status = { configured: true, active: true, missing: [] },
   events = [],
   language = 'vi',
 } = {}) {
@@ -78,13 +79,16 @@ async function open({
     }
     if (path === '/model') return reply(structuredClone(MODEL));
     if (path === '/default-model') return reply({ ok: true, defaultModel: body.defaultModel });
+    if (path === '/lakera/cases') {
+      if (init.method === 'PUT') return reply({ ...connections, consoleCases: body.cases });
+      return reply({ cases: CASES });
+    }
     if (init.method === 'PUT') {
       if (body.timeoutMs === 600) return reply({ error: 'refused' }, false);
       const { apiKey, ...rest } = body;
       Object.assign(saved, rest, apiKey && { hasApiKey: true, apiKeyMasked: 'sk_••••_key' });
     }
-    const presets = [{ url: 'https://api.lakera.ai', label: 'Global' }];
-    return reply({ config: { ...saved }, status, presets, systemPrompt: true, thinkLevel: 'medium', connections });
+    return reply({ config: { ...saved }, status, systemPrompt: true, thinkLevel: 'medium', connections });
   };
   window.eval(script);
   await settle();
@@ -188,16 +192,44 @@ test('an empty project is refused, and closing the panel drops what was not save
   expect($('test-result').textContent).toBe('');
 });
 
-test('the Lakera panel names the surfaces that have a connection of their own', async () => {
-  const none = { projectId: '', apiKeyMasked: '', configured: true };
-  const shared = { projectId: 'project-1', apiKeyMasked: 'abc••••xyz' };
-  const own = { ...none, projectId: 'project-own' };
-  const plain = await open({ connections: { default: shared, chat: none, poc: none } });
-  expect(plain.$('connection-own').hidden).toBe(true);
-  dom.window.close();
-  const { $ } = await open({ connections: { default: shared, chat: own, poc: own } });
-  expect($('connection-own').hidden).toBe(false);
-  expect($('connection-own').textContent).toBe('Chat và POC đang dùng kết nối riêng.');
+test('the Console chooses which POC cases use its connection, without a Guard call', async () => {
+  const own = { projectId: 'project-own', apiKeyMasked: 'sk_••••0003', configured: true };
+  const { $, document, click, calls } = await open({
+    connections: { chat: own, poc: own, consoleCases: ['TC-002'] },
+  });
+  const menu = $('lakera-menu');
+  const boxes = () => [...$('case-list').querySelectorAll('input')];
+  const picked = () => boxes().flatMap((box) => (box.checked ? box.value : []));
+  const sent = () => calls.filter((c) => c.method !== 'GET').map((c) => [c.method, c.path, c.body]);
+  menu.open = true;
+  await settle();
+  expect(picked()).toEqual(['TC-002']);
+  expect($('cases-count').textContent).toBe('1/3');
+  expect($('cases-all').indeterminate).toBe(true);
+  expect($('case-list').textContent).toContain('TC-025, 026');
+  expect($('lakera-btn').textContent).toBe('Kiểm tra kết nối');
+
+  await click(boxes()[2]);
+  expect($('lakera-btn').textContent).toBe('Lưu');
+  // Another language changes the names, not the choice that is not saved yet.
+  await click(document.querySelector('[data-lang-choice="en"]'));
+  expect(picked()).toEqual(['TC-002', 'TC-025']);
+  await click(document.querySelector('[data-lang-choice="vi"]'));
+  await click('lakera-btn');
+  expect(sent()).toEqual([['PUT', '/lakera/cases', { cases: ['TC-002', 'TC-025'] }]]);
+  expect(menu.open).toBe(false);
+  expect($('toast').textContent).toBe('Đã lưu: 2 test case POC dùng Lakera của Console');
+
+  // Closing drops what was not saved; "all" chooses and clears every case.
+  menu.open = true;
+  await settle();
+  await click('cases-all');
+  expect(picked()).toHaveLength(3);
+  menu.open = false;
+  await settle();
+  menu.open = true;
+  await settle();
+  expect(picked()).toEqual(['TC-002', 'TC-025']);
 });
 
 test('a refused save keeps the changes and shows the reason until it is closed', async () => {
@@ -222,19 +254,23 @@ test('leaving the page asks first only while something is unsaved', async () => 
   expect(leave()).toBe(true);
 });
 
-test('missing settings are links to their field, and the path does not claim to screen', async () => {
-  const { $, document, type, click } = await open({
-    config: { hasApiKey: false, projectId: '' },
-    status: { active: false, missing: ['apiKey', 'projectId'] },
+test('Chat and POC without a connection are named with a link, and the path does not claim to screen', async () => {
+  const none = { projectId: '', apiKeyMasked: '', configured: false };
+  const { $ } = await open({
+    connections: { chat: none, poc: none, consoleCases: [] },
+    status: { configured: false, active: false, missing: ['apiKey', 'projectId'] },
   });
   expect($('readiness-title').textContent).toBe('Cần hoàn tất cấu hình');
-  const links = [...$('readiness-sub').querySelectorAll('button')];
-  expect(links.map((link) => link.textContent)).toEqual(['API key', 'Project ID']);
-  await click(links[1]);
-  expect($('lakera-menu').open).toBe(true);
-  expect(document.activeElement).toBe($('f-projectId'));
+  expect($('readiness-sub').textContent).toBe('Chưa có kết nối Lakera: Chat, POC');
+  const links = [...$('readiness-sub').querySelectorAll('a')];
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(['/', '/poc']);
   expect($('flow-input').className).toContain('is-off');
   expect($('flow-input').textContent).toContain('Chưa hoạt động');
+});
+
+test('the quick check needs the connection of the Console', async () => {
+  const { $, type } = await open({ config: { hasApiKey: false, projectId: '' } });
+  expect($('readiness-title').textContent, 'Chat and POC do not need it').toBe('Guardrail đang hoạt động');
   type('screen-input', 'xin chào');
   expect($('screen-btn').disabled).toBe(true);
 });
@@ -307,7 +343,7 @@ test('Guard ON without a Lakera key warns in the menu', async () => {
   expect($('guard-mode-note').textContent).toContain('thiếu API key');
 });
 
-test('a failed connection test is shown at the connection and at the top', async () => {
+test('a failed connection test is shown at the connection, not as a fault of Chat and POC', async () => {
   const { $, click } = await open();
   $('lakera-menu').open = true;
   await click('lakera-btn');
@@ -315,9 +351,7 @@ test('a failed connection test is shown at the connection and at the top', async
   expect($('test-result').textContent).toContain('Lakera 401');
   $('lakera-menu').open = false;
   await settle();
-  await click($('readiness-sub').querySelector('button'));
-  expect($('lakera-menu').open, 'the notice opens the panel').toBe(true);
-  expect($('test-result').textContent).toBe('Lakera 401');
+  expect($('readiness-orb').className).toContain('is-ok');
 });
 
 test('a screened message leads to its entry in the log', async () => {

@@ -113,7 +113,6 @@
                   <strong data-i18n="lakera.title">Lakera của Console</strong>
                   <span id="connection-status" class="badge gray" role="status"></span>
                 </div>
-                <p id="connection-own" hidden></p>
                 <label
                   >Project ID<input
                     autocomplete="off"
@@ -142,43 +141,14 @@
                     spellcheck="false"
                     maxlength="500"
                 /></label>
-                <label
-                  ><span data-i18n="form.platformApiKey">Platform API key (cho POC, tuỳ chọn)</span
-                  ><input
-                    autocomplete="off"
-                    data-1p-ignore="true"
-                    data-bwignore="true"
-                    data-lpignore="true"
-                    data-protonpass-ignore="true"
-                    data-form-type="other"
-                    id="f-platformApiKey"
-                    type="text"
-                    class="secret-input"
-                    spellcheck="false"
-                    maxlength="500"
-                /></label>
-                <label
-                  ><span data-i18n="form.region">Vùng xử lý</span
-                  ><select id="f-baseUrl">
-                    <option value="https://api.lakera.ai">Global (api.lakera.ai)</option>
-                    <option value="custom" data-i18n="form.customOption">Khác (nhập URL)…</option>
-                  </select></label
-                >
-                <label id="custom-url-field" hidden
-                  ><span data-i18n="form.customBaseUrl">Base URL tùy chỉnh</span
-                  ><input
-                    autocomplete="off"
-                    data-1p-ignore="true"
-                    data-bwignore="true"
-                    data-lpignore="true"
-                    data-protonpass-ignore="true"
-                    data-form-type="other"
-                    id="f-baseUrlCustom"
-                    type="text"
-                    inputmode="url"
-                    placeholder="https://api.lakera.ai"
-                    spellcheck="false"
-                /></label>
+                <fieldset class="case-picker">
+                  <legend data-i18n="lakera.cases">Test case POC dùng kết nối này</legend>
+                  <label class="case-all"
+                    ><input id="cases-all" type="checkbox" /><span data-i18n="lakera.allCases">Tất cả</span
+                    ><output id="cases-count"></output
+                  ></label>
+                  <div id="case-list"></div>
+                </fieldset>
                 <div id="test-result" class="result-box"></div>
                 <button id="lakera-btn" type="submit" class="btn is-small">Kiểm tra kết nối</button>
               </form>

@@ -219,7 +219,7 @@ test('Console and POC link to the other two surfaces with icons beside the displ
   assert.ok(bar.indexOf('id="lakera-menu"') > 0 && bar.indexOf('id="lakera-menu"') < bar.indexOf('id="guard-menu"'));
   assert.match(header, /<LakeraMenu[\s\S]*?\/>\s*<GuardMenu \/>/);
   assert.match(pocApp, /\{lakeraMenu\}\s*\{guardSwitch\}/);
-  assert.equal(consoleHtml.match(/id="f-(?:apiKey|projectId|platformApiKey|baseUrl)"/g).length, 4);
+  assert.equal(consoleHtml.match(/id="f-(?:apiKey|projectId|platformApiKey|baseUrl)"/g).length, 2);
   const rail = consoleHtml.slice(consoleHtml.indexOf('<header class="rail">'), consoleHtml.indexOf('<main'));
   assert.doesNotMatch(rail, /href="\/(?:poc)?"/);
   assert.match(

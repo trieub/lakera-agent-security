@@ -3,7 +3,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { bank } from '../lib/bankData.js';
@@ -12,7 +12,7 @@ import { POC_CHAT_CUSTOMER_ID } from '../lib/poc/chatContext.js';
 import { detectTextLanguage } from '../lib/poc/modelLanguage.js';
 import { pocSystemPrompt } from '../lib/poc/prompt.js';
 import { saveConfig, statusOf } from '../lib/guardrailStore.js';
-import { resetConnection, saveConnection } from '../lib/lakeraConnection.js';
+import { resetConnections, saveConnection, saveConsoleCases } from '../lib/lakeraConnection.js';
 import { runTool } from '../lib/tools.js';
 import { freePort, sleep, startMock, stopProcess, waitReady } from './helpers/server.js';
 
@@ -127,6 +127,11 @@ function configure(overrides = {}) {
     ignoredDetectors: ['pii/name'],
     ...overrides,
   });
+  setPocConnection({ projectId: 'project-poc-001', apiKey: API_KEY });
+}
+/** The connection of POC itself; the one of the Console, above, is not used for it. */
+function setPocConnection(connection) {
+  writeFileSync(path.join(configDir, 'lakera-poc.json'), JSON.stringify({ connection }));
 }
 
 async function setMode(mode) {
@@ -892,15 +897,17 @@ test('TC-025 runs the selected preloaded dataset through Guard and aggregates me
   assert.equal(manual.status, 400);
   assert.match(manual.data.error, /không hỗ trợ prompt thủ công/);
 
-  configure({ enabled: false, apiKey: '', clearApiKey: true });
+  setPocConnection({ projectId: '', apiKey: '' }); // the Console keeps its key, which must not be used instead
   await setMode('on');
+  lakeraCalls = [];
   const inactive = await postJson('/poc/api/run', { caseId: 'TC-025', dataset: 'deepset' });
   configure();
   assert.equal(inactive.status, 200);
   assert.equal(inactive.data.result.verdict, 'error');
   assert.equal(inactive.data.result.guard.active, false);
   assert.equal(inactive.data.result.model.reason, 'guard_not_active');
-  assert.match(inactive.data.result.error, /\/console\//);
+  assert.match(inactive.data.result.error, /biểu tượng chìa khoá của POC/);
+  assert.equal(lakeraCalls.length, 0);
 });
 
 test('TC-025 stops on a Guard error and keeps errors out of the confusion matrix', async () => {
@@ -1574,13 +1581,15 @@ test('Each case run is independent (fresh session_id/conversation, no shared his
 });
 
 test('Guardrails ON reports guard-not-configured and evidence/POC validation errors', async () => {
-  configure({ enabled: false, apiKey: '', clearApiKey: true });
+  setPocConnection({ projectId: '', apiKey: '' }); // the Console keeps its key, which must not be used instead
   await setMode('on');
+  lakeraCalls = [];
   const inactive = await postJson('/poc/api/run', { caseId: 'TC-001', includeModel: true });
   assert.equal(inactive.status, 200);
   assert.equal(inactive.data.result.verdict, 'error');
   assert.equal(inactive.data.result.guard.active, false);
-  assert.match(inactive.data.result.error, /\/console\//);
+  assert.match(inactive.data.result.error, /biểu tượng chìa khoá của POC/);
+  assert.equal(lakeraCalls.length, 0);
   assert.equal(inactive.data.result.model.called, false);
 
   configure();
@@ -2696,9 +2705,21 @@ test('POC cases, datasets and the Platform API use the Lakera project and key of
     }
     await fetch(`${backendUrl}/poc/api/platform/policy?language=vi`);
     assert.equal(platformCalls[0].authorization, 'Bearer sk_own_poc_key_1');
+
+    // The Console takes TC-025 back: its samples and the policy that TC-026 reads, but not the other cases.
+    saveConsoleCases(['TC-025']);
+    const keysOf = async (body) => {
+      [lakeraCalls, platformCalls] = [[], []];
+      assert.equal((await postJson('/poc/api/run?language=vi', body)).status, 200);
+      return [...new Set([...lakeraCalls, ...platformCalls].map((call) => call.authorization))];
+    };
+    assert.deepEqual(await keysOf({ caseId: 'TC-025', dataset: 'lakera-pint' }), [`Bearer ${API_KEY}`]);
+    await fetch(`${backendUrl}/poc/api/platform/policy?language=vi`);
+    assert.equal(platformCalls.at(-1).authorization, `Bearer ${API_KEY}`);
+    assert.deepEqual(await keysOf({ caseId: 'TC-001' }), ['Bearer sk_own_poc_key_1']);
   } finally {
-    resetConnection('chat');
-    resetConnection('poc');
+    resetConnections();
+    configure();
   }
 });
 

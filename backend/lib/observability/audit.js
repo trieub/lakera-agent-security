@@ -280,19 +280,29 @@ export function auditConfigChange({ saved, active = false, sourceIp = null } = {
   });
 }
 
-/** Chat or POC got a Lakera project or key of its own, or uses the Console's again. Never the key itself. */
-export function auditLakeraConnectionChange({ surface, ownProject, ownKey, updatedBy = null, sourceIp = null }) {
-  const own = ownProject || ownKey;
+/** Chat or POC got another Lakera project or key. Never their values. */
+export function auditLakeraConnectionChange({ surface, updatedBy = null, sourceIp = null }) {
   return emitSiemEvent({
     action: 'lakera_connection_updated',
     category: ['configuration'],
     outcome: 'success',
     severity: 4,
-    message: `Kết nối Lakera của ${surface === 'poc' ? 'POC' : 'Chat'}: ${own ? 'dùng riêng' : 'theo Console'}`,
+    message: `Đổi kết nối Lakera của ${surface === 'poc' ? 'POC' : 'Chat'}`,
     sourceIp,
-    fields: {
-      configuration: { surface, own_lakera_project: ownProject, own_lakera_key: ownKey, updated_by: updatedBy },
-    },
+    fields: { configuration: { surface, updated_by: updatedBy } },
+  });
+}
+
+/** The Console chose which POC cases use its own Lakera connection. */
+export function auditConsoleCasesChange({ cases, updatedBy = null, sourceIp = null }) {
+  return emitSiemEvent({
+    action: 'lakera_connection_updated',
+    category: ['configuration'],
+    outcome: 'success',
+    severity: 4,
+    message: `POC case dùng kết nối Lakera của Console: ${cases.join(', ') || 'không có'}`,
+    sourceIp,
+    fields: { configuration: { surface: 'poc', console_lakera_cases: cases, updated_by: updatedBy } },
   });
 }
 

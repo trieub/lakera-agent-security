@@ -17,16 +17,6 @@ import { fileURLToPath } from 'node:url';
 import { auditGuardrailDecision } from './observability/audit.js';
 import { uiText } from './uiText.js';
 
-export const BASE_URL_PRESETS = [
-  { id: 'global', label: 'Global — api.lakera.ai', url: 'https://api.lakera.ai' },
-  { id: 'eu', label: 'EU — eu.api.lakera.ai', url: 'https://eu.api.lakera.ai' },
-  { id: 'us', label: 'US — us.api.lakera.ai', url: 'https://us.api.lakera.ai' },
-  {
-    id: 'ap-southeast-1',
-    label: 'AP Southeast — ap-southeast-1.api.lakera.ai',
-    url: 'https://ap-southeast-1.api.lakera.ai',
-  },
-];
 const DEFAULT_BASE_URL = 'https://api.lakera.ai';
 export const MODES = ['enforce', 'monitor'];
 /** What a chat may choose for one turn or upload: Guard OFF, or Guard ON in one of the modes. */
@@ -227,7 +217,7 @@ export function isActive(config = loadConfig()) {
   return Boolean(config.enabled && isConfigured(config));
 }
 
-/** The Console settings with the choice of one chat applied. Key, fail mode, stages and detectors stay the Console's. */
+/** The Console settings with the choice of one chat applied. Connection, fail mode, stages and detectors stay as they are. */
 export function withGuardChoice(config, choice) {
   if (choice === 'off') return { ...config, enabled: false };
   return MODES.includes(choice) ? { ...config, enabled: true, mode: choice } : config;
@@ -250,8 +240,6 @@ export function publicConfig(config = loadConfig()) {
     timeoutMs: c.timeoutMs,
     breakdown: c.breakdown !== false,
     ignoredDetectors: Array.isArray(c.ignoredDetectors) ? c.ignoredDetectors : [],
-    configured: isConfigured(c),
-    active: isActive(c),
     updatedAt: c.updatedAt || null,
     updatedBy: c.updatedBy || null,
   };
@@ -433,15 +421,6 @@ export function saveConfig(patch, meta = {}) {
     next.platformApiKey = '';
   }
 
-  if (next.enabled && !isConfigured(next)) {
-    throw new GuardrailConfigError(
-      uiText(
-        language,
-        'Cần cung cấp đầy đủ API key và Project ID của Lakera SaaS để bật guardrail.',
-        'Provide both a Lakera SaaS API key and Project ID to enable the guardrail.'
-      )
-    );
-  }
   next.baseUrl = normalizeBaseUrl(next.baseUrl, language);
   next.updatedAt = new Date().toISOString();
   next.updatedBy = typeof meta.updatedBy === 'string' ? meta.updatedBy.slice(0, 80) : 'console';

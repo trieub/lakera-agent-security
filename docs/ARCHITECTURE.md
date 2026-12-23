@@ -59,7 +59,7 @@ RAG, Langfuse and Elasticsearch/Kibana are optional in Compose. Without RAG the 
 | `chat/` | System prompt, scope guard, model and tool loop, conversation store |
 | `ai/` | LiteLLM and MCP clients, bounded stream reader, signed tokens, recent calls |
 | `guardrail.js`, `guardrailRuntime.js`, `guardrailStore.js` | Lakera client, policy decision, saved configuration and event log |
-| `lakeraConnection.js` | Lakera project and key of Chat and of POC |
+| `lakeraConnection.js` | Lakera project and key of Chat, of POC, and of the POC cases chosen in the Console |
 | `rag/` | Extraction, injection scanner, chunking, vector store, service and client |
 | `observability/` | Trace context, audit events, SIEM queue, Langfuse spans, trace masking, status probes |
 | `poc/`, `pocServer.js` | Case catalog, runner, run traces, datasets, latency, Lakera Platform API |
@@ -112,7 +112,7 @@ The backend checks the owner and passes the file to the RAG service. The service
 
 ### POC run
 
-With Guard ON, a case runs through the same screening and decision logic as chat, using the Console settings and the [Lakera project of POC](adr/0021-lakera-project-per-surface.md) if it has one. With Guard OFF, the same gateway call and tools run without any Lakera screening, which gives an unprotected baseline to compare with. The run follows Guard ON/OFF and Enforce or Monitor of the Console unless POC has its own value, which is server-wide and survives a restart of the backend.
+With Guard ON, a case runs through the same screening and decision logic as chat, using the Console settings and the [Lakera project of POC](adr/0021-lakera-project-per-surface.md), or that of the Console for the cases chosen there. With Guard OFF, the same gateway call and tools run without any Lakera screening, which gives an unprotected baseline to compare with. The run follows Guard ON/OFF and Enforce or Monitor of the Console unless POC has its own value, which is server-wide and survives a restart of the backend.
 
 Each run opens one trace. Guard checks, model calls, tools and document steps are spans under it in Langfuse, and the matching audit events carry the same trace ID. The result links to both systems. See [POC workbench](POC.md).
 

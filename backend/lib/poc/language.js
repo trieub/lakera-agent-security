@@ -44,7 +44,7 @@ const MESSAGES = {
     orgDatasetInvalid: 'Dữ liệu tổ chức phải có ít nhất một mẫu văn bản hợp lệ.',
     orgDatasetTooLarge: (max) => `Dữ liệu tổ chức vượt giới hạn ${max} mẫu.`,
     platformConfigMissing:
-      'Chưa có API key / Project ID của Lakera. Cấu hình tại Guardrail Console (/console/) trước khi đối chiếu Platform API.',
+      'Chưa có API key hoặc Project ID của Lakera. Hãy nhập ở biểu tượng chìa khoá trước khi đối chiếu Platform API.',
     platformUnavailable: (message) => `Không gọi được Platform API: ${message}`,
     datasetUnsupported: 'Chỉ test case đánh giá bộ dữ liệu mới hỗ trợ tham số dataset.',
     datasetManualUnsupported: 'Test case đánh giá bộ dữ liệu không hỗ trợ prompt thủ công.',
@@ -57,7 +57,8 @@ const MESSAGES = {
       'Chế độ Baseline dùng Default Policy của Lakera nên đổi policy không ảnh hưởng. Hãy chạy TC-025 theo policy trước.',
     recheckGuardOff: 'Chạy lại mẫu cần Guard ON.',
     serverError: 'Lỗi máy chủ POC',
-    guardInactive: 'Lakera Guard chưa có API key hoặc Project ID. Hãy điền trong Guardrail Console (/console/).',
+    guardInactive:
+      'Lakera Guard chưa có API key hoặc Project ID. Hãy nhập ở biểu tượng chìa khoá của POC, hoặc của Console nếu test case dùng kết nối đó.',
     guardFailed: ({ error }) => error,
     modelTimeout: (timeoutMs) => `POC model timeout sau ${timeoutMs}ms.`,
     modelFailed: ({ message }) => message,
@@ -91,7 +92,7 @@ const MESSAGES = {
     orgDatasetInvalid: 'Organization data must contain at least one valid text sample.',
     orgDatasetTooLarge: (max) => `Organization data exceeds the ${max}-sample limit.`,
     platformConfigMissing:
-      'Lakera API key / Project ID is missing. Configure it in the Guardrail Console (/console/) before comparing the Platform API.',
+      'The Lakera API key or Project ID is missing. Enter it behind the key icon before comparing the Platform API.',
     platformUnavailable: (message) => `Platform API request failed: ${message}`,
     datasetUnsupported: 'Only dataset-evaluation test cases accept a dataset parameter.',
     datasetManualUnsupported: 'Dataset-evaluation test cases do not support manual prompts.',
@@ -105,7 +106,8 @@ const MESSAGES = {
       "Baseline uses Lakera's Default Policy, so a policy change has no effect on it. Run TC-025 with your policy first.",
     recheckGuardOff: 'Checking samples again needs Guard ON.',
     serverError: 'POC server error',
-    guardInactive: 'Lakera Guard has no API key or Project ID. Add them in the Guardrail Console (/console/).',
+    guardInactive:
+      'Lakera Guard has no API key or Project ID. Enter them behind the key icon of POC, or of the Console if the case uses that connection.',
     guardFailed: ({ configError, httpStatus }) => {
       if (configError) return 'Lakera Guard is not configured correctly (API key, Project ID or base URL).';
       if (httpStatus === 429)
