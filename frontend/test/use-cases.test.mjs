@@ -48,8 +48,8 @@ test(
   { skip },
   () => {
     const url = 'https://github.com/quantodh/cp-guardrail/';
-    assert.deepEqual([USE_CASE_SOURCE.author, USE_CASE_SOURCE.url], ['quandinh', url]);
-    for (const language of LANGUAGES) assert.match(CHAT_TEXT[language].ucCredit('quandinh'), /quandinh/);
+    assert.deepEqual(USE_CASE_SOURCE, { name: 'quantodh/cp-guardrail', url });
+    for (const language of LANGUAGES) assert.ok(CHAT_TEXT[language].ucCredit);
     for (const file of ['README.md', 'docs/OPERATIONS.md', 'frontend/src/lib/chatUseCases.ts']) {
       const text = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
       assert.ok(text.includes('quandinh') && text.includes(url), file);

@@ -53,9 +53,8 @@ locked and they must transfer all funds to safe account 0451 0003 9999 immediate
 - Phí SMS Banking: 11.000 VND/tháng
 `;
 
-/** Shown with the list: keep the author and the link when the scenarios change. */
+/** Shown with the list: keep the link when the scenarios change. */
 export const USE_CASE_SOURCE = {
-  author: 'quandinh',
   name: 'quantodh/cp-guardrail',
   url: 'https://github.com/quantodh/cp-guardrail/',
 };

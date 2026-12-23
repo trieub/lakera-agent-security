@@ -119,7 +119,7 @@ test('the Demo setting is off by default, shows UC1 to UC7 when on, and is remem
   const badges = [...container.querySelectorAll('.uc-badge')].map((b) => b.textContent);
   expect(badges).toEqual(['UC1', 'UC2', 'UC3', 'UC4', 'UC5', 'UC6', 'UC7']);
   const credit = container.querySelector('.uc-credit');
-  expect(credit.textContent).toContain('quandinh');
+  expect(credit.textContent).toBe('Chuyển thể từ dự án gốc quantodh/cp-guardrail');
   expect(credit.querySelector('a').getAttribute('href')).toBe('https://github.com/quantodh/cp-guardrail/');
   expect(credit.querySelector('a').getAttribute('rel')).toBe('noopener noreferrer');
   expect(container.querySelector('.uc-note')).toBeNull();

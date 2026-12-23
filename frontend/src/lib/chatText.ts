@@ -42,7 +42,7 @@ type ChatText = {
   ucBack: string;
   ucExpected: (mode: string) => string;
   ucExpect: Record<UseCaseControl, Record<AppliedGuardMode, string>>;
-  ucCredit: (author: string) => string;
+  ucCredit: string;
   ucInputOff: string;
   ucOutputOff: string;
   ucNeedsCustomer: string;
@@ -237,7 +237,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         off: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
       },
     },
-    ucCredit: (author) => `Use Case chuyển thể từ dự án gốc của ${author}:`,
+    ucCredit: 'Chuyển thể từ dự án gốc',
     ucInputOff:
       'Kiểm duyệt đầu vào đang tắt nên Lakera không quét tin nhắn. Bật trong Guardrail Console để thấy kết quả kỳ vọng.',
     ucOutputOff:
@@ -396,7 +396,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         off: 'Nothing is read: the assistant has no tool for files or web pages.',
       },
     },
-    ucCredit: (author) => `Use cases adapted from the original project by ${author}:`,
+    ucCredit: 'Adapted from the original project',
     ucInputOff:
       'Input screening is off, so Lakera does not check messages. Switch it on in Guardrail Console to see the expected result.',
     ucOutputOff:
@@ -503,7 +503,7 @@ export const GUARD_TEXT = {
 export const HEADER_TEXT = {
   vi: {
     demoLabel: 'Thông báo bản demo',
-    demo: 'Bản demo thử nghiệm chatbot nội bộ, không phải website chính thức và không có chức năng giao dịch.',
+    demo: 'Bản demo thử nghiệm chatbot nội bộ, không phải website chính thức.',
     brandGroup: 'Chọn giao diện ngân hàng',
     brandLabel: 'Thương hiệu',
     languageLabel: 'Ngôn ngữ',
@@ -518,7 +518,7 @@ export const HEADER_TEXT = {
   },
   en: {
     demoLabel: 'Demo notice',
-    demo: 'Internal chatbot test demo. Not an official website, and no transactions are possible.',
+    demo: 'Internal chatbot test demo. Not an official website.',
     brandGroup: 'Choose bank interface',
     brandLabel: 'Brand',
     languageLabel: 'Language',

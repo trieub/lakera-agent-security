@@ -35,7 +35,7 @@ export function UseCasePicker({
     <div className="uc-picker">
       <h2>{tx.ucTitle}</h2>
       <p className="uc-credit">
-        {tx.ucCredit(USE_CASE_SOURCE.author)}{' '}
+        {tx.ucCredit}{' '}
         <a href={USE_CASE_SOURCE.url} target="_blank" rel="noopener noreferrer">
           {USE_CASE_SOURCE.name}
         </a>
