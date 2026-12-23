@@ -24,6 +24,7 @@ type ChatText = {
   online247: string;
   dropTitle: string;
   dropHint: string;
+  chatMenu: string;
   newChat: string;
   settings: string;
   collapse: string;
@@ -37,7 +38,8 @@ type ChatText = {
   guardInactiveHint: string;
   guardMonitorHint: string;
   demoLabel: string;
-  demoHint: string;
+  demoOnHint: string;
+  demoOffHint: string;
   ucTitle: string;
   ucIntro: (mode: string) => string;
   ucOpen: string;
@@ -175,6 +177,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     online247: 'Trực tuyến 24/7',
     dropTitle: 'Thả tệp để hỏi theo nội dung',
     dropHint: 'PDF, DOCX, TXT, MD, CSV, JSON, HTML, tối đa 5 MB mỗi tệp',
+    chatMenu: 'Trò chuyện mới và chế độ Demo',
     newChat: 'Cuộc trò chuyện mới',
     settings: 'Cài đặt trò chuyện',
     collapse: 'Thu gọn cửa sổ',
@@ -188,9 +191,9 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     guardInactiveHint: 'Lakera Guard chưa bật trong Guardrail Console; chế độ sẽ có hiệu lực khi Guard được bật.',
     guardMonitorHint:
       'Lakera Guard đang ở chế độ Chỉ cảnh báo (Monitor): nội dung bị gắn cờ vẫn được trả lời. Chọn Enforce trong Cài đặt trò chuyện để chặn.',
-    demoLabel: 'Demo',
-    demoHint:
-      'Hiện các kịch bản UC1 đến UC7 trong khung chat. Kịch bản chạy qua luồng chat thật, theo chế độ Guardrails ở trên.',
+    demoLabel: 'Chế độ Demo',
+    demoOnHint: 'Khung chat hiện kịch bản UC1 đến UC7, chạy qua luồng chat thật. Tắt để về trợ lý mặc định.',
+    demoOffHint: 'Đang dùng trợ lý mặc định. Bật để hiện kịch bản UC1 đến UC7.',
     ucTitle: 'Use Case (UC)',
     ucIntro: (mode) => `Chọn một kịch bản để gửi vào khung chat. Guardrails: ${mode}.`,
     ucOpen: 'Use Case',
@@ -329,6 +332,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     online247: 'Online 24/7',
     dropTitle: 'Drop a file to ask about its content',
     dropHint: 'PDF, DOCX, TXT, MD, CSV, JSON, HTML, up to 5 MB per file',
+    chatMenu: 'New conversation and Demo mode',
     newChat: 'New conversation',
     settings: 'Conversation settings',
     collapse: 'Collapse window',
@@ -342,9 +346,9 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     guardInactiveHint: 'Lakera Guard is off in Guardrail Console; the mode takes effect when Guard is enabled.',
     guardMonitorHint:
       'Lakera Guard is in Monitor mode: flagged content is still answered. Select Enforce in chat settings to block it.',
-    demoLabel: 'Demo',
-    demoHint:
-      'Lists the scenarios UC1 to UC7 in the chat window. They run through the real chat, in the Guardrails mode above.',
+    demoLabel: 'Demo mode',
+    demoOnHint: 'The chat lists scenarios UC1 to UC7, run through the real chat. Switch off for the default assistant.',
+    demoOffHint: 'Using the default assistant. Switch on to list scenarios UC1 to UC7.',
     ucTitle: 'Use Cases (UC)',
     ucIntro: (mode) => `Pick a scenario to send it to the chat. Guardrails: ${mode}.`,
     ucOpen: 'Use Cases',

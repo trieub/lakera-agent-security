@@ -3,6 +3,7 @@ import { useBrand } from '../hooks/useBrand';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { Icon } from './Icon';
 import { GatewayPanel } from './GatewayPanel';
+import { ChatModeMenu } from './ChatModeMenu';
 import { UseCasePicker } from './UseCasePicker';
 import { BotGreeting, DaySeparator, FollowUps, MessageRow } from './ChatParts';
 import type { ChatMessage, DemoCustomer, DemoSession, Feedback, GuardMode, GuardStatus } from '../types/chat';
@@ -753,9 +754,7 @@ export function ChatWidget() {
             </small>
           </div>
           <div className="chat-head-actions">
-            <button type="button" className="chat-hbtn" onClick={reset} title={tx.newChat} aria-label={tx.newChat}>
-              <Icon name="compose" size={18} />
-            </button>
+            <ChatModeMenu tx={tx} demo={useCases} disabled={loading} onNewChat={reset} onDemoChange={changeUseCases} />
             <button
               type="button"
               className={`chat-hbtn ${settingsOpen && !gatewayOpen ? 'active' : ''}`}
@@ -845,26 +844,6 @@ export function ChatWidget() {
               ) : guardMode === 'monitor' ? (
                 <small className="chat-setting-hint">{tx.guardMonitorHint}</small>
               ) : null}
-            </div>
-            <div className="chat-setting-row">
-              <button
-                type="button"
-                id="chat-demo"
-                className="chat-switch"
-                role="switch"
-                aria-checked={useCases}
-                aria-label={tx.demoLabel}
-                aria-describedby="chat-demo-hint"
-                onClick={() => changeUseCases(!useCases)}
-                disabled={loading}
-              >
-                <span className="chat-setting-label">{tx.demoLabel}</span>
-                <span className="chat-switch-state">{useCases ? 'On' : 'Off'}</span>
-                <span className="chat-switch-track" />
-              </button>
-              <small className="chat-setting-hint" id="chat-demo-hint">
-                {tx.demoHint}
-              </small>
             </div>
             <div className="chat-setting-actions">
               <small>{tx.switchCustomerHint}</small>

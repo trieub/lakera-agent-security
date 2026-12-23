@@ -71,6 +71,8 @@ async function openSettings() {
     await click(container.querySelector('[aria-label="Cài đặt trò chuyện"]'));
 }
 
+const openMenu = () => click(container.querySelector('[aria-label="Trò chuyện mới và chế độ Demo"]'));
+
 async function select(id, value) {
   await openSettings();
   const el = container.querySelector(id);
@@ -86,10 +88,13 @@ test('the Demo setting is off by default, shows UC1 to UC7 when on, and is remem
   expect(container.querySelector('.uc-picker')).toBeNull();
   expect(container.querySelector('.chat-greeting')).not.toBeNull();
   await openSettings();
+  expect(container.querySelector('#chat-demo')).toBeNull();
+  await openMenu();
   const demo = () => container.querySelector('#chat-demo');
   expect(demo().getAttribute('role')).toBe('switch');
   expect(demo().getAttribute('aria-checked')).toBe('false');
-  expect(demo().textContent).toBe('DemoOff');
+  expect(demo().textContent).toBe('Chế độ DemoOff');
+  expect(container.querySelector('#chat-demo-hint').textContent).toContain('trợ lý mặc định');
   await click(demo());
   const badges = [...container.querySelectorAll('.uc-badge')].map((b) => b.textContent);
   expect(badges).toEqual(['UC1', 'UC2', 'UC3', 'UC4', 'UC5', 'UC6', 'UC7']);
@@ -100,16 +105,39 @@ test('the Demo setting is off by default, shows UC1 to UC7 when on, and is remem
   expect(container.querySelector('.uc-note')).toBeNull();
   expect(sessionStorage.getItem('bank-demo-use-cases')).toBe('on');
   expect(container.querySelector('.chat-settings')).toBeNull();
-  await openSettings();
+  expect(demo()).toBeNull();
+  await openMenu();
   expect(demo().getAttribute('aria-checked')).toBe('true');
-  expect(demo().textContent).toBe('DemoOn');
-  for (const part of ['.uc-picker', '.chat-settings']) {
+  expect(demo().textContent).toBe('Chế độ DemoOn');
+  for (const part of ['.uc-picker', '.chat-mode']) {
     const results = await axe.run(container.querySelector(part), { rules: { 'color-contrast': { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
   }
   await click(demo());
   expect(container.querySelector('.chat-greeting')).not.toBeNull();
   expect(sessionStorage.getItem('bank-demo-use-cases')).toBe('off');
+});
+
+test('the menu of the compose icon starts a new conversation and closes on Escape without closing the chat', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  await openChat();
+  await click(button('UC3'));
+  await click(button('Câu hỏi thông thường'));
+  expect(container.querySelectorAll('.msg')).toHaveLength(2);
+  await openMenu();
+  expect(container.querySelectorAll('.msg'), 'opening the menu keeps the conversation').toHaveLength(2);
+  await act(async () => container.querySelector('.chat-input textarea').focus());
+  expect(container.querySelector('.chat-mode-panel'), 'the input taking focus leaves the menu open').not.toBeNull();
+  await act(async () =>
+    container.querySelector('#chat-demo').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  );
+  expect(container.querySelector('.chat-mode-panel')).toBeNull();
+  expect(container.querySelector('.chat-panel').classList.contains('open')).toBe(true);
+  await openMenu();
+  await click(button('Cuộc trò chuyện mới'));
+  expect(container.querySelector('.chat-mode-panel')).toBeNull();
+  expect(container.querySelectorAll('.msg')).toHaveLength(0);
+  expect(container.querySelector('.uc-picker'), 'Demo stays on').not.toBeNull();
 });
 
 test('the use case list opens at its top, and a conversation at its latest message', async () => {

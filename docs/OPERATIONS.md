@@ -92,7 +92,7 @@ The model then appears in the chat and in `/poc`.
 
 ### Show the use cases in Chat
 
-In the assistant, open the settings and switch **Demo** on. The chat window then lists UC1 to UC7. Pick a scenario to send it; **Use Case** below the input brings the list back. The setting applies to the current browser tab.
+In the assistant, open the compose icon (new conversation) and switch **Demo mode** on. The chat window then lists UC1 to UC7. Switch it off to return to the default assistant. Pick a scenario to send it; **Use Case** below the input brings the list back. The setting applies to the current browser tab.
 
 Scenarios are ordinary chat messages and uploads: they use the selected customer, model and Enforce/Monitor mode, and they count towards the Lakera quota. The answer shows the **expected** result. The guard notice above it shows what really happened, and the two can differ, because it depends on the policy of your Lakera project.
 
