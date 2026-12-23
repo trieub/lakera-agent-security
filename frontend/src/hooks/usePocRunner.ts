@@ -19,7 +19,7 @@ type Options = {
   model: string;
   /** Per-case run overrides; omitted fields fall back to the live config/built-in probe. */
   runOptionsFor?: (testCase: PocCase) => PocRunOverrides;
-  onResult: (result: PocResult) => void;
+  onResult: (result: PocResult, sessionId?: string) => void;
   /** The server mode is global: another client may have switched it since the page loaded. */
   onModeChange: (mode: PocMode) => void;
   notify: (message: string) => void;
@@ -51,7 +51,7 @@ export function usePocRunner({ mode, model, runOptionsFor, onResult, onModeChang
       const effectiveSignal = signal || own?.signal;
       setBusyIds((prev) => new Set(prev).add(testCase.id));
       try {
-        const { result } = await runPocCase(testCase, {
+        const { result, sessionId } = await runPocCase(testCase, {
           model,
           ...runOptionsFor?.(testCase),
           signal: effectiveSignal,
@@ -93,7 +93,7 @@ export function usePocRunner({ mode, model, runOptionsFor, onResult, onModeChang
             }
           },
         });
-        onResult(result);
+        onResult(result, sessionId);
         if (result.mode !== mode) onModeChange(result.mode);
         return true;
       } catch (err) {

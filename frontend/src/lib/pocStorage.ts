@@ -157,6 +157,15 @@ export const withResult = (results: PocResultMap, result: PocResult): PocResultM
   [result.caseId]: { ...results[result.caseId], [result.mode]: result },
 });
 
+/**
+ * Adds a run to the session it belongs to. After a backend restart the page may not know the new session yet: the older
+ * results are dropped with the new one in place, instead of everything at the next check.
+ */
+export const withSessionResult = (session: PocSession, result: PocResult, sessionId?: string): PocSession => {
+  const current = !sessionId || session.epoch === sessionId ? session : emptySession(sessionId);
+  return { ...current, results: withResult(current.results, result) };
+};
+
 export function serializeSession(session: PocSession): string {
   return JSON.stringify(session);
 }

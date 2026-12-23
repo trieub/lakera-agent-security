@@ -146,7 +146,7 @@ async function runCase({ req, language, signal }) {
   console.log(
     `[poc] ${testCase.id} lang=${language} mode=${result.mode} guardMode=${result.guard.mode || 'off'} prompt=${result.manualPrompt ? 'manual' : 'preset'} outcome=${result.outcome} verdict=${result.verdict} (${result.durationMs}ms)`
   );
-  return { result, caseId: testCase.id, mode: result.mode };
+  return { result, caseId: testCase.id, mode: result.mode, sessionId: getPocSessionId() };
 }
 
 async function runCaseStream({ req, res, language, signal }) {
@@ -170,7 +170,7 @@ async function runCaseStream({ req, res, language, signal }) {
   try {
     const result = await runPocCase({ ...run, signal, onProgress: write });
     if (signal.aborted) return undefined;
-    write({ type: 'complete', caseId: testCase.id, mode: result.mode, result });
+    write({ type: 'complete', caseId: testCase.id, mode: result.mode, sessionId: getPocSessionId(), result });
   } catch (err) {
     if (signal.aborted) return undefined;
     if (!res.writableEnded) {

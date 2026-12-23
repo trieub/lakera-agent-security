@@ -2587,6 +2587,7 @@ test('TC-025 NDJSON stream emits progress samples and fail-fast result', async (
   assert.equal(progress.at(-1).metrics.total, 12);
   const complete = streamed.events.at(-1);
   assert.equal(complete.type, 'complete');
+  assert.match(complete.sessionId, /^poc-/, 'the page learns the session of the run');
   assert.equal(complete.result.steps[0].metrics.total, 12);
   assert.equal(complete.result.steps[0].metrics.fpr, 0);
 

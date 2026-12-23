@@ -138,6 +138,9 @@ export const setThinkLevel = (thinkLevel: PocThinkLevel, language: PocLanguage) 
     body: JSON.stringify({ thinkLevel }),
   });
 
+/** `sessionId` is the POC session of the backend when the run ended. */
+type PocRunAnswer = { result: PocResult; sessionId?: string };
+
 // Uses the language of the displayed case, so the prompt on screen is the prompt that is sent.
 export const runPocCase = (
   { id, language }: PocCase,
@@ -169,7 +172,7 @@ export const runPocCase = (
   });
   const url = `/poc/api/run?${query(language)}`;
   if (!onProgress) {
-    return request<{ result: PocResult }>('/run', language, { method: 'POST', body, signal }).then((data) => data);
+    return request<PocRunAnswer>('/run', language, { method: 'POST', body, signal });
   }
   return (async () => {
     const res = await fetch(url, {
@@ -184,18 +187,18 @@ export const runPocCase = (
     });
     const contentType = res.headers.get('content-type') || '';
     if (!res.ok || !contentType.includes('application/x-ndjson') || !res.body) {
-      const data = (await res.json().catch(() => ({}))) as { error?: string; result?: PocResult };
+      const data = (await res.json().catch(() => ({}))) as { error?: string } & Partial<PocRunAnswer>;
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      if (data.result) return { result: data.result };
+      if (data.result) return { result: data.result, sessionId: data.sessionId };
       throw new Error('Phản hồi POC không hợp lệ.');
     }
-    let finalResult: PocResult | null = null;
+    let answer: PocRunAnswer | null = null;
     await readNdjson<PocRunProgressEvent>(res.body, (event) => {
-      if (event.type === 'complete') finalResult = event.result;
+      if (event.type === 'complete') answer = { result: event.result, sessionId: event.sessionId };
       else if (event.type === 'error') throw new Error(event.error || 'Lỗi máy chủ POC');
       else onProgress(event);
     });
-    if (!finalResult) throw new Error('Stream POC kết thúc mà không có kết quả cuối.');
-    return { result: finalResult };
+    if (!answer) throw new Error('Stream POC kết thúc mà không có kết quả cuối.');
+    return answer as PocRunAnswer;
   })();
 };

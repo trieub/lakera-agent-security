@@ -75,6 +75,7 @@ These change what an existing installation does if nothing was saved in the Cons
   - Changes to the Lakera policy are audited as `lakera_policy_updated`. The log showed them as an allowed chat message, even when they failed.
   - Samples imported through the API with a numeric or boolean label (`1`, `true`) count as attacks. They were read as harmless.
   - History no longer changes with the interface language.
+  - Results of runs after a backend restart stay. The page noticed the restart later and removed them with the old ones. It now also reloads the settings the restart changed.
   - A tool result is screened with its own call only.
   - Switching a case between Enforce and Monitor no longer moves the page.
 - **Monitoring**

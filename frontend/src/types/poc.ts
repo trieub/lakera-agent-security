@@ -506,7 +506,7 @@ export type PocRunProgressEvent =
       dataset: PocLatencyDataset;
       sample: PocLatencySample | null;
     }
-  | { type: 'complete'; caseId?: string; mode?: PocMode; result: PocResult }
+  | { type: 'complete'; caseId?: string; mode?: PocMode; sessionId?: string; result: PocResult }
   | { type: 'error'; error: string; status?: number };
 
 type PocPlatformPolicy = {

@@ -281,8 +281,8 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const systemPrompt = runtime?.systemPrompt ?? true;
   const thinkLevel = runtime?.thinkLevel;
   const handleResult = useCallback(
-    (result: PocResult) => {
-      recordResult(result);
+    (result: PocResult, sessionId?: string) => {
+      recordResult(result, sessionId);
       learnLlm(result.model.called, result.model.ok);
       // Another page (the Console, a second tab) may have switched it since this page loaded.
       if (result.systemPrompt !== undefined && result.systemPrompt !== systemPrompt) {
@@ -399,7 +399,10 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
       if (document.hidden) return;
       void fetchPocSession(prefs.language)
         .then(({ sessionId }) => {
-          if (active && sessionId) syncSessionEpoch(sessionId);
+          if (!active || !sessionId) return;
+          syncSessionEpoch(sessionId);
+          // The restart or reset also changed the settings on this page.
+          if (serverSessionId && sessionId !== serverSessionId) reload();
         })
         .catch(() => {});
     };
@@ -413,7 +416,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
       window.removeEventListener('focus', checkSession);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [prefs.language, syncSessionEpoch]);
+  }, [prefs.language, reload, serverSessionId, syncSessionEpoch]);
 
   const selectCase = useCallback(
     (caseId: string) => {

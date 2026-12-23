@@ -656,6 +656,25 @@ test('POC keeps settings persistently and results only within the backend sessio
   }
 });
 
+test('a run after a backend restart starts the new session and is not removed by the next check', { skip }, () => {
+  const old = {
+    epoch: 'poc-old',
+    results: { 'TC-001': { on: makeResult('TC-001', 'pass') } },
+    manual: { 'TC-041': { status: 'pass', note: '' } },
+    docUploads: { 'TC-004': { id: 'poc-0123456789abcdef', filename: 'a.pdf', size: 1 } },
+  };
+  const run = makeResult('TC-002', 'fail');
+  const next = storage.withSessionResult(old, run, 'poc-new');
+  assert.equal(next.epoch, 'poc-new');
+  assert.deepEqual(Object.keys(next.results), ['TC-002']);
+  assert.deepEqual([next.manual, next.docUploads], [{}, {}]);
+  for (const sessionId of ['poc-old', undefined]) {
+    const same = storage.withSessionResult(old, run, sessionId);
+    assert.deepEqual(Object.keys(same.results), ['TC-001', 'TC-002']);
+    assert.deepEqual([same.epoch, same.manual, same.docUploads], ['poc-old', old.manual, old.docUploads]);
+  }
+});
+
 test('POC history is one list for both languages: a run in either language replaces the previous one', { skip }, () => {
   const viRun = makeResult('TC-001', 'fail', { language: 'vi', payload: 'Câu hỏi' });
   const enRun = makeResult('TC-001', 'pass', { language: 'en', payload: 'Question' });

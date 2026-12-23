@@ -11,7 +11,7 @@ import {
   POC_STORAGE_KEY,
   serializeSession,
   serializeSettings,
-  withResult,
+  withSessionResult,
   type PocPrefs,
   type PocSession,
   type PocSettings,
@@ -140,8 +140,8 @@ export function usePocStorage() {
     setSession((prev) => (prev.epoch === epoch ? prev : emptySession(epoch)));
   }, []);
 
-  const recordResult = useCallback((result: PocResult) => {
-    setSession((prev) => ({ ...prev, results: withResult(prev.results, result) }));
+  const recordResult = useCallback((result: PocResult, sessionId?: string) => {
+    setSession((prev) => withSessionResult(prev, result, sessionId));
   }, []);
 
   const updateManual = useCallback((caseId: string, patch: Partial<PocManualEntry>) => {
