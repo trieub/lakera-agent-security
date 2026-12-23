@@ -19,7 +19,7 @@ Export before you leave. Results live in the browser tab and disappear when you 
 
 | Mode | What runs |
 |---|---|
-| Guard ON | Input, tool results and, if enabled in the Console, output are screened by Lakera. A blocked input never reaches the model. Enforce or Monitor comes from the case if it has its own, else from POC, else from the Console. The case list marks cases with their own mode. This works even while the Console is on Guard OFF |
+| Guard ON | Input, tool results and, if enabled in the Console, output are screened by Lakera. A blocked input never reaches the model. Enforce or Monitor comes from the case if it has its own, else from POC, else from the Console. The case list shows the result of each case and marks cases with their own mode. This works even while the Console is on Guard OFF |
 | Guard OFF | The same model and tools through the same gateway, without any Lakera call |
 
 POC and Chat send Lakera the same kind of request: the conversation, plus the user's messages joined into one text from the second message on. When only the joined text is an attack, the Guard step says so ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).

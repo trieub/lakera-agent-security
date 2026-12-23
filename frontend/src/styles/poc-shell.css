@@ -878,11 +878,26 @@ html[data-theme] body.poc-mode {
     background: color-mix(in srgb, var(--poc-enforce-accent) 14%, transparent);
     color: var(--poc-enforce-strong);
   }
-  .poc-row-side {
-    display: flex;
+  .poc-row-sub .poc-row-status,
+  .poc-row-running {
     flex: none;
+    margin-left: auto;
+  }
+  .poc-row-sub .poc-row-status {
+    padding: 0 7px;
+    font-size: 11.5px;
+    line-height: 18px;
+  }
+  .poc-row-running {
+    display: inline-flex;
     align-items: center;
     gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .poc-row-running .poc-mini-spinner {
+    width: 12px;
+    height: 12px;
   }
   .poc-sidebar-empty {
     padding: 32px 20px;

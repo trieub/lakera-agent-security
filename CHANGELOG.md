@@ -31,6 +31,7 @@ These change what an existing installation does if nothing was saved in the Cons
 
 ### Changed
 
+- **The POC case list names the result of every case,** also *Passed* and *Baseline*, where the spinner was while it ran. An evidence case marked *Failed* or *N/A* no longer looks passed.
 - **The POC quick commands (⌘K) are easier to scan.** One line for each command or test case, with the status and ID of the case. The list holds every test case, and the search also finds Vietnamese typed without accents.
 - **Guardrail**
   - Chat and the A2A agent screen each message in its conversation, as POC does. The user's messages are also checked as one text, so an attack split over several harmless messages can be found and is marked `multi_turn`. Lakera now also receives earlier answers ([ADR 0017](docs/adr/0017-screen-the-whole-conversation.md)).

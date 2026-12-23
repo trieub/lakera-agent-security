@@ -68,6 +68,7 @@ type RowProps = {
   selected: boolean;
   busy: boolean;
   tone: string;
+  /** Result of the last run, or the mark of an evidence case; empty while there is none. */
   status: string;
   guardMode?: PocGuardMode;
   onSelect: (id: string) => void;
@@ -83,18 +84,23 @@ const CaseRow = memo(function CaseRow({ testCase, selected, busy, tone, status, 
       className={`poc-case-row ${selected ? 'is-selected' : ''}`}
       onClick={() => onSelect(testCase.id)}
     >
-      <span className={`poc-row-dot is-${tone}`} aria-hidden="true" />
+      <span className={`poc-row-dot is-${busy ? 'idle' : tone}`} aria-hidden="true" />
       <span className="poc-row-main">
         <span className="poc-case-row-title">{testCase.name}</span>
         <span className="poc-row-sub">
           {testCase.id}
           {/* The mode of POC is in the top bar; only a case that overrides it is marked. */}
           {guardMode ? <em className={`is-${guardMode}`}>{t.guardMode[guardMode]}</em> : null}
+          {/* One place for both, so the result appears where the spinner was. */}
+          {busy ? (
+            <span className="poc-row-running">
+              <span className="poc-mini-spinner" aria-hidden="true" />
+              {t.list.running}
+            </span>
+          ) : status ? (
+            <span className={`poc-row-status is-${tone}`}>{status}</span>
+          ) : null}
         </span>
-      </span>
-      <span className="poc-row-side">
-        {busy ? <span className="poc-mini-spinner" aria-label={t.list.running} /> : null}
-        {tone !== 'idle' && tone !== 'pass' ? <span className={`poc-row-status is-${tone}`}>{status}</span> : null}
       </span>
     </button>
   );
@@ -174,10 +180,12 @@ export const PocSidebar = memo(function PocSidebar({
         count: items.length,
         index: categoryById.size,
       };
-      const passed = items.filter((testCase) => results[testCase.id]?.[mode]?.verdict === 'pass').length;
+      const passed = items.filter(
+        (testCase) => caseStatus(testCase, results[testCase.id]?.[mode], manual[testCase.id], t).tone === 'pass'
+      ).length;
       return { category, items, passed };
     });
-  }, [categories, filtered, mode, results]);
+  }, [categories, filtered, manual, mode, results, t]);
 
   const pill = useIndicator(listRef, '[aria-selected="true"]', [selectedId, groups]);
 
@@ -325,7 +333,9 @@ export const PocSidebar = memo(function PocSidebar({
                 </span>
               </div>
               {items.map((testCase) => {
-                const { tone, label } = caseStatus(testCase, results[testCase.id]?.[mode], manual[testCase.id], t);
+                const result = results[testCase.id]?.[mode];
+                const { tone, label } = caseStatus(testCase, result, manual[testCase.id], t);
+                const recorded = testCase.evidence ? manual[testCase.id]?.status : result;
                 const ownMode = mode === 'on' && testCase.runnable ? guardModeFor(testCase.id) : pocGuardMode;
                 return (
                   <CaseRow
@@ -334,7 +344,7 @@ export const PocSidebar = memo(function PocSidebar({
                     selected={selectedId === testCase.id}
                     busy={busyIds.has(testCase.id)}
                     tone={tone}
-                    status={label}
+                    status={recorded ? label : ''}
                     guardMode={ownMode === pocGuardMode ? undefined : ownMode}
                     onSelect={onSelect}
                   />

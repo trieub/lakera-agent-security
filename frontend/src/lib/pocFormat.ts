@@ -140,7 +140,7 @@ export function caseStatus(
 ): { tone: string; label: string } {
   if (testCase.evidence) {
     const status = manual?.status || '';
-    return { tone: status ? 'pass' : 'idle', label: t.manual[status] };
+    return { tone: status === 'pass' || status === 'fail' ? status : 'idle', label: t.manual[status] };
   }
   if (!result) return { tone: 'idle', label: t.list.notRun };
   return {

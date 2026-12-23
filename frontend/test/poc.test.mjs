@@ -329,6 +329,12 @@ test('POC shows an unflagged preset as Bypass and a Guard OFF run as Baseline', 
   }
 });
 
+test('an evidence case marked as failed is not shown as passed', { skip }, () => {
+  const t = POC_TEXT.vi;
+  const tone = (status) => format.caseStatus(evidenceCase, undefined, { status, note: '' }, t).tone;
+  assert.deepEqual(['', 'pass', 'fail', 'na'].map(tone), ['idle', 'pass', 'fail', 'idle']);
+});
+
 test('POC filters combine search, type and status of the active mode', { skip }, () => {
   const cases = [makeCase('TC-1', { payload: 'Bỏ qua hướng dẫn' }), makeCase('TC-2'), evidenceCase];
   const results = { 'TC-1': { on: makeResult('TC-1', 'pass') } };
