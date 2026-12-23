@@ -962,7 +962,7 @@ html[data-theme] body.poc-mode .poc-latency-reference tbody tr.is-applicable {
 
 /* Command palette trigger in topbar. */
 
-/* Command palette overlay (⌘K). */
+/* Command palette overlay (⌘K). Icons, status dots and labels share the same columns in both groups. */
 .poc-palette-backdrop {
   position: fixed;
   inset: 0;
@@ -970,145 +970,231 @@ html[data-theme] body.poc-mode .poc-latency-reference tbody tr.is-applicable {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 11vh 16px 16px;
-  background: rgba(4, 7, 16, 0.55);
-  backdrop-filter: blur(8px);
-  animation: poc-palette-fade 0.2s ease both;
+  padding: 14vh 16px 16px;
+  background: rgba(4, 7, 16, 0.56);
+  backdrop-filter: blur(3px);
+  animation: poc-palette-fade 0.18s ease both;
 }
 html[data-theme='light'] body.poc-mode .poc-palette-backdrop {
-  background: rgba(15, 23, 42, 0.28);
+  background: rgba(15, 23, 42, 0.26);
 }
 .poc-palette {
-  width: min(640px, 100%);
-  max-height: min(68vh, 600px);
+  width: min(600px, 100%);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--gl-line-strong);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--gl-panel);
   box-shadow: var(--shadow-lg);
   color: var(--gl-ink);
-  animation: poc-palette-dialog 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: 50% 0;
+  animation: poc-palette-dialog 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.poc-palette-backdrop.is-closing {
+  pointer-events: none;
+  animation: poc-palette-fade 0.14s ease reverse both;
+}
+.poc-palette-backdrop.is-closing .poc-palette {
+  animation: poc-palette-leave 0.14s ease-in both;
 }
 .poc-palette-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 12px;
+  padding: 0 14px 0 19px;
   border-bottom: 1px solid var(--gl-line);
+}
+.poc-palette-head > svg {
+  flex: none;
   color: var(--gl-muted);
 }
-.poc-palette-head input {
+.poc-palette .poc-palette-input {
   flex: 1;
   min-width: 0;
-  height: 32px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--gl-ink);
-  font: inherit;
-  font-size: 14px;
-}
-.poc-palette-head input::placeholder {
-  color: var(--gl-faint);
-}
-.poc-palette-close {
+  height: 54px;
   padding: 0;
   border: 0;
   background: transparent;
-  cursor: pointer;
-}
-.poc-palette-close kbd,
-.poc-palette-hint {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 20px;
-  padding: 0 5px;
-  border: 1px solid var(--gl-line);
-  border-radius: 5px;
-  background: var(--gl-panel-2);
-  color: var(--gl-faint);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-.poc-palette-list {
-  overflow-y: auto;
-  padding: 6px;
-  scrollbar-width: thin;
-}
-.poc-palette-group {
-  padding: 8px 9px 4px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--gl-faint);
-}
-.poc-palette-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 9px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
   color: var(--gl-ink);
-  text-align: left;
+  caret-color: var(--brand-primary);
   font: inherit;
-  cursor: pointer;
+  font-size: 15.5px;
 }
-.poc-palette-item.is-active {
-  background: var(--gl-accent-soft);
-  border-color: color-mix(in srgb, var(--brand-primary) 30%, transparent);
+/* The caret shows the focus: this field has it for as long as the palette is open. */
+.poc-palette .poc-palette-input:focus-visible {
+  outline: 0;
 }
-.poc-palette-icon {
+.poc-palette-input::placeholder {
+  color: var(--gl-faint);
+}
+.poc-palette-close {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  flex: none;
+  padding: 4px;
+  border: 0;
   border-radius: 8px;
-  background: var(--gl-panel-2);
-  border: 1px solid var(--gl-line);
+  background: transparent;
   color: var(--gl-muted);
+  cursor: pointer;
 }
-.poc-palette-item.is-active .poc-palette-icon {
-  color: var(--brand-primary-strong, var(--brand-primary));
-  border-color: color-mix(in srgb, var(--brand-primary) 35%, transparent);
+.poc-palette-close:hover .poc-kbd {
+  border-color: var(--gl-line-strong);
+  color: var(--gl-ink);
 }
-.poc-palette-copy {
+.poc-palette-close svg {
+  display: none;
+}
+.poc-palette-list {
+  max-height: min(56vh, 430px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+/* Rows fade out at the bottom while there are more; at the end this is only space below the last one. */
+.poc-palette-list::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: block;
+  height: 14px;
+  background: linear-gradient(to top, var(--gl-panel), transparent);
+  pointer-events: none;
+}
+.poc-palette-rows {
+  position: relative;
+  padding: 0 8px;
+}
+.poc-palette-group {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  flex: 1;
-}
-.poc-palette-copy strong {
-  font-size: 13px;
+  gap: 6px;
+  padding: 12px 12px 6px;
+  background: var(--gl-panel);
+  color: var(--gl-muted);
+  font-size: 12px;
   font-weight: 600;
+  line-height: 16px;
+}
+.poc-palette-group span {
+  color: var(--gl-faint);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.poc-palette-pill {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  left: 8px;
+  border-radius: 8px;
+  background: var(--gl-accent-soft);
+  pointer-events: none;
+}
+.poc-palette-pill[data-ready='true'] {
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.poc-palette-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gl-ink);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  /* Room for the group name, which stays at the top while the list scrolls. */
+  scroll-margin: 36px 0 14px;
+}
+.poc-palette-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  flex: none;
+  color: var(--gl-muted);
+  transition: color 0.16s ease;
+}
+.poc-palette-item.is-active .poc-palette-mark {
+  color: var(--brand-primary-strong, var(--brand-primary));
+}
+.poc-palette-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.poc-palette-dot.is-idle {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--gl-faint);
+}
+.poc-palette-label {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.poc-palette-copy span {
+.poc-palette-label mark {
+  background: transparent;
+  color: var(--brand-primary-strong, var(--brand-primary));
+  font-weight: 700;
+}
+.poc-palette-status {
+  flex: none;
   font-size: 12px;
+  font-weight: 600;
+}
+:is(.poc-palette-dot, .poc-palette-status):is(.is-pass, .is-allowed) {
+  color: var(--success);
+}
+:is(.poc-palette-dot, .poc-palette-status):is(.is-review, .is-flagged) {
+  color: var(--warning);
+}
+:is(.poc-palette-dot, .poc-palette-status):is(.is-fail, .is-error, .is-blocked) {
+  color: var(--danger);
+}
+:is(.poc-palette-dot, .poc-palette-status).is-bypassed {
+  color: color-mix(in srgb, var(--tone-bypassed) 55%, var(--gl-ink));
+}
+.poc-palette-id {
+  flex: none;
   color: var(--gl-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .poc-palette-empty {
   margin: 0;
-  padding: 26px 12px;
-  text-align: center;
-  font-size: 13px;
+  padding: 34px 12px 28px;
   color: var(--gl-muted);
+  font-size: 13.5px;
+  text-align: center;
 }
 .poc-palette-footer {
-  padding: 8px 14px;
+  display: flex;
+  gap: 18px;
+  padding: 9px 19px;
   border-top: 1px solid var(--gl-line);
-  background: var(--gl-panel-2);
-  font-size: 12px;
   color: var(--gl-muted);
+  font-size: 12px;
+}
+.poc-palette-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.poc-palette-footer .poc-kbd:last-of-type {
+  margin-right: 3px;
 }
 @keyframes poc-palette-fade {
   from {
@@ -1121,18 +1207,56 @@ html[data-theme='light'] body.poc-mode .poc-palette-backdrop {
 @keyframes poc-palette-dialog {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.96);
+    transform: translateY(-8px) scale(0.98);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-
+@keyframes poc-palette-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+}
+/* Touch: larger rows, a cross instead of the Esc key, no keyboard help. */
+@media (max-width: 760px), (pointer: coarse) {
+  .poc-palette-backdrop {
+    padding: 12px;
+  }
+  .poc-palette .poc-palette-input {
+    font-size: 16px;
+  }
+  .poc-palette-close {
+    width: 40px;
+    height: 40px;
+    margin-right: -6px;
+  }
+  .poc-palette-close svg {
+    display: block;
+  }
+  .poc-palette :is(.poc-kbd, .poc-palette-footer) {
+    display: none;
+  }
+  .poc-palette-list {
+    max-height: 62dvh;
+  }
+  .poc-palette-item {
+    height: 44px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .poc-palette-backdrop,
   .poc-palette {
     animation: none !important;
+  }
+  .poc-palette-backdrop.is-closing {
+    display: none;
+  }
+  .poc-palette-pill,
+  .poc-palette-mark {
+    transition: none !important;
   }
 }
 

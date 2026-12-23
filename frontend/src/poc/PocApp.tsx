@@ -701,7 +701,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
       id: 'run-selected',
       label: t.palette.runSelected(selectedCase.id),
       hint: 'R',
-      icon: 'send',
+      icon: 'play',
       keywords: `${selectedCase.id} ${selectedCase.name}`,
       run: () => runSelected(selectedCase),
     });
@@ -709,14 +709,28 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   if (running) {
     paletteActions.push({ id: 'stop', label: t.palette.stop, icon: 'stop', run: stopBatch });
   } else {
-    paletteActions.push({ id: 'run-all', label: t.palette.runAll, icon: 'checks', run: runAll });
+    paletteActions.push({ id: 'run-all', label: t.palette.runAll, icon: 'play', run: runAll });
   }
   paletteActions.push({
     id: 'mode',
     label: mode === 'on' ? t.palette.guardOff : t.palette.guardOn,
-    icon: mode === 'on' ? 'lock' : 'shield',
+    icon: mode === 'on' ? 'toggleOff' : 'toggleOn',
     keywords: 'guard on off mode',
     run: () => void changeGuard({ mode: mode === 'on' ? 'off' : 'on' }),
+  });
+  paletteActions.push({
+    id: 'export-json',
+    label: t.palette.exportJson,
+    icon: 'download',
+    keywords: 'json export download',
+    run: exportJson,
+  });
+  paletteActions.push({
+    id: 'export-csv',
+    label: t.palette.exportCsv,
+    icon: 'download',
+    keywords: 'csv export download',
+    run: exportCsv,
   });
   paletteActions.push({
     id: 'theme',
@@ -725,20 +739,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     icon: theme === 'dark' ? 'sun' : 'moon',
     keywords: 'theme dark light',
     run: () => toggleTheme(),
-  });
-  paletteActions.push({
-    id: 'export-json',
-    label: t.palette.exportJson,
-    icon: 'copy',
-    keywords: 'json export download',
-    run: exportJson,
-  });
-  paletteActions.push({
-    id: 'export-csv',
-    label: t.palette.exportCsv,
-    icon: 'file',
-    keywords: 'csv export download',
-    run: exportCsv,
   });
   if (selectedCase) {
     paletteActions.push({ id: 'overview', label: t.palette.overview, icon: 'activity', run: closeDetail });
@@ -1247,17 +1247,16 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
             {toast}
           </div>
 
-          {paletteOpen ? (
-            <PocCommandPalette
-              onClose={() => setPaletteOpen(false)}
-              actions={paletteActions}
-              cases={cases}
-              results={results}
-              manual={manual}
-              mode={mode}
-              onSelectCase={selectCase}
-            />
-          ) : null}
+          <PocCommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            actions={paletteActions}
+            cases={cases}
+            results={results}
+            manual={manual}
+            mode={mode}
+            onSelectCase={selectCase}
+          />
         </div>
       </PocBrandContext.Provider>
     </PocTextContext.Provider>

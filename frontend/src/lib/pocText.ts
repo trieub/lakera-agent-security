@@ -70,10 +70,10 @@ const vi = {
   palette: {
     title: 'Lệnh nhanh',
     trigger: 'Tìm lệnh',
-    placeholder: 'Tìm test case, lệnh, xuất dữ liệu…',
+    placeholder: 'Tìm lệnh hoặc test case',
     actions: 'Thao tác',
     cases: 'Test case',
-    empty: 'Không có lệnh hoặc test case phù hợp.',
+    empty: 'Không tìm thấy. Thử mã test case, ví dụ TC-004.',
     runSelected: (id: string) => `Chạy ${id}`,
     runAll: 'Chạy tất cả test case',
     stop: 'Dừng batch đang chạy',
@@ -84,7 +84,9 @@ const vi = {
     exportCsv: 'Xuất kết quả CSV',
     overview: 'Về tổng quan',
     openChat: 'Mở Chat',
-    footer: '↑↓ chọn · Enter chạy · Esc đóng',
+    close: 'Đóng lệnh nhanh',
+    keyMove: 'Di chuyển',
+    keyChoose: 'Chọn',
   },
 
   command: {
@@ -793,10 +795,10 @@ const en: PocText = {
   palette: {
     title: 'Quick commands',
     trigger: 'Commands',
-    placeholder: 'Search test cases, commands, exports…',
+    placeholder: 'Search commands or test cases',
     actions: 'Actions',
     cases: 'Test cases',
-    empty: 'No matching command or test case.',
+    empty: 'Nothing found. Try a test case ID, for example TC-004.',
     runSelected: (id: string) => `Run ${id}`,
     runAll: 'Run all test cases',
     stop: 'Stop running batch',
@@ -807,7 +809,9 @@ const en: PocText = {
     exportCsv: 'Export results as CSV',
     overview: 'Back to overview',
     openChat: 'Open Chat',
-    footer: '↑↓ select · Enter run · Esc close',
+    close: 'Close quick commands',
+    keyMove: 'Move',
+    keyChoose: 'Select',
   },
 
   command: {
