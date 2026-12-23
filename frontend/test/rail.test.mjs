@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const read = (relative) => readFileSync(new URL(relative, import.meta.url), 'utf8');
 const consoleCss = read('../../backend/console-ui/styles.css');
@@ -374,8 +374,21 @@ test('press feedback and the skin reveal are shared by all three surfaces', () =
 });
 
 test('frontend entry preloads the critical self-hosted font files', () => {
-  assert.match(pocHtml, /rel="preload"[\s\S]*400-vietnamese\.woff2/);
-  assert.match(pocHtml, /rel="preload"[\s\S]*700-latin\.woff2/);
+  const fontsCss = readFileSync(new URL('../src/styles/fonts.css', import.meta.url), 'utf8');
+  for (const subset of ['vietnamese', 'latin']) {
+    assert.ok(pocHtml.includes(`rel="preload" href="/fonts/inter/inter-${subset}.woff2"`));
+  }
+  // The site, POC and Console use the same files, and each of them exists.
+  for (const css of [fontsCss, consoleCss]) {
+    const files = [...css.matchAll(/url\('(\/fonts\/[^']+)'\)/g)].map((match) => match[1]);
+    // The last matching block wins: Vietnamese after latin-ext, or Vietnamese text loads the large latin-ext file.
+    assert.deepEqual(files, [
+      '/fonts/inter/inter-latin-ext.woff2',
+      '/fonts/inter/inter-vietnamese.woff2',
+      '/fonts/inter/inter-latin.woff2',
+    ]);
+    for (const file of files) assert.ok(existsSync(new URL(`../public${file}`, import.meta.url)), file);
+  }
 });
 
 test('customer chat never surfaces raw gateway errors in its outage banner', () => {

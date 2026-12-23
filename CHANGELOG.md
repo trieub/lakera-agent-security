@@ -26,6 +26,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 - **Console:** a shorter configuration page that says what needs attention. The screening switches are on the message path. A save bar names the unsaved changes and sends only those. Missing settings link to their field, and the log has filters with counts.
 - **POC:** the overview fits one screen, filters are behind one toggle, and results and exports appear once there are any.
 - **Site and chat:** redesigned hero, offers, news and product shelf; calmer chat header; settings side by side in the wide window.
+- **Inter is the default font** on the site, POC and Console, self-hosted as before. One variable file per character set replaces fifteen, so a page loads two font files (59 KB).
 - **Motion:** one rhythm for all pages, and at most one idle animation per page. Moving between Chat, POC and Console opens the next page as a circle from the pressed icon, without a blank screen. Browsers without cross-document view transitions show a veil in the skin colour, and with reduced motion the page simply changes.
 - **Lighter to run:** the backend image is 243 MB instead of 376 MB and five services share it. Frontend assets are compressed at build time, and each container keeps at most 3 log files of 10 MB. On the local stack, idle main-thread time fell from 268 to about 35 ms/s on the site, 118 to 51 in POC and 64 to 29 in the Console.
 - **One boot script.** The Console loads the frontend's `/boot.js`; `/console/boot.js` is gone. About 825 overridden CSS declarations are deleted.

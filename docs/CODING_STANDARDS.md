@@ -13,7 +13,7 @@ These rules apply to the whole repository. ESLint and Prettier decide on style; 
 
 ## 2. Interface
 
-- Use design tokens, not fixed colours. Load no external fonts or scripts; the Content Security Policy blocks them.
+- Use design tokens, not fixed colours. The font is Inter (`--font-sans`), self-hosted in `frontend/public/fonts/inter`. Load no external fonts or scripts; the Content Security Policy blocks them.
 - Keep POC styles in the `poc*.css` files, which load only on `/poc`.
 - Write every text in Vietnamese and English. Use stable keys in translated lists so that switching language does not remount content.
 - Keep the shared preferences (`bank-demo-brand`, `guardlab-language`, `guardlab-theme`) independent. Writing one must not overwrite another.

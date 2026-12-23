@@ -101,6 +101,8 @@ npm run build          # type check and production build
 
 The use cases UC1 to UC7 in the assistant are adapted from the demo console of [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) by **quandinh**. The rights to the original work stay with its author.
 
+The interface uses the [Inter](https://github.com/rsms/inter) font under the [SIL Open Font License](frontend/public/fonts/inter/OFL.txt).
+
 ## License
 
 Proprietary, for internal evaluation and demonstration only. See [LICENSE](LICENSE).

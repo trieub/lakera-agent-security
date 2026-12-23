@@ -157,7 +157,7 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(cssText, /\[data-theme='light'\]/);
   assert.match(cssText, /\[data-theme='dark'\]/);
   assert.match(cssText, /@font-face/);
-  assert.match(cssText, /\/fonts\/be-vietnam-pro\//);
+  assert.match(cssText, /\/fonts\/inter\//);
   assert.match(cssText, /grid-template-columns:\s*232px minmax\(0, 1fr\)/);
   assert.match(cssText, /--nav-hover/);
   assert.match(cssText, /@media \(max-width: 960px\)/);

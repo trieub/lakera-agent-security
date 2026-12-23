@@ -686,6 +686,7 @@ html[data-theme] body.poc-mode {
     background: transparent;
     color: var(--gl-ink);
     font-size: 13.5px;
+    text-overflow: ellipsis;
   }
   .poc-search input:focus-visible {
     outline: none;
@@ -1378,7 +1379,7 @@ html[data-theme] body.poc-mode {
   }
   .poc-coverage-name b {
     display: inline-block;
-    min-width: 28px;
+    min-width: 32px;
     color: var(--gl-muted);
     font-weight: 500;
   }
