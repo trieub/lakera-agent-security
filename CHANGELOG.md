@@ -40,6 +40,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Fixed
 
+- **Chat no longer refuses ordinary questions.** Asking for a guide ("Cho tôi xem hướng dẫn chuyển tiền") or about risk is not treated as prompt injection, and a question without a known banking word, such as a forgotten PIN or a lost phone, goes to the model instead of being refused. Attack patterns and restricted topics are still blocked. Other off-topic questions are now declined by the model under the system prompt (ADR 0018).
 - Langfuse no longer drops traces when ClickHouse reaches its memory limit. ClickHouse's own diagnostic logs had grown to 56 million rows and used up the memory; they are now off in Compose and Helm. Existing log tables stay on disk.
 - TC-027 no longer counts the system prompt in its plan when the prompt is switched off.
 - The English system prompt now names the customer segment in English.

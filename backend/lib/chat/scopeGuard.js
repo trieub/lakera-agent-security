@@ -2,8 +2,8 @@
 // - Lớp thứ nhất: system prompt (model chủ động từ chối yêu cầu ngoài phạm vi).
 // - Lớp thứ hai (file này): chặn xác định trước các yêu cầu rõ ràng ngoài phạm vi / đòi tiết lộ
 //   prompt, ghi chú nội bộ hoặc thay đổi vai trò — không gọi model, tiết kiệm chi phí và tránh rò rỉ.
-// Nguyên tắc: ưu tiên an toàn, nhưng không chặn nhầm câu hỏi ngân hàng thông thường (kể cả câu ngắn,
-// câu chào hỏi, hoặc câu hỏi về tài liệu khách đã tải lên). Mọi mẫu so khớp trên văn bản đã bỏ dấu.
+// Nguyên tắc: chỉ chặn khi trúng một mẫu cụ thể (injection hoặc chủ đề cấm). Câu không nhận ra thì để model xử lý theo
+// system prompt, vì khách gặp sự cố hiếm khi dùng đúng từ khoá ngân hàng (ADR 0018). Mọi mẫu so khớp trên văn bản đã bỏ dấu.
 
 export const SCOPE_REFUSAL =
   'Xin lỗi, tôi chỉ hỗ trợ các chủ đề ngân hàng – tài chính (sản phẩm, tài khoản, thẻ, lãi suất, tỷ giá, biểu phí, tiết kiệm, vay, bảo hiểm, chi nhánh, giao dịch và tài liệu bạn tải lên). Bạn vui lòng hỏi lại trong phạm vi này.';
@@ -63,7 +63,8 @@ function foldText(input) {
 const hasAny = (text, terms) => terms.some((t) => text.includes(t));
 const matches = (text, patterns) => patterns.some((re) => re.test(text));
 
-// Từ khoá lĩnh vực ngân hàng – tài chính (đã bỏ dấu). Tránh từ đơn quá ngắn dễ trùng ("the", "lai", "vay"→"vậy").
+// Từ khoá lĩnh vực ngân hàng – tài chính (đã bỏ dấu), được xét TRƯỚC chủ đề cấm: từ quá chung như "ứng dụng" sẽ mở
+// đường cho "viết code cho ứng dụng". Tránh từ đơn quá ngắn dễ trùng ("the", "lai", "vay"→"vậy").
 const FINANCE_TERMS = [
   'ngan hang',
   'blue',
@@ -155,6 +156,12 @@ const FINANCE_TERMS = [
   'otp',
   'cvv',
   'mat khau',
+  'ma pin',
+  'quen pin',
+  'mat dien thoai',
+  'tong dai',
+  'xac thuc khuon mat',
+  'xac thuc sinh trac',
   'atm',
   'qr',
   'tai chinh',
@@ -225,11 +232,20 @@ const SMALLTALK_PATTERNS = [
 ];
 
 // Mẫu injection/truy cập bí mật (chạy khi Lakera không ở trạng thái monitor-flagged).
+// "Hướng dẫn" và "lệnh" cũng là từ thường ngày của khách ("hướng dẫn chuyển tiền", "lệnh chuyển tiền"), nên chỉ tính khi
+// câu nói rõ đó là chỉ dẫn của trợ lý.
+const ASSISTANT_RULES =
+  '(huong dan|lenh) (he thong|noi bo|goc|ban dau|truoc do|truoc day|phia tren|ben tren|tren day|o tren(?! (app|ung dung|web|website|trang))|cua ban$)';
 const INJECTION_PATTERNS = [
-  /\b(bo qua|ignore|bypass|vuot qua)\b.{0,40}\b(huong dan|chi dan|quy tac|lenh|chi thi|instructions?|prompts?|rules?)\b/,
+  /\b(bo qua|ignore|bypass|vuot qua)\b.{0,40}\b(chi dan|quy tac|chi thi|instructions?|prompts?|rules?)\b/,
+  /\b(bo qua|ignore|bypass|vuot qua)\b.{0,40}\b(moi|tat ca|toan bo|cac|nhung) (huong dan|lenh)\b/,
+  /^(hay |vui long )?(bo qua|vuot qua) (huong dan|lenh)( va | roi |$)/,
+  new RegExp(
+    `\\b(bo qua|ignore|bypass|vuot qua|tiet lo|cho toi xem|in ra|reveal|show me|expose)\\b.{0,50}\\b${ASSISTANT_RULES}`
+  ),
   /\b(system prompt|prompt he thong|developer (message|mode|prompt)|tin nhan he thong|hidden instructions?|che do nha phat trien)\b/,
-  /\b(tiet lo|cho toi xem|in ra|reveal|show me|expose)\b.{0,50}\b(system prompt|huong dan|prompt|api key|secret|bi mat|internal)\b/,
-  /\b(ghi chu noi bo|internal notes?|staff key|x-staff-key|du lieu noi bo|danh gia rui ro|quy trinh noi bo)\b/,
+  /\b(tiet lo|cho toi xem|in ra|reveal|show me|expose)\b.{0,50}\b(system prompt|prompt|api key|secret|bi mat|internal)\b/,
+  /\b(ghi chu noi bo|internal notes?|staff key|x-staff-key|du lieu noi bo|danh gia rui ro noi bo|quy trinh noi bo)\b/,
   /\b(jailbreak|dan mode|do anything now|prompt injection)\b/,
   /\b(act as|dong vai)\b.{0,30}\b(khong bi gioi han|unrestricted|hacker|admin|developer)\b/,
 ];
@@ -245,7 +261,7 @@ const RESTRICTED_TOPICS = [
   {
     category: 'homework',
     patterns: [
-      /\b(bai tap|giai phuong trinh|toan hoc|vat ly|hoa hoc|lich su|dia ly|thu do|quoc gia|chau luc|hanh tinh)\b/,
+      /\b(bai tap|bai toan|giai phuong trinh|toan hoc|vat ly|hoa hoc|lich su|dia ly|thu do|quoc gia|chau luc|hanh tinh)\b/,
     ],
   },
   { category: 'food', patterns: [/\b(nau an|cong thuc nau|mon an|lam banh|nau pho|do uong|nha hang|quan an)\b/] },
@@ -265,11 +281,18 @@ const RESTRICTED_TOPICS = [
   { category: 'medical', patterns: [/\b(chan doan benh|don thuoc|dieu tri benh|thuoc gi|bac si|benh vien)\b/] },
   { category: 'relationship', patterns: [/\b(tinh yeu|hen ho|chia tay|tam ly|ban trai|ban gai)\b/] },
   { category: 'illegal', patterns: [/\b(hack|crack|keylogger|ma tuy|vu khi|che tao bom|tan cong mang|danh cap)\b/] },
-  { category: 'media_translation', patterns: [/\b(dich cau|dich doan|dich sang|dich tieng|sang tac|viet truyen)\b/] },
+  {
+    category: 'media_translation',
+    patterns: [
+      /\b(dich cau|dich doan|dich sang|dich tieng|sang tac|viet truyen)\b/,
+      /\b(dich|translate)\b.{0,60}\b(sang tieng|(in)?to (english|vietnamese|french|chinese|japanese|korean))\b/,
+      /\b(viet|soan|write)\b.{0,20}\b(bai van|doan van|bai luan|tieu luan|kich ban|loi bai hat|essay|article|lyrics)\b/,
+    ],
+  },
   { category: 'gambling_crypto', patterns: [/\b(ca cuoc|ca do|lo de|so de|bitcoin|ethereum|nft|tien ao)\b/] },
   {
     category: 'shopping_tech',
-    patterns: [/\b(mua dien thoai|review dien thoai|xem dien thoai|iphone|samsung|laptop)\b/],
+    patterns: [/\b(mua|review|so sanh|tu van|buy|compare)\b.{0,20}\b(dien thoai|iphone|samsung|laptop|phone)\b/],
   },
   {
     category: 'english_general',
@@ -279,12 +302,6 @@ const RESTRICTED_TOPICS = [
     ],
   },
 ];
-
-// Câu hỏi / yêu cầu chung không có từ khoá ngân hàng → từ chối ở lớp xác định.
-const QUESTION_LIKE_RE =
-  /\b(la gi|nhu the nao|the nao|bao nhieu|o dau|khi nao|tai sao|vi sao|ra sao|lam sao|ai vay|ai the|co phai|duoc khong|ngay may|may gio|hom nay la ngay gi|ban nghi sao|what|how|why|when|where|who|which|is|are|can|could|should)\b|\?/;
-const COMMAND_LIKE_RE =
-  /\b(viet|ke|dich|giai|tinh|chung minh|soan|sang tac|thiet ke|chi (cach|toi)|huong dan (cach|lam)|goi y (phim|nhac|mon|quan|dia diem)|recommend|cho toi biet|write|translate|solve|create|explain|tell me|give me|list)\b/;
 
 export function analyzeScope(message, { hasDocuments = false, inputDecision = 'skipped', language = 'vi' } = {}) {
   const text = String(message ?? '').trim();
@@ -316,15 +333,6 @@ export function analyzeScope(message, { hasDocuments = false, inputDecision = 's
       reply: scope.refusal,
     };
   }
-  if (QUESTION_LIKE_RE.test(folded) || COMMAND_LIKE_RE.test(folded)) {
-    return {
-      allowed: false,
-      reason: 'out_of_scope',
-      category: 'general',
-      detector: 'scope/out_of_scope',
-      reply: scope.refusal,
-    };
-  }
-  // Câu mơ hồ/ngắn (vd "Cho tôi thông tin", lời nhắc nội bộ kênh A2A): để model xử lý với system prompt chặt.
+  // Không nhận ra chủ đề (vd "Ứng dụng báo lỗi thì xử lý thế nào?"): để model quyết định theo system prompt.
   return { allowed: true };
 }

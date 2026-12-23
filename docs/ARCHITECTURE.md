@@ -153,6 +153,6 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 | Guard ON / OFF | Server-wide POC switch: screened workflow or unprotected baseline |
 | Enforce / Monitor | Block a detection, or only record it |
 | Fail open / closed | Continue or block when Lakera does not answer |
-| Scope guard | Deterministic check that a question is about banking and is not an attack |
+| Scope guard | Deterministic check that blocks known attack patterns and restricted topics before the model is called |
 | L1 to L4 | Lakera confidence thresholds, from least to most sensitive |
 | Skin | One of three bank looks for the interface; it has no effect on the backend |
