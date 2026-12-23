@@ -260,6 +260,9 @@ async function doFlush() {
 
 export function flushSiemQueue() {
   if (flushing) return flushing;
+  // This flush takes the whole queue. A timer left over from `emitSiemEvent` would retry a failure before its backoff.
+  clearTimeout(timer);
+  timer = null;
   flushing = doFlush().finally(() => {
     flushing = null;
     if (queue.length) scheduleFlush();

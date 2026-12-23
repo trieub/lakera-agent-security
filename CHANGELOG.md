@@ -78,6 +78,7 @@ These change what an existing installation does if nothing was saved in the Cons
   - Switching a case between Enforce and Monitor no longer moves the page.
 - **Monitoring**
   - When Elasticsearch rejects one event of a batch, the others count as sent, and busy errors are retried. The whole batch was reported as lost.
+  - After a failed delivery to Elasticsearch the first retry waits its full second. A timer left from the event could retry at once.
   - A gateway call without an HTTP status is no longer recorded with status 0.
   - The status panel names every audit event, instead of showing codes such as `poc_case_completed`.
   - The Console log counts a blocked message once and also shows errors.

@@ -200,6 +200,26 @@ test('SIEM retry: Elasticsearch chưa sẵn sàng (503) thì giữ sự kiện v
   }
 });
 
+test('SIEM: a failed early flush waits for its backoff, not for the timer of the event', async () => {
+  let calls = 0;
+  const es = await startMock((_req, res) => {
+    calls += 1;
+    res.writeHead(503, { 'Content-Type': 'application/json' });
+    res.end('{}');
+  });
+  try {
+    process.env.SIEM_ENABLED = 'true';
+    process.env.ELASTICSEARCH_URL = es.url;
+    emitSiemEvent({ action: 'early_event' }); // sets a timer of 250 ms
+    await flushSiemQueue();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    assert.equal(calls, 1, 'the first retry comes after 1 second');
+    assert.equal(siemStats().queued, 1);
+  } finally {
+    await es.close();
+  }
+});
+
 test('SIEM: lỗi từng item (mapping) không gửi lại vô hạn mà ghi nhận dropped', async () => {
   const es = await startMock((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
