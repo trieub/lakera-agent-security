@@ -426,10 +426,16 @@ export type PocRuntime = {
   docs: { guard: string; roles: string; evaluation: string; platform: string };
 };
 
-/** Live state of the MCP servers (through the AI Gateway) and of the RAG service. */
+type PocService = { enabled: boolean; online: boolean; ready: boolean };
+
+/** Live state of the MCP servers (through the AI Gateway), the RAG service and the two systems that receive traces. */
 export type PocConnections = {
   mcp: { online: boolean; tools: number; servers: { name: string; online: boolean; tools: number }[] };
-  rag: { enabled: boolean; online: boolean; ready: boolean };
+  rag: PocService;
+  /** `ready` = the keys are accepted. */
+  langfuse: PocService;
+  /** `ready` = the cluster is not red. */
+  elastic: PocService;
 };
 
 export type PocCasesResponse = {

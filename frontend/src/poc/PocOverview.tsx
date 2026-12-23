@@ -10,6 +10,7 @@ import {
   guardModeLabel,
   pocInsights,
   shortModel,
+  traceStatus,
   verdictLabel,
   type pocStats,
 } from '../lib/pocFormat';
@@ -224,12 +225,7 @@ export function PocOverview({
       state: runtime?.gatewayOnline ? 'ok' : 'warn',
     },
     { id: 'assistant', icon: 'database', name: 'MCP / RAG', ...connectionStatus(connections, t) },
-    {
-      id: 'catalog',
-      icon: 'file',
-      name: 'Catalog',
-      sub: `v${meta?.version ?? '—'}`,
-    },
+    { id: 'traces', icon: 'activity', name: 'Langfuse / Elastic', ...traceStatus(connections, t) },
   ];
   const outcomes: Outcome[] = [
     { tone: 'pass', label: t.overview.passed, value: stats.pass },

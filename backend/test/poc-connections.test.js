@@ -1,4 +1,4 @@
-// The MCP / RAG row on the POC overview: a live check of every MCP server (through LiteLLM) and of the RAG service.
+// The status rows on the POC overview: every MCP server (through LiteLLM), the RAG service, Langfuse and Elasticsearch.
 import { after, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -32,6 +32,16 @@ const rag = await listen((req, res) => {
   res.end(JSON.stringify(ragHealth || { error: 'secret-internal-detail' }));
 });
 
+const json = (res, status, body) =>
+  res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+const langfuse = await listen((req, res) => {
+  if (req.url === '/api/public/health') return json(res, 200, { status: 'OK' });
+  const expected = `Basic ${Buffer.from('pk-lf-test:sk-lf-good').toString('base64')}`;
+  return json(res, req.headers.authorization === expected ? 200 : 401, { data: [{ name: 'secret-project' }] });
+});
+let clusterStatus;
+const elastic = await listen((_req, res) => json(res, 200, { cluster_name: 'secret-cluster', status: clusterStatus }));
+
 process.env.AI_GATEWAY_URL = urlOf(gateway);
 process.env.AI_GATEWAY_API_KEY = 'sk-connections-test';
 process.env.RAG_SERVICE_URL = urlOf(rag);
@@ -46,10 +56,18 @@ beforeEach(() => {
   mcpStatus = 200;
   calls = 0;
   delete process.env.RAG_ENABLED;
+  clusterStatus = 'green';
+  Object.assign(process.env, {
+    LANGFUSE_HOST: urlOf(langfuse),
+    LANGFUSE_PUBLIC_KEY: 'pk-lf-test',
+    LANGFUSE_SECRET_KEY: 'sk-lf-good',
+    LANGFUSE_TRACING: 'true',
+    SIEM_ENABLED: 'true',
+    ELASTICSEARCH_URL: urlOf(elastic),
+  });
 });
 after(() => {
-  gateway.close();
-  rag.close();
+  for (const server of [gateway, rag, langfuse, elastic]) server.close();
 });
 
 test('everything answers: tool counts per server, RAG ready, and callers at the same time share one check', async () => {
@@ -65,6 +83,8 @@ test('everything answers: tool counts per server, RAG ready, and callers at the 
       ],
     },
     rag: { enabled: true, online: true, ready: true },
+    langfuse: { enabled: true, online: true, ready: true },
+    elastic: { enabled: true, online: true, ready: true },
   });
   assert.equal(second, first);
   assert.equal(calls, 1);
@@ -87,10 +107,14 @@ test('a server LiteLLM cannot reach is offline, also when the gateway names no o
 test('a failing gateway or RAG service is reported without its URL, key or error text', async () => {
   mcpStatus = 500;
   ragHealth = null;
-  const result = await pocConnections();
-  assert.deepEqual(result, {
+  process.env.LANGFUSE_HOST = 'http://127.0.0.1:9';
+  process.env.ELASTICSEARCH_URL = 'http://127.0.0.1:9';
+  const down = { enabled: true, online: false, ready: false };
+  assert.deepEqual(await pocConnections(), {
     mcp: { online: false, tools: 0, servers: [] },
-    rag: { enabled: true, online: false, ready: false },
+    rag: down,
+    langfuse: down,
+    elastic: down,
   });
 });
 
@@ -99,4 +123,23 @@ test('RAG switched off on purpose is not an outage; RAG without its documents is
   assert.deepEqual((await pocConnections()).rag, { enabled: true, online: true, ready: false });
   process.env.RAG_ENABLED = 'false';
   assert.deepEqual((await pocConnections()).rag, { enabled: false, online: false, ready: false });
+});
+
+test('wrong Langfuse keys and a red cluster are found although both services answer', async () => {
+  process.env.LANGFUSE_SECRET_KEY = 'sk-lf-wrong';
+  clusterStatus = 'red';
+  const result = await pocConnections();
+  assert.deepEqual(result.langfuse, { enabled: true, online: true, ready: false });
+  assert.deepEqual(result.elastic, { enabled: true, online: true, ready: false });
+  assert.doesNotMatch(JSON.stringify(result), /secret|sk-lf|http/);
+  clusterStatus = 'yellow';
+  assert.equal((await pocConnections()).elastic.ready, true, 'one node without replicas is normal here');
+});
+
+test('tracing switched off on purpose is reported as off', async () => {
+  process.env.LANGFUSE_TRACING = 'false';
+  process.env.SIEM_ENABLED = 'false';
+  const { langfuse: traces, elastic: events } = await pocConnections();
+  assert.deepEqual(traces, { enabled: false, online: false, ready: false });
+  assert.deepEqual(events, { enabled: false, online: false, ready: false });
 });

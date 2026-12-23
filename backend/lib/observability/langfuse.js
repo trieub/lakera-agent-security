@@ -93,3 +93,19 @@ export async function probeLangfuse({ timeoutMs } = {}) {
     clearTimeout(timer);
   }
 }
+
+/** Whether Langfuse accepts the keys. Its health address answers without them, so a wrong key goes unnoticed there. */
+export async function langfuseAcceptsKeys() {
+  const { host, publicKey, secretKey, configured, timeoutMs } = langfuseConfig();
+  if (!configured) return false;
+  try {
+    const res = await fetch(`${host}/api/public/projects`, {
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { Authorization: `Basic ${Buffer.from(`${publicKey}:${secretKey}`).toString('base64')}` },
+    });
+    await res.body?.cancel();
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

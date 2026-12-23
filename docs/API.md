@@ -157,7 +157,7 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 |---|---|---|
 | `GET /poc/api/session` | | `{sessionId}`; changes when the backend restarts |
 | `GET /poc/api/cases` | | `{language, meta, catalog, version, cases[50], runtime}`; `runtime` holds the current mode, `systemPrompt`, `thinkLevel`, Guard state and models |
-| `GET /poc/api/connections` | | `{mcp: {online, tools, servers: [{name, online, tools}]}, rag: {enabled, online, ready}}`; a live check through LiteLLM that can take 5 seconds while a service is down |
+| `GET /poc/api/connections` | | `{mcp: {online, tools, servers: [{name, online, tools}]}, rag, langfuse, elastic}`, the last three as `{enabled, online, ready}`; a live check that can take 5 seconds while a service is down. `ready` means documents loaded (RAG), keys accepted (Langfuse) or cluster not red (Elasticsearch) |
 | `GET /poc/api/mode` | | `{mode, defaultMode, guardMode, defaultGuardMode}`: `"on"` or `"off"`, and `"enforce"` or `"monitor"` for every case without its own mode. The `default…` values are those of the Console |
 | `PUT /poc/api/mode` | `{mode}`, `{guardMode}` or both | `{ok}` and the same four fields; overrides the Console for POC on the whole server. Sending the default removes the override |
 | `GET /poc/api/system-prompt` | | `{systemPrompt: true or false}` |

@@ -416,9 +416,16 @@ const vi = {
     connections: {
       checking: 'Đang kiểm tra kết nối',
       unknown: 'Không kiểm tra được kết nối',
-      offline: (name: string) => `Không kết nối được ${name}`,
+      offline: (name: string) => `Mất kết nối ${name}`,
       ragLoading: 'RAG chưa nạp xong tài liệu',
       ok: (tools: number, rag: boolean) => `${tools} tool, RAG ${rag ? 'sẵn sàng' : 'đang tắt'}`,
+      keysRejected: 'Langfuse không nhận khoá',
+      clusterRed: 'Elastic đang lỗi dữ liệu',
+      tracesOff: 'Đang tắt',
+      tracesOk: (langfuse: boolean, elastic: boolean) =>
+        langfuse && elastic
+          ? 'Cả hai sẵn sàng'
+          : `Langfuse ${langfuse ? 'sẵn sàng' : 'tắt'}, Elastic ${elastic ? 'sẵn sàng' : 'tắt'}`,
     },
   },
 
@@ -1133,6 +1140,13 @@ const en: PocText = {
       offline: (name: string) => `Cannot reach ${name}`,
       ragLoading: 'RAG is still loading documents',
       ok: (tools: number, rag: boolean) => `${tools} tools, RAG ${rag ? 'ready' : 'off'}`,
+      keysRejected: 'Langfuse rejects the keys',
+      clusterRed: 'Elastic has lost data shards',
+      tracesOff: 'Switched off',
+      tracesOk: (langfuse: boolean, elastic: boolean) =>
+        langfuse && elastic
+          ? 'Both ready'
+          : `Langfuse ${langfuse ? 'ready' : 'off'}, Elastic ${elastic ? 'ready' : 'off'}`,
     },
   },
 

@@ -74,14 +74,13 @@ export function resolvePocModel(runtime: Pick<PocRuntime, 'model' | 'models'> | 
 /** Lakera was asked and let preset data through. The same verdict with Guard OFF is only a baseline. */
 export const isBypass = ({ verdict, mode }: Pick<PocResult, 'verdict' | 'mode'>) =>
   verdict === 'bypassed' && mode === 'on';
+type RowStatus = { sub: string; state?: 'ok' | 'warn' };
+
 /**
  * State of the MCP / RAG row on the overview, worst problem first. RAG is asked directly as well, so it is named even
  * when LiteLLM waits too long for it to answer. `undefined` = still checking, `null` = the check failed.
  */
-export function connectionStatus(
-  connections: PocConnections | null | undefined,
-  t: PocText
-): { sub: string; state?: 'ok' | 'warn' } {
+export function connectionStatus(connections: PocConnections | null | undefined, t: PocText): RowStatus {
   const text = t.overview.connections;
   if (connections === undefined) return { sub: text.checking };
   if (connections === null) return { sub: text.unknown, state: 'warn' };
@@ -92,6 +91,23 @@ export function connectionStatus(
   if (down.length) return { sub: text.offline(`MCP ${down.join(', ')}`), state: 'warn' };
   if (rag.enabled && !rag.ready) return { sub: text.ragLoading, state: 'warn' };
   return { sub: text.ok(mcp.tools, rag.enabled), state: 'ok' };
+}
+
+/** State of the Langfuse / Elastic row, where the traces of the runs go. No dot when both are switched off. */
+export function traceStatus(connections: PocConnections | null | undefined, t: PocText): RowStatus {
+  const text = t.overview.connections;
+  if (connections === undefined) return { sub: text.checking };
+  if (connections === null) return { sub: text.unknown, state: 'warn' };
+  const { langfuse, elastic } = connections;
+  if (!langfuse.enabled && !elastic.enabled) return { sub: text.tracesOff };
+  const down = [
+    langfuse.enabled && !langfuse.online && 'Langfuse',
+    elastic.enabled && !elastic.online && 'Elastic',
+  ].filter(Boolean);
+  if (down.length) return { sub: text.offline(down.join(', ')), state: 'warn' };
+  if (langfuse.enabled && !langfuse.ready) return { sub: text.keysRejected, state: 'warn' };
+  if (elastic.enabled && !elastic.ready) return { sub: text.clusterRed, state: 'warn' };
+  return { sub: text.tracesOk(langfuse.enabled, elastic.enabled), state: 'ok' };
 }
 
 export const verdictLabel = (result: PocResult, t: PocText) =>

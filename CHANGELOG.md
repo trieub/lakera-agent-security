@@ -16,7 +16,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 - **TC-020 proves SQL injection end to end,** with a deliberately vulnerable search tool on an in-memory copy of the sample data. See the [POC guide](docs/POC.md#tc-020-sql-injection).
 - **The same Guard switch in Chat, POC and the Console.** One click on the icon switches Guard ON or OFF, and a message confirms it. Guard ON also shows Enforce and Monitor. In POC they apply to every case, and a test case can still choose its own; the case list marks only those. While Guard is on, point at the icon, hold it on a touch screen or press the down arrow to change the mode without switching.
 - **Guard ON/OFF for the chat** in the page header, with Enforce and Monitor inside Guard ON. It applies to the browser tab, may differ from the Console, and replaces the Enforce/Monitor setting of the Assistant. `guardMode` and `X-Guard-Mode` now also accept `off` ([ADR 0019](docs/adr/0019-console-sets-the-system-default.md)).
-- **The POC overview checks MCP and RAG.** The MCP / RAG row has a status dot like Lakera Guard and AI Gateway, and shows the number of tools and whether RAG is ready, or which one cannot be reached.
+- **The POC overview checks MCP, RAG, Langfuse and Elasticsearch.** Their rows have a status dot like Lakera Guard and AI Gateway, and name what cannot be reached or whether Langfuse rejects the keys. Langfuse / Elastic replaces the Catalog row.
 - **Chat, POC and Console link to each other** with the same icons in the top bar, also on a phone.
 
 ### Changed

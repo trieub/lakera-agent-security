@@ -155,7 +155,7 @@ html[data-theme] body.poc-mode {
   .poc-control-body:has([data-flow='guard']:hover) .poc-flow-lines > g[data-flow='guard'],
   .poc-control-body:has([data-flow='gateway']:hover) .poc-flow-lines > g[data-flow='gateway'],
   .poc-control-body:has([data-flow='assistant']:hover) .poc-flow-lines > g[data-flow='assistant'],
-  .poc-control-body:has([data-flow='catalog']:hover) .poc-flow-lines > g[data-flow='catalog'],
+  .poc-control-body:has([data-flow='traces']:hover) .poc-flow-lines > g[data-flow='traces'],
   .poc-control-body:has([data-flow='pass']:hover) .poc-flow-lines > g[data-flow='pass'],
   .poc-control-body:has([data-flow='review']:hover) .poc-flow-lines > g[data-flow='review'],
   .poc-control-body:has([data-flow='fail']:hover) .poc-flow-lines > g[data-flow='fail'],

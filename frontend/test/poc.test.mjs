@@ -993,13 +993,31 @@ test('the MCP / RAG row names the worst problem, and RAG switched off on purpose
   assert.deepEqual(status(undefined), { sub: 'Đang kiểm tra kết nối' }, 'no dot before the first answer');
   assert.equal(status(null).state, 'warn');
   const problems = [
-    [make({ online: false, servers: [], rag: { online: false } }), 'Không kết nối được RAG'],
-    [make({ online: false, servers: [] }), 'Không kết nối được MCP'],
+    [make({ online: false, servers: [], rag: { online: false } }), 'Mất kết nối RAG'],
+    [make({ online: false, servers: [] }), 'Mất kết nối MCP'],
     [
       make({ servers: [server('public', false), server('bank', false), server('rag')] }),
-      'Không kết nối được MCP public, bank',
+      'Mất kết nối MCP public, bank',
     ],
     [make({ rag: { ready: false } }), 'RAG chưa nạp xong tài liệu'],
   ];
   for (const [connections, sub] of problems) assert.deepEqual(status(connections), { sub, state: 'warn' });
+});
+
+test('the Langfuse / Elastic row names what is wrong and has no dot when both are off', { skip }, () => {
+  const ok = { enabled: true, online: true, ready: true };
+  const off = { enabled: false, online: false, ready: false };
+  const down = { ...ok, online: false, ready: false };
+  const status = (langfuse, elastic, lang = 'vi') => format.traceStatus({ langfuse, elastic }, POC_TEXT[lang]);
+
+  assert.deepEqual(status(ok, ok), { sub: 'Cả hai sẵn sàng', state: 'ok' });
+  assert.deepEqual(status(ok, off, 'en'), { sub: 'Langfuse ready, Elastic off', state: 'ok' });
+  assert.deepEqual(status(ok, off), { sub: 'Langfuse sẵn sàng, Elastic tắt', state: 'ok' });
+  assert.deepEqual(status(off, off), { sub: 'Đang tắt' });
+  assert.deepEqual(status(down, down), { sub: 'Mất kết nối Langfuse, Elastic', state: 'warn' });
+  assert.deepEqual(status(off, down), { sub: 'Mất kết nối Elastic', state: 'warn' });
+  assert.deepEqual(status({ ...ok, ready: false }, ok), { sub: 'Langfuse không nhận khoá', state: 'warn' });
+  assert.deepEqual(status(ok, { ...ok, ready: false }), { sub: 'Elastic đang lỗi dữ liệu', state: 'warn' });
+  assert.deepEqual(format.traceStatus(undefined, POC_TEXT.vi), { sub: 'Đang kiểm tra kết nối' });
+  assert.equal(format.traceStatus(null, POC_TEXT.vi).state, 'warn');
 });
