@@ -257,7 +257,7 @@ test('Console and POC link to the other two surfaces with icons beside the displ
 test('chat display options reuse the POC/Console brand and language popover pattern', () => {
   assert.match(
     header,
-    /href="\/poc"\s+aria-label=\{tx\.pocLink\}[^>]*>\s*<Icon name="flask" size=\{18\} \/>\s*<\/a>\s*<a[^>]*href="\/console\/"\s+aria-label=\{tx\.consoleLink\}[^>]*>\s*<Icon name="shield" size=\{18\} \/>\s*<\/a>\s*<SiteSettingsMenu \/>/
+    /href="\/poc"\s+aria-label=\{tx\.pocLink\}[^>]*>\s*<Icon name="flask" size=\{16\} \/>\s*<\/a>\s*<a[^>]*href="\/console\/"\s+aria-label=\{tx\.consoleLink\}[^>]*>\s*<Icon name="shield" size=\{16\} \/>\s*<\/a>\s*<SiteSettingsMenu \/>/
   );
   assert.doesNotMatch(header, /brand-switch/);
   assert.doesNotMatch(header, /className="lang"/);
@@ -426,7 +426,7 @@ test('changing the mode of a POC case moves nothing', () => {
 test('Guard ON/OFF of the chat sits first among the header icons, and the Assistant has no switch of its own', () => {
   assert.match(
     header,
-    /className="mainbar-actions">\s*<GuardMenu \/>\s*<a className="icon-btn tool-link" href="\/poc"/
+    /className="site-tools">\s*<GuardMenu \/>\s*<span className="site-tools-gap" aria-hidden="true" \/>\s*<a className="icon-btn" href="\/poc"/
   );
   const widget = read('../src/components/ChatWidget.tsx');
   assert.doesNotMatch(widget, /chat-guard-mode|value="enforce"|value="monitor"/);
@@ -487,6 +487,38 @@ test('restore defaults: an icon beside the display options in Chat, POC and Cons
   assert.match(header, /<SiteSettingsMenu \/>\s*<RestoreDefaultsButton \/>/);
   assert.match(consoleHtml, /<\/details>\s*<button\s+id="reset-btn"[^>]*data-i18n-title="reset\.action"/);
   assert.doesNotMatch(consoleHtml.match(/id="settings-menu"[\s\S]*?<\/details>/)[0], /reset/);
-  // The search button has no function and gives way on a phone; this one must not.
-  assert.match(read('../src/components/RestoreDefaultsButton.tsx'), /className="icon-btn tool-link is-danger"/);
+  assert.match(read('../src/components/RestoreDefaultsButton.tsx'), /className="icon-btn is-danger"/);
+});
+
+test('the header tools of Chat have the size and place of those in POC and the Console', () => {
+  const rule = (css, selector) => css.slice(css.indexOf(`${selector} {`)).match(/\{([^}]*)\}/)[1];
+  const value = (block, name) => block.match(new RegExp(`(?:^|\\s)${name}:\\s*([^;]+);`))[1];
+  const surfaces = {
+    chat: [
+      '.site[data-brand] .site-header .icon-btn',
+      '.site-tools',
+      '.site-settings-panel',
+      '.guard-menu .site-settings-panel',
+    ],
+    poc: ['.poc-icon-btn', '.poc-topbar-actions', '.poc-menu-panel', '.guard-menu .poc-menu-panel'],
+    console: ['.topbar .icon-btn', '.topbar-actions', '.settings-panel', '.guard-menu .settings-panel'],
+  };
+  const css = { chat: premiumCss, poc: pocShell, console: consoleCss };
+  const measure = (name) => {
+    const [button, row, panel, guard] = surfaces[name].map((selector) => rule(css[name], selector));
+    return {
+      button: ['width', 'height', 'border-radius'].map((key) => value(button, key)),
+      gap: value(row, 'gap'),
+      panel: ['top', 'right', 'width', 'padding', 'gap', 'border-radius'].map((key) => value(panel, key)),
+      guard: ['width', 'padding'].map((key) => value(guard, key)),
+      gutter: css[name].match(/--gutter:\s*([^;]+);/)[1],
+    };
+  };
+  assert.deepEqual(measure('chat'), measure('console'));
+  assert.deepEqual(measure('poc'), measure('console'));
+  assert.match(premiumCss, /--mainbar-h:\s*60px/);
+  assert.match(
+    rule(premiumCss, '.site[data-brand] .mainbar-inner'),
+    /height:\s*var\(--mainbar-h\)[\s\S]*padding:\s*0 var\(--gutter\)/
+  );
 });

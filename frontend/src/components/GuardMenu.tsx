@@ -40,7 +40,6 @@ export function GuardMenu() {
       warning={tx.missingHint}
       buttonClass="icon-btn"
       panelClass="site-settings-panel"
-      iconSize={20}
       onToggle={onToggle}
       onMode={choose}
       onOpen={onOpen}

@@ -22,7 +22,6 @@ type Props = {
   buttonClass: string;
   menuClass?: string;
   panelClass: string;
-  iconSize: number;
   /** Switches Guard and returns whether it is on afterwards, which shows the panel. */
   onToggle: () => boolean | Promise<boolean>;
   onMode: (mode: GuardMode) => void;
@@ -122,7 +121,7 @@ export function GuardSwitch(props: Props) {
         onPointerUp={onRelease}
         onPointerCancel={onRelease}
       >
-        <Icon name={on ? 'toggleOn' : 'toggleOff'} size={props.iconSize} />
+        <Icon name={on ? 'toggleOn' : 'toggleOff'} size={18} />
       </button>
       {open && (
         <div className={props.panelClass} role="group" aria-label={title}>

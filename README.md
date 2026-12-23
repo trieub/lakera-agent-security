@@ -35,7 +35,7 @@ All options, including `--reset`, are described in [Deployment](docs/DEPLOYMENT.
 | POC workbench | `/poc` | 50 test cases (38 executable, 12 evidence checklists) to run with the guardrail on or off, public attack datasets, latency measurement, a Langfuse and Elastic trace per run, CSV/JSON export |
 | Guardrail Console | `/console/` | Lakera connection, policy, single-message check, screening log, restore defaults |
 
-The three surfaces link to each other with icons in the top bar, next to the display options.
+The three surfaces link to each other with icons at the end of the top bar. Guard, display options and restore defaults have the same size and place on all three.
 
 Two settings apply to the whole system and can be changed in `/poc` or `/console/` while it runs: whether the model gets its **system prompt**, and the **reasoning effort** of gpt-oss (low is faster, high is more careful).
 

@@ -808,7 +808,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
       buttonClass="poc-icon-btn"
       menuClass="poc-menu"
       panelClass="poc-menu-panel"
-      iconSize={18}
       onToggle={() => changeGuard({ mode: mode === 'on' ? 'off' : 'on' })}
       onMode={(next) => void changeGuard({ guardMode: next })}
       segmented={(buttons) => (

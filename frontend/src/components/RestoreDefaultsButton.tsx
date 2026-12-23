@@ -23,14 +23,14 @@ export function RestoreDefaultsButton() {
   return (
     <button
       type="button"
-      className="icon-btn tool-link is-danger"
+      className="icon-btn is-danger"
       aria-label={tx.action}
       title={tx.action}
       aria-busy={busy}
       disabled={busy}
       onClick={() => void restore()}
     >
-      <Icon name="trash" size={18} />
+      <Icon name="trash" size={16} />
     </button>
   );
 }

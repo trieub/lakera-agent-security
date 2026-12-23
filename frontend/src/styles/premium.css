@@ -60,13 +60,16 @@
 }
 
 /* ── Header / navigation ────────────────────────────────────────────────── */
-/* The utility bar scrolls away and the main bar sticks: the browser does it, no scroll listener or height animation. */
+/* The main bar sticks and has the height and gutter of the top bar in POC and the Console, so the tools at its end stay
+   in the same place on all three. The notice below it scrolls away. */
 .site[data-brand] {
   --topbar-h: 40px;
+  --mainbar-h: 60px;
+  --gutter: clamp(20px, 2.4vw, 36px);
 }
 .site[data-brand] .site-header {
   position: sticky;
-  top: calc(var(--topbar-h) * -1);
+  top: 0;
   z-index: 80;
   background: color-mix(in srgb, #ffffff 93%, transparent);
   backdrop-filter: blur(24px) saturate(170%);
@@ -152,8 +155,9 @@
   background: transparent;
 }
 .site[data-brand] .mainbar-inner {
-  height: 80px;
+  height: var(--mainbar-h);
   gap: 20px;
+  padding: 0 var(--gutter);
 }
 .site[data-brand] .logo {
   display: inline-flex;
@@ -163,9 +167,9 @@
 }
 .site[data-brand] .logo-mark {
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   background: var(--logo-tile);
   box-shadow: 0 8px 20px -10px var(--logo-vein);
   transition: transform 0.3s var(--ease-spring);
@@ -221,34 +225,53 @@
   padding-top: 26px;
   padding-bottom: 26px;
 }
-.site[data-brand] .mainbar-actions .icon-btn {
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  color: var(--pr-ink);
-  background: color-mix(in srgb, var(--pr-ink) 4%, transparent);
-  border: 1px solid color-mix(in srgb, var(--pr-ink) 8%, transparent);
+.site[data-brand] .site-header .icon-btn {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pr-muted);
   transition:
-    background 0.25s ease,
-    transform 0.3s var(--ease-spring),
-    border-color 0.25s ease;
+    background-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.16s var(--ease-out-quart);
 }
-.site[data-brand] .mainbar-actions .icon-btn:hover {
-  background: #fff;
-  border-color: color-mix(in srgb, var(--pr-bright) 28%, transparent);
-  transform: translateY(-1px);
-  color: var(--pr-bright);
+.site[data-brand] .site-header .icon-btn:hover {
+  background: color-mix(in srgb, var(--pr-ink) 6%, transparent);
+  color: var(--pr-ink);
 }
-.site[data-brand] .mainbar-actions .icon-btn.is-danger:hover {
-  border-color: color-mix(in srgb, #b3261e 32%, transparent);
+.site[data-brand] .site-header .icon-btn.is-danger:hover {
+  background: color-mix(in srgb, #b3261e 10%, transparent);
   color: #b3261e;
 }
-.site[data-brand] .mainbar-actions .icon-btn:disabled {
+.site[data-brand] .site-header .icon-btn:disabled {
   opacity: 0.55;
   cursor: progress;
 }
+/* Guard, links, display options and restore defaults, as in the top bar of POC and the Console. */
+.site-tools {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.site-tools-gap {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+.site-tools-gap::after {
+  content: '';
+  width: 1px;
+  height: 18px;
+  background: color-mix(in srgb, var(--pr-ink) 14%, transparent);
+}
 .site[data-brand] .mainbar-actions .btn-orange {
-  padding: 11px 22px;
+  padding: 8px 20px;
   font-size: 13.5px;
 }
 
@@ -1901,13 +1924,13 @@
     display: none;
     flex-direction: column;
     height: auto;
-    max-height: calc(100dvh - 80px);
+    max-height: calc(100dvh - var(--mainbar-h));
     padding: 8px 0;
     overflow-y: auto;
     border: 1px solid rgba(12, 45, 96, 0.08);
     border-top: 0;
     border-radius: 0 0 22px 22px;
-    background: rgba(255, 255, 255, 0.97);
+    background: #fff;
     box-shadow: 0 30px 60px -28px rgba(3, 14, 38, 0.38);
   }
   .site[data-brand] .mainnav.open {
@@ -2157,11 +2180,9 @@
 }
 
 /* ── Display options popover (brand + language), mirroring /poc and /console ── */
-.site[data-brand] .mainbar-actions {
+.site-settings,
+.site[data-brand] .guard-menu {
   position: relative;
-}
-.site-settings {
-  position: static;
 }
 .site-settings summary {
   list-style: none;
@@ -2171,14 +2192,12 @@
   display: none;
 }
 .site[data-brand] :is(.site-settings[open] > summary, .guard-menu.is-open > .icon-btn) {
-  background: #fff;
-  border-color: color-mix(in srgb, var(--pr-bright) 28%, transparent);
-  color: var(--pr-bright);
-  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--pr-ink) 6%, transparent);
+  color: var(--pr-ink);
 }
 .site-settings-panel {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
   right: 0;
   z-index: 90;
   display: grid;
@@ -2186,7 +2205,7 @@
   width: 296px;
   padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--pr-ink) 9%, transparent);
-  border-radius: 14px;
+  border-radius: 12px;
   background: #fff;
   box-shadow:
     var(--pr-shadow),
@@ -2202,6 +2221,7 @@
   gap: 16px;
   color: var(--pr-ink);
   font-size: 13.5px;
+  line-height: 1.5;
 }
 .site-settings-row.is-brand {
   flex-direction: column;
@@ -2263,16 +2283,10 @@
     transform 0.32s cubic-bezier(0.34, 1.4, 0.5, 1),
     width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.site[data-brand] .guard-menu {
-  position: relative;
-}
-.site[data-brand] .guard-menu .site-settings-panel {
-  right: auto;
-  left: 0;
+.guard-menu .site-settings-panel {
   gap: 6px;
   width: 244px;
   padding: 8px;
-  transform-origin: 0 0;
 }
 @keyframes site-settings-in {
   from {
@@ -2280,15 +2294,11 @@
     transform: translateY(-4px) scale(0.98);
   }
 }
-@media (max-width: 520px) {
-  /* The icon sits near the left edge on a phone: anchor the panel to the row of icons instead. */
+@media (max-width: 640px) {
+  /* The panel lines up with the last icon, or it would leave a narrow screen on the left. */
+  .site-settings,
   .site[data-brand] .guard-menu {
     position: static;
-  }
-  .site[data-brand] .guard-menu .site-settings-panel {
-    right: 0;
-    left: auto;
-    transform-origin: 100% 0;
   }
   .site-settings-panel {
     width: min(296px, calc(100vw - 32px));
@@ -2411,7 +2421,7 @@
 .site-segmented button:active {
   transform: scale(0.97);
 }
-.site[data-brand] .mainbar-actions .icon-btn:active {
+.site[data-brand] .site-header .icon-btn:active {
   transform: scale(0.97);
 }
 .site[data-brand] .btn:active,
@@ -2484,13 +2494,6 @@
     padding-right: 15px;
     padding-left: 15px;
   }
-  .site[data-brand] .mainbar-actions {
-    gap: 5px;
-  }
-  .site[data-brand] .mainbar-actions .icon-btn {
-    width: 40px;
-    height: 40px;
-  }
   .site[data-brand] .site-header .logo-word {
     font-size: 22px;
   }
@@ -2505,39 +2508,59 @@
   }
 }
 
-/* On a phone the search button (no function in the demo) makes room for POC and Console, and the bank name gets smaller. */
-@media (max-width: 520px) {
-  .site[data-brand] .mainbar-actions > .icon-btn:not(.tool-link, .burger) {
-    display: none;
+@media (min-width: 1400px) {
+  .site[data-brand] .site-header .mainbar-inner {
+    gap: 20px;
   }
-  .site[data-brand] .mainbar-actions {
-    gap: 6px;
-  }
-  .site[data-brand] .mainbar-actions .icon-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-  }
-  .site[data-brand] .site-header .logo-word {
-    font-size: 18px;
-  }
-  .site[data-brand] .site-header .logo-mark {
-    width: 34px;
-    height: 34px;
+  .site[data-brand] .site-header .nav-link {
+    padding-right: 8px;
+    padding-left: 8px;
   }
 }
-@media (max-width: 420px) {
-  .site[data-brand] .mainbar-actions {
+/* The search button has no function in the demo and gives way where the menu needs the room. */
+@media (min-width: 1081px) and (max-width: 1180px) {
+  .site[data-brand] .site-search {
+    display: none;
+  }
+}
+
+/* On a phone the search button makes room for the tools, and the bank name gets smaller. */
+@media (max-width: 960px) {
+  .site[data-brand] {
+    --mainbar-h: 56px;
+  }
+}
+@media (max-width: 1080px) {
+  .site[data-brand] .burger {
+    margin-left: -8px;
+  }
+}
+@media (max-width: 520px) {
+  .site[data-brand] .site-search {
+    display: none;
+  }
+  .site[data-brand] .mainbar-inner {
     gap: 4px;
   }
-  .site[data-brand] .mainbar-actions .icon-btn {
-    width: 34px;
-    height: 34px;
-    border-radius: 11px;
+  .site[data-brand] .logo {
+    gap: 7px;
+  }
+  .site[data-brand] .site-header .logo-word {
+    font-size: 17px;
+  }
+  .site[data-brand] .site-header .logo-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+}
+@media (max-width: 385px) {
+  .site[data-brand] .site-header .logo-word {
+    display: none;
   }
 }
 @media (max-width: 340px) {
-  .site[data-brand] .site-header .logo-word {
+  .site-tools-gap {
     display: none;
   }
 }

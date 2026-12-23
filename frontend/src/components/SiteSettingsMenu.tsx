@@ -17,7 +17,7 @@ export function SiteSettingsMenu() {
   return (
     <details className="site-settings" {...menuProps}>
       <summary className="icon-btn" aria-label={tx.settings} title={tx.settings}>
-        <Icon name="sliders" size={18} />
+        <Icon name="sliders" size={16} />
       </summary>
       <div className="site-settings-panel">
         <div className="site-settings-row is-brand">

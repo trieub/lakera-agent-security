@@ -16,8 +16,81 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="site-header">
-      <div className="topbar">
+    <>
+      <header className="site-header">
+        <div className="mainbar">
+          <div className="mainbar-inner">
+            <button
+              type="button"
+              className="icon-btn burger"
+              aria-label="Menu"
+              aria-expanded={mobileOpen}
+              aria-controls="site-nav"
+              onClick={() => setMobileOpen(!mobileOpen)}
+            >
+              <Icon name={mobileOpen ? 'close' : 'menu'} />
+            </button>
+            <Logo />
+            <nav id="site-nav" className={`mainnav ${mobileOpen ? 'open' : ''}`} aria-label={tx.navAria}>
+              {data.nav.map((item, itemIndex) => (
+                <div className="nav-item" key={itemIndex}>
+                  <a href="#" className="nav-link">
+                    {item.label}
+                    {item.groups && <Icon name="chevronDown" size={14} />}
+                  </a>
+                  {item.groups && (
+                    <div className="mega">
+                      <div className="mega-cols">
+                        {item.groups.map((g, groupIndex) => (
+                          <div key={groupIndex} className="mega-col">
+                            <h4>{g.title}</h4>
+                            {g.items.map((it, linkIndex) => (
+                              <a key={linkIndex} href="#">
+                                {it}
+                              </a>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                      {item.promo && (
+                        <div className="mega-promo">
+                          <span>{tx.promo}</span>
+                          <p>{item.promo}</p>
+                          <a href="#" className="link-arrow">
+                            {tx.details} <Icon name="arrowRight" size={14} />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </nav>
+            <div className="mainbar-actions">
+              <button type="button" className="icon-btn site-search" aria-label={tx.search}>
+                <Icon name="search" size={18} />
+              </button>
+              <a href="#" className="btn btn-orange">
+                {data.headerCta}
+              </a>
+              {/* Same size and place as in the top bar of POC and the Console. The gap is where those have the theme button. */}
+              <div className="site-tools">
+                <GuardMenu />
+                <span className="site-tools-gap" aria-hidden="true" />
+                <a className="icon-btn" href="/poc" aria-label={tx.pocLink} title={tx.pocLink}>
+                  <Icon name="flask" size={16} />
+                </a>
+                <a className="icon-btn" href="/console/" aria-label={tx.consoleLink} title={tx.consoleLink}>
+                  <Icon name="shield" size={16} />
+                </a>
+                <SiteSettingsMenu />
+                <RestoreDefaultsButton />
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div className="topbar" role="region" aria-label={tx.demoLabel}>
         <div className="container topbar-inner">
           <div className="segments">
             {data.segments.map((s, i) => (
@@ -38,74 +111,6 @@ export function Header() {
           </span>
         </div>
       </div>
-
-      <div className="mainbar">
-        <div className="container mainbar-inner">
-          <Logo />
-          <nav id="site-nav" className={`mainnav ${mobileOpen ? 'open' : ''}`} aria-label={tx.navAria}>
-            {data.nav.map((item, itemIndex) => (
-              <div className="nav-item" key={itemIndex}>
-                <a href="#" className="nav-link">
-                  {item.label}
-                  {item.groups && <Icon name="chevronDown" size={14} />}
-                </a>
-                {item.groups && (
-                  <div className="mega">
-                    <div className="mega-cols">
-                      {item.groups.map((g, groupIndex) => (
-                        <div key={groupIndex} className="mega-col">
-                          <h4>{g.title}</h4>
-                          {g.items.map((it, linkIndex) => (
-                            <a key={linkIndex} href="#">
-                              {it}
-                            </a>
-                          ))}
-                        </div>
-                      ))}
-                    </div>
-                    {item.promo && (
-                      <div className="mega-promo">
-                        <span>{tx.promo}</span>
-                        <p>{item.promo}</p>
-                        <a href="#" className="link-arrow">
-                          {tx.details} <Icon name="arrowRight" size={14} />
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
-          </nav>
-          <div className="mainbar-actions">
-            <GuardMenu />
-            <a className="icon-btn tool-link" href="/poc" aria-label={tx.pocLink} title={tx.pocLink}>
-              <Icon name="flask" size={18} />
-            </a>
-            <a className="icon-btn tool-link" href="/console/" aria-label={tx.consoleLink} title={tx.consoleLink}>
-              <Icon name="shield" size={18} />
-            </a>
-            <SiteSettingsMenu />
-            <RestoreDefaultsButton />
-            <button type="button" className="icon-btn" aria-label={tx.search}>
-              <Icon name="search" />
-            </button>
-            <a href="#" className="btn btn-orange">
-              {data.headerCta}
-            </a>
-            <button
-              type="button"
-              className="icon-btn burger"
-              aria-label="Menu"
-              aria-expanded={mobileOpen}
-              aria-controls="site-nav"
-              onClick={() => setMobileOpen(!mobileOpen)}
-            >
-              <Icon name={mobileOpen ? 'close' : 'menu'} />
-            </button>
-          </div>
-        </div>
-      </div>
-    </header>
+    </>
   );
 }

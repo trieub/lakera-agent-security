@@ -502,6 +502,7 @@ export const GUARD_TEXT = {
 
 export const HEADER_TEXT = {
   vi: {
+    demoLabel: 'Thông báo bản demo',
     demo: 'Bản demo thử nghiệm chatbot nội bộ, không phải website chính thức và không có chức năng giao dịch.',
     brandGroup: 'Chọn giao diện ngân hàng',
     brandLabel: 'Thương hiệu',
@@ -516,6 +517,7 @@ export const HEADER_TEXT = {
     search: 'Tìm kiếm',
   },
   en: {
+    demoLabel: 'Demo notice',
     demo: 'Internal chatbot test demo. Not an official website, and no transactions are possible.',
     brandGroup: 'Choose bank interface',
     brandLabel: 'Brand',

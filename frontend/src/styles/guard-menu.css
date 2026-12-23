@@ -82,7 +82,7 @@
   line-height: 1.45;
 }
 /* Enforce and Monitor look and move as in a POC test case (.poc-guard-mode in poc-shell.css). */
-.guard-modes :is(.site-segmented, .poc-segmented) {
+.guard-menu .guard-modes:is(.is-enforce, .is-monitor) :is(.site-segmented, .poc-segmented) {
   border: 1px solid transparent;
   transition:
     border-color 0.25s ease,
@@ -93,40 +93,40 @@
   align-items: center;
   gap: 5px;
 }
-.guard-modes.is-enforce :is(.site-segmented, .poc-segmented) {
+.guard-menu .guard-modes.is-enforce :is(.site-segmented, .poc-segmented) {
   border-color: color-mix(in srgb, var(--guard-enforce) 42%, transparent);
 }
-.guard-modes.is-monitor :is(.site-segmented, .poc-segmented) {
+.guard-menu .guard-modes.is-monitor :is(.site-segmented, .poc-segmented) {
   border-color: color-mix(in srgb, var(--guard-monitor) 28%, transparent);
   box-shadow:
     inset 0 1px 2px rgba(12, 28, 58, 0.08),
     0 0 0 1px color-mix(in srgb, var(--guard-monitor) 10%, transparent);
 }
-.guard-modes.is-enforce :is(.site-seg-thumb, .poc-thumb) {
+.guard-menu .guard-modes.is-enforce :is(.site-seg-thumb, .poc-thumb) {
   background: linear-gradient(135deg, color-mix(in srgb, var(--guard-enforce) 88%, #000), var(--guard-enforce));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.34),
     0 3px 8px -4px var(--guard-enforce);
 }
-.guard-modes.is-monitor :is(.site-seg-thumb, .poc-thumb) {
+.guard-menu .guard-modes.is-monitor :is(.site-seg-thumb, .poc-thumb) {
   background: color-mix(in srgb, var(--guard-monitor) 20%, var(--guard-raised));
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--guard-monitor) 42%, transparent),
     0 3px 10px -4px color-mix(in srgb, var(--guard-monitor) 60%, transparent);
 }
-.guard-modes.is-enforce :is(.site-segmented, .poc-segmented) button.is-active {
+.guard-menu .guard-modes.is-enforce :is(.site-segmented, .poc-segmented) button.is-active {
   color: #fff;
 }
-.guard-modes.is-monitor :is(.site-segmented, .poc-segmented) button.is-active {
+.guard-menu .guard-modes.is-monitor :is(.site-segmented, .poc-segmented) button.is-active {
   color: var(--guard-monitor);
 }
-.guard-modes :is(.site-seg-thumb, .poc-thumb) {
+.guard-menu .guard-modes:is(.is-enforce, .is-monitor) :is(.site-seg-thumb, .poc-thumb) {
   transition:
     transform 0.5s var(--ease-spring),
     width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (prefers-reduced-motion: reduce) {
-  .guard-modes :is(.site-seg-thumb, .poc-thumb) {
+  .guard-menu .guard-modes:is(.is-enforce, .is-monitor) :is(.site-seg-thumb, .poc-thumb) {
     transition: none;
   }
 }
