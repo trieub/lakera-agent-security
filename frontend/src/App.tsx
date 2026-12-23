@@ -18,6 +18,7 @@ import './styles/skin-green.css';
 import './styles/chat.css';
 import './styles/premium.css';
 import './styles/guard-menu.css';
+import './styles/lakera-menu.css';
 
 // Chat widget and its observability panel are split out so the marketing shell paints first.
 const ChatWidget = lazyWithReload(() => import('./components/ChatWidget').then((mod) => ({ default: mod.ChatWidget })));

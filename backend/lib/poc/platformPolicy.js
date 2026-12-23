@@ -1,7 +1,7 @@
 // Lakera Platform API (Policies V2 + Projects beta) integration for TC-026.
 // Reads the live project's assigned policy/threshold and can create a policy at L1–L4 and optionally apply it.
 // Secrets stay server-side; only sanitized policy/project metadata is returned to the POC UI.
-import { loadConfig } from '../guardrailStore.js';
+import { platformAccess } from '../lakeraConnection.js';
 import { withTimeout } from '../http.js';
 import { auditLakeraPolicyChange } from '../observability/audit.js';
 
@@ -88,9 +88,7 @@ export function platformBaseUrl() {
 }
 
 function platformConfig() {
-  const guard = loadConfig();
-  const apiKey = String(guard.platformApiKey || process.env.LAKERA_PLATFORM_API_KEY || guard.apiKey || '').trim();
-  const projectId = String(process.env.LAKERA_PLATFORM_PROJECT_ID || guard.projectId || '').trim();
+  const { apiKey, projectId } = platformAccess();
   return {
     apiKey,
     projectId,

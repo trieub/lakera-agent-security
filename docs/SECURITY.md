@@ -6,7 +6,7 @@
 
 | Demo behaviour | Consequence | Before production |
 |---|---|---|
-| `/console` and `/poc` have no login | Anyone who reaches them can change the policy, switch off the system prompt, or delete all data with **Restore defaults** | Set `ADMIN_BASIC_AUTH` or put SSO in front |
+| `/console` and `/poc` have no login | Anyone who reaches them can change the policy or the Lakera connection of Chat and POC, switch off the system prompt, or delete all data with **Restore defaults** | Set `ADMIN_BASIC_AUTH` or put SSO in front |
 | Customer sign-in has no password | Anyone can open a sample customer | Replace it with real identity |
 | Guests are separated by a random browser ID | This isolates guests but does not authenticate them. A client that sends no ID creates conversations without an owner | Replace it with real identity |
 | The Console starts in Monitor | Chat, POC, the A2A agent and API clients that choose no mode record Lakera's detections but do not block them | `GUARDRAIL_MODE=enforce`, or Guard ON with **Enforce** in `/console/` |

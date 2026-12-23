@@ -38,7 +38,7 @@ Resources are named `<release>-bank-ai-guardrail-<component>`. Set `fullnameOver
 | Public addresses | `public.scheme`, `public.host`, `public.litellmUrl`; `public.langfuseUrl` and `public.kibanaUrl` are also the links in POC results |
 | Models | `public.ollamaBaseUrl`, `public.ollamaModel`, `gateway.models`; `public.ollamaThink` is the starting reasoning effort of gpt-oss |
 | Edge proxy | `frontendProxy.basicAuth`, `.hsts`, `.maxUploadBytes`, `.proxyTimeoutMs`, `.rateLimitPerMinute` (0 switches it off) |
-| Lakera | `secrets.lakeraApiKey`, `.lakeraProjectId`, `.lakeraPlatformApiKey`, `.lakeraApiBase` |
+| Lakera | `secrets.lakeraApiKey`, `.lakeraProjectId`, `.lakeraChatApiKey`, `.lakeraChatProjectId`, `.lakeraPocApiKey`, `.lakeraPocProjectId`, `.lakeraPlatformApiKey`, `.lakeraApiBase` |
 | Guardrail defaults | `guardrail.mode`, `.failMode`, `.requireActive`, `.timeoutMs`; used until settings are saved in `/console/`, except `.requireActive`, which always applies |
 | LiteLLM Lakera policy | `gateway.guardrails.enabled`, `.mode`, `.onFlagged`; covers the public `ollama/*` models only |
 | RAG | `rag.maxUploadBytes`, `.maxChars`, `.maxDocsPerConversation`, `.ingestAllowPii`, `.seedKnowledge` |

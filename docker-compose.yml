@@ -204,6 +204,8 @@ services:
       # Dùng chung cấu hình Lakera với backend: tài liệu được kiểm duyệt một lần khi nạp.
       LAKERA_API_KEY: ${LAKERA_API_KEY:-}
       LAKERA_PROJECT_ID: ${LAKERA_PROJECT_ID:-}
+      LAKERA_CHAT_API_KEY: ${LAKERA_CHAT_API_KEY:-}
+      LAKERA_CHAT_PROJECT_ID: ${LAKERA_CHAT_PROJECT_ID:-}
       LAKERA_BASE_URL: ${LAKERA_BASE_URL:-https://api.lakera.ai}
       GUARDRAIL_IGNORED_DETECTORS: ${GUARDRAIL_IGNORED_DETECTORS:-pii/name}
       GUARDRAIL_MODE: ${GUARDRAIL_MODE:-monitor}
@@ -266,6 +268,8 @@ services:
       CONVERSATION_DATA_DIR: /app/data/conversations
       LAKERA_API_KEY: ${LAKERA_API_KEY:-}
       LAKERA_PROJECT_ID: ${LAKERA_PROJECT_ID:-}
+      LAKERA_CHAT_API_KEY: ${LAKERA_CHAT_API_KEY:-}
+      LAKERA_CHAT_PROJECT_ID: ${LAKERA_CHAT_PROJECT_ID:-}
       LAKERA_BASE_URL: ${LAKERA_BASE_URL:-https://api.lakera.ai}
       GUARDRAIL_IGNORED_DETECTORS: ${GUARDRAIL_IGNORED_DETECTORS:-pii/name}
       GUARDRAIL_MODE: ${GUARDRAIL_MODE:-monitor}
@@ -359,6 +363,10 @@ services:
       # Lakera Guard SaaS: giá trị khởi tạo ban đầu; sau đó cấu hình từ Guardrail Console tại /console (ưu tiên file đã lưu).
       LAKERA_API_KEY: ${LAKERA_API_KEY:-}
       LAKERA_PROJECT_ID: ${LAKERA_PROJECT_ID:-}
+      LAKERA_CHAT_API_KEY: ${LAKERA_CHAT_API_KEY:-}
+      LAKERA_CHAT_PROJECT_ID: ${LAKERA_CHAT_PROJECT_ID:-}
+      LAKERA_POC_API_KEY: ${LAKERA_POC_API_KEY:-}
+      LAKERA_POC_PROJECT_ID: ${LAKERA_POC_PROJECT_ID:-}
       LAKERA_BASE_URL: ${LAKERA_BASE_URL:-https://api.lakera.ai}
       GUARDRAIL_IGNORED_DETECTORS: ${GUARDRAIL_IGNORED_DETECTORS:-pii/name}
       GUARDRAIL_MODE: ${GUARDRAIL_MODE:-monitor}

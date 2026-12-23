@@ -12,6 +12,7 @@ import { POC_CHAT_CUSTOMER_ID } from '../lib/poc/chatContext.js';
 import { detectTextLanguage } from '../lib/poc/modelLanguage.js';
 import { pocSystemPrompt } from '../lib/poc/prompt.js';
 import { saveConfig, statusOf } from '../lib/guardrailStore.js';
+import { resetConnection, saveConnection } from '../lib/lakeraConnection.js';
 import { runTool } from '../lib/tools.js';
 import { freePort, sleep, startMock, stopProcess, waitReady } from './helpers/server.js';
 
@@ -174,7 +175,7 @@ const PII_TEXT = /001203123456|nguyenvana@example\.com/i;
 
 before(async () => {
   mockLakera = await startMock((req, res, body) => {
-    lakeraCalls.push({ url: req.url, body });
+    lakeraCalls.push({ url: req.url, body, authorization: req.headers.authorization });
     if (req.url === '/v2/guard/results' && !lakeraFailure) {
       const attack = benchmarkAttackPrompts.has(body.messages[0].content.trim());
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -2675,6 +2676,30 @@ test('TC-025 imports organization traffic (in-memory), evaluates it and removes 
   assert.equal(gone.status, 404);
   const listAfter = await fetch(`${backendUrl}/poc/api/datasets?language=vi`).then((r) => r.json());
   assert.equal(listAfter.datasets.length, 6);
+});
+
+test('POC cases, datasets and the Platform API use the Lakera project and key of POC', async () => {
+  await saveConnection('chat', { projectId: 'project-of-chat', apiKey: 'sk_own_chat_key_1' });
+  await saveConnection('poc', { projectId: 'project-of-poc', apiKey: 'sk_own_poc_key_1' });
+  lakeraCalls = [];
+  platformCalls = [];
+  try {
+    assert.equal((await postJson('/poc/api/run?language=vi', { caseId: 'TC-001' })).status, 200);
+    assert.equal(
+      (await postJson('/poc/api/run?language=vi', { caseId: 'TC-025', dataset: 'lakera-pint' })).status,
+      200
+    );
+    assert.ok(lakeraCalls.length > 2);
+    for (const call of lakeraCalls) {
+      assert.equal(call.authorization, 'Bearer sk_own_poc_key_1');
+      assert.equal(call.body.project_id, 'project-of-poc');
+    }
+    await fetch(`${backendUrl}/poc/api/platform/policy?language=vi`);
+    assert.equal(platformCalls[0].authorization, 'Bearer sk_own_poc_key_1');
+  } finally {
+    resetConnection('chat');
+    resetConnection('poc');
+  }
 });
 
 test('TC-026 Platform API reads the live policy level and creates/applies a policy with confirmation payload', async () => {

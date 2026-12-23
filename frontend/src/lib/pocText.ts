@@ -86,7 +86,7 @@ const vi = {
   command: {
     modeTitle: 'Chế độ Guardrails',
     ownModeHint: (mode: string) => `Mặc định trong Console là ${mode}. Chọn lại giá trị này để POC theo Console.`,
-    guardMissing: 'Lakera chưa quét gì vì Console thiếu API key hoặc Project ID.',
+    guardMissing: 'Lakera chưa quét gì vì thiếu API key hoặc Project ID.',
     runAll: 'Chạy tất cả',
     runAllHint: 'Không gồm TC-025 và TC-027. Hai ca này dùng nhiều hạn mức Lakera, hãy chạy riêng',
     stop: 'Dừng',
@@ -807,7 +807,7 @@ const en: PocText = {
   command: {
     modeTitle: 'Guardrails mode',
     ownModeHint: (mode) => `The Console default is ${mode}. Choose it again to follow the Console.`,
-    guardMissing: 'Lakera screens nothing: the API key or Project ID is missing in the Console.',
+    guardMissing: 'Lakera screens nothing: the API key or Project ID is missing.',
     runAll: 'Run all',
     runAllHint: 'Without TC-025 and TC-027. They use a lot of Lakera quota, so run them on their own',
     stop: 'Stop',

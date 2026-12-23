@@ -280,6 +280,22 @@ export function auditConfigChange({ saved, active = false, sourceIp = null } = {
   });
 }
 
+/** Chat or POC got a Lakera project or key of its own, or uses the Console's again. Never the key itself. */
+export function auditLakeraConnectionChange({ surface, ownProject, ownKey, updatedBy = null, sourceIp = null }) {
+  const own = ownProject || ownKey;
+  return emitSiemEvent({
+    action: 'lakera_connection_updated',
+    category: ['configuration'],
+    outcome: 'success',
+    severity: 4,
+    message: `Kết nối Lakera của ${surface === 'poc' ? 'POC' : 'Chat'}: ${own ? 'dùng riêng' : 'theo Console'}`,
+    sourceIp,
+    fields: {
+      configuration: { surface, own_lakera_project: ownProject, own_lakera_key: ownKey, updated_by: updatedBy },
+    },
+  });
+}
+
 export function auditSystemPromptChange({ loaded, updatedBy = null, sourceIp = null }) {
   return emitSiemEvent({
     action: 'system_prompt_updated',

@@ -273,7 +273,7 @@ test('the list says when Lakera does not check what a scenario is about', async 
   await openChat();
   await click(button('UC4'));
   expect([...container.querySelectorAll('.uc-note')].map((n) => n.textContent)).toEqual([
-    expect.stringContaining('chưa có API key hoặc Project ID'),
+    expect.stringContaining('Chưa có API key hoặc Project ID'),
   ]);
 });
 

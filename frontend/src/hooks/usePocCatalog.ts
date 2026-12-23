@@ -5,7 +5,7 @@ import type { PocCasesResponse, PocGuardMode, PocLanguage, PocRuntime } from '..
 
 type RuntimePatch = Partial<
   Pick<PocRuntime, 'pocMode' | 'defaultPocMode' | 'defaultPocGuardMode' | 'systemPrompt' | 'thinkLevel'>
-> & { guardMode?: PocGuardMode };
+> & { guardMode?: PocGuardMode; guardConfigured?: boolean };
 type Settled = { request: string; data: PocCasesResponse | null; error: string };
 
 // Catalog + runtime status in one language. The server owns the ON/OFF mode (`data.runtime.pocMode`) and the system
@@ -32,11 +32,14 @@ export function usePocCatalog(language: PocLanguage) {
 
   const reload = useCallback(() => setAttempt((prev) => prev + 1), []);
 
-  const syncRuntime = useCallback(({ guardMode, ...patch }: RuntimePatch) => {
+  const syncRuntime = useCallback(({ guardMode, guardConfigured, ...patch }: RuntimePatch) => {
     setSettled((prev) => {
       if (!prev.data) return prev;
       const runtime = { ...prev.data.runtime, ...patch };
       if (guardMode) runtime.guard = { ...runtime.guard, mode: guardMode };
+      if (guardConfigured !== undefined) {
+        runtime.guard = { ...runtime.guard, configured: guardConfigured, active: guardConfigured };
+      }
       return { ...prev, data: { ...prev.data, runtime } };
     });
   }, []);

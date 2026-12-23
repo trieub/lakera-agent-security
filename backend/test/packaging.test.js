@@ -42,6 +42,23 @@ test('docker-compose passes the Lakera Platform settings to the backend, the onl
   assert.deepEqual(using, ['backend']);
 });
 
+// A service of the chat pipeline without the project of Chat would screen with the one of the Console.
+test('the starting Lakera connections reach the services that use them, in Compose and Helm', () => {
+  const compose = readFileSync(path.join(ROOT, 'docker-compose.yml'), 'utf8');
+  const services = compose.split(/^services:$/m)[1].split(/^ {2}(?=[a-z][\w-]*:$)/m);
+  const chart = path.join(ROOT, 'charts/bank-ai-guardrail/templates');
+  const deployments = readFileSync(path.join(chart, 'deployments.yaml'), 'utf8').split(/^---$/m);
+  const secret = readFileSync(path.join(chart, 'secret.yaml'), 'utf8');
+  for (const [surface, users] of Object.entries({ CHAT: ['backend', 'bank-agent', 'rag-service'], POC: ['backend'] })) {
+    for (const name of [`LAKERA_${surface}_PROJECT_ID`, `LAKERA_${surface}_API_KEY`]) {
+      const using = services.filter((s) => s.includes(`${name}: \${${name}:-}`)).map((s) => s.split(':')[0]);
+      assert.deepEqual(using.sort(), users, name);
+      assert.equal(deployments.filter((s) => s.includes(`- name: ${name}\n`)).length, users.length, name);
+      assert.ok(secret.includes(`  ${name}: `), name);
+    }
+  }
+});
+
 test('docker-compose: every service that sends traces or audit events can reach Langfuse and Elasticsearch', () => {
   const compose = readFileSync(path.join(ROOT, 'docker-compose.yml'), 'utf8');
   const services = compose.slice(compose.indexOf('\nservices:\n'), compose.indexOf('\nvolumes:\n'));

@@ -217,12 +217,12 @@ export async function runDatasetEvaluation({
     };
   }
 
-  const [{ loadConfig }, { guardSnapshot }, { screenBaseline, screenStage }] = await Promise.all([
-    import('../guardrailStore.js'),
+  const [{ guardConfigFor }, { guardSnapshot }, { screenBaseline, screenStage }] = await Promise.all([
+    import('../lakeraConnection.js'),
     import('../guardrailRuntime.js'),
     import('./screening.js'),
   ]);
-  const config = effectiveGuardConfig(loadConfig(), guardMode);
+  const config = effectiveGuardConfig(guardConfigFor('poc'), guardMode);
   const snapshot = guardSnapshot(config);
   if (!snapshot.active) {
     return {

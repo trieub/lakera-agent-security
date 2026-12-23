@@ -380,7 +380,7 @@ test('Chat and POC share one Guard control, the Console has the same one, and a 
   assert.match(guardSwitch, /onMode=\{\(next\) => void changeGuard\(\{ guardMode: next \}\)\}/);
   assert.match(read('../src/components/GuardMenu.tsx'), /<GuardSwitch\s/);
   assert.match(pocApp, /setGuardMode\(selectedCase\.id, next === pocGuardMode \? null : next\)/);
-  assert.match(pocApp, /\{guardSwitch\}\s*<a className="poc-icon-btn" href="\/"/);
+  assert.match(pocApp, /\{lakeraMenu\}\s*\{guardSwitch\}\s*<a className="poc-icon-btn" href="\/"/);
   assert.match(consoleHtml, /id="guard-menu"[\s\S]*?data-mode-choice="enforce"[\s\S]*?data-mode-choice="monitor"/);
   assert.doesNotMatch(consoleHtml, /name="mode"/, 'one place for the mode');
 });
@@ -395,8 +395,11 @@ test('changing the mode of a POC case moves nothing', () => {
   assert.match(pocShell, /\.poc-row-sub\s*\{[^}]*height:\s*18px/);
 });
 
-test('Guard ON/OFF of the chat sits first among the header icons, and the Assistant has no switch of its own', () => {
-  assert.match(header, /className="site-tools">\s*<GuardMenu \/>\s*<a className="icon-btn" href="\/poc"/);
+test('Lakera and Guard of the chat sit first among the header icons, and the Assistant has no switch of its own', () => {
+  assert.match(
+    header,
+    /className="site-tools">\s*<LakeraMenu\s+surface="chat"[^/]*\/>\s*<GuardMenu \/>\s*<a className="icon-btn" href="\/poc"/
+  );
   const widget = read('../src/components/ChatWidget.tsx');
   assert.doesNotMatch(widget, /chat-guard-mode|value="enforce"|value="monitor"/);
   assert.equal((widget.match(/guardMode: guard\.requested,/g) || []).length, 2, 'messages and uploads send the choice');

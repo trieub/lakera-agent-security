@@ -8,6 +8,7 @@ import http from 'node:http';
 import { listDemoCustomers, getCustomer } from './lib/bankData.js';
 import { createSession, sessionFromRequest, destroySession } from './lib/sessions.js';
 import { GUARD_CHOICES, statusOf } from './lib/guardrailStore.js';
+import { guardConfigFor } from './lib/lakeraConnection.js';
 import { GATEWAY_URL, probeGatewayCached } from './lib/ai/gateway.js';
 import { defaultModel } from './lib/chat/defaultModelSetting.js';
 import { runChatPipeline } from './lib/chat/pipeline.js';
@@ -87,7 +88,7 @@ async function handleModels(res) {
     default: def,
     models,
     gateway: publicPayload(gateway),
-    guardrail: statusOf(),
+    guardrail: statusOf(guardConfigFor('chat')),
     ...(models.length ? {} : serviceUnavailable()),
   });
 }
@@ -375,7 +376,7 @@ const GET_ROUTES = {
     sendJson(res, 200, publicPayload(getSiemEvents(clampInt(url.searchParams.get('limit'), 30, 1, 100)))),
   '/api/demo/customers': (req, res) => sendJson(res, 200, listDemoCustomers()),
   '/api/demo/session': handleSessionCheck,
-  '/api/guardrail/status': (req, res) => sendJson(res, 200, statusOf()),
+  '/api/guardrail/status': (req, res) => sendJson(res, 200, statusOf(guardConfigFor('chat'))),
   '/api/rag/status': async (req, res) => sendJson(res, 200, publicPayload(await probeRag())),
 };
 

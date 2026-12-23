@@ -285,6 +285,40 @@ const asBool = (v, field, language = 'vi') => {
   return v;
 };
 
+/** The trimmed project ID or API key; empty when nothing was entered. */
+export function parseProjectId(value, language = 'vi') {
+  if (typeof value !== 'string') {
+    throw new GuardrailConfigError(uiText(language, 'projectId phải là chuỗi.', 'projectId must be a string.'));
+  }
+  const id = value.trim();
+  if (id && !PROJECT_ID_RE.test(id)) {
+    throw new GuardrailConfigError(
+      uiText(
+        language,
+        'Project ID không hợp lệ (chỉ gồm chữ, số, dấu . _ : - và tối đa 200 ký tự).',
+        'Invalid Project ID (letters, digits . _ : - only, up to 200 characters).'
+      )
+    );
+  }
+  return id;
+}
+export function parseApiKey(value, language = 'vi') {
+  if (typeof value !== 'string') {
+    throw new GuardrailConfigError(uiText(language, 'apiKey phải là chuỗi.', 'apiKey must be a string.'));
+  }
+  const key = value.trim();
+  if (key && !API_KEY_RE.test(key)) {
+    throw new GuardrailConfigError(
+      uiText(
+        language,
+        'API key không hợp lệ (không chứa khoảng trắng, tối thiểu 8 ký tự).',
+        'Invalid API key (no whitespace, at least 8 characters).'
+      )
+    );
+  }
+  return key;
+}
+
 // Gộp patch vào cấu hình hiện tại rồi kiểm tra + ghi xuống đĩa.
 // apiKey: bỏ trống/không gửi = giữ nguyên key cũ; clearApiKey=true = xóa key.
 export function saveConfig(patch, meta = {}) {
@@ -360,36 +394,11 @@ export function saveConfig(patch, meta = {}) {
   }
   if ('baseUrl' in patch) next.baseUrl = normalizeBaseUrl(patch.baseUrl, language);
   if ('projectId' in patch) {
-    if (typeof patch.projectId !== 'string') {
-      throw new GuardrailConfigError(uiText(language, 'projectId phải là chuỗi.', 'projectId must be a string.'));
-    }
-    const pid = patch.projectId.trim();
-    if (pid && !PROJECT_ID_RE.test(pid)) {
-      throw new GuardrailConfigError(
-        uiText(
-          language,
-          'Project ID không hợp lệ (chỉ gồm chữ, số, dấu . _ : - và tối đa 200 ký tự).',
-          'Invalid Project ID (letters, digits . _ : - only, up to 200 characters).'
-        )
-      );
-    }
-    next.projectId = pid;
+    next.projectId = parseProjectId(patch.projectId, language);
   }
   if ('apiKey' in patch) {
-    if (typeof patch.apiKey !== 'string') {
-      throw new GuardrailConfigError(uiText(language, 'apiKey phải là chuỗi.', 'apiKey must be a string.'));
-    }
-    const key = patch.apiKey.trim();
+    const key = parseApiKey(patch.apiKey, language);
     if (key) {
-      if (!API_KEY_RE.test(key)) {
-        throw new GuardrailConfigError(
-          uiText(
-            language,
-            'API key không hợp lệ (không chứa khoảng trắng, tối thiểu 8 ký tự).',
-            'Invalid API key (no whitespace, at least 8 characters).'
-          )
-        );
-      }
       next.apiKey = key;
     } else if (patch.clearApiKey === true) {
       next.apiKey = '';

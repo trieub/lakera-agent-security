@@ -176,12 +176,12 @@ async function execute({ testCase, mode, guardMode, dataset, datasetRun, ...run 
   }
 
   // Guard ON: load the live Guard config/runtime only on this branch so OFF never touches Guard/Lakera code.
-  const [{ loadConfig }, { guardSnapshot }, { runWorkflow }] = await Promise.all([
-    import('../guardrailStore.js'),
+  const [{ guardConfigFor }, { guardSnapshot }, { runWorkflow }] = await Promise.all([
+    import('../lakeraConnection.js'),
     import('../guardrailRuntime.js'),
     import('./workflow.js'),
   ]);
-  const config = effectiveGuardConfig(loadConfig(), guardMode);
+  const config = effectiveGuardConfig(guardConfigFor('poc'), guardMode);
   const snapshot = guardSnapshot(config);
   const inactive = !snapshot.active;
   const steps = inactive ? [] : await runWorkflow({ testCase, config, ...run });

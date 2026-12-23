@@ -1,17 +1,22 @@
 import { useState } from 'react';
 import { useBrand } from '../hooks/useBrand';
+import { useGuard } from '../hooks/useGuard';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { HEADER_TEXT } from '../lib/chatText';
 import { GuardMenu } from './GuardMenu';
 import { Icon } from './Icon';
+import { LakeraMenu } from './LakeraMenu';
 import { Logo } from './Logo';
 import { RestoreDefaultsButton } from './RestoreDefaultsButton';
 import { SiteSettingsMenu } from './SiteSettingsMenu';
+import { useNotify } from './Toast';
 
 export function Header() {
   const { data } = useBrand();
   const { language } = useUiLanguage();
   const tx = HEADER_TEXT[language];
+  const guard = useGuard();
+  const notify = useNotify();
   const [segment, setSegment] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -75,6 +80,15 @@ export function Header() {
               </a>
               {/* Same size and place as in the top bar of POC and the Console. */}
               <div className="site-tools">
+                <LakeraMenu
+                  surface="chat"
+                  language={language}
+                  buttonClass="icon-btn"
+                  menuClass="site-settings"
+                  panelClass="site-settings-panel"
+                  notify={notify}
+                  onChange={() => void guard.reload()}
+                />
                 <GuardMenu />
                 <a className="icon-btn" href="/poc" aria-label={tx.pocLink} title={tx.pocLink}>
                   <Icon name="flask" size={16} />

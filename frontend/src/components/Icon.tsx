@@ -62,6 +62,12 @@ const paths = {
       <circle cx="12" cy="10" r="2.5" />
     </>
   ),
+  key: (
+    <>
+      <circle cx="8" cy="15.5" r="4.5" />
+      <path d="M11.3 12.2 20 3.5M16.5 7l2.8 2.8M13.7 9.8l1.9 1.9" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="7" />

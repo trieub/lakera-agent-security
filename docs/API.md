@@ -136,7 +136,7 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 
 | Method and path | Purpose |
 |---|---|
-| `GET /console/api/config` | Settings with masked keys, status, region presets, `systemPrompt` and `thinkLevel` |
+| `GET /console/api/config` | Settings with masked keys, status, region presets, `systemPrompt`, `thinkLevel` and the Lakera `connections` |
 | `PUT /console/api/config` | Validate and save settings. Send only the fields to change; the others keep their value, and so does an empty key. Switching the guardrail on needs an API key and a project ID, otherwise `400` |
 | `PUT /console/api/system-prompt` | `{systemPrompt: true or false}`; whether Chat, POC and the A2A agent load the system prompt. Applies at once |
 | `PUT /console/api/think-level` | `{thinkLevel: "low", "medium" or "high"}`; reasoning effort of gpt-oss for the whole system. Applies at once |
@@ -144,6 +144,9 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 | `PUT /console/api/model` | `{url}`, for example `192.168.1.50:11434`; where LiteLLM finds Ollama. Saved only if an Ollama answers there, otherwise `400` and the current one stays. `502` when LiteLLM does not answer |
 | `POST /console/api/model/test` | `{url}`; the same check without saving |
 | `PUT /console/api/default-model` | `{defaultModel}`, one of `chatModels`; used by Chat, POC and the A2A agent when a request names no model |
+| `GET /console/api/lakera` | Lakera connections: `{default, chat, poc}`, each `{projectId, apiKeyMasked}`. Empty values in `chat` and `poc` mean that the Console's are used |
+| `PUT /console/api/lakera/chat`, `/lakera/poc` | `{projectId, apiKey}`; the own connection of Chat or POC. An empty project means the Console's, an empty key keeps the one in use. Saved only if Lakera accepts it, otherwise `400` |
+| `DELETE /console/api/lakera/chat`, `/lakera/poc` | Use the connection of the Console again |
 | `POST /console/api/test` | Test the Lakera connection, optionally with unsaved settings |
 | `POST /console/api/screen` | Screen one message of up to 4,000 characters with the saved settings |
 | `GET /console/api/events` | Recent screening events (`?limit=50`, at most 200) |

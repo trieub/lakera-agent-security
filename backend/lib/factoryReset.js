@@ -9,6 +9,7 @@ import { resetConversationStore } from './chat/conversationStore.js';
 import { resetSystemPromptSetting } from './chat/systemPromptSetting.js';
 import { resetThinkLevelSetting } from './chat/thinkLevelSetting.js';
 import { clearEvents, loadConfig, publicConfig, resetConfig, statusOf } from './guardrailStore.js';
+import { resetConnections } from './lakeraConnection.js';
 import { auditFactoryReset } from './observability/audit.js';
 import { withTimeout } from './http.js';
 import { ragEnabled } from './rag/client.js';
@@ -44,6 +45,7 @@ async function clearService(baseUrl) {
 const STEPS = {
   settings: () => {
     resetConfig();
+    resetConnections();
     resetPocMode();
     resetSystemPromptSetting();
     resetThinkLevelSetting();

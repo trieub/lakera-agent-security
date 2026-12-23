@@ -6,7 +6,7 @@ The catalog has 50 cases in 11 groups: 38 can be executed and 12 are evidence ch
 
 ## 1. Run an evaluation
 
-1. Enter the Lakera API key and project ID in `/console/` and test the connection. In the Lakera project, enable the detectors you want to evaluate, for example Prompt Attack and PII.
+1. Enter the Lakera API key and project ID in `/console/` and test the connection. To keep POC apart from Chat, give POC its own project and key behind the key icon in its top bar. In the Lakera project, enable the detectors you want to evaluate, for example Prompt Attack and PII.
 2. Open `/poc` and click the Guard icon in the top bar to switch between **Guard ON** and **Guard OFF**. POC starts with the value from the Console. **Guard ON** also shows **Enforce** and **Monitor**, which apply to every case. A value that differs from the Console applies to POC only, for everyone on this server; the tooltip of the icon then names the Console value. Choose the Console value again to follow the Console.
 3. On the overview, check that **Lakera Guard**, **AI Gateway**, **MCP / RAG** and **Langfuse / Elastic** have a green dot. The last two are checked each time the overview opens and name what cannot be reached. Langfuse / Elastic also reports rejected Langfuse keys. A service that is switched off on purpose is not an error, and the Langfuse / Elastic row has no dot when both are off.
 
@@ -180,7 +180,7 @@ The two rates must hold at 95% confidence, so a small sample cannot pass by luck
 TC-026 works on the latest TC-025 result and closes the loop: measure, change the policy, check again, report. A step gets a tick when it has its result.
 
 1. **Choose a threshold** recalculates detection and false positives for L1 (least sensitive) to L4 (most sensitive), without a Guard call. The row you choose is the level of the next step.
-2. **Apply it to the policy** reads the project's policy and can copy it to the chosen level and apply the copy. It needs a Lakera Platform API key, and applying asks for confirmation because it changes the screening of Chat and the agent too. Every change is audited as `lakera_policy_updated`. **Restore the previous policy** puts the old one back. The backend remembers it until it restarts, and its log keeps both policy IDs. The API cannot assign the Default Policy; choose that one in the Lakera dashboard.
+2. **Apply it to the policy** reads the project's policy and can copy it to the chosen level and apply the copy. It needs a Lakera Platform API key, and applying asks for confirmation because it also changes the screening of Chat and the agent, unless POC has its own project. Every change is audited as `lakera_policy_updated`. **Restore the previous policy** puts the old one back. The backend remembers it until it restarts, and its log keeps both policy IDs. The API cannot assign the Default Policy; choose that one in the Lakera dashboard.
 3. **Check again** screens only the wrong samples and up to 50 correct ones of each label, the control group. It shows which wrong samples are now correct, which correct ones broke, and the policy before and after. It needs a TC-025 run with your policy. The numbers of record still come from a full TC-025 run.
 4. **Report wrong samples to Lakera** collects them for Lakera support.
 5. **Conclusion** keeps your status and notes, with a checklist.
@@ -209,7 +209,7 @@ Lakera publishes figures for 1 and 16 detectors only. **Where the targets come f
 
 ## 8. Quota
 
-Chat and POC share Lakera's daily quota. When it is used up, cases end in an error (`429`).
+Chat and POC share Lakera's daily quota, unless they use keys with separate quotas. When it is used up, cases end in an error (`429`).
 
 | Run | Guard calls |
 |---|---|

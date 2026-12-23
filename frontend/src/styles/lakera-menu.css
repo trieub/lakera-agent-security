@@ -1,0 +1,102 @@
+/* Lakera project and API key of Chat and POC: the form in the panel behind the key icon of both top bars. */
+.lakera-menu {
+  --lk-ink: var(--pr-ink);
+  --lk-muted: var(--pr-muted);
+  --lk-solid: var(--pr-bright);
+  --lk-bad: #b3261e;
+}
+.poc-app .lakera-menu {
+  --lk-ink: var(--gl-ink);
+  --lk-muted: var(--gl-muted);
+  --lk-solid: var(--brand-primary);
+  --lk-bad: var(--danger);
+}
+.lakera-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lakera-head strong {
+  color: var(--lk-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.lakera-head span {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--lk-ink) 7%, transparent);
+  color: var(--lk-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lakera-head .is-own {
+  background: color-mix(in srgb, var(--lk-solid) 12%, transparent);
+  color: color-mix(in srgb, var(--lk-solid) 82%, #000);
+}
+.lakera-menu label {
+  display: grid;
+  gap: 6px;
+  color: var(--lk-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.lakera-menu input {
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--lk-ink) 18%, transparent);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--lk-ink);
+  font: inherit;
+  font-weight: 400;
+}
+.lakera-menu input::placeholder {
+  color: var(--lk-muted);
+  opacity: 1;
+}
+.lakera-menu input:focus-visible {
+  border-color: var(--lk-solid);
+  outline: 2px solid color-mix(in srgb, var(--lk-solid) 28%, transparent);
+  outline-offset: 0;
+}
+.lakera-menu p {
+  margin: 0;
+  color: var(--lk-bad);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.lakera-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.lakera-actions button {
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid color-mix(in srgb, var(--lk-ink) 16%, transparent);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--lk-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lakera-actions .is-primary {
+  border-color: transparent;
+  background: var(--lk-solid);
+  color: #fff;
+}
+.lakera-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.lakera-actions button:focus-visible {
+  outline: 2px solid var(--lk-solid);
+  outline-offset: 2px;
+}

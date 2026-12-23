@@ -5,6 +5,7 @@ import { recentGatewayEvents, gatewayStats, restoreGatewayEvents } from '../ai/g
 import { probeLangfuse, langfusePublicInfo } from './langfuse.js';
 import { loadSiemHistory, probeSiem, recentSiemEvents, siemStats } from './siem.js';
 import { statusOf } from '../guardrailStore.js';
+import { guardConfigFor } from '../lakeraConnection.js';
 import { probeRag } from '../rag/client.js';
 
 let probeCache = { at: 0, value: null };
@@ -58,7 +59,7 @@ export async function getObservabilityStatus({
   const { gateway, langfuse, siem, rag } = await getProbes({ refresh });
   const result = {
     gateway,
-    guardrail: statusOf(),
+    guardrail: statusOf(guardConfigFor('chat')),
     langfuse,
     langfuseConfig: langfusePublicInfo(),
     siem,

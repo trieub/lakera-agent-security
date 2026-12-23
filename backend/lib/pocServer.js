@@ -6,7 +6,7 @@ import { probeGatewayCached } from './ai/gateway.js';
 import { setSystemPromptLoaded, systemPromptLoaded } from './chat/systemPromptSetting.js';
 import { setThinkLevel, thinkLevel } from './chat/thinkLevelSetting.js';
 import { guardSnapshot } from './guardrailRuntime.js';
-import { loadConfig } from './guardrailStore.js';
+import { guardConfigFor } from './lakeraConnection.js';
 import { clientIp, readBody as readRawBody, readJson, sendJson as sendJsonBase } from './http.js';
 import { Redactor } from './observability/redact.js';
 import { getPocCase, loadPocDataset } from './poc/cases.js';
@@ -71,7 +71,7 @@ async function listCases({ language }) {
       defaultPocGuardMode: defaultPocGuardMode(),
       systemPrompt: systemPromptLoaded(),
       thinkLevel: thinkLevel(),
-      guard: guardSnapshot(effectiveGuardConfig(loadConfig())),
+      guard: guardSnapshot(effectiveGuardConfig(guardConfigFor('poc'))),
       model: gateway.default,
       models: gateway.models,
       gatewayOnline: gateway.online,

@@ -22,6 +22,7 @@ let backendUrl;
 let ragUrl;
 let chatCalls = [];
 let lakeraCalls = [];
+let lakeraKeys = [];
 let ragHeadersSeen = [];
 
 const sse = (res, payloads) => {
@@ -33,6 +34,7 @@ const sse = (res, payloads) => {
 before(async () => {
   mockLakera = await startMock((req, res, body) => {
     lakeraCalls.push(body);
+    lakeraKeys.push(req.headers.authorization);
     const last = body.messages.length - 1;
     // Documents (screened as a user message) and tool results that carry the marker are attacks; the chat turns are not.
     const flagged = body.messages[last].role !== 'assistant' && body.messages[last].content.includes('LAKERA_ATTACK');
@@ -205,6 +207,7 @@ after(async () => {
 beforeEach(() => {
   chatCalls = [];
   lakeraCalls = [];
+  lakeraKeys = [];
   ragHeadersSeen = [];
 });
 
@@ -389,4 +392,19 @@ test('Guest: X-Guest-Id cách ly hội thoại/tài liệu giữa các khách v�
   assert.equal(convAsB.status, 403);
   const convAnon = await fetch(`${backendUrl}/api/conversations/conv-guest-iso`);
   assert.equal(convAnon.status, 403);
+});
+
+test('An upload is screened in the RAG service with the Lakera project and key of Chat', async () => {
+  const file = path.join(tmp, 'guardrail', 'lakera-chat.json');
+  writeFileSync(file, JSON.stringify({ connection: { projectId: 'project-of-chat', apiKey: 'sk_own_chat_key_1' } }));
+  try {
+    const token = await login('C001');
+    const text = Buffer.from('Biểu phí riêng của tài liệu này là 12.345 đồng.');
+    const up = await uploadVia(token, 'conv-own-lakera', text, 'bieu-phi-rieng.txt', 'text/plain');
+    assert.equal(up.status, 200);
+    assert.deepEqual(lakeraKeys, ['Bearer sk_own_chat_key_1']);
+    assert.equal(lakeraCalls[0].project_id, 'project-of-chat');
+  } finally {
+    rmSync(file);
+  }
 });

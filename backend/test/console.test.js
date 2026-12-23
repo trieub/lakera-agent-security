@@ -590,6 +590,10 @@ test('khôi phục mặc định: xoá mọi kho dữ liệu, báo đúng phần
     setPocMode('off');
     setPocGuardMode('enforce');
     setSystemPromptLoaded(false);
+    writeFileSync(
+      path.join(configDir, 'lakera-poc.json'),
+      JSON.stringify({ connection: { projectId: 'project-own', apiKey: 'sk_own_poc_123' } })
+    );
     await jsonReq('/console/api/model', { method: 'PUT', body: { url: '192.168.1.50' } });
     await jsonReq('/console/api/default-model', { method: 'PUT', body: { defaultModel: 'qwen3.5:9b' } });
     assert.equal(defaultModel(), 'qwen3.5:9b');
@@ -618,6 +622,7 @@ test('khôi phục mặc định: xoá mọi kho dữ liệu, báo đúng phần
     assert.equal(loadConfig().failMode, 'open');
     assert.notEqual(loadConfig().apiKey, 'sk_saved_in_console_123');
     assert.doesNotMatch(JSON.stringify(data), /sk_saved_in_console_123/);
+    assert.ok(!readdirSync(configDir).includes('lakera-poc.json'), 'the key of POC is deleted');
     assert.equal(getPocMode(), 'on');
     assert.equal(getPocGuardMode(), 'monitor');
     assert.equal(systemPromptLoaded(), true);

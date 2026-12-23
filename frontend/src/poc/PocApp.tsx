@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { defaultManualText } from '../lib/pocManual';
 import { Icon } from '../components/Icon';
+import { LakeraMenu } from '../components/LakeraMenu';
 import { BRANDS } from '../data';
 import { usePocCatalog } from '../hooks/usePocCatalog';
 import { GuardSwitch } from '../components/GuardSwitch';
@@ -60,6 +61,7 @@ import '../styles/poc.css';
 import '../styles/poc-light.css';
 import '../styles/poc-shell.css';
 import '../styles/guard-menu.css';
+import '../styles/lakera-menu.css';
 import '../styles/poc-improvements.css';
 import '../styles/poc-measure.css';
 import '../styles/poc-motion.css';
@@ -826,6 +828,19 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     />
   );
 
+  const lakeraMenu = (
+    <LakeraMenu
+      surface="poc"
+      language={prefs.language}
+      disabled={settingsLocked}
+      buttonClass="poc-icon-btn"
+      menuClass="poc-menu"
+      panelClass="poc-menu-panel"
+      notify={notify}
+      onChange={({ poc }) => syncRuntime({ guardConfigured: poc.configured })}
+    />
+  );
+
   const benchmarkNav: { id: string; icon: NavItem['icon']; label: string }[] = [
     { id: 'TC-025', icon: 'database', label: t.nav.dataset },
     { id: 'TC-026', icon: 'sliders', label: t.nav.tuning },
@@ -947,6 +962,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                     ⌘K
                   </kbd>
                 </button>
+                {lakeraMenu}
                 {guardSwitch}
                 <a className="poc-icon-btn" href="/" aria-label={t.nav.chat} title={t.nav.chat}>
                   <Icon name="chat" size={16} />

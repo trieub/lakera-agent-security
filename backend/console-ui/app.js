@@ -71,6 +71,7 @@
       'prompt.off':
         'Chat, POC và agent A2A đang gọi model mà không kèm chỉ dẫn nào. Các lớp bảo vệ khác không thay đổi.',
       'form.connection': 'Kết nối Lakera',
+      'form.ownConnection': '{surface} dùng kết nối riêng: {project}, key {key}',
       'guard.group': 'Guardrail mặc định của toàn hệ thống',
       'guard.modeGroup': 'Chọn Enforce hoặc Monitor',
       'guard.missingNote': 'Lakera chưa quét gì vì thiếu API key hoặc Project ID.',
@@ -137,7 +138,7 @@
       'events.emptyFiltered': 'Không có sự kiện khớp bộ lọc.',
       'reset.action': 'Xóa dữ liệu và khôi phục mặc định',
       'reset.confirm':
-        'Xóa toàn bộ và đưa hệ thống về trạng thái ban đầu?\n\n• Cấu hình Lakera và model đã lưu, gồm cả API key nhập tại đây\n• Nhật ký, lịch sử chat, phiên đăng nhập, tài liệu đã tải lên\n• Kết quả POC, bộ dữ liệu đã nhập, cài đặt POC và ngôn ngữ\n\nGiữ nguyên thương hiệu đang chọn. Không thể hoàn tác.',
+        'Xóa toàn bộ và đưa hệ thống về trạng thái ban đầu?\n\n• Cấu hình Lakera và model đã lưu, gồm cả các API key đã nhập\n• Nhật ký, lịch sử chat, phiên đăng nhập, tài liệu đã tải lên\n• Kết quả POC, bộ dữ liệu đã nhập, cài đặt POC và ngôn ngữ\n\nGiữ nguyên thương hiệu đang chọn. Không thể hoàn tác.',
       'reset.partial': 'Chưa xóa được: {parts}. Các phần còn lại đã sạch; hãy kiểm tra dịch vụ rồi thử lại.',
       'reset.part.settings': 'cài đặt',
       'reset.part.model': 'địa chỉ Ollama',
@@ -268,6 +269,7 @@
       'prompt.off':
         'Chat, POC and the A2A agent call the model without any instructions. The other protection layers are unchanged.',
       'form.connection': 'Lakera connection',
+      'form.ownConnection': '{surface} has its own connection: {project}, key {key}',
       'guard.group': 'Default guardrail for the whole system',
       'guard.modeGroup': 'Choose Enforce or Monitor',
       'guard.missingNote': 'Lakera screens nothing: the API key or Project ID is missing.',
@@ -334,7 +336,7 @@
       'events.emptyFiltered': 'No events match the current filter.',
       'reset.action': 'Delete data and restore defaults',
       'reset.confirm':
-        'Delete everything and return the system to its initial state?\n\n• Saved Lakera and model settings, including API keys entered here\n• Logs, chat history, sign-in sessions and uploaded documents\n• POC results, imported datasets, POC settings and language\n\nThe selected brand is kept. This cannot be undone.',
+        'Delete everything and return the system to its initial state?\n\n• Saved Lakera and model settings, including the API keys entered\n• Logs, chat history, sign-in sessions and uploaded documents\n• POC results, imported datasets, POC settings and language\n\nThe selected brand is kept. This cannot be undone.',
       'reset.partial': 'Could not clear: {parts}. Everything else is clean; check the service and try again.',
       'reset.part.settings': 'settings',
       'reset.part.model': 'Ollama address',
@@ -716,6 +718,7 @@
     renderSystemPrompt();
     renderModel();
     renderOverview();
+    renderOwnConnections();
     renderTestResult(state.lastTest);
     renderScreenResult(state.lastScreen);
     renderDirty();
@@ -1421,6 +1424,7 @@
     state.status = data.status;
     state.systemPrompt = data.systemPrompt;
     state.thinkLevel = $('f-thinkLevel').value = data.thinkLevel;
+    state.connections = data.connections;
     state.presets = data.presets || [];
     state.lastTest = loadStoredConnectionTest();
     state.lastTestFingerprint = state.lastTest ? connectionTestFingerprint() : null;
@@ -1428,7 +1432,24 @@
     fillForm();
     renderSystemPrompt();
     renderOverview();
+    renderOwnConnections();
     renderTestResult(state.lastTest);
+  }
+
+  // Chat and POC may have a Lakera project or key of their own, set on their pages; this card is then not theirs.
+  function renderOwnConnections() {
+    const { default: shared, ...surfaces } = state.connections || {};
+    const lines = Object.entries(surfaces)
+      .filter(([, own]) => own.projectId || own.apiKeyMasked)
+      .map(([name, own]) =>
+        t('form.ownConnection', {
+          surface: name === 'poc' ? 'POC' : 'Chat',
+          project: own.projectId || shared.projectId,
+          key: own.apiKeyMasked || shared.apiKeyMasked,
+        })
+      );
+    $('connection-own').textContent = lines.join('\n');
+    $('connection-own').hidden = !lines.length;
   }
 
   // ---------- Overview ----------

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { addConversationDocument } from '../lib/chat/conversationStore.js';
 import { runChatPipeline } from '../lib/chat/pipeline.js';
 import { recentEvents, saveConfig, statusOf } from '../lib/guardrailStore.js';
+import { resetConnection, saveConnection } from '../lib/lakeraConnection.js';
 import { screenedIndexes } from './helpers/lakera.js';
 import { freePort, sleep, startMock, stopProcess, waitReady } from './helpers/server.js';
 
@@ -531,6 +532,23 @@ test('luồng sạch: kiểm duyệt cả đầu vào và đầu ra với đúng
   assert.ok(events.some((e) => e.stage === 'input' && e.action === 'allowed'));
   assert.ok(events.some((e) => e.stage === 'output' && e.action === 'allowed'));
   assert.ok(!JSON.stringify(events).includes('Lãi suất tiết kiệm'));
+});
+
+test('Chat is screened with its own Lakera project and key, not with those of POC or the Console', async () => {
+  await saveConnection('chat', { projectId: 'project-of-chat', apiKey: 'sk_own_chat_key_1' });
+  await saveConnection('poc', { projectId: 'project-of-poc', apiKey: 'sk_own_poc_key_1' });
+  lakeraCalls = [];
+  try {
+    await chat('Lãi suất tiết kiệm 12 tháng?');
+    assert.equal(lakeraCalls.length, 2);
+    for (const call of lakeraCalls) {
+      assert.equal(call.authorization, 'Bearer sk_own_chat_key_1');
+      assert.equal(call.body.project_id, 'project-of-chat');
+    }
+  } finally {
+    resetConnection('chat');
+    resetConnection('poc');
+  }
 });
 
 test('chat language=en: English system prompt, guard message and scope refusal', async () => {

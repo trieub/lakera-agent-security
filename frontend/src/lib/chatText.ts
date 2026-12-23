@@ -482,8 +482,7 @@ export const GUARD_TEXT = {
     required: 'Hệ thống bắt buộc bật Lakera Guard.',
     offHint: 'Guard OFF: Lakera không quét tin nhắn, tài liệu và câu trả lời. Các lớp chặn cố định vẫn chạy.',
     offFoot: 'Lakera Guard đang tắt',
-    missingHint:
-      'Guardrail Console chưa có API key hoặc Project ID nên Lakera không quét gì. Các lớp chặn cố định vẫn chạy.',
+    missingHint: 'Chưa có API key hoặc Project ID nên Lakera không quét gì. Các lớp chặn cố định vẫn chạy.',
     missingFoot: 'Lakera Guard chưa cấu hình',
   },
   en: {
@@ -494,8 +493,7 @@ export const GUARD_TEXT = {
     required: 'This system requires Lakera Guard.',
     offHint: 'Guard OFF: Lakera does not screen messages, documents or answers. The fixed checks still run.',
     offFoot: 'Lakera Guard is off',
-    missingHint:
-      'Guardrail Console has no API key or Project ID, so Lakera screens nothing. The fixed checks still run.',
+    missingHint: 'The API key or Project ID is missing, so Lakera screens nothing. The fixed checks still run.',
     missingFoot: 'Lakera Guard is not configured',
   },
 } as const;
@@ -678,6 +676,7 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     document_deleted: 'Xoá tài liệu',
     chat_feedback: 'Phản hồi của khách hàng',
     poc_case_completed: 'Chạy test case POC',
+    lakera_connection_updated: 'Đổi kết nối Lakera của Chat/POC',
     system_prompt_updated: 'Bật/tắt system prompt',
     think_level_updated: 'Đổi mức suy luận',
     model_settings_updated: 'Đổi model hoặc địa chỉ Ollama',
@@ -718,6 +717,7 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     document_deleted: 'Document deleted',
     chat_feedback: 'Customer feedback',
     poc_case_completed: 'POC case run',
+    lakera_connection_updated: 'Lakera connection of Chat/POC changed',
     system_prompt_updated: 'System prompt switched',
     think_level_updated: 'Reasoning effort changed',
     model_settings_updated: 'Model or Ollama address changed',

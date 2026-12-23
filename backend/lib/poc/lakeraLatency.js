@@ -8,7 +8,7 @@
 //   * GET  /api/v1-beta/logs/{request_uuid}: single-log detail route (routable; not listed in the public OpenAPI).
 //   * POST /api/v1-beta/logs: documented list endpoint; its OpenAPI schema omits latency, so entries are scanned.
 // - When no Lakera-reported latency can be read, callers keep the measured Guard API round-trip.
-import { loadConfig } from '../guardrailStore.js';
+import { platformAccess } from '../lakeraConnection.js';
 import { withTimeout } from '../http.js';
 import { summarizeLatency } from './latency.js';
 import { platformBaseUrl } from './platformPolicy.js';
@@ -56,16 +56,7 @@ function retryDelayMs() {
 }
 
 function platformCredentials() {
-  let guard;
-  try {
-    guard = loadConfig();
-  } catch {
-    return null;
-  }
-  const explicitKey = String(guard.platformApiKey || process.env.LAKERA_PLATFORM_API_KEY || '').trim();
-  // Backward-compatible fallback for installations that reuse one key; Lakera docs recommend a Platform key.
-  const apiKey = explicitKey || String(guard.apiKey || '').trim();
-  const projectId = String(process.env.LAKERA_PLATFORM_PROJECT_ID || guard.projectId || '').trim();
+  const { apiKey, projectId } = platformAccess();
   if (!apiKey || !projectId) return null;
   let baseUrl;
   try {

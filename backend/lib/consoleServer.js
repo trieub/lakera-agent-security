@@ -30,6 +30,7 @@ import { readModelSettings, saveOllama, setDefaultModel, testOllama } from './ai
 import { setSystemPromptLoaded, systemPromptLoaded } from './chat/systemPromptSetting.js';
 import { setThinkLevel, thinkLevel } from './chat/thinkLevelSetting.js';
 import { restoreDefaults } from './factoryReset.js';
+import { LAKERA_SURFACES, publicConnections, resetConnection, saveConnection } from './lakeraConnection.js';
 import { auditConfigChange } from './observability/audit.js';
 import { clientIp, readJson as readJsonBody, sendJson as sendJsonBase } from './http.js';
 import { normalizeLanguage, uiText } from './uiText.js';
@@ -112,6 +113,7 @@ export function createConsoleHandler() {
         status: statusOf(raw),
         systemPrompt: systemPromptLoaded(),
         thinkLevel: thinkLevel(),
+        connections: publicConnections(),
         presets: BASE_URL_PRESETS,
       });
     }
@@ -124,6 +126,18 @@ export function createConsoleHandler() {
       );
       auditConfigChange({ saved, active, sourceIp: clientIp(req) || null });
       return sendJson(res, 200, { ok: true, config: publicConfig(saved), status: statusOf(saved) });
+    }
+    // The Lakera project and key of Chat and POC. Their pages write them; the form above holds the default.
+    if (apiPath === '/lakera' && req.method === 'GET') return sendJson(res, 200, publicConnections());
+    const surface = LAKERA_SURFACES.find((name) => apiPath === `/lakera/${name}`);
+    if (surface && (req.method === 'PUT' || req.method === 'DELETE')) {
+      const options = { language, updatedBy: surface, sourceIp: clientIp(req) || null };
+      if (req.method === 'DELETE') return sendJson(res, 200, resetConnection(surface, options));
+      const onTest = (result, cfg) => {
+        const decision = evaluateDetection(result, cfg);
+        recordConsoleEvent({ source: 'console-test', stage: 'connection', result, decision, cfg });
+      };
+      return sendJson(res, 200, await saveConnection(surface, await readJson(req), { ...options, onTest }));
     }
     // These two apply to the whole system and work without a Lakera key, so they are not part of the form above.
     if (req.method === 'PUT' && apiPath === '/system-prompt') {

@@ -38,7 +38,7 @@ Every chat answer and every POC result has a trace ID. In Langfuse it opens the 
 | `llm_gateway_call`, `tool_invoked`, `mcp_gateway_error` | A model or tool was called, or the tools could not be reached |
 | `poc_case_completed` | A POC run ended, with its outcome and verdict |
 | `document_uploaded`, `document_rejected`, `document_deleted` | A document changed |
-| `guardrail_config_updated`, `system_prompt_updated`, `think_level_updated`, `model_settings_updated`, `factory_reset` | Someone changed a setting or restored defaults |
+| `guardrail_config_updated`, `lakera_connection_updated`, `system_prompt_updated`, `think_level_updated`, `model_settings_updated`, `factory_reset` | Someone changed a setting or restored defaults |
 | `lakera_policy_updated` | TC-026 created a Lakera policy, applied one, or failed to |
 | `demo_login`, `demo_logout`, `chat_feedback` | Demo sign-in, or a rating |
 | `staff_api_access`, `staff_api_auth_failed`, `staff_note_created` | The staff API was used |
@@ -50,7 +50,7 @@ The event lists in the interface are short and are not an archive. Define retent
 | Data | Volume | Priority |
 |---|---|---|
 | Secrets | `.env`, Kubernetes Secret | Critical; keep in a separate encrypted store |
-| Guardrail settings, including the Lakera key | `guardrail-config` | High |
+| Guardrail settings, including all Lakera keys | `guardrail-config` | High |
 | Conversations | `conversation-data`, `agent-conversation-data` | High; may contain personal data, so encrypt |
 | Uploaded documents | `rag-data` | Medium; the knowledge base is rebuilt automatically |
 | LiteLLM keys and usage | `litellm-postgres-data` | Medium; the setup job recreates the keys |
@@ -124,7 +124,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 
 | Deleted | Kept |
 |---|---|
-| Console settings, **including Lakera keys entered there** | `.env`; its values apply again |
+| Console settings and the Lakera connections of Chat and POC, **including the keys** | `.env`; its values apply again |
 | Screening log, POC mode, system prompt switch and reasoning effort | LiteLLM keys and usage |
 | Conversations and demo sessions | Langfuse traces |
 | Uploaded documents, imported datasets | Elasticsearch events |
@@ -144,6 +144,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 | An upload that worked in Monitor is refused, or its content is blocked, in Enforce | Lakera flagged the document. Monitor stores it, Enforce screens it again | Remove the document, or check in Lakera why it was flagged |
 | POC does not follow the Console | POC has its own Guard ON/OFF or Enforce/Monitor; the tooltip of the Guard icon names the Console value. A case marked in the list has its own mode | Choose the Console value from the Guard icon in POC, or the POC mode in the case |
 | Chat answers `503` and uploads are refused, Lakera not configured | `GUARDRAIL_REQUIRE_ACTIVE=true` without a working configuration | Configure Lakera in `/console/` |
+| A policy change in Lakera has no effect in Chat or POC | That surface has its own project; the **Lakera connection** card in the Console names it | Change the policy of that project, or choose **Use Console’s** behind the key icon |
 | Every message is blocked | Lakera does not answer and the fail mode is `closed` | Test the connection in `/console/`; look for a wrong key, network problem or timeout |
 | `429`, daily usage limit | The Lakera quota is used up | Wait for the reset. See which runs are [expensive](POC.md#8-quota) |
 | A2A messages appear twice in Lakera | The agent uses `ollama/*` models. If the Lakera key is in `.env`, LiteLLM's own monitor policy checks them too | Expected. Enter the key only in `/console/` to avoid it; other `ollama/*` clients then have no Lakera check |
@@ -182,7 +183,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 
 | Secret | How |
 |---|---|
-| Lakera key | Enter the new key in `/console/`, save and test |
+| Lakera key | Enter the new key in `/console/`, save and test. If Chat or POC has its own key, enter it behind the key icon there, and in `.env` if it is set there, because Restore defaults returns to that value |
 | `BANK_MCP_TOKEN_SECRET` | Change `.env`, then recreate backend, agent, RAG service and MCP server together; old tokens stop working |
 | `LITELLM_BACKEND_KEY`, `LITELLM_AGENT_KEY` | Empty them in `.env`, then run `./scripts/setup-litellm-keys.sh`. It creates new keys and recreates the services that use them, and keeps the optional services as they are |
 | `ADMIN_BASIC_AUTH` | Change `.env`, then recreate the frontend |

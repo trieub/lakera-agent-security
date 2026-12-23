@@ -20,7 +20,8 @@ import {
   searchChunks,
   storeStats,
 } from './store.js';
-import { appendEvent, isActive, loadConfig, withGuardChoice } from '../guardrailStore.js';
+import { appendEvent, isActive, withGuardChoice } from '../guardrailStore.js';
+import { guardConfigFor } from '../lakeraConnection.js';
 import { evaluateDetection, screenWithLakera } from '../guardrail.js';
 import { needsScreening } from '../ai/mcpServers.js';
 import { scanUntrustedText, stripInvisibleControls } from './security.js';
@@ -83,7 +84,7 @@ const publicMeta = (m) => ({
 async function screenDocument(text, { owner, conversationId, traceId, filename, guardMode, signal, onProgress }) {
   // A chat upload follows the chat's own Guard choice, like a chat message. The deterministic scan below still blocks
   // indirect prompt injection, whatever that choice is.
-  const cfg = withGuardChoice(loadConfig(), guardMode);
+  const cfg = withGuardChoice(guardConfigFor('chat'), guardMode);
   const local = scanUntrustedText(text);
   if (!isActive(cfg)) {
     // Kết quả truy hồi không được Lakera quét lại, nên khi bắt buộc có Guard thì không lưu tài liệu chưa kiểm duyệt.
@@ -252,7 +253,7 @@ export async function ingestDocument(opts) {
   const same = readableSameContent.filter((m) => m.embeddingModel === model);
   // A copy that Lakera never judged, or flagged in Monitor when this upload is in Enforce, is screened now instead of
   // being returned as it is.
-  const guard = withGuardChoice(loadConfig(), guardMode);
+  const guard = withGuardChoice(guardConfigFor('chat'), guardMode);
   const known = same.find((m) => !needsScreening(m, guard.mode)) || (isActive(guard) && !trusted ? null : same[0]);
   if (known) return { document: publicMeta(known), duplicate: true };
   if (scope === 'conversation') {

@@ -164,7 +164,7 @@ test('without a Lakera key Guard ON claims no protection', async () => {
   server.configured = false;
   await render();
   expect(state()).toBe('Lakera Guard chưa cấu hình');
-  expect(menu().querySelector('.guard-modes small').textContent).toContain('chưa có API key');
+  expect(menu().querySelector('.guard-modes small').textContent).toContain('Chưa có API key');
   expect(foot()).toBe('Lakera Guard chưa cấu hình');
 });
 

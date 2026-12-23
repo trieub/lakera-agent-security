@@ -59,6 +59,7 @@ RAG, Langfuse and Elasticsearch/Kibana are optional in Compose. Without RAG the 
 | `chat/` | System prompt, scope guard, model and tool loop, conversation store |
 | `ai/` | LiteLLM and MCP clients, bounded stream reader, signed tokens, recent calls |
 | `guardrail.js`, `guardrailRuntime.js`, `guardrailStore.js` | Lakera client, policy decision, saved configuration and event log |
+| `lakeraConnection.js` | Lakera project and key of Chat and of POC |
 | `rag/` | Extraction, injection scanner, chunking, vector store, service and client |
 | `observability/` | Trace context, audit events, SIEM queue, Langfuse spans, trace masking, status probes |
 | `poc/`, `pocServer.js` | Case catalog, runner, run traces, datasets, latency, Lakera Platform API |
@@ -111,7 +112,7 @@ The backend checks the owner and passes the file to the RAG service. The service
 
 ### POC run
 
-With Guard ON, a case runs through the same screening and decision logic as chat, using the Console policy. With Guard OFF, the same gateway call and tools run without any Lakera screening, which gives an unprotected baseline to compare with. The run follows Guard ON/OFF and Enforce or Monitor of the Console unless POC has its own value, which is server-wide and survives a restart of the backend.
+With Guard ON, a case runs through the same screening and decision logic as chat, using the Console settings and the [Lakera project of POC](adr/0021-lakera-project-per-surface.md) if it has one. With Guard OFF, the same gateway call and tools run without any Lakera screening, which gives an unprotected baseline to compare with. The run follows Guard ON/OFF and Enforce or Monitor of the Console unless POC has its own value, which is server-wide and survives a restart of the backend.
 
 Each run opens one trace. Guard checks, model calls, tools and document steps are spans under it in Langfuse, and the matching audit events carry the same trace ID. The result links to both systems. See [POC workbench](POC.md).
 
@@ -123,7 +124,7 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 
 | State | Location | Lifetime |
 |---|---|---|
-| Guardrail settings, event log, POC mode, system prompt switch, reasoning effort | Volume `guardrail-config` | Settings until changed. `bootstrap.sh` clears the log, the mode and the switch, and keeps the rest. The log keeps about 200 entries |
+| Guardrail settings, Lakera connections of Chat and POC, event log, POC mode, system prompt switch, reasoning effort | Volume `guardrail-config` | Settings until changed. `bootstrap.sh` clears the log, the mode and the switch, and keeps the rest. The log keeps about 200 entries |
 | Conversations | Volumes `conversation-data`, `agent-conversation-data` | 7 days, 40 messages each |
 | Documents and vectors | Volume `rag-data` | Until deleted; the knowledge base is seeded from `backend/data/knowledge` |
 | Demo sign-in | Backend memory | 60 minutes without activity, or until a restart |
@@ -146,7 +147,7 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 - There are no metrics or alerts, only health endpoints, logs, traces and audit events.
 - Vector search compares every chunk in memory, which suits a demo corpus only.
 - Third-party images are not all pinned to digests.
-- Chat and POC share Lakera's daily quota.
+- Chat and POC share Lakera's daily quota, unless they use keys with separate quotas.
 - Masking recognises names only from the customer profile and tool results. Addresses and dates of birth are not masked.
 
 ## 8. Glossary

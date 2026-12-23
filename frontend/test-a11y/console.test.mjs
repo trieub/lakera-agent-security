@@ -47,7 +47,13 @@ afterEach(() => dom?.window.close());
 
 const settle = () => new Promise((done) => setTimeout(done, 20));
 
-async function open({ config = {}, status = { active: true, missing: [] }, events = [], language = 'vi' } = {}) {
+async function open({
+  connections,
+  config = {},
+  status = { active: true, missing: [] },
+  events = [],
+  language = 'vi',
+} = {}) {
   const calls = [];
   const saved = { ...CONFIG, ...config };
   dom = new JSDOM(html, { url: 'http://localhost/console/', runScripts: 'outside-only', pretendToBeVisual: true });
@@ -75,7 +81,7 @@ async function open({ config = {}, status = { active: true, missing: [] }, event
       Object.assign(saved, body);
     }
     const presets = [{ url: 'https://api.lakera.ai', label: 'Global' }];
-    return reply({ config: { ...saved }, status, presets, systemPrompt: true, thinkLevel: 'medium' });
+    return reply({ config: { ...saved }, status, presets, systemPrompt: true, thinkLevel: 'medium', connections });
   };
   window.eval(script);
   await settle();
@@ -121,6 +127,19 @@ test('the save bar appears only for real changes, names them, and only they are 
   document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }));
   await settle();
   expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(1);
+});
+
+test('the Lakera card names the surfaces that have a connection of their own', async () => {
+  const none = { projectId: '', apiKeyMasked: '', configured: true };
+  const shared = { projectId: 'project-1', apiKeyMasked: 'abc••••xyz' };
+  const plain = await open({ connections: { default: shared, chat: none, poc: none } });
+  expect(plain.$('connection-own').hidden).toBe(true);
+  dom.window.close();
+  const { $ } = await open({
+    connections: { default: shared, chat: none, poc: { ...none, projectId: 'project-poc' } },
+  });
+  expect($('connection-own').hidden).toBe(false);
+  expect($('connection-own').textContent).toBe('POC dùng kết nối riêng: project-poc, key abc••••xyz');
 });
 
 test('a refused save keeps the changes and shows the reason until it is closed', async () => {

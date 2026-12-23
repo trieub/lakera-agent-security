@@ -4,7 +4,8 @@
 // Async generator yield các event NDJSON để HTTP layer chỉ việc ghi ra response.
 import { createHash, randomUUID } from 'node:crypto';
 import { TOOL_LABELS, TOOL_LABELS_EN } from '../tools.js';
-import { GUARD_CHOICES, loadConfig, isActive, appendEvent, withGuardChoice } from '../guardrailStore.js';
+import { GUARD_CHOICES, isActive, appendEvent, withGuardChoice } from '../guardrailStore.js';
+import { guardConfigFor } from '../lakeraConnection.js';
 import { screenConversation, withToolResult } from '../conversationScreening.js';
 import { evaluateGuardResult } from '../guardrailRuntime.js';
 import { openGatewayChat, resolveChatModel } from '../ai/gateway.js';
@@ -205,7 +206,7 @@ export async function* runChatPipeline({
 
     // Guardrail config đọc lại mỗi request (cache theo stat file) để thay đổi từ console có hiệu lực ngay.
     // Chat có thể chọn Guard OFF hoặc Guard ON (enforce/monitor) cho riêng lượt này; cấu hình của Console giữ nguyên.
-    const guardCfg = withGuardChoice(loadConfig(), requestedGuardMode);
+    const guardCfg = withGuardChoice(guardConfigFor('chat'), requestedGuardMode);
     const guardActive = isActive(guardCfg);
     if (guardActive) appliedGuardMode = guardCfg.mode;
     if (!guardActive && process.env.GUARDRAIL_REQUIRE_ACTIVE === 'true') {

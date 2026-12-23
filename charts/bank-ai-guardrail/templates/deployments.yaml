@@ -160,6 +160,18 @@ spec:
             - name: LAKERA_PROJECT_ID
               valueFrom:
                 secretKeyRef: { name: {{ $secret }}, key: LAKERA_PROJECT_ID }
+            - name: LAKERA_CHAT_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_CHAT_API_KEY, optional: true }
+            - name: LAKERA_CHAT_PROJECT_ID
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_CHAT_PROJECT_ID, optional: true }
+            - name: LAKERA_POC_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_POC_API_KEY, optional: true }
+            - name: LAKERA_POC_PROJECT_ID
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_POC_PROJECT_ID, optional: true }
             - name: LAKERA_BASE_URL
               valueFrom:
                 secretKeyRef: { name: {{ $secret }}, key: LAKERA_API_BASE }
@@ -431,6 +443,12 @@ spec:
             - name: LAKERA_PROJECT_ID
               valueFrom:
                 secretKeyRef: { name: {{ $secret }}, key: LAKERA_PROJECT_ID }
+            - name: LAKERA_CHAT_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_CHAT_API_KEY, optional: true }
+            - name: LAKERA_CHAT_PROJECT_ID
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_CHAT_PROJECT_ID, optional: true }
             - name: LAKERA_BASE_URL
               valueFrom:
                 secretKeyRef: { name: {{ $secret }}, key: LAKERA_API_BASE }
@@ -575,6 +593,12 @@ spec:
             - name: LAKERA_PROJECT_ID
               valueFrom:
                 secretKeyRef: { name: {{ $secret }}, key: LAKERA_PROJECT_ID }
+            - name: LAKERA_CHAT_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_CHAT_API_KEY, optional: true }
+            - name: LAKERA_CHAT_PROJECT_ID
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LAKERA_CHAT_PROJECT_ID, optional: true }
             - name: LAKERA_BASE_URL
               valueFrom:
                 secretKeyRef: { name: {{ $secret }}, key: LAKERA_API_BASE }
