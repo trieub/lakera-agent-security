@@ -32,7 +32,12 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
   - Sliding thumbs, meters and progress bars move with transforms, and thirteen background blurs that nobody could see are gone.
 - **Site:** redesigned offers, app banner, news and product shelf. The demo notice moved into the top bar. The hero arrows and the chat invitation bubble are removed. Sections no longer stay blank until you scroll to them.
 - **POC:** the overview fits one screen. Latest results and export buttons appear once there are results. Model and Guard mode sit in the payload card. Filters are behind one toggle, and only encoded payloads use a monospace font.
-- **Console:** the message path card no longer repeats the page status.
+- **Console:** a shorter configuration page that says what needs attention.
+  - The switches for input and output screening are on the message path itself, and the guardrail switch is next to the page title. The path shows "Not active" while the API key or project ID is missing.
+  - The save bar appears only when something differs from the saved settings and names the changes. Only those are sent, so a setting saved in another tab is not overwritten. The browser asks before you leave with unsaved changes.
+  - The policy options say what they do, and that Chat has its own Enforce/Monitor switch. The Lakera timeout sits next to what happens when it runs out.
+  - The readiness list is gone, because it repeated the form. Missing settings are links to their field, and the result of the connection test is shown at the connection.
+  - A checked message links to its entry in the log. The log has compact filters with counts, and a click copies a request ID.
 - **Chat:** calmer header, settings side by side in the wide window, and a clear disabled state for the send button.
 - **Docker:** the backend image is 243 MB instead of 376 MB, and five services share it. Frontend assets are compressed at build time. Each container keeps at most 3 log files of 10 MB.
 - **Styles:** 825 CSS declarations that a later rule always overrode are deleted, and 94 repeated Console rule blocks are merged into one block per component.
@@ -42,6 +47,8 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Fixed
 
+- **The Console log counts a blocked message once.** It was also counted, and listed, as flagged.
+- **Console errors are visible in the log view.** They were shown only on the configuration page.
 - **Off-topic questions no longer pass the scope guard because a banking word is hidden in another word.** "Coffee" and "feedback" contain "fee", so a recipe or a coding request went to the model. Banking words now count only as whole words. Questions in English about an uploaded document are recognised as in Vietnamese (ADR 0018).
 - **POC screens each tool result with its own call only, as Chat does.** When the model called several tools at once, a detection in one result could be blamed on the next.
 - **The use case list opens at its top.** With Demo on, the chat opened at the end of the list.

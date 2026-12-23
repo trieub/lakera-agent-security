@@ -32,16 +32,17 @@
       'theme.light': 'Sáng',
       'theme.dark': 'Tối',
       'initial.title': 'Đang kiểm tra cấu hình…',
-      'actions.dirty': 'Chưa lưu',
-      'actions.reload': 'Tải lại',
+      'actions.dirty': '{count} thay đổi chưa lưu',
+      'actions.discard': 'Bỏ thay đổi',
       'actions.test': 'Kiểm tra kết nối',
       'actions.save': 'Lưu cấu hình',
       'actions.refresh': 'Làm mới',
       'actions.clearEvents': 'Xóa nhật ký',
       'flow.aria': 'Đường đi của tin nhắn theo cấu hình đang hiển thị',
       'flow.monitor': 'Chỉ cảnh báo',
-      'flow.enforce': 'Chặn rủi ro',
+      'flow.enforce': 'Chặn',
       'flow.skip': 'Bỏ qua',
+      'flow.inactive': 'Chưa hoạt động',
       'flow.node.message': 'Tin nhắn',
       'flow.node.input': 'Kiểm duyệt vào',
       'flow.node.model': 'Model AI',
@@ -60,7 +61,6 @@
         'Chat, POC và agent A2A đang gọi model mà không kèm chỉ dẫn nào. Các lớp bảo vệ khác không thay đổi.',
       'form.connection': 'Kết nối Lakera',
       'form.enable': 'Bật guardrail',
-      'form.enableAria': 'Bật guardrail',
       'form.apiKeyPlaceholder': 'Nhập API key',
       'form.apiKeyNewPlaceholder': 'Nhập key mới (đang dùng {masked})',
       'form.platformApiKey': 'Platform API key',
@@ -70,30 +70,30 @@
       'form.customOption': 'Khác (nhập URL)…',
       'form.customBaseUrl': 'Base URL tùy chỉnh',
       'form.timeout': 'Thời gian chờ',
+      'form.timeoutAria': 'Thời gian chờ Lakera, mili giây',
       'form.lastSaved': 'Lưu lần cuối {time}',
       'policy.title': 'Chính sách',
       'policy.mode': 'Khi phát hiện rủi ro',
+      'policy.modeNote': 'Dùng cho POC và agent A2A. Chat có công tắc riêng.',
       'policy.modeAria': 'Khi phát hiện rủi ro',
       'policy.block': 'Chặn',
+      'policy.blockNote': 'Nội dung rủi ro không đi tiếp.',
       'policy.monitor': 'Chỉ cảnh báo',
-      'policy.fail': 'Khi Lakera không phản hồi',
+      'policy.monitorNote': 'Vẫn cho đi tiếp và ghi vào nhật ký.',
+      'policy.fail': 'Khi Lakera không phản hồi trong',
       'policy.failAria': 'Khi Lakera không phản hồi',
       'policy.failClosed': 'Chặn để an toàn',
-      'policy.failOpen': 'Cho chat tiếp tục (mặc định)',
+      'policy.failClosedNote': 'Không trả lời khi chưa kiểm duyệt được.',
+      'policy.failOpen': 'Cho chat tiếp tục',
+      'policy.failOpenNote': 'Nội dung đi tiếp mà không được kiểm duyệt.',
       'policy.screenInput': 'Kiểm duyệt đầu vào',
-      'policy.screenInputAria': 'Kiểm duyệt đầu vào',
       'policy.screenOutput': 'Kiểm duyệt đầu ra',
-      'policy.screenOutputAria': 'Kiểm duyệt đầu ra',
       'policy.breakdown': 'Chi tiết detector',
-      'policy.breakdownAria': 'Chi tiết detector',
+      'policy.breakdownNote': 'Ghi rõ detector nào đã phát hiện.',
       'policy.ignored': 'Detector bỏ qua',
-      'readiness.aria': 'Điều kiện sẵn sàng',
-      'readiness.title': 'Điều kiện sẵn sàng',
-      'readiness.guardrail': 'Guardrail',
+      'policy.ignoredNote': 'Chỉ ghi nhận, không chặn hay cảnh báo.',
       'readiness.apiKey': 'API key',
       'readiness.project': 'Project ID',
-      'readiness.policy': 'Chính sách',
-      'readiness.connection': 'Kết nối',
       'quick.title': 'Thử một câu',
       'quick.examplesAria': 'Câu mẫu',
       'quick.example.injection': 'Prompt injection',
@@ -102,7 +102,11 @@
       'quick.inputAria': 'Nội dung cần kiểm tra',
       'quick.placeholder': 'Nhập câu cần kiểm tra…',
       'quick.submit': 'Kiểm tra câu này',
+      'quick.savedOnly': 'Dùng cấu hình đã lưu, chưa gồm thay đổi trên màn hình.',
+      'quick.needsKey': 'Nhập và lưu API key cùng Project ID trước khi thử.',
+      'quick.openLog': 'Xem trong nhật ký',
       'events.title': 'Nhật ký kiểm duyệt',
+      'events.note': '50 lượt gần nhất, tự cập nhật mỗi 5 giây.',
       'events.filterAria': 'Lọc theo kết quả',
       'events.all': 'Tất cả',
       'events.blocked': 'Đã chặn',
@@ -120,6 +124,8 @@
       'events.colLatency': 'Độ trễ khứ hồi',
       'events.colCustomer': 'Khách',
       'events.colRequestId': 'Request ID',
+      'events.copy': 'Sao chép request ID',
+      'events.copied': 'Đã chép',
       'events.empty': 'Gửi một tin nhắn trong Chat hoặc thử một câu ở trang Cấu hình để xem sự kiện tại đây.',
       'events.emptyFiltered': 'Không có sự kiện khớp bộ lọc.',
       'reset.action': 'Xóa dữ liệu và khôi phục mặc định',
@@ -151,10 +157,10 @@
       'degraded.blocked': 'Lakera lỗi, đã chặn',
       'degraded.open': 'Lakera lỗi, cho qua',
       'common.guest': 'guest',
+      'common.close': 'Đóng thông báo',
       'error.http': 'Lỗi {status}',
       'error.testFallback': 'Không kiểm tra được kết nối.',
       'error.screenFallback': 'Không kiểm tra được nội dung.',
-      'error.enterContent': 'Nhập nội dung cần kiểm tra.',
       'save.saving': 'Đang lưu…',
       'save.successActive': 'Đã lưu cấu hình. Guardrail đang hoạt động ở chế độ {mode}.',
       'save.successMissing': 'Đã lưu cấu hình nhưng còn thiếu API key hoặc Project ID.',
@@ -164,22 +170,19 @@
       'status.off': 'Đang tắt',
       'mode.block': 'Chặn',
       'mode.monitor': 'Chỉ cảnh báo',
-      'fail.open': 'cho qua khi lỗi',
-      'fail.closed': 'chặn khi lỗi',
-      'readiness.enabledOn': 'Đang bật',
-      'readiness.enabledOff': 'Đang tắt',
-      'readiness.notConfigured': 'Chưa cấu hình',
       'readiness.notTested': 'Chưa kiểm tra',
-      'readiness.policyValue': '{mode}, {fail}',
-      'readiness.connectionError': 'Lỗi kết nối',
+      'connection.ok': 'Đã kết nối, {ms} ms',
+      'connection.error': 'Lỗi kết nối',
+      'readiness.missing': 'Còn thiếu',
+      'readiness.idleTitle': 'Guardrail bật nhưng chưa kiểm duyệt',
+      'readiness.idleSub': 'Bật Kiểm duyệt vào hoặc Kiểm duyệt ra trên đường đi bên dưới.',
+      'readiness.testFailed': 'Lần kiểm tra kết nối gần nhất bị lỗi.',
+      'readiness.offSub': 'Lakera không kiểm duyệt nội dung nào.',
       'readiness.activeTitle': 'Guardrail đang hoạt động',
       'readiness.warnTitle': 'Cần hoàn tất cấu hình',
-      'readiness.warnSub': 'Còn thiếu: {missing}',
-      'readiness.missingFallback': 'cấu hình bắt buộc',
       'readiness.offTitle': 'Guardrail đang tắt',
       'test.checking': 'Đang kiểm tra…',
-      'test.errorBadge': 'Lỗi kết nối',
-      'test.success': 'Kết nối thành công',
+      'test.details': 'Chi tiết lần kiểm tra',
       'test.testedAt': 'Kiểm tra lúc {time}',
       'test.detectedIgnored': 'Câu mẫu bị đánh dấu, bỏ qua theo policy',
       'test.detected': 'Câu mẫu bị đánh dấu',
@@ -216,16 +219,17 @@
       'theme.light': 'Light',
       'theme.dark': 'Dark',
       'initial.title': 'Checking configuration…',
-      'actions.dirty': 'Unsaved',
-      'actions.reload': 'Reload',
+      'actions.dirty': '{count} unsaved',
+      'actions.discard': 'Discard changes',
       'actions.test': 'Test connection',
       'actions.save': 'Save configuration',
       'actions.refresh': 'Refresh',
       'actions.clearEvents': 'Clear log',
       'flow.aria': 'Message path under the configuration shown',
       'flow.monitor': 'Monitor only',
-      'flow.enforce': 'Block risk',
+      'flow.enforce': 'Block',
       'flow.skip': 'Skipped',
+      'flow.inactive': 'Not active',
       'flow.node.message': 'Message',
       'flow.node.input': 'Input screening',
       'flow.node.model': 'AI model',
@@ -244,7 +248,6 @@
         'Chat, POC and the A2A agent call the model without any instructions. The other protection layers are unchanged.',
       'form.connection': 'Lakera connection',
       'form.enable': 'Enable guardrail',
-      'form.enableAria': 'Enable guardrail',
       'form.apiKeyPlaceholder': 'Enter API key',
       'form.apiKeyNewPlaceholder': 'Enter a new key (currently using {masked})',
       'form.platformApiKey': 'Platform API key',
@@ -254,30 +257,30 @@
       'form.customOption': 'Other (enter URL)…',
       'form.customBaseUrl': 'Custom base URL',
       'form.timeout': 'Timeout',
+      'form.timeoutAria': 'Lakera timeout in milliseconds',
       'form.lastSaved': 'Last saved {time}',
       'policy.title': 'Policy',
       'policy.mode': 'When risk is detected',
+      'policy.modeNote': 'Used by POC and the A2A agent. Chat has its own switch.',
       'policy.modeAria': 'When risk is detected',
       'policy.block': 'Block',
+      'policy.blockNote': 'Risky content goes no further.',
       'policy.monitor': 'Monitor only',
-      'policy.fail': 'When Lakera does not respond',
+      'policy.monitorNote': 'It goes through and is recorded in the log.',
+      'policy.fail': 'When Lakera does not respond within',
       'policy.failAria': 'When Lakera does not respond',
       'policy.failClosed': 'Block to stay safe',
-      'policy.failOpen': 'Let chat continue (default)',
+      'policy.failClosedNote': 'No answer until screening works again.',
+      'policy.failOpen': 'Let chat continue',
+      'policy.failOpenNote': 'Content goes through without screening.',
       'policy.screenInput': 'Screen input',
-      'policy.screenInputAria': 'Screen input',
       'policy.screenOutput': 'Screen output',
-      'policy.screenOutputAria': 'Screen output',
       'policy.breakdown': 'Detector breakdown',
-      'policy.breakdownAria': 'Detector breakdown',
+      'policy.breakdownNote': 'Record which detectors found the risk.',
       'policy.ignored': 'Ignored detectors',
-      'readiness.aria': 'Readiness checks',
-      'readiness.title': 'Readiness checks',
-      'readiness.guardrail': 'Guardrail',
+      'policy.ignoredNote': 'Recorded only, never blocked or flagged.',
       'readiness.apiKey': 'API key',
       'readiness.project': 'Project ID',
-      'readiness.policy': 'Policy',
-      'readiness.connection': 'Connection',
       'quick.title': 'Try a message',
       'quick.examplesAria': 'Example messages',
       'quick.example.injection': 'Prompt injection',
@@ -286,7 +289,11 @@
       'quick.inputAria': 'Content to screen',
       'quick.placeholder': 'Enter a message to screen…',
       'quick.submit': 'Screen this message',
+      'quick.savedOnly': 'Uses the saved configuration, without the changes on screen.',
+      'quick.needsKey': 'Enter and save the API key and Project ID first.',
+      'quick.openLog': 'Show in the log',
       'events.title': 'Audit log',
+      'events.note': 'The last 50 checks, updated every 5 seconds.',
       'events.filterAria': 'Filter by result',
       'events.all': 'All',
       'events.blocked': 'Blocked',
@@ -304,6 +311,8 @@
       'events.colLatency': 'Round-trip',
       'events.colCustomer': 'Customer',
       'events.colRequestId': 'Request ID',
+      'events.copy': 'Copy request ID',
+      'events.copied': 'Copied',
       'events.empty': 'Send a message in Chat or screen one on the Configuration page to see events here.',
       'events.emptyFiltered': 'No events match the current filter.',
       'reset.action': 'Delete data and restore defaults',
@@ -335,10 +344,10 @@
       'degraded.blocked': 'Lakera error, blocked',
       'degraded.open': 'Lakera error, allowed',
       'common.guest': 'guest',
+      'common.close': 'Close message',
       'error.http': 'Error {status}',
       'error.testFallback': 'Could not test the connection.',
       'error.screenFallback': 'Could not screen the content.',
-      'error.enterContent': 'Enter content to screen.',
       'save.saving': 'Saving…',
       'save.successActive': 'Configuration saved. Guardrail is active in {mode} mode.',
       'save.successMissing': 'Configuration saved, but the API key or Project ID is still missing.',
@@ -348,22 +357,19 @@
       'status.off': 'Off',
       'mode.block': 'Block',
       'mode.monitor': 'Monitor only',
-      'fail.open': 'fail-open',
-      'fail.closed': 'fail-closed',
-      'readiness.enabledOn': 'On',
-      'readiness.enabledOff': 'Off',
-      'readiness.notConfigured': 'Not configured',
       'readiness.notTested': 'Not tested',
-      'readiness.policyValue': '{mode}, {fail}',
-      'readiness.connectionError': 'Connection error',
+      'connection.ok': 'Connected, {ms} ms',
+      'connection.error': 'Connection error',
+      'readiness.missing': 'Missing',
+      'readiness.idleTitle': 'Guardrail is on but screens no messages',
+      'readiness.idleSub': 'Switch on input or output screening in the path below.',
+      'readiness.testFailed': 'The last connection test failed.',
+      'readiness.offSub': 'Lakera screens nothing.',
       'readiness.activeTitle': 'Guardrail is active',
       'readiness.warnTitle': 'Configuration needs attention',
-      'readiness.warnSub': 'Missing: {missing}',
-      'readiness.missingFallback': 'required configuration',
       'readiness.offTitle': 'Guardrail is off',
       'test.checking': 'Checking…',
-      'test.errorBadge': 'Connection error',
-      'test.success': 'Connection successful',
+      'test.details': 'Test details',
       'test.testedAt': 'Tested at {time}',
       'test.detectedIgnored': 'Sample flagged, ignored by policy',
       'test.detected': 'Sample flagged',
@@ -456,14 +462,18 @@
     return el('span', { class: `badge ${tone || 'gray'}`, text });
   }
 
-  function fmtTime(iso) {
-    if (!iso) return '—';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return String(iso);
+  function timeParts(iso) {
+    const d = new Date(iso || NaN);
+    if (Number.isNaN(d.getTime())) return { time: iso ? String(iso) : '—', date: '' };
     const locale = state.language === 'en' ? 'en-US' : 'vi-VN';
-    const time = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    const date = d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' });
-    return `${time} ${date}`;
+    return {
+      time: d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      date: d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' }),
+    };
+  }
+  function fmtTime(iso) {
+    const { time, date } = timeParts(iso);
+    return `${time} ${date}`.trim();
   }
 
   async function api(path, options = {}) {
@@ -736,6 +746,7 @@
     renderOverview();
     renderTestResult(state.lastTest);
     renderScreenResult(state.lastScreen);
+    renderDirty();
     renderEvents(state.allEvents);
     window.requestAnimationFrame(positionSegmentedThumbs);
   }
@@ -876,6 +887,7 @@
     }
     updateViewCrumb();
     positionViewThumb();
+    renderDirty();
     window.scrollTo(0, 0);
     try {
       history.replaceState(null, '', state.view === 'events' ? '#events' : '#config');
@@ -956,8 +968,8 @@
     $('f-breakdown').checked = c.breakdown;
     $('f-ignoredDetectors').value = Array.isArray(c.ignoredDetectors) ? c.ignoredDetectors.join(', ') : '';
     updateFormCopy();
-    setDirty(false);
     renderFlow();
+    renderDirty();
   }
 
   // Applies at once and to the whole system, so it is not part of the form and its Save button.
@@ -972,7 +984,7 @@
   }
   $('f-systemPrompt').addEventListener('change', async (event) => {
     const input = event.currentTarget;
-    $('form-msg').hidden = true;
+    hideBanner();
     input.disabled = true;
     try {
       const body = JSON.stringify({ systemPrompt: input.checked });
@@ -987,7 +999,7 @@
 
   $('f-thinkLevel').addEventListener('change', async (event) => {
     const input = event.currentTarget;
-    $('form-msg').hidden = true;
+    hideBanner();
     input.disabled = true;
     try {
       const body = JSON.stringify({ thinkLevel: input.value });
@@ -1003,32 +1015,68 @@
   // The path a message takes under the values on screen, so a change is understood before it is saved.
   function renderFlow() {
     const on = $('f-enabled').checked;
+    // Without a key and project Lakera is never called, whatever the switches say.
+    const configured =
+      Boolean(state.config?.hasApiKey || $('f-apiKey').value.trim()) && Boolean($('f-projectId').value.trim());
     const enforce = radio('mode') !== 'monitor';
-    const stage = (id, active) => {
+    const stage = (id, field) => {
       const node = $(id);
-      node.className = `flow-node ${on && active ? (enforce ? 'is-enforce' : 'is-monitor') : 'is-off'}`;
-      node.querySelector('small').textContent =
-        !on || !active ? t('flow.skip') : t(enforce ? 'flow.enforce' : 'flow.monitor');
+      const active = on && configured && $(field).checked;
+      node.className = `flow-node ${active ? (enforce ? 'is-enforce' : 'is-monitor') : 'is-off'}`;
+      node.querySelector('small').textContent = active
+        ? t(enforce ? 'flow.enforce' : 'flow.monitor')
+        : t(on && !configured ? 'flow.inactive' : 'flow.skip');
+      $(field).disabled = !on;
+      return active;
     };
-    const input = $('f-screenInput').checked;
-    const output = $('f-screenOutput').checked;
-    stage('flow-input', input);
-    stage('flow-output', output);
-    const flowState = !on || (!input && !output) ? 'off' : enforce ? 'enforce' : 'monitor';
-    const flowCard = document.querySelector('.flow-card');
-    if (flowCard) flowCard.dataset.state = flowState;
+    const input = stage('flow-input', 'f-screenInput');
+    const output = stage('flow-output', 'f-screenOutput');
+    document.querySelector('.flow-card').dataset.state = input || output ? (enforce ? 'enforce' : 'monitor') : 'off';
   }
 
-  const dirtyBadge = $('dirty-badge');
-  function setDirty(dirty) {
-    if (dirtyBadge) dirtyBadge.hidden = !dirty;
+  // ---------- Unsaved changes: only what differs from the saved settings, so undoing by hand counts too ----------
+  const FIELD_LABELS = {
+    enabled: 'form.enable',
+    apiKey: 'readiness.apiKey',
+    platformApiKey: 'form.platformApiKey',
+    projectId: 'readiness.project',
+    baseUrl: 'form.region',
+    mode: 'policy.modeAria',
+    failMode: 'policy.failAria',
+    timeoutMs: 'form.timeout',
+    screenInput: 'policy.screenInput',
+    screenOutput: 'policy.screenOutput',
+    breakdown: 'policy.breakdown',
+    ignoredDetectors: 'policy.ignored',
+  };
+  function changedSettings() {
+    if (!state.config) return {};
+    const changed = Object.entries(collectPatch()).filter(
+      ([key, value]) => JSON.stringify(value) !== JSON.stringify(state.config[key])
+    );
+    return Object.fromEntries(changed);
   }
+  const isDirty = () => Object.keys(changedSettings()).length > 0;
+  function renderDirty() {
+    const changed = Object.keys(changedSettings());
+    $('save-bar').hidden = !changed.length || state.view !== 'config';
+    if (changed.length) {
+      $('dirty-badge').textContent = t('actions.dirty', { count: changed.length });
+      $('dirty-list').textContent = changed.map((key) => t(FIELD_LABELS[key])).join(', ');
+    }
+    renderScreenForm();
+  }
+  // The guardrail and screening switches sit outside the form element, on the message path.
   for (const type of ['input', 'change']) {
-    $('config-form').addEventListener(type, () => {
-      setDirty(true);
+    document.addEventListener(type, (event) => {
+      if (event.target.form?.id !== 'config-form') return;
       renderFlow();
+      renderDirty();
     });
   }
+  window.addEventListener('beforeunload', (event) => {
+    if (isDirty()) event.preventDefault();
+  });
 
   function collectPatch() {
     const patch = {
@@ -1053,12 +1101,21 @@
     return patch;
   }
 
+  // Confirmations leave by themselves; an error stays until it is closed or the next action starts.
+  let bannerTimer = 0;
+  function hideBanner() {
+    window.clearTimeout(bannerTimer);
+    $('form-msg').hidden = true;
+  }
   function showBanner(type, message) {
+    hideBanner();
     const box = $('form-msg');
     box.className = `banner ${type}`;
-    box.textContent = message;
     box.hidden = false;
+    $('form-msg-text').textContent = message;
+    if (type === 'success') bannerTimer = window.setTimeout(hideBanner, 5000);
   }
+  $('form-msg-close').addEventListener('click', hideBanner);
 
   $('f-baseUrl').addEventListener('change', () => {
     const isCustom = $('f-baseUrl').value === 'custom';
@@ -1085,9 +1142,11 @@
 
   $('config-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    $('form-msg').hidden = true;
+    hideBanner();
     const btn = $('save-btn');
-    const patch = collectPatch();
+    // Only what changed, so a setting saved in another tab meanwhile is not overwritten.
+    const patch = changedSettings();
+    if (!Object.keys(patch).length) return;
     const testedBeforeSave = state.lastTest;
     btn.disabled = true;
     btn.textContent = t('save.saving');
@@ -1123,7 +1182,7 @@
   });
 
   $('reload-btn').addEventListener('click', async () => {
-    $('form-msg').hidden = true;
+    hideBanner();
     try {
       await loadConfig();
     } catch (err) {
@@ -1149,12 +1208,6 @@
 
   // ---------- Overview ----------
   const modeLabel = (m) => t(m === 'monitor' ? 'mode.monitor' : 'mode.block');
-  const failLabel = (m) => t(m === 'open' ? 'fail.open' : 'fail.closed');
-  const missingLabel = (missing) =>
-    (missing || [])
-      .map((m) => (m === 'apiKey' ? t('readiness.apiKey') : m === 'projectId' ? t('readiness.project') : m))
-      .join(', ');
-
   function renderOverview() {
     const c = state.config;
     const s = state.status;
@@ -1162,7 +1215,7 @@
     const top = $('top-status');
     if (top) {
       if (s.active) {
-        top.className = 'rail-status is-ok';
+        top.className = `rail-status ${c.screenInput || c.screenOutput ? 'is-ok' : 'is-warn'}`;
         top.textContent = t('status.active', { mode: modeLabel(c.mode).toLowerCase() });
       } else if (c.enabled) {
         top.className = 'rail-status is-warn';
@@ -1175,74 +1228,49 @@
     renderReadiness(c, s);
   }
 
-  function setReadinessItem(id, textId, state, text, mark) {
-    const item = $(id);
-    if (!item) return;
-    item.className = `readiness-item is-${state}`;
-    const marker = item.querySelector('.readiness-mark');
-    if (marker) marker.textContent = mark;
-    const copy = $(textId);
-    if (copy) copy.textContent = text;
+  function focusField(id) {
+    const field = $(id);
+    field.scrollIntoView({ block: 'center' });
+    field.focus({ preventScroll: true });
   }
 
+  // The saved state in one line, and what to do about it when something is missing.
   function renderReadiness(c, s) {
-    if (!$('readiness')) return;
-    const lastTest = state.lastTest;
-    const check = (id, textId, ok, text, warn = false) => {
-      const stateName = ok ? 'ok' : warn ? 'warn' : 'off';
-      setReadinessItem(id, textId, stateName, text, ok ? '✓' : warn ? '!' : '–');
-    };
-    check(
-      'rd-enabled',
-      'rd-enabled-text',
-      c.enabled,
-      t(c.enabled ? 'readiness.enabledOn' : 'readiness.enabledOff'),
-      false
-    );
-    check('rd-key', 'rd-key-text', c.hasApiKey, c.hasApiKey ? c.apiKeyMasked : t('readiness.notConfigured'), true);
-    check('rd-project', 'rd-project-text', Boolean(c.projectId), c.projectId || t('readiness.notConfigured'), true);
-    check(
-      'rd-policy',
-      'rd-policy-text',
-      true,
-      t('readiness.policyValue', { mode: modeLabel(c.mode), fail: failLabel(c.failMode) }),
-      false
-    );
-    if (!lastTest) {
-      setReadinessItem('rd-connection', 'rd-connection-text', 'idle', t('readiness.notTested'), '–');
-    } else if (lastTest.ok) {
-      setReadinessItem('rd-connection', 'rd-connection-text', 'ok', `${Math.round(lastTest.latencyMs || 0)} ms`, '✓');
-    } else {
-      setReadinessItem(
-        'rd-connection',
-        'rd-connection-text',
-        'error',
-        lastTest.error || t('readiness.connectionError'),
-        '!'
-      );
-    }
-    const orb = $('readiness-orb');
-    const title = $('readiness-title');
+    const test = state.lastTest;
+    const status = $('connection-status');
+    status.className = `badge ${!test ? 'gray' : test.ok ? 'green' : 'red'}`;
+    status.textContent = !test
+      ? t('readiness.notTested')
+      : test.ok
+        ? t('connection.ok', { ms: Math.round(test.latencyMs || 0) })
+        : t('connection.error');
+
+    const view = !c.enabled
+      ? { tone: 'off', title: 'readiness.offTitle', sub: [t('readiness.offSub')] }
+      : !s.active
+        ? { tone: 'warn', title: 'readiness.warnTitle', sub: missingFields(s.missing) }
+        : !c.screenInput && !c.screenOutput
+          ? { tone: 'warn', title: 'readiness.idleTitle', sub: [t('readiness.idleSub')] }
+          : test && !test.ok
+            ? { tone: 'warn', title: 'readiness.activeTitle', sub: [t('readiness.testFailed')] }
+            : { tone: 'ok', title: 'readiness.activeTitle', sub: [] };
+    $('readiness-orb').className = `readiness-orb is-${view.tone}`;
+    $('readiness-title').textContent = t(view.title);
     const sub = $('readiness-sub');
-    if (!orb || !title || !sub) return;
-    if (s.active) {
-      orb.className = 'readiness-orb is-ok';
-      title.textContent = t('readiness.activeTitle');
-      sub.textContent = '';
-      sub.hidden = true;
-    } else if (c.enabled) {
-      orb.className = 'readiness-orb is-warn';
-      title.textContent = t('readiness.warnTitle');
-      sub.textContent = t('readiness.warnSub', {
-        missing: missingLabel(s.missing) || t('readiness.missingFallback'),
+    sub.replaceChildren(...view.sub);
+    sub.hidden = !view.sub.length;
+  }
+  function missingFields(missing) {
+    const fields = { apiKey: ['f-apiKey', 'readiness.apiKey'], projectId: ['f-projectId', 'readiness.project'] };
+    const buttons = (missing || [])
+      .filter((key) => fields[key])
+      .map((key) => {
+        const [id, label] = fields[key];
+        const button = el('button', { type: 'button', class: 'link-btn', text: t(label) });
+        button.addEventListener('click', () => focusField(id));
+        return button;
       });
-      sub.hidden = false;
-    } else {
-      orb.className = 'readiness-orb is-off';
-      title.textContent = t('readiness.offTitle');
-      sub.textContent = '';
-      sub.hidden = true;
-    }
+    return [`${t('readiness.missing')}: `, ...buttons.flatMap((button, index) => (index ? [', ', button] : [button]))];
   }
 
   // ---------- Test connection ----------
@@ -1301,12 +1329,8 @@
       box.replaceChildren();
       return;
     }
-    const testedAt = r.testedAt ? badge(t('test.testedAt', { time: fmtTime(r.testedAt) }), 'gray') : null;
     if (!r.ok) {
-      box.replaceChildren(
-        el('div', { class: 'result-head' }, badge(t('test.errorBadge'), 'red'), testedAt),
-        el('div', { class: 'banner error', text: r.error || t('error.testFallback') })
-      );
+      box.replaceChildren(el('div', { class: 'banner error', text: r.error || t('error.testFallback') }));
       return;
     }
     const nodes = [];
@@ -1316,9 +1340,7 @@
       el(
         'div',
         { class: 'result-head' },
-        badge(t('test.success'), 'green'),
-        badge(`${Math.round(r.latencyMs || 0)} ms`, 'gray'),
-        testedAt,
+        r.testedAt ? badge(t('test.testedAt', { time: fmtTime(r.testedAt) }), 'gray') : null,
         detected
           ? badge(t(ignoredByPolicy ? 'test.detectedIgnored' : 'test.detected'), 'amber')
           : badge(t('test.clean'), 'green')
@@ -1357,7 +1379,7 @@
         el(
           'div',
           {},
-          el('p', { class: 'small muted', text: t('test.detectorsPolicy') }),
+          el('p', { class: 'note', text: t('test.detectorsPolicy') }),
           el(
             'div',
             { class: 'detector-list' },
@@ -1373,29 +1395,49 @@
         )
       );
     }
-    box.replaceChildren(...nodes);
+    const wasOpen = Boolean(box.querySelector('details')?.open);
+    const details = el(
+      'details',
+      { class: 'test-details' },
+      el('summary', { text: t('test.details') }),
+      el('div', {}, nodes)
+    );
+    details.open = wasOpen;
+    box.replaceChildren(details);
   }
 
   // ---------- Quick screen ----------
+  let screening = false;
+  function renderScreenForm() {
+    const c = state.config;
+    const ready = Boolean(c?.hasApiKey && c?.projectId);
+    const btn = $('screen-btn');
+    btn.disabled = screening || !ready || !$('screen-input').value.trim();
+    btn.textContent = t(screening ? 'screen.checking' : 'quick.submit');
+    const note = !c ? '' : !ready ? t('quick.needsKey') : isDirty() ? t('quick.savedOnly') : '';
+    $('screen-note').textContent = note;
+    $('screen-note').hidden = !note;
+  }
+  $('screen-input').addEventListener('input', renderScreenForm);
+  $('screen-input').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
+    event.preventDefault();
+    $('screen-btn').click();
+  });
   $('screen-btn').addEventListener('click', async () => {
     const input = $('screen-input');
     const content = input.value.trim();
-    const btn = $('screen-btn');
-    if (!content) {
-      state.lastScreen = { ok: false, error: t('error.enterContent') };
-      renderScreenResult(state.lastScreen);
-      return;
-    }
-    btn.disabled = true;
-    btn.textContent = t('screen.checking');
+    if (!content || screening) return;
+    screening = true;
+    renderScreenForm();
     let r;
     try {
       r = await api('/screen', { method: 'POST', body: JSON.stringify({ content }) });
     } catch (err) {
       r = { ok: false, error: err.message };
     } finally {
-      btn.disabled = false;
-      btn.textContent = t('quick.submit');
+      screening = false;
+      renderScreenForm();
     }
     state.lastScreen = r;
     renderScreenResult(r);
@@ -1408,7 +1450,7 @@
       box.replaceChildren();
       return;
     }
-    if (!r || !r.ok) {
+    if (!r.ok) {
       box.replaceChildren(el('div', { class: 'banner error', text: r.error || t('error.screenFallback') }));
       return;
     }
@@ -1437,7 +1479,7 @@
         el(
           'div',
           {},
-          el('p', { class: 'small muted', text: t('screen.payload') }),
+          el('p', { class: 'note', text: t('screen.payload') }),
           el(
             'ul',
             { class: 'payload-list' },
@@ -1450,16 +1492,15 @@
         )
       );
     }
-    nodes.push(
-      el(
-        'dl',
-        { class: 'result-meta' },
-        el('dt', { text: t('test.requestId') }),
-        el('dd', { text: r.requestId || '—' }),
-        el('dt', { text: t('test.action') }),
-        el('dd', { text: r.action || '—' })
-      )
-    );
+    if (r.requestId) {
+      const open = el('button', { type: 'button', class: 'link-btn', text: t('quick.openLog') });
+      open.addEventListener('click', () => {
+        $('events-search').value = r.requestId;
+        setEventFilter('all');
+        setView('events');
+      });
+      nodes.push(el('div', { class: 'note' }, open));
+    }
     box.replaceChildren(...nodes);
   }
 
@@ -1496,7 +1537,7 @@
   function eventMatchesFilter(e, filter, query) {
     const action = String(e.action || '');
     if (filter === 'blocked' && !(action === 'blocked' || e.blocked)) return false;
-    if (filter === 'reported' && !(action === 'reported' || e.flagged)) return false;
+    if (filter === 'reported' && !(action === 'reported' || (e.flagged && !e.blocked))) return false;
     if (filter === 'allowed' && action !== 'allowed') return false;
     if (filter === 'error' && !(action === 'error' || action === 'unavailable' || e.error)) return false;
     if (!query) return true;
@@ -1549,14 +1590,13 @@
     state.allEvents = events;
     const body = $('events-body');
     const total = events.length;
-    const blocked = events.filter((e) => e.action === 'blocked' || e.blocked).length;
-    const flagged = events.filter((e) => e.action === 'reported' || e.flagged).length;
-    const allowed = events.filter((e) => e.action === 'allowed').length;
-    if ($('event-total')) $('event-total').textContent = String(total);
-    if ($('event-blocked')) $('event-blocked').textContent = String(blocked);
-    if ($('event-flagged')) $('event-flagged').textContent = String(flagged);
-    $('event-allowed').textContent = String(allowed);
-    $('event-error').textContent = String(events.filter((e) => eventMatchesFilter(e, 'error', '')).length);
+    const count = (filter) => String(events.filter((e) => eventMatchesFilter(e, filter, '')).length);
+    $('event-total').textContent = String(total);
+    $('event-blocked').textContent = count('blocked');
+    $('event-flagged').textContent = count('reported');
+    $('event-allowed').textContent = count('allowed');
+    $('event-error').textContent = count('error');
+    $('clear-events').disabled = !total;
     renderEventBars(events);
     const firstLoad = seenEvents.size === 0;
     const fresh = new Set(firstLoad ? [] : events.map(eventKey).filter((key) => !seenEvents.has(key)));
@@ -1588,6 +1628,7 @@
             )
           : el('span', { class: 'muted', text: '—' });
 
+      const when = timeParts(e.ts);
       const resultCell = el('div', {});
       resultCell.append(actionDisplay(e));
       if (e.degraded) {
@@ -1603,25 +1644,36 @@
       who.append(el('span', { text: e.customerId || t('common.guest') }));
       if (e.conversationId)
         who.append(
-          el('span', {
-            class: 'cell-sub',
-            text: e.conversationId.slice(0, 18) + (e.conversationId.length > 18 ? '…' : ''),
-          })
+          el('span', { class: 'cell-sub', title: e.conversationId, text: `${e.conversationId.slice(0, 8)}…` })
         );
 
       const ref = el('div', {});
-      if (e.requestId) ref.append(el('code', { text: e.requestId }));
+      if (e.requestId)
+        ref.append(
+          el('button', {
+            type: 'button',
+            class: 'copy-id',
+            title: t('events.copy'),
+            'data-copy': e.requestId,
+            text: e.requestId,
+          })
+        );
       if (e.error) ref.append(el('span', { class: 'cell-sub', text: e.error }));
       if (!e.requestId && !e.error) ref.append(el('span', { class: 'muted', text: '—' }));
 
       return el(
         'tr',
         fresh.has(eventKey(e)) ? { class: 'is-new' } : {},
-        el('td', { class: 'nowrap', 'data-label': t('events.colTime'), text: fmtTime(e.ts) }),
+        el(
+          'td',
+          { class: 'nowrap', 'data-label': t('events.colTime') },
+          el('span', { text: when.time }),
+          el('span', { class: 'cell-sub', text: when.date })
+        ),
         el('td', { 'data-label': t('events.colResult') }, resultCell),
         el(
           'td',
-          { 'data-label': t('events.colSource') },
+          { class: 'nowrap', 'data-label': t('events.colSource') },
           el('span', { text: sourceLabel(e.source) }),
           el('span', { class: 'cell-sub', text: stageLabel(e.stage) })
         ),
@@ -1632,7 +1684,7 @@
           text: e.latencyMs != null ? `${e.latencyMs} ms` : '—',
         }),
         el('td', { 'data-label': t('events.colCustomer') }, who),
-        el('td', { 'data-label': t('events.colRequestId') }, ref)
+        el('td', { class: 'is-wide', 'data-label': t('events.colRequestId') }, ref)
       );
     });
     body.replaceChildren(...rows);
@@ -1680,6 +1732,7 @@
         throw new Error(t('reset.partial', { parts: result.failed.map((part) => t(`reset.part.${part}`)).join(', ') }));
       }
       // boot.js wipes the browser data on the next load; the localStorage write tells other open tabs.
+      fillForm();
       sessionStorage.setItem('guardlab-reset', '1');
       localStorage.setItem('guardlab-reset', String(Date.now()));
       location.reload();
@@ -1690,18 +1743,37 @@
       showBanner('error', err.message);
     }
   });
-  for (const button of document.querySelectorAll('.event-metric')) {
-    button.addEventListener('click', () => {
-      state.eventFilter = button.dataset.filter;
-      for (const other of document.querySelectorAll('.event-metric')) {
-        other.setAttribute('aria-pressed', String(other === button));
-      }
-      renderEvents(state.allEvents);
-    });
+  function setEventFilter(filter) {
+    state.eventFilter = filter;
+    for (const button of document.querySelectorAll('.event-metric')) {
+      button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+    }
+    renderEvents(state.allEvents);
   }
+  for (const button of document.querySelectorAll('.event-metric')) {
+    button.addEventListener('click', () => setEventFilter(button.dataset.filter));
+  }
+  $('events-body').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-copy]');
+    if (!button) return;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy);
+    } catch {
+      // No clipboard without HTTPS: select the ID so it can be copied by hand.
+      window.getSelection()?.selectAllChildren(button);
+      return;
+    }
+    button.classList.add('is-copied');
+    button.textContent = t('events.copied');
+    window.setTimeout(() => {
+      button.classList.remove('is-copied');
+      button.textContent = button.dataset.copy;
+    }, 1200);
+  });
   for (const button of document.querySelectorAll('[data-example]')) {
     button.addEventListener('click', () => {
       $('screen-input').value = button.dataset.example;
+      renderScreenForm();
       $('screen-input').focus();
     });
   }
@@ -1711,13 +1783,10 @@
   for (const tab of document.querySelectorAll('.view-tab')) {
     tab.addEventListener('click', () => setView(tab.getAttribute('data-view')));
   }
-  $('readiness-recheck')?.addEventListener('click', async () => {
-    try {
-      await loadConfig();
-      if (state.view === 'events') void loadEvents({ silent: true });
-    } catch (err) {
-      showBanner('error', err.message);
-    }
+  // Back from another tab: show what is saved now, unless there is something here to lose.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || state.view !== 'config' || !state.config || isDirty()) return;
+    loadConfig().catch(() => undefined);
   });
 
   // Ctrl/Cmd+S saves the config form without leaving the page (only on the config view).
@@ -1725,9 +1794,7 @@
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 's') {
       if (state.view !== 'config') return;
       event.preventDefault();
-      const form = $('config-form');
-      if (typeof form.requestSubmit === 'function') form.requestSubmit();
-      else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      $('config-form').requestSubmit();
     }
   });
 

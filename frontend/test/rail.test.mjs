@@ -321,10 +321,10 @@ test('chat display options sit above an open chat panel and skin changes keep th
   assert.match(widget, /setSettingsOpen\(false\);\s*setGatewayOpen\(true\)/);
 });
 
-test('console panels keep full-width radio rows and roomier readiness rows', () => {
+test('console panels keep full-width radio rows, and the page has no second list of the same values', () => {
   assert.match(consoleCss, /\.set-row:has\(\.choices\)\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
-  assert.match(consoleCss, /\.readiness-item\s*\{[^}]*min-height:\s*36px/);
   assert.match(consoleCss, /\.card-head\s*\{[^}]*border-radius:\s*14px 14px 0 0/);
+  assert.doesNotMatch(consoleHtml, /readiness-item|id="rd-/);
 });
 
 test('the system prompt switch applies at once, outside the Lakera form, and names its scope on both surfaces', () => {

@@ -1,0 +1,209 @@
+// The Guardrail Console page itself (backend/console-ui) in a browser DOM, with its API stubbed.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, expect, test } from 'vitest';
+import axe from 'axe-core';
+import { JSDOM } from 'jsdom';
+
+const read = (name) => readFileSync(resolve(import.meta.dirname, '../../backend/console-ui', name), 'utf8');
+const html = read('index.html');
+const script = read('app.js');
+const axeSource = axe.source;
+
+const CONFIG = {
+  enabled: true,
+  hasApiKey: true,
+  apiKeyMasked: 'abc••••xyz',
+  hasPlatformApiKey: false,
+  projectId: 'project-1',
+  baseUrl: 'https://api.lakera.ai',
+  mode: 'enforce',
+  failMode: 'open',
+  timeoutMs: 5000,
+  screenInput: true,
+  screenOutput: false,
+  breakdown: true,
+  ignoredDetectors: ['pii/name'],
+};
+const EVENT = { ts: '2026-01-02T03:04:05Z', source: 'chat', stage: 'input', latencyMs: 300, detectors: [] };
+
+let dom;
+afterEach(() => dom?.window.close());
+
+const settle = () => new Promise((done) => setTimeout(done, 20));
+
+async function open({ config = {}, status = { active: true, missing: [] }, events = [], language = 'vi' } = {}) {
+  const calls = [];
+  const saved = { ...CONFIG, ...config };
+  dom = new JSDOM(html, { url: 'http://localhost/console/', runScripts: 'outside-only', pretendToBeVisual: true });
+  const { window } = dom;
+  window.localStorage.setItem('guardlab-language', language);
+  window.scrollTo = () => {};
+  window.Element.prototype.scrollIntoView = () => {};
+  window.HTMLCanvasElement.prototype.getContext = () => null;
+  window.fetch = async (url, init = {}) => {
+    const path = new URL(url, 'http://localhost').pathname.replace('/console/api', '');
+    const body = init.body ? JSON.parse(init.body) : undefined;
+    calls.push({ method: init.method || 'GET', path, body });
+    const reply = (data, ok = true) => ({ ok, status: ok ? 200 : 400, json: async () => data });
+    if (path === '/events') return reply({ events });
+    if (path === '/screen') return reply({ ok: true, detected: false, latencyMs: 10, requestId: 'req-1' });
+    if (path === '/test') return reply({ ok: false, error: 'Lakera 401' });
+    if (init.method === 'PUT') {
+      if (body.timeoutMs === 600) return reply({ error: 'refused' }, false);
+      Object.assign(saved, body);
+    }
+    const presets = [{ url: 'https://api.lakera.ai', label: 'Global' }];
+    return reply({ config: { ...saved }, status, presets, systemPrompt: true, thinkLevel: 'medium' });
+  };
+  window.eval(script);
+  await settle();
+  const $ = (id) => window.document.getElementById(id);
+  const type = (id, value) => {
+    $(id).value = value;
+    $(id).dispatchEvent(new window.Event('input', { bubbles: true }));
+  };
+  const click = async (target) => {
+    (typeof target === 'string' ? $(target) : target).click();
+    await settle();
+  };
+  return { window, document: window.document, $, type, click, calls };
+}
+
+test('the save bar appears only for real changes, names them, and only they are sent', async () => {
+  const { $, document, type, click, calls } = await open();
+  expect($('save-bar').hidden).toBe(true);
+
+  await click('f-screenOutput');
+  type('f-timeout', '8000');
+  expect($('save-bar').hidden).toBe(false);
+  expect($('dirty-badge').textContent).toBe('2 thay đổi chưa lưu');
+  expect($('dirty-list').textContent).toBe('Thời gian chờ, Kiểm duyệt đầu ra');
+  expect($('flow-output').className).toContain('is-enforce');
+  expect($('screen-note').textContent).toContain('cấu hình đã lưu');
+
+  // Putting a value back by hand is not a change.
+  type('f-timeout', '5000');
+  expect($('dirty-badge').textContent).toBe('1 thay đổi chưa lưu');
+
+  document.dispatchEvent(
+    new dom.window.KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true })
+  );
+  await settle();
+  expect(calls.filter((c) => c.method === 'PUT')).toEqual([
+    { method: 'PUT', path: '/config', body: { screenOutput: true } },
+  ]);
+  expect($('save-bar').hidden).toBe(true);
+  expect($('form-msg').className).toBe('banner success');
+
+  // Nothing left to save.
+  document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }));
+  await settle();
+  expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(1);
+});
+
+test('a refused save keeps the changes and shows the reason until it is closed', async () => {
+  const { $, type, click } = await open();
+  type('f-timeout', '600');
+  await click('save-btn');
+  expect($('form-msg').hidden).toBe(false);
+  expect($('form-msg-text').textContent).toBe('refused');
+  expect($('save-bar').hidden).toBe(false);
+  await click('form-msg-close');
+  expect($('form-msg').hidden).toBe(true);
+  await click('reload-btn');
+  expect($('f-timeout').value).toBe('5000');
+  expect($('save-bar').hidden).toBe(true);
+});
+
+test('leaving the page asks first only while something is unsaved', async () => {
+  const { window, type } = await open();
+  const leave = () => !window.dispatchEvent(new window.Event('beforeunload', { cancelable: true }));
+  expect(leave()).toBe(false);
+  type('f-ignoredDetectors', 'pii/name, pii/email');
+  expect(leave()).toBe(true);
+});
+
+test('missing settings are links to their field, and the path does not claim to screen', async () => {
+  const { $, document, type, click } = await open({
+    config: { hasApiKey: false, projectId: '' },
+    status: { active: false, missing: ['apiKey', 'projectId'] },
+  });
+  expect($('readiness-title').textContent).toBe('Cần hoàn tất cấu hình');
+  const links = [...$('readiness-sub').querySelectorAll('button')];
+  expect(links.map((link) => link.textContent)).toEqual(['API key', 'Project ID']);
+  await click(links[1]);
+  expect(document.activeElement).toBe($('f-projectId'));
+  expect($('flow-input').className).toContain('is-off');
+  expect($('flow-input').textContent).toContain('Chưa hoạt động');
+  type('screen-input', 'xin chào');
+  expect($('screen-btn').disabled).toBe(true);
+});
+
+test('the page warns when the guardrail is on but both screening steps are off', async () => {
+  const { $ } = await open({ config: { screenInput: false } });
+  expect($('readiness-title').textContent).toBe('Guardrail bật nhưng chưa kiểm duyệt');
+  expect($('readiness-orb').className).toContain('is-warn');
+});
+
+test('switching the guardrail off locks the two screening switches', async () => {
+  const { $, click } = await open();
+  await click('f-enabled');
+  expect($('f-screenInput').disabled).toBe(true);
+  expect($('flow-input').className).toContain('is-off');
+  await click('f-enabled');
+  expect($('f-screenInput').disabled).toBe(false);
+});
+
+test('a failed connection test is shown at the connection and at the top', async () => {
+  const { $, click } = await open();
+  await click('test-btn');
+  expect($('connection-status').textContent).toBe('Lỗi kết nối');
+  expect($('test-result').textContent).toContain('Lakera 401');
+  expect($('readiness-sub').textContent).toContain('kiểm tra kết nối gần nhất');
+});
+
+test('a screened message leads to its entry in the log', async () => {
+  const { $, document, type, click } = await open({ events: [{ ...EVENT, action: 'allowed', requestId: 'req-1' }] });
+  expect($('screen-btn').disabled).toBe(true);
+  type('screen-input', 'xin chào');
+  await click('screen-btn');
+  await click($('screen-result').querySelector('.link-btn'));
+  expect(document.querySelector('.console-view[data-view="events"]').hidden).toBe(false);
+  expect($('events-search').value).toBe('req-1');
+  expect($('events-body').querySelectorAll('[data-copy]')).toHaveLength(1);
+});
+
+test('a blocked call is counted once, not also as flagged', async () => {
+  const { $, document, click } = await open({
+    events: [
+      { ...EVENT, action: 'blocked', blocked: true, flagged: true, requestId: 'a' },
+      { ...EVENT, action: 'reported', flagged: true, requestId: 'b' },
+      { ...EVENT, action: 'allowed', requestId: 'c' },
+    ],
+  });
+  await click(document.querySelector('.view-tab[data-view="events"]'));
+  const counts = ['total', 'blocked', 'flagged', 'allowed', 'error'].map((id) => $(`event-${id}`).textContent);
+  expect(counts).toEqual(['3', '1', '1', '1', '0']);
+  await click(document.querySelector('[data-filter="reported"]'));
+  expect([...$('events-body').querySelectorAll('[data-copy]')].map((b) => b.dataset.copy)).toEqual(['b']);
+});
+
+test('both views have no automatically detectable accessibility violations in either language', async () => {
+  for (const language of ['vi', 'en']) {
+    const { window, document, click } = await open({
+      language,
+      events: [{ ...EVENT, action: 'allowed', requestId: 'a' }],
+    });
+    window.eval(axeSource);
+    const check = async () => {
+      const result = await window.axe.run(document, { rules: { 'color-contrast': { enabled: false } } });
+      return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`);
+    };
+    await click('f-screenOutput');
+    expect(await check()).toEqual([]);
+    await click(document.querySelector('.view-tab[data-view="events"]'));
+    expect(await check()).toEqual([]);
+    window.close();
+  }
+});
