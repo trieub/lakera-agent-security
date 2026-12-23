@@ -1022,3 +1022,15 @@ test('the Langfuse / Elastic row names what is wrong and has no dot when both ar
   assert.deepEqual(format.traceStatus(undefined, POC_TEXT.vi), { sub: 'Đang kiểm tra kết nối' });
   assert.equal(format.traceStatus(null, POC_TEXT.vi).state, 'warn');
 });
+
+test('"Test cases" leaves a measurement view and never returns to one', { skip }, () => {
+  const cases = ['TC-025', 'TC-001', 'TC-026', 'TC-006', 'TC-027'].map((id) => ({ id }));
+  const open = (selected, last) => format.testCaseToOpen(cases, selected, last);
+  for (const measurement of ['TC-025', 'TC-026', 'TC-027']) {
+    assert.equal(open(measurement, 'TC-006'), 'TC-006', 'the last test case');
+    assert.equal(open(measurement, null), 'TC-001', 'the first one when none was open');
+    assert.equal(open(null, measurement), 'TC-001');
+  }
+  assert.equal(open('TC-006', 'TC-001'), null, 'an open test case stays open');
+  assert.equal(format.testCaseToOpen([], null, null), null);
+});

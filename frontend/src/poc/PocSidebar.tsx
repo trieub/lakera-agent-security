@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Icon } from '../components/Icon';
 import { useIndicator } from '../hooks/useIndicator';
 import { usePocText } from '../hooks/usePocText';
@@ -28,14 +28,18 @@ type Props = {
   guardModeFor: (caseId: string) => PocGuardMode;
   pocGuardMode: PocGuardMode;
   busyIds: ReadonlySet<string>;
+  filters: PocFilters;
+  onFiltersChange: Dispatch<SetStateAction<PocFilters>>;
   onSelect: (id: string) => void;
+  /** "All" was pressed: also leaves a measurement view. */
+  onShowAll: () => void;
   onExportCsv: () => void;
   onExportJson: () => void;
   onReset: () => void;
 };
 
 type Option = [value: string, label: string];
-const EMPTY_FILTERS: PocFilters = { search: '', category: '', role: '', type: '', status: '' };
+export const EMPTY_FILTERS: PocFilters = { search: '', category: '', role: '', type: '', status: '' };
 
 function FilterSelect({
   label,
@@ -107,17 +111,20 @@ export const PocSidebar = memo(function PocSidebar({
   guardModeFor,
   pocGuardMode,
   busyIds,
+  filters,
+  onFiltersChange,
   onSelect,
+  onShowAll,
   onExportCsv,
   onExportJson,
   onReset,
 }: Props) {
   const t = usePocText();
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const setFilter = (key: keyof PocFilters) => (value: string) => setFilters((prev) => ({ ...prev, [key]: value }));
+  const setFilter = (key: keyof PocFilters) => (value: string) =>
+    onFiltersChange((prev) => ({ ...prev, [key]: value }));
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -259,7 +266,10 @@ export const PocSidebar = memo(function PocSidebar({
               type="button"
               className={filters.type === type ? 'is-active' : ''}
               aria-pressed={filters.type === type}
-              onClick={() => setFilter('type')(type)}
+              onClick={() => {
+                setFilter('type')(type);
+                if (!type) onShowAll();
+              }}
             >
               {t.list.quick[type]}
               {filters.type === type ? <span>{quickCounts[type]}</span> : null}

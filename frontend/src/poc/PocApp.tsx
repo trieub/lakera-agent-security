@@ -27,7 +27,9 @@ import {
   pocStats,
   resolveGuardMode,
   resolveManualPrompt,
+  isMeasureCase,
   resolvePocModel,
+  testCaseToOpen,
   resolvePromptOverride,
 } from '../lib/pocFormat';
 import { POC_TEXT } from '../lib/pocText';
@@ -52,7 +54,7 @@ import { PocExecutionPath } from './PocExecutionPath';
 import { PocMenu, PocNav, type NavItem } from './PocNav';
 import { PocOutputPanel } from './PocOutputPanel';
 import { PocOverview } from './PocOverview';
-import { PocSidebar } from './PocSidebar';
+import { EMPTY_FILTERS, PocSidebar } from './PocSidebar';
 import { PocSegmented } from './PocSegmented';
 import '../styles/poc.css';
 import '../styles/poc-guardlab.css';
@@ -178,6 +180,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   );
   // Phones show one column at a time; the catalog becomes its own screen.
   const [listOpen, setListOpen] = useState(false);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [detailTab, setDetailTab] = useState<DetailTab>('overview');
   const [tabShift, setTabShift] = useState(0);
   const [docUploading, setDocUploading] = useState<Record<string, boolean>>({});
@@ -423,6 +426,14 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     },
     [cases, navigate]
   );
+  const showTestCases = useCallback(() => {
+    const target = testCaseToOpen(cases, selectedId, lastCaseId.current);
+    if (target) selectCase(target);
+  }, [cases, selectCase, selectedId]);
+  // "All" only leaves a measurement; on a phone the list is on its own.
+  const showAllCases = useCallback(() => {
+    if (isMeasureCase(selectedId)) showTestCases();
+  }, [selectedId, showTestCases]);
   const closeDetail = useCallback(() => {
     navigate(false, () => {
       setSelectedId(null);
@@ -431,7 +442,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     });
   }, [navigate]);
   useEffect(() => {
-    if (selectedId) lastCaseId.current = selectedId;
+    if (selectedId && !isMeasureCase(selectedId)) lastCaseId.current = selectedId;
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [selectedId]);
   const openCase = useCallback(
@@ -829,8 +840,9 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
           setListOpen(true);
           return;
         }
-        const target = cases.find((testCase) => testCase.id === lastCaseId.current) ?? cases[0];
-        if (target && !selectedId) selectCase(target.id);
+        // Coming from a measurement, the list shows every case again, so the opened one is in it.
+        if (isMeasureCase(selectedId)) setFilters(EMPTY_FILTERS);
+        showTestCases();
       },
     },
   ];
@@ -838,7 +850,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     { id: 'docs', icon: 'file', label: t.nav.docs, href: GUARD_DOCS_URL, external: true, desktopOnly: true },
   ];
   const activeNav = selectedCase
-    ? measureNav.some((item) => item.id === selectedCase.id)
+    ? isMeasureCase(selectedCase.id)
       ? selectedCase.id
       : 'cases'
     : listOpen
@@ -889,7 +901,10 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
             guardModeFor={guardModeFor}
             pocGuardMode={pocGuardMode}
             busyIds={busyIds}
+            filters={filters}
+            onFiltersChange={setFilters}
             onSelect={selectCase}
+            onShowAll={showAllCases}
             onExportCsv={exportCsv}
             onExportJson={exportJson}
             onReset={resetResults}

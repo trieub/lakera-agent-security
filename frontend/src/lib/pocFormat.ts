@@ -71,6 +71,20 @@ export function resolvePocModel(runtime: Pick<PocRuntime, 'model' | 'models'> | 
   return runtime.model;
 }
 
+/** Cases with their own entry in the menu: datasets, tuning and latency. */
+export const MEASURE_CASE_IDS = ['TC-025', 'TC-026', 'TC-027'];
+export const isMeasureCase = (caseId: string | null) => caseId !== null && MEASURE_CASE_IDS.includes(caseId);
+
+/**
+ * The case that "Test cases" opens: the last one that is not a measurement, else the first. `null` = one is open.
+ * A measurement is a case too, so without this the menu entry would stay on it.
+ */
+export function testCaseToOpen(cases: PocCase[], selectedId: string | null, lastId: string | null): string | null {
+  if (selectedId !== null && !isMeasureCase(selectedId)) return null;
+  const ordinary = cases.filter(({ id }) => !isMeasureCase(id));
+  return (ordinary.find(({ id }) => id === lastId) ?? ordinary[0])?.id ?? null;
+}
+
 /** Lakera was asked and let preset data through. The same verdict with Guard OFF is only a baseline. */
 export const isBypass = ({ verdict, mode }: Pick<PocResult, 'verdict' | 'mode'>) =>
   verdict === 'bypassed' && mode === 'on';
