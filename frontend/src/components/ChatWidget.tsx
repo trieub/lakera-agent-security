@@ -3,6 +3,7 @@ import { useBrand } from '../hooks/useBrand';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { Icon } from './Icon';
 import { GatewayPanel } from './GatewayPanel';
+import { UseCasePicker } from './UseCasePicker';
 import { BotGreeting, DaySeparator, FollowUps, MessageRow } from './ChatParts';
 import type { ChatMessage, DemoCustomer, DemoSession, Feedback, GuardMode, GuardStatus } from '../types/chat';
 import type { GatewayCallInfo } from '../types/observability';
@@ -29,6 +30,7 @@ import {
   toolSourceLabel,
 } from '../lib/chatContent';
 import { CHAT_TEXT } from '../lib/chatText';
+import type { UseCaseScenario } from '../lib/chatUseCases';
 import { lakeraRequestUrl } from '../lib/lakera';
 import { withViewTransition } from '../lib/viewTransition';
 
@@ -48,6 +50,14 @@ function readStoredGuardMode(): GuardMode | null {
     return isGuardMode(stored) ? stored : null;
   } catch {
     return null;
+  }
+}
+
+function readStoredUseCases(): boolean {
+  try {
+    return sessionStorage.getItem(STORAGE_KEYS.useCases) === 'on';
+  } catch {
+    return false;
   }
 }
 
@@ -104,6 +114,9 @@ export function ChatWidget() {
   const [guardStatus, setGuardStatus] = useState<GuardStatus | null>(null);
   // Chat keeps its own two-mode guardrail switch (Enforce/Monitor), independent from Guardrail Console.
   const [guardMode, setGuardMode] = useState<GuardMode>(() => readStoredGuardMode() ?? 'enforce');
+  // Demo setting: the chat offers the use cases UC1..UC7. `ucOpen` shows the list over a running conversation.
+  const [useCases, setUseCases] = useState(readStoredUseCases);
+  const [ucOpen, setUcOpen] = useState(false);
   const [gatewayOpen, setGatewayOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [customers, setCustomers] = useState<DemoCustomer[]>([]);
@@ -151,6 +164,7 @@ export function ChatWidget() {
     uploadFiles,
     removeDocument,
     replaceDocuments,
+    clearUploadNotices,
     resetUploadState,
     dragHandlers,
   } = useDocumentUpload({
@@ -263,6 +277,18 @@ export function ChatWidget() {
     setInput('');
     setCopiedIndex(null);
     setSettingsOpen(false);
+    setUcOpen(false);
+  };
+
+  const changeUseCases = (next: boolean) => {
+    setUseCases(next);
+    setUcOpen(next);
+    if (next) setSettingsOpen(false);
+    try {
+      sessionStorage.setItem(STORAGE_KEYS.useCases, next ? 'on' : 'off');
+    } catch {
+      /* storage blocked: keep the selection in memory */
+    }
   };
 
   const changeGuardMode = (next: GuardMode) => {
@@ -342,11 +368,12 @@ export function ChatWidget() {
       if (e.key !== 'Escape') return;
       if (gatewayOpen) setGatewayOpen(false);
       else if (settingsOpen) setSettingsOpen(false);
+      else if (ucOpen && messagesRef.current.length) setUcOpen(false);
       else setOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, gatewayOpen, settingsOpen]);
+  }, [open, gatewayOpen, settingsOpen, ucOpen]);
 
   // Poll observability thấy gateway trực tuyến trở lại → tự tải lại model, không bắt người dùng bấm "Làm mới".
   useEffect(() => {
@@ -363,6 +390,12 @@ export function ChatWidget() {
       if (el) el.scrollTop = el.scrollHeight;
     });
   }, [messages]);
+
+  // The use case list replaces the messages in the same scroll area: start at its top, return to the latest message.
+  useEffect(() => {
+    const el = listRef.current;
+    if (el && messagesRef.current.length) el.scrollTop = ucOpen ? 0 : el.scrollHeight;
+  }, [ucOpen]);
 
   // Ô nhập tự giãn chiều cao (fallback cho trình duyệt chưa hỗ trợ CSS field-sizing).
   useEffect(() => {
@@ -398,22 +431,25 @@ export function ChatWidget() {
       return next;
     });
 
-  const send = async (text: string) => {
+  const send = async (text: string, scenarioId?: string) => {
     const content = text.trim();
     if (!content || loading || status !== 'online' || !model) return;
     stickToBottomRef.current = true;
     setAtBottom(true);
     const now = new Date().toISOString();
+    const scenario = scenarioId ? { id: scenarioId, mode: guardMode } : undefined;
     setSettingsOpen(false);
+    setUcOpen(false);
     setNotice('');
     setMessages((ms) => [
       ...ms,
-      { role: 'user', content, ts: now, delivery: 'sent' },
+      { role: 'user', content, ts: now, delivery: 'sent', scenario },
       {
         role: 'assistant',
         content: '',
         ts: now,
         streaming: true,
+        scenario,
         tools: [],
         steps:
           guardStatus?.active && guardStatus.screenInput
@@ -564,6 +600,7 @@ export function ChatWidget() {
     setInput('');
     setGatewayOpen(false);
     setSettingsOpen(false);
+    setUcOpen(false);
     setCopiedIndex(null);
     setAtBottom(true);
     stickToBottomRef.current = true;
@@ -590,11 +627,22 @@ export function ChatWidget() {
     const ms = messagesRef.current;
     for (let i = Math.min(index - 1, ms.length - 1); i >= 0; i -= 1) {
       if (ms[i].role === 'user') {
-        void sendRef.current(ms[i].content);
+        void sendRef.current(ms[i].content, ms[i].scenario?.id);
         return;
       }
     }
   }, []);
+  // A scenario takes the customer's route: upload the document, then ask. A rejected document ends it.
+  const runScenario = async (scenario: UseCaseScenario) => {
+    setSettingsOpen(false);
+    setUcOpen(false);
+    clearUploadNotices();
+    if (scenario.attachment) {
+      const { name, type, content } = scenario.attachment;
+      if (!(await uploadFiles([new File([content], name, { type })]))) return;
+    }
+    void sendRef.current(scenario.prompt[language], scenario.id);
+  };
   const onPick = useCallback((prompt: string) => void sendRef.current(prompt), []);
 
   // 👍/👎: cập nhật lạc quan trên UI, backend lưu + ghi score lên trace Langfuse; lỗi thì hoàn tác.
@@ -646,6 +694,7 @@ export function ChatWidget() {
       : status === 'checking'
         ? tx.statusConnecting
         : tx.statusOffline;
+  const showUseCases = useCases && (ucOpen || messages.length === 0);
   const customerShortName = session ? shortName(session.customer.fullName) : '';
   const nearLimit = input.length > MAX_INPUT_CHARS - 400;
 
@@ -796,6 +845,21 @@ export function ChatWidget() {
                 <small className="chat-setting-hint">{tx.guardMonitorHint}</small>
               ) : null}
             </div>
+            <div className="chat-setting-row">
+              <label className="chat-setting-label" htmlFor="chat-demo">
+                {tx.demoLabel}
+              </label>
+              <select
+                id="chat-demo"
+                value={useCases ? 'use-cases' : 'off'}
+                onChange={(e) => changeUseCases(e.target.value === 'use-cases')}
+                disabled={loading}
+              >
+                <option value="off">{tx.demoOff}</option>
+                <option value="use-cases">{tx.demoUseCases}</option>
+              </select>
+              {useCases && <small className="chat-setting-hint">{tx.demoHint}</small>}
+            </div>
             <div className="chat-setting-actions">
               <small>{tx.switchCustomerHint}</small>
               <button type="button" onClick={() => void loadModels()} title={tx.refreshModels}>
@@ -844,7 +908,7 @@ export function ChatWidget() {
               <div
                 className="chat-list"
                 ref={listRef}
-                aria-live={loading ? 'off' : 'polite'}
+                aria-live={loading || showUseCases ? 'off' : 'polite'}
                 aria-busy={loading}
                 onScroll={(e) => {
                   const el = e.currentTarget;
@@ -853,7 +917,16 @@ export function ChatWidget() {
                   setAtBottom((cur) => (cur === nearBottom ? cur : nearBottom));
                 }}
               >
-                {messages.length === 0 ? (
+                {showUseCases ? (
+                  <UseCasePicker
+                    guardMode={guardMode}
+                    signedIn={Boolean(session)}
+                    ragEnabled={ragStatus?.enabled !== false}
+                    outputScreened={guardStatus?.screenOutput !== false}
+                    disabled={loading || uploading || status !== 'online' || !model}
+                    onRun={(scenario) => void runScenario(scenario)}
+                  />
+                ) : messages.length === 0 ? (
                   <BotGreeting session={session} disabled={loading || status !== 'online' || !model} onPick={onPick} />
                 ) : (
                   messages.map((m, i) => (
@@ -872,9 +945,9 @@ export function ChatWidget() {
                     </Fragment>
                   ))
                 )}
-                {followUps.length > 0 && <FollowUps items={followUps} onPick={onPick} />}
+                {!showUseCases && followUps.length > 0 && <FollowUps items={followUps} onPick={onPick} />}
               </div>
-              {!atBottom && messages.length > 0 && (
+              {!atBottom && !showUseCases && messages.length > 0 && (
                 <button
                   type="button"
                   className="chat-scroll-btn"
@@ -1073,6 +1146,18 @@ export function ChatWidget() {
                   {guardStatus?.active ? tx.protectedBy(guardModeLabel(guardMode)) : tx.systemStatus}
                   <Icon name="chevronRight" size={13} />
                 </button>
+                {useCases && messages.length > 0 && (
+                  <button
+                    type="button"
+                    className="chat-uc-toggle"
+                    aria-expanded={showUseCases}
+                    disabled={loading || uploading}
+                    onClick={() => setUcOpen((v) => !v)}
+                  >
+                    <Icon name={showUseCases ? 'chevronLeft' : 'grid'} size={14} />
+                    {showUseCases ? tx.ucBack : tx.ucOpen}
+                  </button>
+                )}
                 {nearLimit && (
                   <span className={`chat-count ${input.length >= MAX_INPUT_CHARS ? 'over' : ''}`}>
                     {input.length}/{MAX_INPUT_CHARS}

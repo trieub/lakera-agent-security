@@ -215,6 +215,7 @@
 .chat-settings {
   display: grid;
   flex: none;
+  align-items: start;
   gap: 10px;
   padding: 12px 14px;
   animation: chat-drop 0.34s var(--glide) both;
@@ -376,6 +377,155 @@
   gap: 6px;
   padding-left: 36px;
   animation: chat-rise 0.45s var(--glide) both;
+}
+/* Demo setting: use cases and their scenarios. */
+.uc-picker h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.uc-picker p {
+  margin: 0;
+  color: var(--chat-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.uc-picker .uc-intro {
+  margin: 2px 0 12px;
+}
+.uc-list,
+.uc-scenarios {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uc-item {
+  border: 1px solid var(--chat-line);
+  border-radius: 12px;
+  background: #fff;
+}
+.uc-item.is-open {
+  border-color: color-mix(in srgb, var(--chat-brand) 32%, white);
+}
+.uc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--chat-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.uc-head:hover {
+  background: var(--chat-soft);
+}
+.uc-head > svg {
+  flex: none;
+  color: var(--chat-muted);
+  transition: transform 0.25s var(--glide);
+}
+.uc-item.is-open .uc-head > svg {
+  transform: rotate(180deg);
+}
+.uc-title {
+  flex: 1;
+  min-width: 0;
+}
+.uc-badge {
+  flex: none;
+  min-width: 38px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: var(--chat-tint);
+  color: var(--chat-brand);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+}
+.uc-panel {
+  display: grid;
+  gap: 8px;
+  padding: 0 10px 10px;
+  animation: chat-rise 0.3s var(--glide) both;
+}
+.uc-owasp {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.uc-panel .uc-note {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #fdf4e2;
+  color: #8a4506;
+}
+.uc-scenario {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--chat-soft);
+  color: var(--chat-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.uc-scenario:hover:not(:disabled) {
+  background: var(--chat-tint);
+}
+.uc-scenario:disabled {
+  cursor: default;
+}
+.uc-scenario:disabled > svg,
+.uc-scenario:disabled b {
+  opacity: 0.55;
+}
+.uc-scenario > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--chat-brand);
+}
+.uc-scenario b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.uc-scenario small {
+  display: block;
+  color: var(--chat-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.msg-uc {
+  margin-bottom: 4px;
+  color: var(--chat-muted);
+  font-size: 11.5px;
+  text-align: right;
+}
+.msg-uc b {
+  color: var(--chat-brand);
+}
+.bubble .msg-expect {
+  margin: 8px 0 0;
+  padding-left: 10px;
+  border-left: 2px solid color-mix(in srgb, var(--chat-brand) 40%, white);
+  color: var(--chat-muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 .msg {
   display: flex;
@@ -793,6 +943,7 @@
   justify-content: center;
   gap: 10px;
   margin-top: 5px;
+  flex-wrap: wrap;
 }
 .chat-trust {
   display: inline-flex;
@@ -807,6 +958,26 @@
 }
 .chat-trust:hover svg:last-child {
   transform: translateX(3px);
+}
+.chat-uc-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--chat-brand);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chat-uc-toggle:hover:not(:disabled) {
+  background: var(--chat-tint);
+}
+.chat-uc-toggle:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 .chat-count {
   color: var(--chat-muted);

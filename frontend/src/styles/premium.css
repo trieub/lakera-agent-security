@@ -1637,10 +1637,10 @@
     right 10px center / 16px no-repeat;
   text-overflow: ellipsis;
 }
-/* The wide window has room for the three settings side by side. */
+/* The wide window has room for the settings side by side, two by two. */
 @media (min-width: 861px) {
   .site[data-brand] .chat-panel.is-expanded .chat-settings {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px 16px;
     padding: 16px 20px 12px;
   }

@@ -127,7 +127,7 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 | POC uploads, imported datasets | Backend memory | 30 minutes, 4 hours |
 | Recent calls and SIEM events in the status panel | Backend memory | Restored from Elasticsearch after a restart (last 24 hours) |
 | Skin, language, theme, POC settings | Browser `localStorage` | Until cleared |
-| Chat guard mode, guest ID, POC results | Browser `sessionStorage` | Until the tab closes; POC results also end when the backend restarts |
+| Chat guard mode, Demo setting, guest ID, POC results | Browser `sessionStorage` | Until the tab closes; POC results also end when the backend restarts |
 
 ## 6. Rules that apply everywhere
 
