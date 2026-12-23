@@ -31,6 +31,17 @@ function plan(stage, messages) {
 }
 
 /**
+ * The conversation to screen for one tool result: the assistant's request with only the call that this result answers.
+ * One round can call several tools. Without the others, a detection in one result is never blamed on the next.
+ */
+export function withToolResult(messages, result) {
+  const at = messages.findLastIndex((message) => message.role === 'assistant' && message.tool_calls);
+  const request = messages[at];
+  const call = request.tool_calls.filter(({ id }) => id === result.tool_call_id);
+  return [...messages.slice(0, at), { ...request, tool_calls: call }, result];
+}
+
+/**
  * Screens the newest message of a conversation with its history as context.
  * @param {object} config guardrail settings
  * @param {object} opts   options of `screenWithLakera` plus `stage` ('input' | 'tool' | 'output')

@@ -5,6 +5,7 @@
 import { resolveChatModel } from '../ai/gateway.js';
 import { MAX_TOOL_ROUNDS } from '../chat/messages.js';
 import { systemMessages } from '../chat/systemPromptSetting.js';
+import { withToolResult } from '../conversationScreening.js';
 import { pocMessages } from './language.js';
 import { callModel } from './model.js';
 import { modelLanguage } from './modelLanguage.js';
@@ -80,7 +81,7 @@ export async function runCaseEngine({
     });
     // As in chat: knowledge-base passages were screened at ingestion; a blocked result is replaced, not forwarded.
     const about = { tool: outcome.displayName || call.name, server: outcome.server, parent: record.span };
-    const blocked = !outcome.prescreened && (await checkGuard('tool', [...messages, toolMessage], about));
+    const blocked = !outcome.prescreened && (await checkGuard('tool', withToolResult(messages, toolMessage), about));
     if (blocked) toolMessage.content = JSON.stringify({ error: pocMessages(promptLanguage).toolBlocked });
     record.finish({ ...outcome, result, blocked });
     messages.push(toolMessage);

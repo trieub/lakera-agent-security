@@ -9,7 +9,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 ### Added
 
 - **The site header has buttons for the POC workbench and Guardrail Console** next to the display options (brand and language). Each opens in a new tab.
-- **The Assistant has a Demo On/Off switch with use cases.** When it is on, the chat window lists UC1 to UC7 with ready-made scenarios. A scenario runs through the normal chat and upload routes in the selected Guardrails mode, and the answer shows the expected result next to the actual one. It is off by default. See [Operations](docs/OPERATIONS.md#show-the-use-cases-in-chat).
+- **The Assistant has a Demo On/Off switch with use cases.** When it is on, the chat window lists UC1 to UC7 with ready-made scenarios. A scenario runs through the normal chat and upload routes in the selected Guardrails mode, and the answer shows the expected result next to the actual one. It is off by default. The use cases are adapted from [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) by quandinh, and the list shows this credit. See [Operations](docs/OPERATIONS.md#show-the-use-cases-in-chat).
 - **The reasoning effort of gpt-oss can be changed while the app runs.** Low, medium or high, in the POC workbench and in the Console, for Chat, POC and the A2A agent. Low is faster but calculates less reliably. `OLLAMA_THINK` is the starting value, and levels are no longer sent to other models. POC transcripts and exports show the level. See the [POC guide](docs/POC.md#reasoning-effort-of-gpt-oss).
 - **POC runs have a complete trace in Langfuse and Elasticsearch.** Guard checks, model calls, tools and document steps of a run share one trace ID, also when Guard blocks the prompt before the model. The result shows the ID with a link to Langfuse and one to Kibana, and the exports contain them. Elasticsearch gets a new event, `poc_case_completed`, without message text. See the [POC guide](docs/POC.md#follow-a-run-in-langfuse-and-elastic).
 - **The system prompt can be switched off for the whole system.** A switch in the POC workbench and in the Console decides whether Chat, POC and the A2A agent load it. It is on by default, applies at once and is audited. Lakera, the scope guard and masking do not depend on it. POC transcripts and exports show which runs had the prompt (ADR 0016).
@@ -42,6 +42,10 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Fixed
 
+- **Off-topic questions no longer pass the scope guard because a banking word is hidden in another word.** "Coffee" and "feedback" contain "fee", so a recipe or a coding request went to the model. Banking words now count only as whole words. Questions in English about an uploaded document are recognised as in Vietnamese (ADR 0018).
+- **POC screens each tool result with its own call only, as Chat does.** When the model called several tools at once, a detection in one result could be blamed on the next.
+- **The use case list opens at its top.** With Demo on, the chat opened at the end of the list.
+- **The use case list says when Lakera is off or does not check messages.** Before, it only mentioned answers, and showed expected results that could not happen.
 - **Chat no longer refuses ordinary questions.** Asking for a guide ("Cho tôi xem hướng dẫn chuyển tiền") or about risk is not treated as prompt injection, and a question without a known banking word, such as a forgotten PIN or a lost phone, goes to the model instead of being refused. Attack patterns and restricted topics are still blocked. Other off-topic questions are now declined by the model under the system prompt (ADR 0018).
 - Langfuse no longer drops traces when ClickHouse reaches its memory limit. ClickHouse's own diagnostic logs had grown to 56 million rows and used up the memory; they are now off in Compose and Helm. Existing log tables stay on disk.
 - TC-027 no longer counts the system prompt in its plan when the prompt is switched off.

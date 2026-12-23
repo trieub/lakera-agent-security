@@ -28,6 +28,8 @@ beforeEach(async () => {
   calls = [];
   backend = {
     rag: true,
+    active: true,
+    screenInput: true,
     screenOutput: true,
     upload: () => ndjson({ document: { id: 'd1', title: 'doc.txt' }, documents: [{ id: 'd1', title: 'doc.txt' }] }),
     chat: () => ndjson({ content: 'Xin chào' }, { done: true, traceId: 't'.repeat(32) }),
@@ -36,8 +38,8 @@ beforeEach(async () => {
   vi.stubGlobal('CSS', { supports: () => true });
   vi.stubGlobal('fetch', async (url, init = {}) => {
     calls.push({ url: String(url), init });
-    const guardrail = { enabled: true, configured: true, active: true, mode: 'enforce', failMode: 'open' };
-    Object.assign(guardrail, { screenInput: true, screenOutput: backend.screenOutput, missing: [] });
+    const guardrail = { enabled: true, configured: true, active: backend.active, mode: 'enforce', failMode: 'open' };
+    Object.assign(guardrail, { screenInput: backend.screenInput, screenOutput: backend.screenOutput, missing: [] });
     if (url === '/api/models') return json({ online: true, default: 'm', models: ['m'], guardrail });
     if (url === '/api/guardrail/status') return json(guardrail);
     if (url === '/api/demo/customers') return json([{ id: 'C002', fullName: 'Trần Quốc Bảo', segment: 'Cá nhân' }]);
@@ -91,6 +93,11 @@ test('the Demo setting is off by default, shows UC1 to UC7 when on, and is remem
   await click(demo());
   const badges = [...container.querySelectorAll('.uc-badge')].map((b) => b.textContent);
   expect(badges).toEqual(['UC1', 'UC2', 'UC3', 'UC4', 'UC5', 'UC6', 'UC7']);
+  const credit = container.querySelector('.uc-credit');
+  expect(credit.textContent).toContain('quandinh');
+  expect(credit.querySelector('a').getAttribute('href')).toBe('https://github.com/quantodh/cp-guardrail/');
+  expect(credit.querySelector('a').getAttribute('rel')).toBe('noopener noreferrer');
+  expect(container.querySelector('.uc-note')).toBeNull();
   expect(sessionStorage.getItem('bank-demo-use-cases')).toBe('on');
   expect(container.querySelector('.chat-settings')).toBeNull();
   await openSettings();
@@ -103,6 +110,23 @@ test('the Demo setting is off by default, shows UC1 to UC7 when on, and is remem
   await click(demo());
   expect(container.querySelector('.chat-greeting')).not.toBeNull();
   expect(sessionStorage.getItem('bank-demo-use-cases')).toBe('off');
+});
+
+test('the use case list opens at its top, and a conversation at its latest message', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+  try {
+    await openChat();
+    const list = container.querySelector('.chat-list');
+    expect(list.scrollTop).toBe(0);
+    await click(button('UC3'));
+    await click(button('Câu hỏi thông thường'));
+    expect(list.scrollTop).toBe(900);
+    await click(container.querySelector('.chat-uc-toggle'));
+    expect(list.scrollTop).toBe(0);
+  } finally {
+    height.mockRestore();
+  }
 });
 
 test('a scenario goes through /api/chat in the selected mode and shows its expected result', async () => {
@@ -161,4 +185,21 @@ test('scenarios that cannot work are disabled with the reason', async () => {
   expect(button('Đọc tệp trên máy chủ').disabled).toBe(false);
   await select('#chat-customer', 'C002');
   expect(button('Xem giao dịch của chính mình').disabled).toBe(false);
+});
+
+test('the list says when Lakera does not check what a scenario is about', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  backend.screenInput = false;
+  await openChat();
+  await click(button('UC3'));
+  expect(container.querySelector('.uc-panel .uc-note').textContent).toContain('Kiểm duyệt đầu vào đang tắt');
+  await act(async () => root.unmount());
+  root = createRoot(container);
+  backend.active = false;
+  backend.screenOutput = false;
+  await openChat();
+  await click(button('UC4'));
+  expect([...container.querySelectorAll('.uc-note')].map((n) => n.textContent)).toEqual([
+    'Lakera Guard chưa bật trong Guardrail Console; chế độ sẽ có hiệu lực khi Guard được bật.',
+  ]);
 });

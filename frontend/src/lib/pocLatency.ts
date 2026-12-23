@@ -27,7 +27,7 @@ export const LATENCY_REFERENCE_ROWS: LatencyReferenceRow[] = [
   { id: '5k-all', content: '5k', policy: 'all', p95: 300 },
 ];
 
-export function percentileNearestRank(sorted: number[], percentile: number): number | null {
+function percentileNearestRank(sorted: number[], percentile: number): number | null {
   if (!sorted.length) return null;
   const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil((percentile / 100) * sorted.length) - 1));
   return sorted[index];

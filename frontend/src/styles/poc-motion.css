@@ -1,10 +1,8 @@
 /* Light, depth and motion for the POC workbench, layered on poc-shell.css (which owns layout and colour).
-   One rhythm: --beat is the gap between neighbours in a sequence, --ease-glide settles, --ease-lift overshoots
-   slightly for things that arrive. Everything here is decoration: removing this file leaves a working page. */
+   --ease-glide settles, --ease-lift overshoots slightly for things that arrive. Everything here is decoration:
+   removing this file leaves a working page. */
 
 html[data-theme] body.poc-mode {
-  --beat: 45ms;
-
   /* ── Surfaces ── */
   .poc-app {
     --edge: rgba(255, 255, 255, 0.9);

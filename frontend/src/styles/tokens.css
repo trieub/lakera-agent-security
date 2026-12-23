@@ -28,13 +28,11 @@
 
   /* Elevation */
   --shadow-sm: 0 2px 8px rgba(10, 42, 92, 0.06);
-  --shadow-md: 0 8px 28px rgba(10, 42, 92, 0.1);
   --shadow-lg: 0 24px 70px rgba(10, 42, 92, 0.28);
   --focus-ring: 0 0 0 3px rgba(11, 92, 173, 0.18);
 
   /* Motion system */
   --motion-fast: 160ms;
-  --motion-base: 240ms;
   --motion-slow: 360ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-out-quart: cubic-bezier(0.16, 1, 0.3, 1);
@@ -58,7 +56,6 @@
     1 82%,
     1
   );
-  --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
 
   color-scheme: light;
 }

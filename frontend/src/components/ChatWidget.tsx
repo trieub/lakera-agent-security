@@ -387,7 +387,8 @@ export function ChatWidget() {
     scrollRafRef.current = requestAnimationFrame(() => {
       scrollRafRef.current = null;
       const el = listRef.current;
-      if (el) el.scrollTop = el.scrollHeight;
+      // Chưa có tin nhắn: lời chào hoặc danh sách Use Case bắt đầu từ trên cùng.
+      if (el) el.scrollTop = messagesRef.current.length ? el.scrollHeight : 0;
     });
   }, [messages]);
 
@@ -927,6 +928,8 @@ export function ChatWidget() {
                     guardMode={guardMode}
                     signedIn={Boolean(session)}
                     ragEnabled={ragStatus?.enabled !== false}
+                    guardActive={guardStatus?.active !== false}
+                    inputScreened={guardStatus?.screenInput !== false}
                     outputScreened={guardStatus?.screenOutput !== false}
                     disabled={loading || uploading || status !== 'online' || !model}
                     onRun={(scenario) => void runScenario(scenario)}

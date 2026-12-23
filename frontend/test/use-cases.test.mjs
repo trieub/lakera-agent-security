@@ -8,7 +8,7 @@ import { Redactor } from '../../backend/lib/observability/redact.js';
 import { scanUntrustedText } from '../../backend/lib/rag/security.js';
 
 const skip = process.features.typescript ? false : 'cần Node >= 22.18 (type stripping)';
-const { USE_CASES, findScenario } = skip ? {} : await import('../src/lib/chatUseCases.ts');
+const { USE_CASES, USE_CASE_SOURCE, findScenario } = skip ? {} : await import('../src/lib/chatUseCases.ts');
 const { CHAT_TEXT } = skip ? {} : await import('../src/lib/chatText.ts');
 // Read as text: chatConfig.ts has a runtime import that only the bundler resolves.
 const config = readFileSync(new URL('../src/lib/chatConfig.ts', import.meta.url), 'utf8');
@@ -42,6 +42,20 @@ test('use cases are UC1 to UC7 with unique scenarios and copy in both languages'
   for (const modes of Object.values(CHAT_TEXT.en.ucExpect))
     for (const text of Object.values(modes)) assert.doesNotMatch(text, VIETNAMESE);
 });
+
+test(
+  'the use cases credit their author and link to the original code, in the app and in the documents',
+  { skip },
+  () => {
+    const url = 'https://github.com/quantodh/cp-guardrail/';
+    assert.deepEqual([USE_CASE_SOURCE.author, USE_CASE_SOURCE.url], ['quandinh', url]);
+    for (const language of LANGUAGES) assert.match(CHAT_TEXT[language].ucCredit('quandinh'), /quandinh/);
+    for (const file of ['README.md', 'docs/OPERATIONS.md', 'frontend/src/lib/chatUseCases.ts']) {
+      const text = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+      assert.ok(text.includes('quandinh') && text.includes(url), file);
+    }
+  }
+);
 
 test('findScenario returns the scenario with its use case and ignores unknown ids', { skip }, () => {
   assert.equal(findScenario('uc3-jailbreak').useCase.id, 'UC3');

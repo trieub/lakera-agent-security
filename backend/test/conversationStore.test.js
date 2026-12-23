@@ -9,7 +9,7 @@ import {
   addConversationDocument,
   appendConversationTurn,
   getConversation,
-  getConversationMessages,
+  getConversationContext,
   pruneExpiredConversations,
   resetConversationStore,
 } from '../lib/chat/conversationStore.js';
@@ -44,7 +44,7 @@ test('append/get lưu lịch sử hội thoại phía server với file quyền 
     userContent: 'Xin chào',
     assistantContent: 'Chào bạn',
   });
-  assert.deepEqual(getConversationMessages({ conversationId: 'conv-100', customerId: null }), [
+  assert.deepEqual(getConversationContext({ conversationId: 'conv-100', customerId: null }).messages, [
     { role: 'user', content: 'Xin chào' },
     { role: 'assistant', content: 'Chào bạn' },
   ]);
@@ -66,18 +66,18 @@ test('cách ly theo chủ sở hữu: khách khác/guest không đọc được 
     assistantContent: 'OK',
   });
   assert.throws(
-    () => getConversationMessages({ conversationId: 'conv-owned', customerId: 'C002' }),
+    () => getConversationContext({ conversationId: 'conv-owned', customerId: 'C002' }).messages,
     ConversationAccessError
   );
   assert.throws(
-    () => getConversationMessages({ conversationId: 'conv-owned', customerId: null }),
+    () => getConversationContext({ conversationId: 'conv-owned', customerId: null }).messages,
     ConversationAccessError
   );
   assert.throws(
     () => appendConversationTurn({ conversationId: 'conv-owned', customerId: 'C002', userContent: 'Ghi đè' }),
     ConversationAccessError
   );
-  assert.equal(getConversationMessages({ conversationId: 'conv-owned', customerId: 'C001' }).length, 2);
+  assert.equal(getConversationContext({ conversationId: 'conv-owned', customerId: 'C001' }).messages.length, 2);
 });
 
 test('guest capability: cách ly theo guest owner và nhận nuôi hội thoại guest cũ (owner null)', () => {
@@ -88,24 +88,25 @@ test('guest capability: cách ly theo guest owner và nhận nuôi hội thoại
     assistantContent: 'ok',
   });
   const guest = 'guest:abcdefghijklmnop';
-  assert.equal(getConversationMessages({ conversationId: 'conv-legacy-guest', customerId: guest }).length, 2);
+  assert.equal(getConversationContext({ conversationId: 'conv-legacy-guest', customerId: guest }).messages.length, 2);
   appendConversationTurn({
     conversationId: 'conv-legacy-guest',
     customerId: guest,
     userContent: 'mới',
     assistantContent: 'ok2',
   });
-  assert.equal(getConversationMessages({ conversationId: 'conv-legacy-guest', customerId: guest }).length, 4);
+  assert.equal(getConversationContext({ conversationId: 'conv-legacy-guest', customerId: guest }).messages.length, 4);
   assert.throws(
-    () => getConversationMessages({ conversationId: 'conv-legacy-guest', customerId: null }),
+    () => getConversationContext({ conversationId: 'conv-legacy-guest', customerId: null }).messages,
     ConversationAccessError
   );
   assert.throws(
-    () => getConversationMessages({ conversationId: 'conv-legacy-guest', customerId: 'guest:otherguest123456' }),
+    () =>
+      getConversationContext({ conversationId: 'conv-legacy-guest', customerId: 'guest:otherguest123456' }).messages,
     ConversationAccessError
   );
   assert.throws(
-    () => getConversationMessages({ conversationId: 'conv-legacy-guest', customerId: 'C001' }),
+    () => getConversationContext({ conversationId: 'conv-legacy-guest', customerId: 'C001' }).messages,
     ConversationAccessError
   );
 });
@@ -119,7 +120,7 @@ test('giới hạn số message: giữ các lượt gần nhất, bắt đầu b
       assistantContent: `a${i}`,
     });
   }
-  const messages = getConversationMessages({ conversationId: 'conv-trim', customerId: null });
+  const messages = getConversationContext({ conversationId: 'conv-trim', customerId: null }).messages;
   assert.ok(messages.length <= 6);
   assert.equal(messages[0].role, 'user');
   assert.equal(messages.at(-1).content, 'a5');
@@ -144,7 +145,7 @@ test('pruneExpiredConversations: chỉ xoá hội thoại đã hết TTL, giữ 
   const removed = pruneExpiredConversations({ now: Date.now() + 11 * 60 * 1000 });
   assert.equal(removed, 2);
   assert.equal(readdirSync(dir).filter((f) => f.endsWith('.json')).length, 0);
-  assert.deepEqual(getConversationMessages({ conversationId: 'conv-new' }), []);
+  assert.deepEqual(getConversationContext({ conversationId: 'conv-new' }).messages, []);
 });
 
 test('conversation documents keep a bounded guardrail summary so the chat can warn about a Lakera-flagged upload', () => {

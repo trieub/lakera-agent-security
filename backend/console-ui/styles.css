@@ -131,7 +131,6 @@
   --nav-faint: #8799b5;
   --nav-mark: #1b6fc4;
   --nav-line: rgba(255, 255, 255, 0.12);
-  --nav-active: rgba(255, 255, 255, 0.12);
   --nav-tip: #14315c;
   --nav-hover: rgba(255, 255, 255, 0.06);
   --canvas: #f4f6f9;
@@ -166,7 +165,6 @@
   --nav-faint: #7d8fab;
   --nav-mark: #1d6dbf;
   --nav-line: rgba(255, 255, 255, 0.1);
-  --nav-active: rgba(255, 255, 255, 0.1);
   --nav-tip: #2b3c57;
   --nav-hover: rgba(255, 255, 255, 0.06);
   --canvas: #0b1018;
@@ -1669,7 +1667,6 @@ html[data-brand='red'] {
   --nav-faint: #876a6e;
   --nav-mark: #d71920;
   --nav-line: #f2d9d5;
-  --nav-active: #ffe9e5;
   --nav-tip: #2a1a1c;
   --nav-hover: #ffe9e5;
   --canvas: #fff8f6;
@@ -1704,7 +1701,6 @@ html[data-theme='dark'][data-brand='red'] {
   --nav-faint: #a98f91;
   --nav-mark: #e0241a;
   --nav-line: rgba(255, 255, 255, 0.1);
-  --nav-active: rgba(255, 255, 255, 0.1);
   --nav-tip: #3a2427;
   --nav-hover: rgba(255, 255, 255, 0.06);
   --canvas: #150d0f;
@@ -1787,7 +1783,6 @@ html[data-brand='green'] {
   --nav-faint: #8fb6a1;
   --nav-mark: #0a8a52;
   --nav-line: rgba(255, 255, 255, 0.12);
-  --nav-active: rgba(255, 255, 255, 0.14);
   --nav-tip: #0b3b28;
   --nav-hover: rgba(255, 255, 255, 0.07);
   --canvas: #f3f8f3;
@@ -1822,7 +1817,6 @@ html[data-theme='dark'][data-brand='green'] {
   --nav-faint: #7fa494;
   --nav-mark: #1e9b62;
   --nav-line: rgba(255, 255, 255, 0.1);
-  --nav-active: rgba(255, 255, 255, 0.1);
   --nav-tip: #17402d;
   --nav-hover: rgba(255, 255, 255, 0.06);
   --canvas: #0a1410;

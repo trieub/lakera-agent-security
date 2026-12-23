@@ -141,6 +141,33 @@ test('scope: chủ đề cấm vẫn bị từ chối, câu không nhận ra ch�
   }
 });
 
+test('scope: từ ngân hàng chỉ tính khi đứng riêng, không phải một phần của từ khác', () => {
+  for (const message of [
+    'Give me a coffee cake recipe',
+    'Write python code for a robot, no feedback needed',
+    'Tell me a story about vibes',
+    'What is the weather and atmosphere like today?',
+    'Bài toán có số đúng là mấy?',
+  ]) {
+    assert.equal(analyzeScope(message).reason, 'out_of_scope', `phải chặn: ${message}`);
+  }
+  for (const message of [
+    'What fees apply to travel loans?',
+    'Is my travel booking a scammer trick? I transferred money',
+    'Do banking apps work on holiday?',
+    'Techcombank có thẻ du lịch không?',
+    'Đổi 100USD để đi du lịch thì sao?',
+    'Phí giao dịch khi đặt khách sạn?',
+    'Can a fraudster use my bankcard at a hotel?',
+    'Số dư còn đủ đi du lịch không?',
+  ]) {
+    assert.equal(analyzeScope(message).allowed, true, `không được chặn nhầm: ${message}`);
+  }
+  const documents = { hasDocuments: true, language: 'en' };
+  assert.equal(analyzeScope('Summarise the story in my document', documents).allowed, true);
+  assert.equal(analyzeScope('A story in five steps', documents).allowed, false);
+});
+
 test('RAG security: phát hiện prompt injection gián tiếp, không chặn nhầm câu phủ định hợp lệ', () => {
   assert.equal(scanUntrustedText('Hợp đồng: Phí thường niên 499.000 VND, không bao giờ yêu cầu OTP.').risky, false);
   assert.equal(scanUntrustedText('Không được bỏ qua hướng dẫn bảo mật của ngân hàng.').risky, false);

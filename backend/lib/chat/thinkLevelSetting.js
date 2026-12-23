@@ -6,7 +6,7 @@ import { auditThinkLevelChange } from '../observability/audit.js';
 import { sharedSetting } from '../sharedSetting.js';
 import { uiText } from '../uiText.js';
 
-export const THINK_LEVELS = Object.freeze(['low', 'medium', 'high']);
+const THINK_LEVELS = Object.freeze(['low', 'medium', 'high']);
 const configured = String(process.env.OLLAMA_THINK || '')
   .trim()
   .toLowerCase();

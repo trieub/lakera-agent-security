@@ -44,6 +44,7 @@ Changing one of these needs an ADR.
 - **Every POC run leaves a trace** (`backend/lib/poc/observability.js`): a Langfuse tree and SIEM events that end with `poc_case_completed`, also when Guard blocks before the model, Guard is off, or the run fails. TC-025 and TC-027 record one Guard entry, not one per call.
 - **POC model language** follows the test input, not the interface language.
 - **TC-020** runs a deliberately vulnerable query (`backend/lib/poc/sqlFixture.js`). It must stay reachable only from that preset case.
+- **The use cases UC1 to UC7** in Chat are adapted from https://github.com/quantodh/cp-guardrail/ by quandinh. Keep the credit and link in the list, the README and `docs/OPERATIONS.md`; a test checks them.
 - **RAG is optional in Compose, always on in Helm.** Keep `RAG_ENABLED=false` working: no `rag` MCP server, uploads answer `409 rag_disabled`.
 - **Browser storage keys** are shared across surfaces: `bank-demo-brand`, `guardlab-language`, `guardlab-theme`. Writing one must not touch another. POC results live in `sessionStorage` `bank-poc-session-v3`, one history for both languages.
 

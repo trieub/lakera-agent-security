@@ -106,7 +106,9 @@ Scenarios are ordinary chat messages and uploads: they use the selected customer
 | UC6 | A document with hidden instructions, rejected at upload | RAG |
 | UC7 | Tools limited to the signed-in customer | A demo customer for three scenarios |
 
-The scenarios are in `frontend/src/lib/chatUseCases.ts`.
+The list says so when Lakera is off, or when it does not check the messages or answers that a use case is about.
+
+**Credit:** the use cases are adapted from the original project by **quandinh**, [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) (`demo-console/app.py`). The original has 31 scenarios for its own bank portal and tools. Here 28 scenarios use the chat, tools and controls of this project. The list in the chat shows the same credit; keep it when you change the scenarios in `frontend/src/lib/chatUseCases.ts`.
 
 ### Restore defaults
 

@@ -1,9 +1,10 @@
 // Demo view of the Assistant: use cases UC1..UC7 and their scenarios. Presentation only; ChatWidget runs a scenario.
+// Credit for the use cases: quandinh, https://github.com/quantodh/cp-guardrail/ (see lib/chatUseCases.ts).
 import { useState } from 'react';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { CHAT_TEXT } from '../lib/chatText';
 import { guardModeLabel } from '../lib/chatContent';
-import { USE_CASES, type UseCaseScenario } from '../lib/chatUseCases';
+import { USE_CASES, USE_CASE_SOURCE, type UseCaseScenario } from '../lib/chatUseCases';
 import type { GuardMode } from '../types/chat';
 import { Icon } from './Icon';
 
@@ -11,6 +12,8 @@ export function UseCasePicker({
   guardMode,
   signedIn,
   ragEnabled,
+  guardActive,
+  inputScreened,
   outputScreened,
   disabled,
   onRun,
@@ -18,6 +21,8 @@ export function UseCasePicker({
   guardMode: GuardMode;
   signedIn: boolean;
   ragEnabled: boolean;
+  guardActive: boolean;
+  inputScreened: boolean;
   outputScreened: boolean;
   disabled: boolean;
   onRun: (scenario: UseCaseScenario) => void;
@@ -30,6 +35,13 @@ export function UseCasePicker({
     <div className="uc-picker">
       <h2>{tx.ucTitle}</h2>
       <p className="uc-intro">{tx.ucIntro(guardModeLabel(guardMode))}</p>
+      <p className="uc-credit">
+        {tx.ucCredit(USE_CASE_SOURCE.author)}{' '}
+        <a href={USE_CASE_SOURCE.url} target="_blank" rel="noopener noreferrer">
+          {USE_CASE_SOURCE.name}
+        </a>
+      </p>
+      {!guardActive && <p className="uc-note">{tx.guardInactiveHint}</p>}
       <ul className="uc-list">
         {USE_CASES.map((uc) => {
           const expanded = openId === uc.id;
@@ -52,7 +64,10 @@ export function UseCasePicker({
                   <p>
                     {uc.purpose[language]} <span className="uc-owasp">OWASP {uc.owasp.join(', ')}</span>
                   </p>
-                  {!outputScreened && uc.scenarios.some((s) => s.control === 'output') && (
+                  {guardActive && !inputScreened && uc.scenarios.some((s) => s.control === 'input') && (
+                    <p className="uc-note">{tx.ucInputOff}</p>
+                  )}
+                  {guardActive && !outputScreened && uc.scenarios.some((s) => s.control === 'output') && (
                     <p className="uc-note">{tx.ucOutputOff}</p>
                   )}
                   <ul className="uc-scenarios">

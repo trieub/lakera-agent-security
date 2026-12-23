@@ -450,7 +450,17 @@
   line-height: 1.5;
 }
 .uc-picker .uc-intro {
-  margin: 2px 0 12px;
+  margin-top: 2px;
+}
+.uc-picker .uc-credit {
+  margin-bottom: 12px;
+}
+.uc-credit a {
+  display: inline-block;
+  color: var(--chat-brand);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .uc-list,
 .uc-scenarios {
@@ -521,7 +531,10 @@
   white-space: nowrap;
   font-weight: 600;
 }
-.uc-panel .uc-note {
+.uc-picker > .uc-note {
+  margin-bottom: 8px;
+}
+.uc-picker .uc-note {
   padding: 7px 10px;
   border-radius: 8px;
   background: #fdf4e2;

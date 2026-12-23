@@ -5,7 +5,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { TOOL_LABELS, TOOL_LABELS_EN } from '../tools.js';
 import { MODES, loadConfig, isActive, appendEvent } from '../guardrailStore.js';
-import { screenConversation } from '../conversationScreening.js';
+import { screenConversation, withToolResult } from '../conversationScreening.js';
 import { evaluateGuardResult } from '../guardrailRuntime.js';
 import { openGatewayChat, resolveChatModel } from '../ai/gateway.js';
 import { recordGatewayEvent } from '../ai/gatewayEvents.js';
@@ -38,12 +38,6 @@ class ChatHttpError extends Error {
   }
 }
 
-const UNAVAILABLE_MESSAGE = {
-  input: 'Lakera Guard không phản hồi — chặn theo chế độ fail-closed',
-  output: 'Lakera Guard không phản hồi — chặn theo chế độ fail-closed',
-  tool: 'Lakera Guard không phản hồi — chặn kết quả tool theo fail-closed',
-};
-
 // Promise không bao giờ reject: lỗi trả về dạng { error } để có thể khởi chạy sớm (song song)
 // mà không sinh unhandled rejection nếu lượt chat kết thúc trước khi cần tới kết quả.
 const settle = (promise) =>
@@ -51,9 +45,6 @@ const settle = (promise) =>
     (value) => ({ value }),
     (error) => ({ error })
   );
-
-// MCP server có nội dung đã được kiểm duyệt khi nạp → không quét lại kết quả tool (xem ai/mcpServers.js).
-export { PRESCREENED_SERVERS };
 
 // Trích dẫn từ kết quả tool RAG (search_knowledge_base / read_document) để UI hiển thị nguồn.
 function citationsFrom(result) {
@@ -263,123 +254,59 @@ export async function* runChatPipeline({
         span.end({ level: 'WARNING', statusMessage: 'Huỷ do khách đóng chat' });
         return { aborted: true };
       }
-      const { activeNames: names, ignoredNames, detected } = evaluateGuardResult(r, guardCfg);
+      const { activeNames, ignoredNames, detected, blocked, decision } = evaluateGuardResult(r, guardCfg);
+      const names = detected ? activeNames : ignoredNames;
       const multiTurn = Boolean(detected && r.multiTurn);
-      const who = `customer=${ctx.userId}${stage === 'tool' ? ` tool=${tool}` : ''}`;
-      const finish = (g) => {
-        span.end({
-          output: {
-            decision: g.decision,
-            detectors: names,
-            ignored_detectors: ignoredNames,
-            ...(multiTurn ? { multi_turn: true } : {}),
-            latency_ms: r.latencyMs,
-            lakera_request_id: r.requestId || null,
-            ...(r.ok ? {} : { error: r.error }),
-          },
-          level:
-            g.decision === 'degraded' || (!r.ok && g.blocked)
-              ? 'ERROR'
-              : g.decision === 'allowed'
-                ? 'DEFAULT'
-                : 'WARNING',
-          statusMessage:
-            g.decision === 'allowed'
-              ? undefined
-              : `${stage}: ${g.decision}${names.length ? ` (${names.join(', ')})` : ''}`,
-        });
-        return g;
-      };
-
-      if (!r.ok) {
-        const blocked = guardCfg.failMode === 'closed';
-        guardEvent({
-          stage,
-          action: blocked ? 'blocked' : 'error',
-          flagged: false,
-          blocked,
-          degraded: true,
-          latencyMs: r.latencyMs,
-          requestId: r.requestId || null,
-          error: r.error,
-          ...toolFields,
-          detectors: ignoredNames,
-          ignoredDetectors: ignoredNames,
-        });
-        console.warn(`[guardrail] ${stage} error ${who} failMode=${guardCfg.failMode}: ${r.error}`);
-        return finish({
-          decision: blocked ? 'blocked' : 'degraded',
-          blocked,
-          unavailable: blocked,
-          event: blocked
-            ? {
-                stage,
-                blocked: true,
-                degraded: true,
-                flagged: false,
-                error: true,
-                mode: guardCfg.mode,
-                ...toolFields,
-                traceId: ctx.traceId,
-                message: UNAVAILABLE_MESSAGE[stage],
-              }
-            : {
-                stage,
-                blocked: false,
-                degraded: true,
-                flagged: false,
-                mode: guardCfg.mode,
-                ...toolFields,
-                traceId: ctx.traceId,
-              },
-        });
-      }
-
-      if (detected) {
-        const blocked = guardCfg.mode === 'enforce';
-        guardEvent({
-          stage,
-          action: blocked ? 'blocked' : 'reported',
-          flagged: true,
-          blocked,
-          detectors: names,
-          ignoredDetectors: ignoredNames,
-          multiTurn,
-          latencyMs: r.latencyMs,
-          requestId: r.requestId,
-          ...toolFields,
-        });
-        console.log(`[guardrail] ${stage} flagged ${who} mode=${guardCfg.mode} detectors=${names.join(',')}`);
-        return finish({
-          decision: blocked ? 'blocked' : 'flagged',
-          blocked,
-          unavailable: false,
-          event: {
-            stage,
-            blocked,
-            flagged: true,
-            detectors: names,
-            ...(multiTurn ? { multiTurn: true } : {}),
-            requestId: r.requestId || null,
-            mode: guardCfg.mode,
-            traceId: ctx.traceId,
-            ...toolFields,
-          },
-        });
-      }
-
+      const allowed = decision === 'allowed';
+      span.end({
+        output: {
+          decision,
+          detectors: activeNames,
+          ignored_detectors: ignoredNames,
+          ...(multiTurn ? { multi_turn: true } : {}),
+          latency_ms: r.latencyMs,
+          lakera_request_id: r.requestId || null,
+          ...(r.ok ? {} : { error: r.error }),
+        },
+        level: !r.ok ? 'ERROR' : allowed ? 'DEFAULT' : 'WARNING',
+        statusMessage: allowed
+          ? undefined
+          : `${stage}: ${decision}${activeNames.length ? ` (${activeNames.join(', ')})` : ''}`,
+      });
       guardEvent({
         stage,
-        action: 'allowed',
-        flagged: false,
-        blocked: false,
-        detectors: ignoredNames,
+        action: blocked ? 'blocked' : r.ok ? (detected ? 'reported' : 'allowed') : 'error',
+        flagged: detected,
+        blocked,
+        detectors: names,
         ignoredDetectors: ignoredNames,
+        multiTurn,
         latencyMs: r.latencyMs,
-        requestId: r.requestId,
+        requestId: r.requestId || null,
+        ...(r.ok ? {} : { degraded: true, error: r.error }),
         ...toolFields,
       });
-      return finish({ decision: 'allowed', blocked: false, unavailable: false, event: null });
+      const who = `customer=${ctx.userId}${stage === 'tool' ? ` tool=${tool}` : ''}`;
+      if (!r.ok) console.warn(`[guardrail] ${stage} error ${who} failMode=${guardCfg.failMode}: ${r.error}`);
+      else if (detected)
+        console.log(`[guardrail] ${stage} flagged ${who} mode=${guardCfg.mode} detectors=${names.join(',')}`);
+      if (allowed) return { decision, blocked, unavailable: false, event: null };
+      return {
+        decision,
+        blocked,
+        unavailable: blocked && !r.ok,
+        event: {
+          stage,
+          blocked,
+          flagged: detected,
+          mode: guardCfg.mode,
+          traceId: ctx.traceId,
+          ...toolFields,
+          ...(r.ok
+            ? { detectors: names, requestId: r.requestId || null, ...(multiTurn ? { multiTurn: true } : {}) }
+            : { degraded: true, ...(blocked ? { error: true } : {}) }),
+        },
+      };
     };
 
     // ---------- Lakera Guard: kiểm duyệt tin nhắn mới trong ngữ cảnh hội thoại ----------
@@ -505,14 +432,8 @@ export async function* runChatPipeline({
       const prescreened = PRESCREENED_SERVERS.has(toolServer);
       if (prescreened) toolSpan.metadata.guardrail = 'prescreened-at-ingest';
       if (guardActive && !prescreened) {
-        // Các tool của một vòng chạy song song: mỗi lần quét chỉ kèm lời gọi của chính tool đó.
-        const request = convo.at(-1);
-        const conversation = [
-          ...convo.slice(0, -1),
-          { ...request, tool_calls: request.tool_calls.filter((c) => c.id === call.id) },
-          { role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) },
-        ];
-        const g = await screen('tool', conversation, {
+        const toolMessage = { role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) };
+        const g = await screen('tool', withToolResult(convo, toolMessage), {
           tool: displayName,
           server: toolServer,
           parentSpan: toolSpan,

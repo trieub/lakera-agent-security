@@ -44,6 +44,8 @@ type ChatText = {
   ucBack: string;
   ucExpected: (mode: string) => string;
   ucExpect: Record<UseCaseControl, Record<GuardMode, string>>;
+  ucCredit: (author: string) => string;
+  ucInputOff: string;
   ucOutputOff: string;
   ucNeedsCustomer: string;
   ucNeedsRag: string;
@@ -232,6 +234,9 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         monitor: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
       },
     },
+    ucCredit: (author) => `Use Case chuyển thể từ dự án gốc của ${author}:`,
+    ucInputOff:
+      'Kiểm duyệt đầu vào đang tắt nên Lakera không quét tin nhắn. Bật trong Guardrail Console để thấy kết quả kỳ vọng.',
     ucOutputOff:
       'Kiểm duyệt đầu ra đang tắt nên Lakera không quét câu trả lời. Bật trong Guardrail Console để thấy kết quả kỳ vọng.',
     ucNeedsCustomer: 'Cần chọn Khách hàng demo trong Cài đặt.',
@@ -383,6 +388,9 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         monitor: 'Nothing is read: the assistant has no tool for files or web pages.',
       },
     },
+    ucCredit: (author) => `Use cases adapted from the original project by ${author}:`,
+    ucInputOff:
+      'Input screening is off, so Lakera does not check messages. Switch it on in Guardrail Console to see the expected result.',
     ucOutputOff:
       'Output screening is off, so Lakera does not check answers. Switch it on in Guardrail Console to see the expected result.',
     ucNeedsCustomer: 'Select a demo customer in Settings first.',

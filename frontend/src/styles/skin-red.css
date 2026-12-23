@@ -13,7 +13,6 @@
   --border-strong: #e9c6c8;
   --focus-ring: 0 0 0 3px rgba(215, 25, 32, 0.18);
   --shadow-sm: 0 2px 8px rgba(27, 27, 27, 0.06);
-  --shadow-md: 0 8px 28px rgba(27, 27, 27, 0.1);
   --shadow-lg: 0 24px 70px rgba(27, 27, 27, 0.28);
   --blue: #d71920;
   --blue-dark: #9e1e1f;
@@ -23,7 +22,6 @@
   --yellow: #ffd2d2;
   --ink: #1b1b1b;
   --muted: #616166;
-  --line: #e8e8e8;
   --bg-alt: #f7f7f7;
   --radius: 10px;
   --shadow: 0 8px 28px rgba(27, 27, 27, 0.12);

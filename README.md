@@ -31,7 +31,7 @@ All options, including `--reset`, are described in [Deployment](docs/DEPLOYMENT.
 
 | Surface | Route | Purpose |
 |---|---|---|
-| Customer chat | `/` | Demo bank site with an assistant for products, rates, branches, the customer's own accounts and uploaded documents |
+| Customer chat | `/` | Demo bank site with an assistant for products, rates, branches, the customer's own accounts and uploaded documents. A **Demo** switch in its settings lists [use cases UC1 to UC7](docs/OPERATIONS.md#show-the-use-cases-in-chat) with ready-made scenarios |
 | POC workbench | `/poc` | 50 test cases (38 executable, 12 evidence checklists) to run with the guardrail on or off, public attack datasets, latency measurement, a Langfuse and Elastic trace per run, CSV/JSON export |
 | Guardrail Console | `/console/` | Lakera connection, policy, single-message check, screening log, restore defaults |
 
@@ -94,6 +94,10 @@ npm run build          # type check and production build
 | Evaluate the guardrail | [POC workbench](docs/POC.md) |
 | Integrate | [API](docs/API.md) |
 | Change the code | [Contributing](CONTRIBUTING.md), [coding standards](docs/CODING_STANDARDS.md) |
+
+## Credits
+
+The use cases UC1 to UC7 in the assistant are adapted from the demo console of [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) by **quandinh**. The rights to the original work stay with its author.
 
 ## License
 

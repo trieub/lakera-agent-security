@@ -52,7 +52,6 @@ test('console and POC use identical blue, red and green nav tokens in both theme
     'nav-ink': '#b9c7dc',
     'nav-faint': '#8799b5',
     'nav-line': 'rgba(255, 255, 255, 0.12)',
-    'nav-active': 'rgba(255, 255, 255, 0.12)',
     'nav-mark': '#1b6fc4',
     'nav-tip': '#14315c',
   };
@@ -61,7 +60,6 @@ test('console and POC use identical blue, red and green nav tokens in both theme
     'nav-ink': '#aebdd2',
     'nav-faint': '#7d8fab',
     'nav-line': 'rgba(255, 255, 255, 0.1)',
-    'nav-active': 'rgba(255, 255, 255, 0.1)',
     'nav-mark': '#1d6dbf',
     'nav-tip': '#2b3c57',
   };
@@ -70,7 +68,6 @@ test('console and POC use identical blue, red and green nav tokens in both theme
     'nav-ink': '#5d4649',
     'nav-faint': '#876a6e',
     'nav-line': '#f2d9d5',
-    'nav-active': '#ffe9e5',
     'nav-hover': '#ffe9e5',
     'nav-mark': '#d71920',
     'nav-tip': '#2a1a1c',
@@ -80,7 +77,6 @@ test('console and POC use identical blue, red and green nav tokens in both theme
     'nav-ink': '#f2dedd',
     'nav-faint': '#a98f91',
     'nav-line': 'rgba(255, 255, 255, 0.1)',
-    'nav-active': 'rgba(255, 255, 255, 0.1)',
     'nav-mark': '#e0241a',
     'nav-tip': '#3a2427',
   };
@@ -89,7 +85,6 @@ test('console and POC use identical blue, red and green nav tokens in both theme
     'nav-ink': '#c7e2d2',
     'nav-faint': '#8fb6a1',
     'nav-line': 'rgba(255, 255, 255, 0.12)',
-    'nav-active': 'rgba(255, 255, 255, 0.14)',
     'nav-hover': 'rgba(255, 255, 255, 0.07)',
     'nav-mark': '#0a8a52',
     'nav-tip': '#0b3b28',
@@ -99,7 +94,6 @@ test('console and POC use identical blue, red and green nav tokens in both theme
     'nav-ink': '#b7d4c3',
     'nav-faint': '#7fa494',
     'nav-line': 'rgba(255, 255, 255, 0.1)',
-    'nav-active': 'rgba(255, 255, 255, 0.1)',
     'nav-hover': 'rgba(255, 255, 255, 0.06)',
     'nav-mark': '#1e9b62',
     'nav-tip': '#17402d',

@@ -203,14 +203,6 @@ export function removeConversationDocument({ conversationId, customerId = null, 
   return rec.documents;
 }
 
-export function getConversationMessages({ conversationId, customerId = null } = {}) {
-  if (!conversationId) return [];
-  const rec = readRecord(String(conversationId));
-  if (!rec) return [];
-  if (!accessRecord(rec, customerId)) throw new ConversationAccessError();
-  return rec.messages.map((m) => ({ role: m.role, content: m.content }));
-}
-
 // Read the record once for the chat pipeline (avoids two file reads + parses per turn).
 export function getConversationContext({ conversationId, customerId = null } = {}) {
   if (!conversationId) return { messages: [], documents: [] };

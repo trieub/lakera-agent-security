@@ -16,7 +16,6 @@ export type GuardInfo = {
   tool?: string | null;
   server?: string | null;
   mode?: GuardMode;
-  message?: string;
 };
 
 export type GuardStatus = {

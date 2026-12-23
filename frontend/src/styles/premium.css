@@ -15,7 +15,6 @@
   --pr-accent-2: #ffd56b;
   --pr-ink: #071a3a;
   --pr-muted: #60718c;
-  --pr-ring: rgba(255, 255, 255, 0.14);
   --pr-card-border: rgba(12, 45, 96, 0.1);
   --pr-card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.94), #ffffff);
   --pr-shadow: 0 24px 60px -28px rgba(4, 30, 74, 0.4), 0 8px 24px -16px rgba(4, 30, 74, 0.18);
@@ -31,7 +30,6 @@
   --pr-accent-2: #ffd2d2;
   --pr-ink: #1b1b1b;
   --pr-muted: #646468;
-  --pr-ring: rgba(255, 255, 255, 0.13);
   --pr-card-border: rgba(27, 27, 27, 0.09);
   --pr-card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96), #ffffff);
   --pr-shadow: 0 24px 60px -28px rgba(40, 4, 7, 0.42), 0 8px 24px -16px rgba(40, 4, 7, 0.18);
@@ -47,7 +45,6 @@
   --pr-accent-2: #c9ec8a;
   --pr-ink: #10281d;
   --pr-muted: #5f7568;
-  --pr-ring: rgba(255, 255, 255, 0.14);
   --pr-card-border: rgba(10, 60, 35, 0.1);
   --pr-card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.95), #ffffff);
   --pr-shadow: 0 24px 60px -28px rgba(4, 46, 24, 0.4), 0 8px 24px -16px rgba(4, 46, 24, 0.18);

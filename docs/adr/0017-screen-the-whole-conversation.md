@@ -19,7 +19,7 @@ Lakera recommends sending the history, but it screens only the newest exchange; 
 
 ## Decision
 
-1. Chat, the A2A agent and POC use one function. Lakera gets what the model gets: the system prompt if it is loaded, the history the server stored, tool calls and results in their own roles, and the new content.
+1. Chat, the A2A agent and POC use one function. Lakera gets what the model gets: the system prompt if it is loaded, the history the server stored, tool calls and results in their own roles, and the new content. If one round calls several tools, each result is screened with its own call only.
 2. From the second user message on, the input request also contains the user's messages joined into one text, placed before the newest message. Only `prompt_attack` counts there.
 3. If only the joined text is an attack, a second request screens the answered messages alone. If they are an attack by themselves, it was decided in an earlier turn and is not reported again. If this request fails, the detection stands.
 4. A detection counts only for the content under review: an answer is not blamed for the question. A detection without a message index always counts.
