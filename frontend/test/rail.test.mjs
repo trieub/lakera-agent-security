@@ -454,11 +454,13 @@ test('restore defaults: the boot script wipes app storage only, and only when as
   assert.equal(flagged['guardlab-reset'], '1');
 });
 
-test('POC and Console keep restore defaults in one menu, after brand and language', () => {
-  const app = read('../src/poc/PocApp.tsx');
-  assert.equal(app.match(/<PocMenu /g).length, 1);
-  const pocMenu = app.match(/<PocMenu [\s\S]*?<\/PocMenu>/)[0];
+test('restore defaults: an icon beside the display options in Chat and Console, the last menu entry in POC', () => {
+  const pocMenu = pocApp.match(/<PocMenu [\s\S]*?<\/PocMenu>/)[0];
   assert.match(pocMenu, /onBrandChange[\s\S]*<LanguageSwitch[\s\S]*factoryReset\(\)/);
-  const consoleMenu = read('../../backend/console-ui/index.html').match(/id="settings-menu"[\s\S]*?<\/details>/)[0];
-  assert.match(consoleMenu, /data-brand-choice[\s\S]*data-lang-choice[\s\S]*id="reset-btn"/);
+
+  assert.match(header, /<SiteSettingsMenu \/>\s*<RestoreDefaultsButton \/>/);
+  assert.match(consoleHtml, /<\/details>\s*<button\s+id="reset-btn"[^>]*data-i18n-title="reset\.action"/);
+  assert.doesNotMatch(consoleHtml.match(/id="settings-menu"[\s\S]*?<\/details>/)[0], /reset/);
+  // The search button has no function and gives way on a phone; this one must not.
+  assert.match(read('../src/components/RestoreDefaultsButton.tsx'), /className="icon-btn tool-link is-danger"/);
 });

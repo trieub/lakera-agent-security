@@ -4,6 +4,7 @@ import { useUiLanguage } from '../hooks/useUiLanguage';
 import { HEADER_TEXT } from '../lib/chatText';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
+import { RestoreDefaultsButton } from './RestoreDefaultsButton';
 import { SiteSettingsMenu } from './SiteSettingsMenu';
 
 export function Header() {
@@ -83,6 +84,7 @@ export function Header() {
               <Icon name="shield" size={18} />
             </a>
             <SiteSettingsMenu />
+            <RestoreDefaultsButton />
             <button type="button" className="icon-btn" aria-label={tx.search}>
               <Icon name="search" />
             </button>

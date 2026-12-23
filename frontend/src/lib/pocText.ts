@@ -667,21 +667,6 @@ const vi = {
     exported: (format: string) => `Đã xuất báo cáo ${format} theo chế độ và ngôn ngữ hiện tại`,
     cleared: 'Đã xoá kết quả',
   },
-  factoryReset: {
-    action: 'Xóa dữ liệu và khôi phục mặc định',
-    confirm:
-      'Xóa toàn bộ và đưa hệ thống về trạng thái ban đầu?\n\n• Cấu hình Lakera đã lưu, gồm cả API key nhập ở Console\n• Nhật ký, lịch sử chat, phiên đăng nhập, tài liệu đã tải lên\n• Kết quả POC, bộ dữ liệu đã nhập, cài đặt POC và ngôn ngữ\n\nGiữ nguyên thương hiệu và giao diện sáng/tối đang chọn. Không thể hoàn tác.',
-    partial: (parts: string) => `Chưa xóa được: ${parts}. Các phần còn lại đã sạch; hãy kiểm tra dịch vụ rồi thử lại.`,
-    parts: {
-      settings: 'cài đặt',
-      events: 'nhật ký',
-      conversations: 'lịch sử chat',
-      poc: 'dữ liệu POC',
-      caches: 'bộ nhớ đệm',
-      documents: 'tài liệu đã tải lên (RAG)',
-      agent: 'lịch sử của agent A2A',
-    } as Record<string, string>,
-  },
   confirmReset: 'Xoá toàn bộ kết quả ON/OFF (cả tiếng Việt và tiếng Anh) và ghi chú thủ công của giao diện hiện tại?',
 
   expectation: {
@@ -1383,21 +1368,6 @@ const en: PocText = {
     copyFailed: 'Could not copy the content',
     exported: (format) => `Exported the ${format} report for the current mode and language`,
     cleared: 'Results cleared',
-  },
-  factoryReset: {
-    action: 'Delete data and restore defaults',
-    confirm:
-      'Delete everything and return the system to its initial state?\n\n• Saved Lakera settings, including API keys entered in the Console\n• Logs, chat history, sign-in sessions and uploaded documents\n• POC results, imported datasets, POC settings and language\n\nThe selected brand and light/dark theme are kept. This cannot be undone.',
-    partial: (parts: string) => `Could not clear: ${parts}. Everything else is clean; check the service and try again.`,
-    parts: {
-      settings: 'settings',
-      events: 'logs',
-      conversations: 'chat history',
-      poc: 'POC data',
-      caches: 'caches',
-      documents: 'uploaded documents (RAG)',
-      agent: 'A2A agent history',
-    } as Record<string, string>,
   },
   confirmReset: 'Delete all ON/OFF results (Vietnamese and English) and manual notes for the current interface?',
 

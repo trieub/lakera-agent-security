@@ -1482,6 +1482,10 @@ tbody tr:last-child td {
   background: var(--soft);
   color: var(--ink);
 }
+.topbar .icon-btn.is-danger:hover:not(:disabled) {
+  background: var(--bad-soft);
+  color: var(--bad-ink);
+}
 .topbar .icon-btn:disabled {
   opacity: 0.55;
   cursor: default;
@@ -1614,25 +1618,6 @@ html[data-theme='dark'] .seg-thumb {
   transition:
     transform 0.5s var(--lift-ease),
     width 0.32s var(--glide);
-}
-.settings-reset {
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--bad-ink);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.16s ease;
-}
-.settings-reset:hover:not(:disabled) {
-  background: var(--bad-soft);
-}
-.settings-reset:disabled {
-  opacity: 0.55;
-  cursor: progress;
 }
 
 /* ── Motion ── */
@@ -1797,8 +1782,14 @@ html.route-arriving .console-view > * {
   .topbar {
     gap: 8px;
   }
+  /* The panel lines up with the last icon, or it would leave a narrow screen on the left. */
+  .topbar-actions {
+    position: relative;
+  }
+  .settings-menu {
+    position: static;
+  }
   .settings-panel {
-    right: -6px;
     width: min(296px, calc(100vw - 32px));
   }
   .page-head h1 {

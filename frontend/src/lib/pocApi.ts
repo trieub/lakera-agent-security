@@ -183,15 +183,3 @@ export const runPocCase = (
     return { result: finalResult };
   })();
 };
-
-/** Admin action shared with the Console: clears server-side data and settings, then lists any part it could not. */
-export async function restoreDefaults(language: PocLanguage): Promise<{ ok: boolean; failed: string[] }> {
-  const res = await fetch(`/console/api/reset?lang=${language}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ confirm: 'RESET' }),
-  });
-  const data = (await res.json().catch(() => ({}))) as { ok?: boolean; failed?: string[]; error?: string };
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-  return { ok: data.ok === true, failed: data.failed ?? [] };
-}

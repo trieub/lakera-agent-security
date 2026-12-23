@@ -1738,7 +1738,6 @@
       location.reload();
     } catch (err) {
       button.disabled = false;
-      button.closest('details').open = false;
       setView('config');
       showBanner('error', err.message);
     }

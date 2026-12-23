@@ -239,6 +239,14 @@
   transform: translateY(-1px);
   color: var(--pr-bright);
 }
+.site[data-brand] .mainbar-actions .icon-btn.is-danger:hover {
+  border-color: color-mix(in srgb, #b3261e 32%, transparent);
+  color: #b3261e;
+}
+.site[data-brand] .mainbar-actions .icon-btn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
 .site[data-brand] .mainbar-actions .btn-orange {
   padding: 11px 22px;
   font-size: 13.5px;
@@ -2483,6 +2491,11 @@
   .site[data-brand] .site-header .logo-mark {
     width: 34px;
     height: 34px;
+  }
+}
+@media (max-width: 374px) {
+  .site[data-brand] .mainbar-actions {
+    gap: 4px;
   }
 }
 @media (max-width: 340px) {

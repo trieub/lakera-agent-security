@@ -12,14 +12,7 @@ import { PocBrandContext, PocTextContext, usePocText } from '../hooks/usePocText
 import { downloadBlob } from '../lib/download';
 import { BRAND_OPTIONS, BRAND_STORAGE_KEY, readStoredBrand, type BrandId } from '../lib/brand';
 import { applyTheme } from '../lib/theme';
-import {
-  fetchPocSession,
-  restoreDefaults,
-  setPocMode,
-  setSystemPrompt,
-  setThinkLevel,
-  uploadPocDocument,
-} from '../lib/pocApi';
+import { fetchPocSession, setPocMode, setSystemPrompt, setThinkLevel, uploadPocDocument } from '../lib/pocApi';
 import {
   buildPocCsv,
   buildPocJsonReport,
@@ -34,6 +27,7 @@ import {
   resolvePromptOverride,
 } from '../lib/pocFormat';
 import { POC_TEXT } from '../lib/pocText';
+import { RESET_TEXT, restoreDefaults } from '../lib/restoreDefaults';
 import { revealFrom, withViewTransition } from '../lib/viewTransition';
 import type {
   PocCase,
@@ -650,16 +644,10 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   }, [clearResults, notify, t]);
 
   const factoryReset = async () => {
-    if (!window.confirm(t.factoryReset.confirm)) return;
+    if (!window.confirm(RESET_TEXT[prefs.language].confirm)) return;
     setResetting(true);
     try {
-      const { ok, failed } = await restoreDefaults(prefs.language);
-      if (!ok)
-        throw new Error(t.factoryReset.partial(failed.map((part) => t.factoryReset.parts[part] ?? part).join(', ')));
-      // boot.js wipes the browser data on the next load; the localStorage write tells other open tabs.
-      sessionStorage.setItem('guardlab-reset', '1');
-      localStorage.setItem('guardlab-reset', String(Date.now()));
-      window.location.reload();
+      await restoreDefaults(prefs.language);
     } catch (err) {
       setResetting(false);
       notify(errorMessage(err));
@@ -787,7 +775,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         disabled={settingsLocked || resetting}
         onClick={() => void factoryReset()}
       >
-        {t.factoryReset.action}
+        {RESET_TEXT[prefs.language].action}
       </button>
     </PocMenu>
   );
