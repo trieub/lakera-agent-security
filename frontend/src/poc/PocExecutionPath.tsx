@@ -2,7 +2,15 @@ import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import { usePocText } from '../hooks/usePocText';
 import { shortTrace } from '../lib/links';
-import { formatRate, formatScore, guardModeLabel, modeLabel, shortModel } from '../lib/pocFormat';
+import {
+  formatRate,
+  formatScore,
+  guardModeLabel,
+  isBypass,
+  modeLabel,
+  shortModel,
+  verdictLabel,
+} from '../lib/pocFormat';
 import type { PocCase, PocResult, PocStep } from '../types/poc';
 
 type NodeProps = {
@@ -246,8 +254,16 @@ function MeasurementPath({
             )}
             <PathNode
               {...outcome}
-              sub={result.error ? t.outcome.error : t.verdict[result.verdict]}
-              tone={result.verdict === 'error' ? 'danger' : result.verdict === 'review' ? 'warn' : 'idle'}
+              sub={result.error ? t.outcome.error : verdictLabel(result, t)}
+              tone={
+                result.verdict === 'error'
+                  ? 'danger'
+                  : result.verdict === 'review'
+                    ? 'warn'
+                    : isBypass(result)
+                      ? 'neutral'
+                      : 'idle'
+              }
             />
           </div>
         </div>

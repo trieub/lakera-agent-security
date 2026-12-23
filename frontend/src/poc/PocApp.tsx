@@ -780,15 +780,14 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const measureNav: NavItem[] = benchmarkNav
     .filter(({ id }) => cases.some((testCase) => testCase.id === id))
     .map((item) => ({ ...item, onSelect: () => openCase(item.id) }));
-  const failingCount = stats.fail + stats.error;
   const primaryNav: NavItem[] = [
     { id: 'overview', icon: 'grid', label: t.nav.overview, onSelect: closeDetail },
     {
       id: 'cases',
       icon: 'checks',
       label: t.nav.cases,
-      badge: failingCount,
-      badgeLabel: t.nav.attention(failingCount),
+      badge: stats.failing,
+      badgeLabel: t.nav.attention(stats.failing),
       onSelect: () => {
         if (isCompact()) {
           setSelectedId(null);

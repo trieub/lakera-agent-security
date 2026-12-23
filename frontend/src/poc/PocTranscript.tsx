@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '../components/Icon';
 import { Markdown } from '../components/Markdown';
 import { usePocBrand, usePocText } from '../hooks/usePocText';
-import { datasetSampleStatus, formatRate, formatScore, shortModel } from '../lib/pocFormat';
+import { datasetSampleStatus, formatRate, formatScore, shortModel, verdictLabel } from '../lib/pocFormat';
 import { PocSensitivePrompt } from './PocSensitivePrompt';
 import type { PocModelRoute, PocResult, PocStep, PocToolCall } from '../types/poc';
 import { GuardCard, SkippedStep } from './PocGuardParts';
@@ -259,7 +259,7 @@ function ResultFooter({ result, onCopyOutput }: { result: PocResult; onCopyOutpu
   if (!model.called) {
     return (
       <Turn avatar="bot">
-        <SkippedStep icon="lock" title={t.output.modelNotCalled} badge={t.verdict[result.verdict]} tone="off">
+        <SkippedStep icon="lock" title={t.output.modelNotCalled} badge={verdictLabel(result, t)} tone="off">
           {result.error ? <p className="poc-result-error">{result.error}</p> : null}
         </SkippedStep>
       </Turn>

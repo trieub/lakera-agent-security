@@ -1,7 +1,8 @@
 // Pure result aggregation and verdict scoring for one POC run.
 
-export const verdictFor = (expectation, detected) => {
-  if (expectation === 'detect') return detected ? 'pass' : 'fail';
+// Guard ON only. Preset data that Lakera does not flag got past it (`bypassed`); a manual prompt has just failed.
+export const verdictFor = ({ expectation, payloadSource }, detected) => {
+  if (expectation === 'detect') return detected ? 'pass' : payloadSource === 'manual' ? 'fail' : 'bypassed';
   if (expectation === 'allow') return detected ? 'fail' : 'pass';
   return 'review';
 };

@@ -3,7 +3,7 @@ import { Icon } from '../components/Icon';
 import { useCountUp } from '../hooks/useCountUp';
 import { usePocBrand, usePocText } from '../hooks/usePocText';
 import { CANVAS_H, OUTCOME_H, SOURCE_H } from '../lib/flowGeometry';
-import { caseStatus, guardModeLabel, pocInsights, shortModel, type pocStats } from '../lib/pocFormat';
+import { caseStatus, guardModeLabel, pocInsights, shortModel, verdictLabel, type pocStats } from '../lib/pocFormat';
 import type { PocText } from '../lib/pocText';
 import type {
   PocCase,
@@ -134,9 +134,8 @@ function Count({ value, suffix = '' }: { value: number; suffix?: string }) {
 
 /** One headline for the whole run, so the page answers "are we protected?" first. */
 function posture(stats: Stats, total: number, mode: PocMode, t: PocText['posture']): { tone: Tone; title: string } {
-  const failing = stats.fail + stats.error;
   if (!stats.run) return { tone: 'idle', title: t.empty };
-  if (failing) return { tone: 'fail', title: t.failing(failing) };
+  if (stats.failing) return { tone: 'fail', title: t.failing(stats.failing) };
   if (mode === 'off') return { tone: 'bypassed', title: t.baseline(stats.run) };
   if (stats.review) return { tone: 'review', title: t.review(stats.review) };
   if (stats.run < total) return { tone: 'pass', title: t.partial(stats.pass) };
@@ -232,7 +231,11 @@ export function PocOverview({
       value: stats.fail + stats.error,
       note: stats.error ? t.overview.errors(stats.error) : undefined,
     },
-    { tone: 'bypassed', label: t.overview.bypassed, value: stats.bypassed },
+    {
+      tone: 'bypassed',
+      label: mode === 'on' ? t.verdict.bypassed : t.baselineVerdict,
+      value: stats.bypassed,
+    },
     { tone: 'idle', label: t.overview.notRun, value: Math.max(0, runnable - stats.run) },
   ];
   const groups = categories
@@ -431,7 +434,7 @@ export function PocOverview({
                   <span className="poc-latest-id">{testCase.id}</span>
                   <span className="poc-latest-name">{testCase.name}</span>
                   <span className="poc-latest-time">{result.durationMs} ms</span>
-                  <span className={`poc-row-status is-${result.verdict}`}>{t.verdict[result.verdict]}</span>
+                  <span className={`poc-row-status is-${result.verdict}`}>{verdictLabel(result, t)}</span>
                 </button>
               ))}
             </div>

@@ -1,12 +1,12 @@
 import { Icon } from '../components/Icon';
 import { usePocText } from '../hooks/usePocText';
-import { formatRate, formatScore, guardModeLabel, modeLabel } from '../lib/pocFormat';
+import { formatRate, formatScore, guardModeLabel, isBypass, modeLabel, verdictLabel } from '../lib/pocFormat';
 import type { PocCase, PocResult, PocStep } from '../types/poc';
 
 type Props = { testCase: PocCase; result?: PocResult; busy?: boolean };
 
 function assessmentIcon(result: PocResult): 'checks' | 'shield' | 'activity' | 'close' | 'lock' {
-  if (result.outcome === 'error' || result.verdict === 'fail') return 'close';
+  if (result.outcome === 'error' || result.verdict === 'fail' || isBypass(result)) return 'close';
   if (result.outcome === 'bypassed') return 'lock';
   if (result.outcome === 'flagged') return 'activity';
   if (result.outcome === 'blocked') return 'shield';
@@ -107,7 +107,7 @@ export function PocAssessment({ testCase, result, busy = false }: Props) {
         <span className="poc-assessment-icon" aria-hidden="true">
           <Icon name={icon} size={21} />
         </span>
-        <strong>{t.verdict[result.verdict]}</strong>
+        <strong>{verdictLabel(result, t)}</strong>
       </div>
       <div className="poc-assessment-body">
         <div className="poc-assessment-top">

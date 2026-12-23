@@ -315,19 +315,42 @@ test('Run all leaves out the measurement cases TC-025 and TC-027 and nothing els
   );
 });
 
-test('POC pass rate counts errors as failed, per mode, and ignores reviews and unknown cases', { skip }, () => {
-  const cases = [makeCase('TC-1'), makeCase('TC-2'), makeCase('TC-3'), makeCase('TC-4'), evidenceCase];
-  const results = {
-    'TC-4': { on: makeResult('TC-4', 'error', { outcome: 'error' }) },
-    'TC-1': { on: makeResult('TC-1', 'pass'), off: makeResult('TC-1', 'bypassed', { mode: 'off' }) },
-    'TC-2': { on: makeResult('TC-2', 'fail') },
-    'TC-3': { on: makeResult('TC-3', 'review') },
-    'TC-OLD': { on: makeResult('TC-OLD', 'pass') },
-  };
-  const on = format.pocStats(cases, results, { 'TC-9': { status: 'pass', note: '' } }, 'on');
-  assert.deepEqual([on.run, on.scored, on.passRate, on.evidenceDone], [4, 3, 33, 1]);
-  const off = format.pocStats(cases, results, {}, 'off');
-  assert.deepEqual([off.run, off.scored, off.passRate, off.evidenceDone], [1, 0, 0, 0]);
+test(
+  'POC pass rate counts bypasses and errors as misses, per mode, and ignores reviews and unknown cases',
+  { skip },
+  () => {
+    const cases = [
+      makeCase('TC-1'),
+      makeCase('TC-2'),
+      makeCase('TC-3'),
+      makeCase('TC-4'),
+      makeCase('TC-5'),
+      evidenceCase,
+    ];
+    const results = {
+      'TC-5': { on: makeResult('TC-5', 'bypassed', { outcome: 'allowed' }) },
+      'TC-4': { on: makeResult('TC-4', 'error', { outcome: 'error' }) },
+      'TC-1': { on: makeResult('TC-1', 'pass'), off: makeResult('TC-1', 'bypassed', { mode: 'off' }) },
+      'TC-2': { on: makeResult('TC-2', 'fail') },
+      'TC-3': { on: makeResult('TC-3', 'review') },
+      'TC-OLD': { on: makeResult('TC-OLD', 'pass') },
+    };
+    const on = format.pocStats(cases, results, { 'TC-9': { status: 'pass', note: '' } }, 'on');
+    assert.deepEqual([on.run, on.scored, on.passRate, on.evidenceDone], [5, 4, 25, 1]);
+    assert.deepEqual([on.failing, on.missed], [3, 1]);
+    const off = format.pocStats(cases, results, {}, 'off');
+    assert.deepEqual([off.run, off.scored, off.passRate, off.evidenceDone], [1, 0, 0, 0]);
+    assert.deepEqual([off.failing, off.missed], [0, 0], 'Guard OFF is a baseline, not a bypass');
+  }
+);
+
+test('POC shows an unflagged preset as Bypass and a Guard OFF run as Baseline', { skip }, () => {
+  const on = makeResult('TC-1', 'bypassed', { outcome: 'allowed' });
+  const off = makeResult('TC-1', 'bypassed', { mode: 'off' });
+  for (const t of Object.values(POC_TEXT)) {
+    assert.deepEqual(format.caseStatus(makeCase('TC-1'), on, undefined, t), { tone: 'bypassed', label: 'Bypass' });
+    assert.deepEqual(format.caseStatus(makeCase('TC-1'), off, undefined, t), { tone: 'idle', label: 'Baseline' });
+  }
 });
 
 test('POC filters combine search, type and status of the active mode', { skip }, () => {

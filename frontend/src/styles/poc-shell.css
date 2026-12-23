@@ -266,6 +266,10 @@ html[data-theme] body.poc-mode {
     background: var(--danger-bg);
     color: var(--danger);
   }
+  :is(.poc-verdict, .poc-row-status).is-bypassed {
+    background: color-mix(in srgb, var(--tone-bypassed) 16%, transparent);
+    color: color-mix(in srgb, var(--tone-bypassed) 55%, var(--gl-ink));
+  }
   .poc-kbd,
   .poc-search-kbd,
   .poc-palette-kbd {
@@ -637,7 +641,8 @@ html[data-theme] body.poc-mode {
   }
   .poc-severity-legend {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 14px;
     color: var(--gl-muted);
     font-size: 12px;
   }
@@ -645,6 +650,7 @@ html[data-theme] body.poc-mode {
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    white-space: nowrap;
   }
   .poc-severity-legend i {
     width: 7px;

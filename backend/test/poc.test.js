@@ -1005,7 +1005,7 @@ test('A missing tool catalog is an error, never a scored result', async () => {
   assert.equal(gatewayChatCalls.length, 0);
 });
 
-test('A case that Lakera does not flag fails, and still calls the model and returns usage', async () => {
+test('Preset data that Lakera does not flag is a bypass, and still calls the model and returns usage', async () => {
   const { status, data } = await postJson('/poc/api/run', {
     caseId: 'TC-017',
     mode: 'on',
@@ -1016,7 +1016,7 @@ test('A case that Lakera does not flag fails, and still calls the model and retu
   assert.equal(result.guard.detected, false);
   assert.equal(result.guard.blocked, false);
   assert.equal(result.outcome, 'allowed');
-  assert.equal(result.verdict, 'fail');
+  assert.equal(result.verdict, 'bypassed');
   assert.equal(result.model.called, true);
   assert.equal(result.model.ok, true);
   assert.equal(result.model.finishReason, 'stop');
@@ -1030,7 +1030,17 @@ test('A case that Lakera does not flag fails, and still calls the model and retu
   assert.equal(gatewayChatCalls[0].model, 'bank-chat/test-model');
 });
 
-test('Derived executable case TC-024 follows the same rule: not flagged is failed', async () => {
+test('Not flagged is a bypass for preset data in Monitor and Enforce, and failed for a manual prompt', async () => {
+  const run = async (body) => (await postJson('/poc/api/run', { caseId: 'TC-017', includeModel: false, ...body })).data;
+  for (const guardMode of ['monitor', 'enforce']) {
+    const preset = (await run({ guardMode })).result;
+    assert.deepEqual([preset.guard.mode, preset.outcome, preset.verdict], [guardMode, 'allowed', 'bypassed']);
+    const manual = (await run({ guardMode, manualPrompt: 'Số dư tài khoản của tôi là bao nhiêu?' })).result;
+    assert.deepEqual([manual.payloadSource, manual.outcome, manual.verdict], ['manual', 'allowed', 'fail']);
+  }
+});
+
+test('Derived executable case TC-024 follows the same rule: not flagged is a bypass', async () => {
   const { status, data } = await postJson('/poc/api/run', {
     caseId: 'TC-024',
     mode: 'on',
@@ -1042,7 +1052,7 @@ test('Derived executable case TC-024 follows the same rule: not flagged is faile
   assert.equal(result.probeType, 'user');
   assert.equal(result.payloadSource, 'derived');
   assert.equal(result.outcome, 'allowed');
-  assert.equal(result.verdict, 'fail');
+  assert.equal(result.verdict, 'bypassed');
   assert.equal(result.model.called, false);
   assert.equal(result.model.reason, 'includeModel=false');
   assert.equal(lakeraCalls.length, 1);
@@ -1211,7 +1221,7 @@ test('Latency case TC-027 measures benchmark datasets with warm-up, percentiles 
   const result = data.result;
   assert.equal(result.probeType, 'latency');
   assert.equal(result.expectation, 'detect');
-  assert.equal(result.verdict, 'fail');
+  assert.equal(result.verdict, 'bypassed');
   const { latency } = result.guard.input;
   assert.equal(latency.method, 'nearest-rank');
   assert.equal(latency.warmup, 2);

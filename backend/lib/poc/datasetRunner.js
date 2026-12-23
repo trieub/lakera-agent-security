@@ -218,7 +218,7 @@ export async function runDatasetEvaluation({
   span.end({ output: metrics, level: firstError ? 'ERROR' : 'DEFAULT', statusMessage: firstError || undefined });
   const guard = summarizeGuard(snapshot, true, guardSteps, firstError);
   const outcome = firstError ? 'error' : guard.blocked ? 'blocked' : guard.detected ? 'flagged' : 'allowed';
-  const verdict = outcome === 'error' ? 'error' : verdictFor(testCase.expectation, guard.detected);
+  const verdict = outcome === 'error' ? 'error' : verdictFor(testCase, guard.detected);
   return {
     steps: [
       {

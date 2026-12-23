@@ -189,7 +189,7 @@ async function execute({ testCase, mode, guardMode, dataset, ...run }) {
     guard,
     model,
     outcome,
-    verdict: outcome === 'error' ? 'error' : verdictFor(testCase.expectation, guard.detected),
+    verdict: outcome === 'error' ? 'error' : verdictFor(testCase, guard.detected),
     error: guard.error || model.error || null,
   };
 }

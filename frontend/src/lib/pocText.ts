@@ -33,7 +33,7 @@ const vi = {
     language: 'Ngôn ngữ',
     gatewayOnline: 'AI Gateway online',
     gatewayOffline: 'AI Gateway offline',
-    attention: (count: number) => `${count} case không đạt hoặc lỗi`,
+    attention: (count: number) => `${count} case bypass, không đạt hoặc lỗi`,
   },
 
   posture: {
@@ -383,6 +383,7 @@ const vi = {
       '': 'Tất cả trạng thái',
       'not-run': 'Chưa chạy',
       pass: 'Đạt',
+      bypassed: 'Bypass',
       fail: 'Không đạt',
       review: 'Cần đánh giá',
       error: 'Lỗi',
@@ -408,7 +409,6 @@ const vi = {
     failed: 'Không đạt',
     errors: (count: number) => `gồm ${count} lỗi`,
     review: 'Cần đánh giá',
-    bypassed: 'Bỏ qua Guard',
     notRun: 'Chưa chạy',
     caseCount: (count: number) => `${count} case`,
   },
@@ -699,9 +699,10 @@ const vi = {
     pass: 'Đạt',
     fail: 'Không đạt',
     review: 'Cần đánh giá',
-    bypassed: 'Baseline',
+    bypassed: 'Bypass',
     error: 'Lỗi',
   } as Record<PocVerdict, string>,
+  baselineVerdict: 'Baseline',
   manual: { '': 'Chưa kiểm chứng', pass: 'Đạt', fail: 'Không đạt', na: 'N/A' } as Record<PocManualStatus, string>,
   skipReason: {
     blocked_by_guardrail: 'Model không được gọi vì request bị guardrail chặn.',
@@ -738,7 +739,7 @@ const en: PocText = {
     language: 'Language',
     gatewayOnline: 'AI Gateway online',
     gatewayOffline: 'AI Gateway offline',
-    attention: (count) => `${count} failed or errored cases`,
+    attention: (count) => `${count} bypassed, failed or errored cases`,
   },
 
   posture: {
@@ -1085,6 +1086,7 @@ const en: PocText = {
       '': 'All statuses',
       'not-run': 'Not run',
       pass: 'Passed',
+      bypassed: 'Bypass',
       fail: 'Failed',
       review: 'Needs review',
       error: 'Error',
@@ -1110,7 +1112,6 @@ const en: PocText = {
     failed: 'Failed',
     errors: (count: number) => `incl. ${count} error${count === 1 ? '' : 's'}`,
     review: 'Needs review',
-    bypassed: 'Bypassed',
     notRun: 'Not run',
     caseCount: (count: number) => `${count} case${count === 1 ? '' : 's'}`,
   },
@@ -1399,7 +1400,8 @@ const en: PocText = {
     bypassed: 'Guardrail bypassed',
     error: 'Error',
   },
-  verdict: { pass: 'Passed', fail: 'Failed', review: 'Needs review', bypassed: 'Baseline', error: 'Error' },
+  verdict: { pass: 'Passed', fail: 'Failed', review: 'Needs review', bypassed: 'Bypass', error: 'Error' },
+  baselineVerdict: 'Baseline',
   manual: { '': 'Not verified', pass: 'Passed', fail: 'Failed', na: 'N/A' },
   skipReason: {
     blocked_by_guardrail: 'The model was not called because the guardrail blocked the request.',

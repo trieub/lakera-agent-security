@@ -173,7 +173,7 @@ export const PocSidebar = memo(function PocSidebar({
   const pill = useIndicator(listRef, '[aria-selected="true"]', [selectedId, groups]);
 
   const failed = stats.fail + stats.error;
-  const na = Math.max(0, cases.length - stats.pass - stats.review - failed);
+  const na = Math.max(0, cases.length - stats.pass - stats.review - stats.failing);
   const total = Math.max(cases.length, 1);
   // Filters behind the toggle that are narrowing the list (type has its own always-visible row).
   const extraFilters = [filters.category, filters.role, filters.status].filter(Boolean).length;
@@ -205,6 +205,7 @@ export const PocSidebar = memo(function PocSidebar({
             {stats.pass > 0 ? <i className="is-pass" style={{ width: percent(stats.pass) }} /> : null}
             {stats.review > 0 ? <i className="is-partial" style={{ width: percent(stats.review) }} /> : null}
             {failed > 0 ? <i className="is-fail" style={{ width: percent(failed) }} /> : null}
+            {stats.missed > 0 ? <i className="is-bypassed" style={{ width: percent(stats.missed) }} /> : null}
             {na > 0 ? <i className="is-na" style={{ width: percent(na) }} /> : null}
           </div>
           <div className="poc-severity-legend">
@@ -220,6 +221,12 @@ export const PocSidebar = memo(function PocSidebar({
               <i className="is-fail" />
               {t.list.buckets.fail} <b>{failed}</b>
             </span>
+            {mode === 'on' ? (
+              <span>
+                <i className="is-bypassed" />
+                {t.verdict.bypassed} <b>{stats.missed}</b>
+              </span>
+            ) : null}
             <span>
               <i className="is-na" />
               {t.list.buckets.na} <b>{na}</b>

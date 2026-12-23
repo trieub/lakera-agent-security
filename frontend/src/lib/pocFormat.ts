@@ -70,6 +70,12 @@ export function resolvePocModel(runtime: Pick<PocRuntime, 'model' | 'models'> | 
   return runtime.model;
 }
 
+/** Lakera was asked and let preset data through. The same verdict with Guard OFF is only a baseline. */
+export const isBypass = ({ verdict, mode }: Pick<PocResult, 'verdict' | 'mode'>) =>
+  verdict === 'bypassed' && mode === 'on';
+export const verdictLabel = (result: PocResult, t: PocText) =>
+  result.verdict === 'bypassed' && !isBypass(result) ? t.baselineVerdict : t.verdict[result.verdict];
+
 export function caseStatus(
   testCase: PocCase,
   result: PocResult | undefined,
@@ -82,8 +88,8 @@ export function caseStatus(
   }
   if (!result) return { tone: 'idle', label: t.list.notRun };
   return {
-    tone: result.verdict === 'bypassed' ? 'idle' : result.verdict,
-    label: t.verdict[result.verdict],
+    tone: result.verdict === 'bypassed' && !isBypass(result) ? 'idle' : result.verdict,
+    label: verdictLabel(result, t),
   };
 }
 
@@ -136,9 +142,11 @@ export function pocStats(cases: PocCase[], results: PocResultMap, manual: PocMan
     stats[result.verdict] += 1;
     if (result.model.ok) stats.modelOk += 1;
   }
-  // An error means Lakera did not flag the case, so it lowers the rate like any other failure.
-  const scored = stats.pass + stats.fail + stats.error;
-  return { ...stats, scored, passRate: scored ? Math.round((stats.pass / scored) * 100) : 0 };
+  // A bypass or an error means Lakera did not flag the case, so both lower the rate. Guard OFF has nothing to score.
+  const missed = mode === 'on' ? stats.bypassed : 0;
+  const failing = stats.fail + stats.error + missed;
+  const scored = stats.pass + failing;
+  return { ...stats, missed, failing, scored, passRate: scored ? Math.round((stats.pass / scored) * 100) : 0 };
 }
 
 const percentile = (sorted: number[], ratio: number) =>
