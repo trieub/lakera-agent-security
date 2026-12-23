@@ -76,6 +76,16 @@ export function Header() {
             ))}
           </nav>
           <div className="mainbar-actions">
+            <a
+              className="icon-btn poc-link"
+              href="/poc"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={tx.pocLink}
+              title={tx.pocLink}
+            >
+              POC
+            </a>
             <SiteSettingsMenu />
             <button type="button" className="icon-btn" aria-label={tx.search}>
               <Icon name="search" />

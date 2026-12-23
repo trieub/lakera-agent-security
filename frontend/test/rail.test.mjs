@@ -235,7 +235,10 @@ test('console settings popover and icon buttons match the POC settings pattern',
 });
 
 test('chat display options reuse the POC/Console brand and language popover pattern', () => {
-  assert.match(header, /<SiteSettingsMenu \/>/);
+  assert.match(
+    header,
+    /href="\/poc"\s+target="_blank"\s+rel="noopener noreferrer"[^>]*>\s*POC\s*<\/a>\s*<SiteSettingsMenu \/>/
+  );
   assert.doesNotMatch(header, /brand-switch/);
   assert.doesNotMatch(header, /className="lang"/);
   assert.match(siteMenu, /site-settings-panel/);
