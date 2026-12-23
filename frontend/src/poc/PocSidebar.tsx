@@ -31,8 +31,8 @@ type Props = {
   filters: PocFilters;
   onFiltersChange: Dispatch<SetStateAction<PocFilters>>;
   onSelect: (id: string) => void;
-  /** "All" was pressed: also leaves a measurement view. */
-  onShowAll: () => void;
+  /** All, Runtime or Evidence was pressed; `visible` are the cases the list shows now. */
+  onShowList: (visible: PocCase[]) => void;
   onExportCsv: () => void;
   onExportJson: () => void;
   onReset: () => void;
@@ -114,7 +114,7 @@ export const PocSidebar = memo(function PocSidebar({
   filters,
   onFiltersChange,
   onSelect,
-  onShowAll,
+  onShowList,
   onExportCsv,
   onExportJson,
   onReset,
@@ -144,7 +144,7 @@ export const PocSidebar = memo(function PocSidebar({
   useEffect(() => {
     if (!selectedId) return;
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
-  }, [selectedId]);
+  }, [selectedId, filters.type]);
 
   const filtered = useMemo(
     () => filterCases(cases, filters, results, manual, mode, t),
@@ -268,7 +268,7 @@ export const PocSidebar = memo(function PocSidebar({
               aria-pressed={filters.type === type}
               onClick={() => {
                 setFilter('type')(type);
-                if (!type) onShowAll();
+                onShowList(filterCases(cases, { ...filters, type }, results, manual, mode, t));
               }}
             >
               {t.list.quick[type]}

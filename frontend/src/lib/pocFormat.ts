@@ -76,12 +76,13 @@ export const MEASURE_CASE_IDS = ['TC-025', 'TC-026', 'TC-027'];
 export const isMeasureCase = (caseId: string | null) => caseId !== null && MEASURE_CASE_IDS.includes(caseId);
 
 /**
- * The case that "Test cases" opens: the last one that is not a measurement, else the first. `null` = one is open.
- * A measurement is a case too, so without this the menu entry would stay on it.
+ * The case to open for a list of cases, for "Test cases" in the menu and for the All / Runtime / Evidence buttons: the
+ * last one that is not a measurement, else the first. `null` = the open case is in the list, or the list is empty.
+ * A measurement is a case too, so without this the page would stay on it.
  */
 export function testCaseToOpen(cases: PocCase[], selectedId: string | null, lastId: string | null): string | null {
-  if (selectedId !== null && !isMeasureCase(selectedId)) return null;
   const ordinary = cases.filter(({ id }) => !isMeasureCase(id));
+  if (ordinary.some(({ id }) => id === selectedId)) return null;
   return (ordinary.find(({ id }) => id === lastId) ?? ordinary[0])?.id ?? null;
 }
 

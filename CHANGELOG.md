@@ -37,7 +37,7 @@ These change what an existing installation does if nothing was saved in the Cons
   - One scoring rule: Lakera must flag the case, in Monitor or Enforce. Preset data that is not flagged shows *Bypass*, a manual prompt shows *Failed*. Bypasses and errors lower the pass rate ([ADR 0010](docs/adr/0010-poc-dashboard-guardrails-on-off.md)).
   - **Run all** leaves out TC-025 and TC-027, which used up the Lakera quota for the other cases.
   - The overview fits one screen, and filters are behind one toggle.
-  - **Test cases** in the menu, and **All** in the list, now leave Datasets, Tuning and Latency and open the last test case. They used to do nothing there.
+  - **Test cases** in the menu now leaves Datasets, Tuning and Latency and opens the last test case; it used to do nothing there. **All**, **Runtime** and **Evidence** in the list open a case of that list when the open one is not in it.
   - The **Call model** switch is gone: every case calls the model unless Guard blocks the input. TC-025 and TC-027 never call it. The API still accepts `includeModel`.
 - **Chat**
   - It opens signed in as the Priority customer `C002`. Guest and other customers are in the settings of the assistant; changing the customer starts a new conversation, so the button for that is gone.

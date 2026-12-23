@@ -426,14 +426,20 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     },
     [cases, navigate]
   );
-  const showTestCases = useCallback(() => {
-    const target = testCaseToOpen(cases, selectedId, lastCaseId.current);
-    if (target) selectCase(target);
-  }, [cases, selectCase, selectedId]);
-  // "All" only leaves a measurement; on a phone the list is on its own.
-  const showAllCases = useCallback(() => {
-    if (isMeasureCase(selectedId)) showTestCases();
-  }, [selectedId, showTestCases]);
+  const showOneOf = useCallback(
+    (list: PocCase[]) => {
+      const target = testCaseToOpen(list, selectedId, lastCaseId.current);
+      if (target) selectCase(target);
+    },
+    [selectCase, selectedId]
+  );
+  // On a phone the list is a screen of its own, so a filter opens nothing.
+  const showList = useCallback(
+    (visible: PocCase[]) => {
+      if (selectedId) showOneOf(visible);
+    },
+    [selectedId, showOneOf]
+  );
   const closeDetail = useCallback(() => {
     navigate(false, () => {
       setSelectedId(null);
@@ -842,7 +848,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         }
         // Coming from a measurement, the list shows every case again, so the opened one is in it.
         if (isMeasureCase(selectedId)) setFilters(EMPTY_FILTERS);
-        showTestCases();
+        showOneOf(cases);
       },
     },
   ];
@@ -904,7 +910,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
             filters={filters}
             onFiltersChange={setFilters}
             onSelect={selectCase}
-            onShowAll={showAllCases}
+            onShowList={showList}
             onExportCsv={exportCsv}
             onExportJson={exportJson}
             onReset={resetResults}

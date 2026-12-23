@@ -1033,4 +1033,10 @@ test('"Test cases" leaves a measurement view and never returns to one', { skip }
   }
   assert.equal(open('TC-006', 'TC-001'), null, 'an open test case stays open');
   assert.equal(format.testCaseToOpen([], null, null), null);
+
+  // The Evidence button: its list has TC-026, which is a measurement, and two ordinary cases.
+  const evidence = ['TC-026', 'TC-033', 'TC-034'].map((id) => ({ id }));
+  assert.equal(format.testCaseToOpen(evidence, 'TC-001', 'TC-001'), 'TC-033', 'the open case is not in the list');
+  assert.equal(format.testCaseToOpen(evidence, 'TC-034', 'TC-034'), null, 'the open case is in the list');
+  assert.equal(format.testCaseToOpen(evidence, 'TC-026', 'TC-034'), 'TC-034');
 });
