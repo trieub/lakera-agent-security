@@ -1016,20 +1016,6 @@ textarea {
 .result-box > * {
   animation: console-rise 0.4s var(--glide) both;
 }
-.test-details summary {
-  width: fit-content;
-  color: var(--brand-ink);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.test-details[open] summary {
-  margin-bottom: 12px;
-}
-.test-details > div {
-  display: grid;
-  gap: 12px;
-}
 .result-head,
 .detector-list,
 .examples {
@@ -1085,26 +1071,6 @@ textarea {
 }
 .muted {
   color: var(--muted);
-}
-.sample-message code {
-  display: block;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--soft) 74%, var(--panel));
-  white-space: pre-wrap;
-}
-.result-meta {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px 14px;
-  font-size: 12.5px;
-}
-.result-meta dt {
-  color: var(--muted);
-}
-.result-meta dd {
-  overflow-wrap: anywhere;
 }
 .payload-list {
   display: grid;
@@ -1690,12 +1656,6 @@ td .badge {
   margin: 0;
   padding: 0;
   border: 0;
-}
-.case-picker legend {
-  margin-bottom: 6px;
-  padding: 0;
-  font-size: 13px;
-  font-weight: 500;
 }
 .case-picker p {
   margin: 0;

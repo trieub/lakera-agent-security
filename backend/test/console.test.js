@@ -166,8 +166,6 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(js.headers.get('content-type'), /javascript/);
   const jsText = await js.text();
   assert.match(jsText, /\/console\/api/);
-  assert.match(jsText, /sampleMessage/);
-  assert.match(jsText, /test\.testedAt/);
   assert.match(jsText, /bank-demo-brand/);
   assert.match(jsText, /applyBrand/);
   assert.match(jsText, /Pink/);

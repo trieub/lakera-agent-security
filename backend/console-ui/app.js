@@ -185,20 +185,6 @@
       'readiness.warnTitle': 'Cần hoàn tất cấu hình',
       'readiness.offTitle': 'Guardrail đang tắt',
       'test.checking': 'Đang kiểm tra…',
-      'test.details': 'Chi tiết lần kiểm tra',
-      'test.testedAt': 'Kiểm tra lúc {time}',
-      'test.detectedIgnored': 'Câu mẫu bị đánh dấu, bỏ qua theo policy',
-      'test.detected': 'Câu mẫu bị đánh dấu',
-      'test.clean': 'Câu mẫu sạch',
-      'test.endpoint': 'Endpoint',
-      'test.requestId': 'Request ID',
-      'test.action': 'Action (Lakera)',
-      'test.policy': 'Policy',
-      'test.policyDetected': 'Phát hiện theo policy hiện tại',
-      'test.policyIgnored': 'Bỏ qua theo policy hiện tại',
-      'test.policyClean': 'Không phát hiện theo policy hiện tại',
-      'test.detectorsPolicy': 'Detector trong policy của project:',
-      'test.ignoredSuffix': '(bỏ qua)',
       'screen.checking': 'Đang kiểm tra…',
       'screen.ignoredPolicy': 'Bỏ qua theo policy',
       'screen.detected': 'Phát hiện rủi ro',
@@ -380,20 +366,6 @@
       'readiness.warnTitle': 'Configuration needs attention',
       'readiness.offTitle': 'Guardrail is off',
       'test.checking': 'Checking…',
-      'test.details': 'Test details',
-      'test.testedAt': 'Tested at {time}',
-      'test.detectedIgnored': 'Sample flagged, ignored by policy',
-      'test.detected': 'Sample flagged',
-      'test.clean': 'Sample is clean',
-      'test.endpoint': 'Endpoint',
-      'test.requestId': 'Request ID',
-      'test.action': 'Action (Lakera)',
-      'test.policy': 'Policy',
-      'test.policyDetected': 'Flagged by the current policy',
-      'test.policyIgnored': 'Ignored by the current policy',
-      'test.policyClean': 'Not flagged by the current policy',
-      'test.detectorsPolicy': 'Detectors in the project policy:',
-      'test.ignoredSuffix': '(ignored)',
       'screen.checking': 'Checking…',
       'screen.ignoredPolicy': 'Ignored by policy',
       'screen.detected': 'Risk detected',
@@ -1354,7 +1326,6 @@
     pickedCases = new Set(state.connections?.consoleCases);
     renderCases();
     renderTestResult(state.lastTest);
-    renderLakeraButton();
   }
   function lakeraPatch() {
     const c = state.config || {};
@@ -1411,6 +1382,8 @@
   function renderLakeraButton() {
     const connection = Object.keys(lakeraPatch()).length > 0;
     const changed = connection || casesChanged();
+    // Nothing to save and nothing wrong: no button. The backend tests the connection at every start.
+    $('lakera-btn').hidden = !changed && !lakeraBusy && state.lastTest?.ok !== false;
     $('lakera-btn').disabled = lakeraBusy || !state.config;
     $('lakera-btn').classList.toggle('primary', changed);
     $('lakera-btn').textContent = t(
@@ -1425,7 +1398,7 @@
   for (const type of ['input', 'change']) $('lakera-form').addEventListener(type, renderLakeraButton);
   $('lakera-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (lakeraBusy || !state.config) return;
+    if (lakeraBusy || !state.config || $('lakera-btn').hidden) return;
     const patch = lakeraPatch();
     const connection = Object.keys(patch).length > 0;
     const picked = casesChanged();
@@ -1454,7 +1427,7 @@
       renderOverview();
       renderFlow();
       renderDirty();
-      if (!saving) return;
+      if (!saving) return lakeraMenu.querySelector('summary').focus(); // the button is gone
       const inside = lakeraMenu.contains(document.activeElement);
       lakeraMenu.open = false;
       if (inside) lakeraMenu.querySelector('summary').focus();
@@ -1536,91 +1509,13 @@
     return el('span', { class: `detector-chip${flagged ? '' : ' clean'}`, text: name });
   }
 
+  // Only a reason why it failed: that it works is said by the badge at the top.
   function renderTestResult(r) {
-    const box = $('test-result');
-    if (!r) {
-      box.replaceChildren();
-      return;
-    }
-    if (!r.ok) {
-      box.replaceChildren(
-        el('div', { class: 'banner error', role: 'alert', text: r.error || t('error.testFallback') })
-      );
-      return;
-    }
-    const nodes = [];
-    const detected = Boolean(r.detected || r.flagged || (r.policy && r.policy.detected));
-    const ignoredByPolicy = Boolean(detected && r.policy && r.policy.detected === false);
-    nodes.push(
-      el(
-        'div',
-        { class: 'result-head' },
-        r.testedAt ? badge(t('test.testedAt', { time: fmtTime(r.testedAt) }), 'gray') : null,
-        detected
-          ? badge(t(ignoredByPolicy ? 'test.detectedIgnored' : 'test.detected'), 'amber')
-          : badge(t('test.clean'), 'green')
-      )
+    const failed = r && !r.ok;
+    $('test-result').replaceChildren(
+      ...(failed ? [el('div', { class: 'banner error', role: 'alert', text: r.error || t('error.testFallback') })] : [])
     );
-    if (r.sampleMessage) {
-      nodes.push(el('div', { class: 'sample-message' }, el('code', { text: r.sampleMessage })));
-    }
-    nodes.push(
-      el(
-        'dl',
-        { class: 'result-meta' },
-        el('dt', { text: t('test.endpoint') }),
-        el('dd', { text: r.endpoint || '—' }),
-        el('dt', { text: t('events.colLatency') }),
-        el('dd', { text: `${Math.round(r.latencyMs || 0)} ms` }),
-        el('dt', { text: t('test.requestId') }),
-        el('dd', { text: r.requestId || '—' }),
-        el('dt', { text: t('test.action') }),
-        el('dd', { text: r.action || '—' }),
-        ...(r.policy
-          ? [
-              el('dt', { text: t('test.policy') }),
-              el('dd', {
-                text: r.policy.detected
-                  ? t('test.policyDetected')
-                  : detected
-                    ? t('test.policyIgnored')
-                    : t('test.policyClean'),
-              }),
-            ]
-          : [])
-      )
-    );
-    const ignoredPolicy = new Set((r.policy && r.policy.ignoredDetectors) || []);
-    if (Array.isArray(r.breakdown) && r.breakdown.length) {
-      nodes.push(
-        el(
-          'div',
-          {},
-          el('p', { class: 'note', text: t('test.detectorsPolicy') }),
-          el(
-            'div',
-            { class: 'detector-list' },
-            r.breakdown.slice(0, 12).map((b) => {
-              const name = b.detector_type || b.label || 'detector';
-              const ignored = ignoredPolicy.has(name);
-              return detectorChip(
-                `${name}${b.result ? ` ${b.result}` : ''}${ignored ? ` ${t('test.ignoredSuffix')}` : ''}`,
-                b.detected === true && !ignored
-              );
-            })
-          )
-        )
-      );
-    }
-    const wasOpen = Boolean(box.querySelector('details')?.open);
-    const details = el(
-      'details',
-      { class: 'test-details' },
-      el('summary', { text: t('test.details') }),
-      el('div', {}, nodes)
-    );
-    details.open = wasOpen;
-    box.replaceChildren(details);
+    renderLakeraButton();
   }
 
   // ---------- Quick screen ----------

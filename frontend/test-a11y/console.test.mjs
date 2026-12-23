@@ -158,7 +158,7 @@ test('the key icon holds the Lakera connection and saves it only after Lakera ac
   await settle();
   expect($('f-projectId').value).toBe('project-1');
   expect($('f-apiKey').placeholder).toBe('abc••••xyz');
-  expect($('lakera-btn').textContent).toBe('Kiểm tra kết nối');
+  expect($('lakera-btn').hidden, 'nothing to save').toBe(true);
 
   // Refused: nothing is saved, the reason and the input stay, and the saved connection is not called broken.
   type('f-projectId', 'project-2');
@@ -187,7 +187,8 @@ test('the key icon holds the Lakera connection and saves it only after Lakera ac
   expect(menu.open).toBe(false);
   expect($('toast').textContent).toBe('Đã lưu kết nối Lakera của Console');
   expect($('connection-status').textContent).toBe('Đã kết nối');
-  expect($('test-result').textContent).toContain('120 ms');
+  expect($('test-result').textContent).toBe('');
+  expect($('lakera-btn').hidden).toBe(true);
   expect($('f-apiKey').value).toBe('');
   expect($('f-apiKey').placeholder).toBe('sk_••••_key');
 });
@@ -220,7 +221,7 @@ test('the Console chooses which POC cases use its connection, without a Guard ca
   expect($('cases-count').textContent).toBe('1/3');
   expect($('cases-all').indeterminate).toBe(true);
   expect($('case-list').textContent).toContain('TC-025, 026');
-  expect($('lakera-btn').textContent).toBe('Kiểm tra kết nối');
+  expect($('lakera-btn').hidden).toBe(true);
 
   await click(boxes()[2]);
   expect($('lakera-btn').textContent).toBe('Lưu');
@@ -358,30 +359,30 @@ test('Guard ON without a Lakera key warns in the menu', async () => {
 
 test('the test at the start of the backend is shown, unless this browser has a newer one', async () => {
   const at = (time) => new Date(time).toISOString();
-  const { $, click, calls } = await open({ connectionTest: { ok: true, latencyMs: 90, testedAt: at(1_000) } });
+  const { $, calls } = await open({ connectionTest: { ok: true, latencyMs: 90, testedAt: at(1_000) } });
   expect($('connection-status').textContent).toBe('Đã kết nối');
-  expect(calls.some((c) => c.path === '/test')).toBe(false);
-  $('lakera-menu').open = true;
-  await click('lakera-btn'); // refused by the mock, and newer
-  expect($('connection-status').textContent).toBe('Lỗi kết nối');
-  dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange'));
+  expect($('test-result').textContent).toBe('');
+  expect($('lakera-btn').hidden).toBe(true);
+  $('lakera-form').requestSubmit(); // Enter in a field, with nothing to save
   await settle();
-  expect($('connection-status').textContent).toBe('Lỗi kết nối');
-  dom.window.close();
-
-  const failed = await open({ connectionTest: { ok: false, error: null, testedAt: at(1_000) } });
-  expect(failed.$('connection-status').textContent).toBe('Lỗi kết nối');
+  expect(calls.some((c) => c.path === '/test')).toBe(false);
 });
 
-test('a failed connection test is shown at the connection, not as a fault of Chat and POC', async () => {
-  const { $, click } = await open();
+test('a failed connection shows its reason and a button to test again, not as a fault of Chat and POC', async () => {
+  const { $, document, window, click } = await open({
+    connectionTest: { ok: false, error: 'Lakera 503', testedAt: new Date(1_000).toISOString() },
+  });
   $('lakera-menu').open = true;
-  await click('lakera-btn');
-  expect($('connection-status').textContent).toBe('Lỗi kết nối');
-  expect($('test-result').textContent).toContain('Lakera 401');
-  $('lakera-menu').open = false;
   await settle();
+  expect($('connection-status').textContent).toBe('Lỗi kết nối');
+  expect($('test-result').textContent).toBe('Lakera 503');
   expect($('readiness-orb').className).toContain('is-ok');
+  expect($('lakera-btn').textContent).toBe('Kiểm tra kết nối');
+  await click('lakera-btn'); // refused by the mock, and newer than the test at the start
+  expect($('test-result').textContent).toBe('Lakera 401');
+  document.dispatchEvent(new window.Event('visibilitychange'));
+  await settle();
+  expect($('test-result').textContent).toBe('Lakera 401');
 });
 
 test('a screened message leads to its entry in the log', async () => {

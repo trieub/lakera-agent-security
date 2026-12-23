@@ -142,15 +142,16 @@
                     maxlength="500"
                 /></label>
                 <fieldset class="case-picker">
-                  <legend data-i18n="lakera.cases">Test case POC dùng kết nối này</legend>
+                  <legend class="sr-only" data-i18n="lakera.cases">Test case POC dùng kết nối này</legend>
                   <label class="case-all"
-                    ><input id="cases-all" type="checkbox" /><span data-i18n="lakera.allCases">Tất cả</span
+                    ><input id="cases-all" type="checkbox" /><span class="sr-only" data-i18n="lakera.allCases"
+                      >Tất cả</span
                     ><output id="cases-count"></output
                   ></label>
                   <div id="case-list"></div>
                 </fieldset>
                 <div id="test-result" class="result-box"></div>
-                <button id="lakera-btn" type="submit" class="btn is-small">Kiểm tra kết nối</button>
+                <button id="lakera-btn" type="submit" class="btn is-small" hidden>Kiểm tra kết nối</button>
               </form>
             </details>
             <div class="guard-menu" id="guard-menu">
