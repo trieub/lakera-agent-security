@@ -9,11 +9,8 @@ export const BRAND_OPTIONS: { id: BrandId; label: string }[] = [
 
 export const BRAND_STORAGE_KEY = 'bank-demo-brand';
 
-export const BRAND_THEME_COLORS: Record<BrandId, { dark: string; light: string }> = {
-  blue: { dark: '#0b1018', light: '#f4f6f9' },
-  red: { dark: '#150d0f', light: '#fff8f6' },
-  green: { dark: '#0a1410', light: '#f4f9f4' },
-};
+/** Colour of the browser's own bars on a phone (`<meta name="theme-color">`); boot.js and the Console have the same. */
+export const BRAND_CANVAS_COLORS: Record<BrandId, string> = { blue: '#f4f6f9', red: '#fff8f6', green: '#f4f9f4' };
 
 export function parseBrand(value: unknown): BrandId {
   return value === 'red' || value === 'green' ? value : 'blue';

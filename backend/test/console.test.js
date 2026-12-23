@@ -152,9 +152,8 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(body, /data-lang-choice="en"/);
   assert.match(body, /src="\.\/app\.js"/);
   assert.match(body, /src="\/boot\.js"/);
-  assert.match(body, /data-theme="dark"/);
-  assert.match(body, /id="theme-toggle"/);
-  assert.match(body, /id="theme-toggle-text"/);
+  assert.match(body, /data-theme="light"/);
+  assert.doesNotMatch(body, /theme-toggle/);
   assert.match(body, /data-view="config"/);
   assert.match(body, /data-view="events"/);
   assert.match(body, /id="dirty-badge"/);
@@ -173,11 +172,9 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(jsText, /applyBrand/);
   assert.match(jsText, /Pink/);
   assert.match(jsText, /Green/);
-  assert.match(jsText, /guardlab-theme/);
   assert.match(jsText, /guardlab-console-test/);
   assert.match(jsText, /testedAt/);
   assert.match(jsText, /connectionTestFingerprint/);
-  assert.match(jsText, /dataset\.theme/);
   const css = await fetch(`${consoleUrl}/console/styles.css`);
   assert.equal(css.status, 200);
   const cssText = await css.text();
@@ -185,7 +182,6 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(cssText, /\[data-brand='green'\]/);
   assert.match(cssText, /\.settings-panel/);
   assert.match(cssText, /\[data-theme='light'\]/);
-  assert.match(cssText, /\[data-theme='dark'\]/);
   assert.match(cssText, /@font-face/);
   assert.match(cssText, /\/fonts\/inter\//);
   assert.match(cssText, /grid-template-columns:\s*232px minmax\(0, 1fr\)/);

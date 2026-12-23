@@ -1,5 +1,5 @@
 /* Guardrail Console. Shares its visual language with the POC workbench (navigation, surfaces, status colours) but is
-   self-contained: local styles, CSP-safe, theme driven by <html data-theme>. */
+   self-contained: local styles, CSP-safe. */
 /* Inter, variable weight (OFL.txt next to the files). Where ranges overlap the last block wins: Vietnamese comes after
    latin-ext, so Vietnamese text loads 10 KB and not the 85 KB latin-ext file. */
 @font-face {
@@ -56,8 +56,8 @@
     1
   );
 }
-:root,
-[data-theme='light'] {
+:root {
+  color-scheme: light;
   --toast: #14315c;
   --nav-bg: #0a2347;
   --nav-ink: #b9c7dc;
@@ -91,41 +91,6 @@
   --seg-raised: #ffffff;
   --edge: rgba(255, 255, 255, 0.9);
   --shadow: 0 1px 2px rgba(12, 28, 58, 0.05), 0 14px 34px -18px rgba(12, 28, 58, 0.22);
-}
-[data-theme='dark'] {
-  --toast: #2b3c57;
-  --nav-bg: #081528;
-  --nav-ink: #aebdd2;
-  --nav-faint: #7d8fab;
-  --nav-mark: #1d6dbf;
-  --nav-line: rgba(255, 255, 255, 0.1);
-  --nav-tip: #2b3c57;
-  --nav-hover: rgba(255, 255, 255, 0.06);
-  --canvas: #0b1018;
-  --panel: #131a26;
-  --panel-sheen: linear-gradient(180deg, #182133, #121926 56%);
-  --soft: #1e2838;
-  --ink: #e9eef6;
-  --muted: #9ba9bd;
-  --line: #222d3e;
-  --line-strong: #34425a;
-  --brand: #1d6dbf;
-  --brand-ink: #86bcf2;
-  --brand-soft: #182c45;
-  --accent: #57b6e8;
-  --ok: #2fb67c;
-  --ok-ink: #5fd6a0;
-  --ok-soft: #12302a;
-  --warn: #e5a63a;
-  --warn-ink: #f3c063;
-  --warn-soft: #33291a;
-  --bad: #ea5a5a;
-  --bad-ink: #ff9a97;
-  --bad-soft: #361f28;
-  --idle: #4b596e;
-  --seg-raised: #2b3648;
-  --edge: rgba(255, 255, 255, 0.07);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 22px 44px -24px rgba(0, 0, 0, 0.85);
 }
 *,
 *::before,
@@ -320,13 +285,6 @@ code {
   display: grid;
   gap: 10px;
   margin-top: auto;
-}
-.theme-icon {
-  display: grid;
-}
-[data-theme='dark'] .theme-icon-moon,
-[data-theme='light'] .theme-icon-sun {
-  display: none;
 }
 .rail-status {
   display: flex;
@@ -1758,11 +1716,6 @@ tbody tr:last-child td {
     0 2px 6px rgba(12, 28, 58, 0.18);
   pointer-events: none;
 }
-html[data-theme='dark'] .seg-thumb {
-  box-shadow:
-    inset 0 1px 0 var(--edge),
-    0 3px 10px -4px rgba(0, 0, 0, 0.45);
-}
 .seg-thumb[data-ready='true'] {
   transition:
     transform 0.5s var(--lift-ease),
@@ -1809,9 +1762,6 @@ html[data-theme='dark'] .seg-thumb {
 }
 html[data-brand='red'] .guard-menu {
   --guard-enforce: #067647;
-}
-html[data-theme='dark'][data-brand='red'] .guard-menu {
-  --guard-enforce: #16875a;
 }
 
 /* ── Motion ── */
@@ -1878,7 +1828,7 @@ html[data-theme='dark'][data-brand='red'] .guard-menu {
 }
 
 /* Between Chat, POC and Console the next page opens as a circle from the icon that was pressed, the same movement as the
-   light/dark switch. The old page stays until the new one is drawn: boot.js then adds .vt-go. */
+   skin switch. The old page stays until the new one is drawn: boot.js then adds .vt-go. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;
@@ -2117,7 +2067,7 @@ html.route-arriving .console-view > * {
 }
 
 /* ── Brand skins: blue (default), red and green, shared with Chat and POC. The rail mirrors the POC workbench ── */
-/* Red skin — palette matches the POC red skin (warm white / rose light, warm dark room). */
+/* Red skin — palette matches the POC red skin (warm white / rose light). */
 html[data-brand='red'] {
   --nav-bg: #fff3f0;
   --nav-ink: #5d4649;
@@ -2153,41 +2103,6 @@ html[data-brand='red'] {
   --edge: rgba(255, 255, 255, 0.96);
   --shadow: 0 1px 2px rgba(160, 20, 20, 0.05), 0 14px 34px -18px rgba(190, 26, 26, 0.22);
 }
-html[data-theme='dark'][data-brand='red'] {
-  --nav-bg: #160d0f;
-  --nav-ink: #f2dedd;
-  --nav-faint: #a98f91;
-  --nav-mark: #e0241a;
-  --nav-line: rgba(255, 255, 255, 0.1);
-  --nav-tip: #3a2427;
-  --nav-hover: rgba(255, 255, 255, 0.06);
-  --canvas: #150d0f;
-  --panel: #1f1416;
-  --panel-sheen: linear-gradient(180deg, #1f1416, #1a1012);
-  --soft: #342124;
-  --ink: #fff4f2;
-  --muted: #d2b6b7;
-  --line: #3a2427;
-  --line-strong: #57363a;
-  --brand: #e0241a;
-  --toast: #3a2427;
-  --brand-ink: #ffa9a2;
-  --brand-soft: rgba(255, 92, 82, 0.16);
-  --accent: #ff8a5c;
-  --ok: #3ddc97;
-  --ok-ink: #3ddc97;
-  --ok-soft: rgba(61, 220, 151, 0.13);
-  --warn: #fbbf24;
-  --warn-ink: #fbbf24;
-  --warn-soft: rgba(251, 191, 36, 0.11);
-  --bad: #ff5d55;
-  --bad-ink: #ff9a97;
-  --bad-soft: rgba(255, 107, 98, 0.13);
-  --idle: #6d5659;
-  --seg-raised: #2c1c1f;
-  --edge: rgba(255, 255, 255, 0.08);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 44px -22px rgba(0, 0, 0, 0.7);
-}
 
 /* Red rail skin (mirrors poc-skin-red.css). */
 html[data-theme='light'][data-brand='red'] .rail {
@@ -2202,12 +2117,6 @@ html[data-theme='light'][data-brand='red'] .rail {
       inset -1px 0 0 #f2d9d5,
       12px 0 32px -28px rgba(190, 26, 26, 0.35);
   }
-}
-html[data-theme='dark'][data-brand='red'] .rail {
-  background:
-    radial-gradient(130% 38% at 0% 0%, rgba(255, 82, 72, 0.3), transparent 74%),
-    radial-gradient(120% 30% at 100% 100%, rgba(255, 82, 72, 0.18), transparent 76%), #170e10;
-  box-shadow: inset -1px 0 0 rgba(255, 150, 140, 0.14);
 }
 html[data-theme='light'][data-brand='red'] .brand {
   color: #7a5e62;
@@ -2235,7 +2144,7 @@ html[data-brand='red'] .view-thumb {
     0 10px 22px -10px rgba(215, 25, 32, 0.55);
 }
 
-/* Green skin — palette matches the POC green skin (deep green rail / crisp white paper in light, forest dark room). */
+/* Green skin — palette matches the POC green skin (deep green rail / crisp white paper). */
 html[data-brand='green'] {
   --nav-bg: #043d27;
   --nav-ink: #c7e2d2;
@@ -2271,41 +2180,6 @@ html[data-brand='green'] {
   --edge: rgba(255, 255, 255, 0.96);
   --shadow: 0 1px 2px rgba(8, 46, 28, 0.05), 0 14px 34px -18px rgba(0, 92, 54, 0.24);
 }
-html[data-theme='dark'][data-brand='green'] {
-  --nav-bg: #052a1c;
-  --nav-ink: #b7d4c3;
-  --nav-faint: #7fa494;
-  --nav-mark: #1e9b62;
-  --nav-line: rgba(255, 255, 255, 0.1);
-  --nav-tip: #17402d;
-  --nav-hover: rgba(255, 255, 255, 0.06);
-  --canvas: #0a1410;
-  --panel: #13221a;
-  --panel-sheen: linear-gradient(180deg, #172a20, #111f18);
-  --soft: #1f382b;
-  --ink: #e9f5ee;
-  --muted: #a3bcae;
-  --line: #263d30;
-  --line-strong: #385947;
-  --brand: #168a55;
-  --toast: #17402d;
-  --brand-ink: #a9e8bf;
-  --brand-soft: #163326;
-  --accent: #a1c038;
-  --ok: #3ddc97;
-  --ok-ink: #7ee3b3;
-  --ok-soft: #12332a;
-  --warn: #fbbf24;
-  --warn-ink: #f3c063;
-  --warn-soft: #33291a;
-  --bad: #ff5d55;
-  --bad-ink: #ff9a97;
-  --bad-soft: #361f22;
-  --idle: #5d7467;
-  --seg-raised: #213429;
-  --edge: rgba(255, 255, 255, 0.08);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 44px -22px rgba(0, 0, 0, 0.7);
-}
 
 /* Green rail skin (mirrors poc-skin-green.css). */
 html[data-theme='light'][data-brand='green'] .rail {
@@ -2320,12 +2194,6 @@ html[data-theme='light'][data-brand='green'] .rail {
       inset -1px 0 0 rgba(255, 255, 255, 0.1),
       12px 0 32px -28px rgba(0, 60, 35, 0.4);
   }
-}
-html[data-theme='dark'][data-brand='green'] .rail {
-  background:
-    radial-gradient(130% 38% at 0% 0%, rgba(126, 214, 160, 0.2), transparent 74%),
-    radial-gradient(120% 30% at 100% 100%, rgba(140, 198, 63, 0.13), transparent 76%), #052a1c;
-  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.08);
 }
 html[data-brand='green'] .brand-mark {
   background: linear-gradient(150deg, #a6d95b, #0a8a52 60%);

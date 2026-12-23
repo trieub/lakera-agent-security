@@ -63,7 +63,6 @@ export function createFlowField(stage: HTMLElement, canvas: HTMLCanvasElement) {
   let sprites: Record<string, HTMLCanvasElement> = {};
   let stars: Record<string, HTMLCanvasElement> = {};
   let colors: Record<string, string> = {};
-  let dark = false;
   let frame = 0;
   let last = 0;
   let onScreen = true;
@@ -109,12 +108,11 @@ export function createFlowField(stage: HTMLElement, canvas: HTMLCanvasElement) {
     ray(SPRITE * 0.84, SPRITE * 0.1);
     paint.shadowBlur = 0;
     paint.fillStyle = 'rgba(255,255,255,0.92)';
-    ray(SPRITE * (dark ? 0.6 : 0.34), SPRITE * 0.07);
+    ray(SPRITE * 0.34, SPRITE * 0.07);
     return star;
   };
 
-  const readTheme = () => {
-    dark = document.documentElement.dataset.theme === 'dark';
+  const readColors = () => {
     const probe = document.createElement('i');
     stage.append(probe);
     sprites = {};
@@ -137,14 +135,6 @@ export function createFlowField(stage: HTMLElement, canvas: HTMLCanvasElement) {
       paint.globalCompositeOperation = 'destination-in';
       paint.fillStyle = glow;
       paint.fillRect(0, 0, SPRITE * 2, SPRITE * 2);
-      if (dark) {
-        const hot = paint.createRadialGradient(SPRITE, SPRITE, 0, SPRITE, SPRITE, SPRITE * 0.3);
-        hot.addColorStop(0, 'rgba(255,255,255,0.85)');
-        hot.addColorStop(1, 'rgba(255,255,255,0)');
-        paint.globalCompositeOperation = 'source-over';
-        paint.fillStyle = hot;
-        paint.fillRect(0, 0, SPRITE * 2, SPRITE * 2);
-      }
       sprites[tone] = sprite;
       stars[tone] = drawStar(color);
       colors[tone] = color;
@@ -392,8 +382,8 @@ export function createFlowField(stage: HTMLElement, canvas: HTMLCanvasElement) {
   const onLeave = () => {
     focus = null;
   };
-  const retheme = () => {
-    readTheme();
+  const recolor = () => {
+    readColors();
     schedule();
   };
   const resizer = new ResizeObserver(() => {
@@ -406,10 +396,10 @@ export function createFlowField(stage: HTMLElement, canvas: HTMLCanvasElement) {
     else cancelAnimationFrame(frame);
     if (!onScreen) frame = 0;
   });
-  const themer = new MutationObserver(retheme);
-  const themeAttributes = { attributes: true, attributeFilter: ['class', 'data-theme', 'data-brand'] };
+  const themer = new MutationObserver(recolor);
+  const themeAttributes = { attributes: true, attributeFilter: ['class', 'data-brand'] };
 
-  readTheme();
+  readColors();
   resize();
   resizer.observe(canvas);
   viewer.observe(stage);

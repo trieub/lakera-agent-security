@@ -1,5 +1,5 @@
 /* Luồng kiểm soát — mission-control control-plane visual. Loaded after poc-motion.css; uses the POC theme tokens
-   so it works in light/dark and with both bank skins. All motion is decorative and disabled under
+   so it works with every skin. All motion is decorative and disabled under
    prefers-reduced-motion. */
 
 html[data-theme] body.poc-mode {
@@ -486,15 +486,6 @@ html[data-theme] body.poc-mode {
     position: relative;
     overflow: hidden;
   }
-}
-html[data-theme='dark'] body.poc-mode .poc-flow .poc-donut {
-  box-shadow:
-    0 0 0 8px var(--gl-panel),
-    0 0 0 9px color-mix(in srgb, var(--brand-primary) 48%, var(--gl-line-strong)),
-    0 0 38px -2px color-mix(in srgb, var(--brand-primary) 48%, transparent),
-    0 26px 52px -20px rgba(4, 10, 25, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -18px 32px -18px color-mix(in srgb, var(--brand-primary) 44%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

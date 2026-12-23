@@ -1,5 +1,5 @@
 /* POC workbench shell: navigation, case list, overview, case view and the shared primitives (buttons, chips, tabs).
-   Single owner of these classes. Theme values come from poc-guardlab.css (dark) and poc-light.css (light); brand
+   Single owner of these classes. Colours come from poc-light.css; brand
    overrides live in poc-skin-red.css and poc-skin-green.css; the panels of TC-025 to TC-027 live in
    poc-measure.css; light, depth and motion in poc-motion.css. */
 

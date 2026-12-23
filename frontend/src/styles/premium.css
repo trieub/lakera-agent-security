@@ -258,18 +258,6 @@
   align-items: center;
   gap: 4px;
 }
-.site-tools-gap {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-}
-.site-tools-gap::after {
-  content: '';
-  width: 1px;
-  height: 18px;
-  background: color-mix(in srgb, var(--pr-ink) 14%, transparent);
-}
 .site[data-brand] .mainbar-actions .btn-orange {
   padding: 8px 20px;
   font-size: 13.5px;
@@ -2365,7 +2353,7 @@
     transform: translateY(26px) rotate(-14deg) scale(0.86);
   }
 }
-/* The new skin spreads from the button that chose it, like the light/dark switch in /poc and /console. */
+/* The new skin spreads from the button that chose it, like in /poc and /console. */
 .vt-brand::view-transition-old(root),
 .vt-chat::view-transition-old(root),
 .vt-chat::view-transition-new(root) {
@@ -2556,11 +2544,6 @@
 }
 @media (max-width: 385px) {
   .site[data-brand] .site-header .logo-word {
-    display: none;
-  }
-}
-@media (max-width: 340px) {
-  .site-tools-gap {
     display: none;
   }
 }

@@ -1,3 +1,12 @@
+/* Colours of the POC workbench. boot.js always sets data-theme="light"; the attribute only gives these rules their weight. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] body.poc-mode *,
+  html[data-theme] body.poc-mode *::before,
+  html[data-theme] body.poc-mode *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
 html[data-theme='light'] body.poc-mode {
   --poc-canvas: #f4f6f9;
   color: #122036;

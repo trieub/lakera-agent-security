@@ -16,7 +16,7 @@ These rules apply to the whole repository. ESLint and Prettier decide on style; 
 - Use design tokens, not fixed colours. The font is Inter (`--font-sans`), self-hosted in `frontend/public/fonts/inter`. Load no external fonts or scripts; the Content Security Policy blocks them.
 - Keep POC styles in the `poc*.css` files, which load only on `/poc`.
 - Write every text in Vietnamese and English. Use stable keys in translated lists so that switching language does not remount content.
-- Keep the shared preferences (`bank-demo-brand`, `guardlab-language`, `guardlab-theme`) independent. Writing one must not overwrite another.
+- Keep the shared preferences (`bank-demo-brand`, `guardlab-language`) independent. Writing one must not overwrite another.
 - Motion answers an action or shows work in progress. Allow at most one idle animation per page, and respect `prefers-reduced-motion`.
 - Animate `transform`, `opacity` or `clip-path`, never layout. Use `--ease-spring` for things that arrive and `--ease-out-quart` for the rest. `frontend/test/motion.test.mjs` checks this.
 

@@ -108,28 +108,15 @@
     width: 100%;
   }
 }
-
-html[data-theme='dark'] .app-boot {
-  background: #070a12;
-}
 /* POC boot fallback matches the workbench canvas and brand mark, so moving from /console keeps the same room. */
 html[data-theme='light'] body.poc-mode .app-boot {
   background: #f4f6f9;
 }
-html[data-theme='dark'] body.poc-mode .app-boot {
-  background: #0b1018;
-}
 html[data-theme='light'][data-brand='red'] body.poc-mode .app-boot {
   background: #fff8f6;
 }
-html[data-theme='dark'][data-brand='red'] body.poc-mode .app-boot {
-  background: #150d0f;
-}
 html[data-theme='light'][data-brand='green'] body.poc-mode .app-boot {
   background: #f4f9f4;
-}
-html[data-theme='dark'][data-brand='green'] body.poc-mode .app-boot {
-  background: #0a1410;
 }
 body.poc-mode .app-boot-mark {
   width: 36px;
@@ -139,12 +126,6 @@ body.poc-mode .app-boot-mark {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     0 8px 20px -8px #1b6fc4;
-}
-html[data-theme='dark'] body.poc-mode .app-boot-mark {
-  background: linear-gradient(150deg, #4d9be0, #1d6dbf 58%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 8px 20px -8px #1d6dbf;
 }
 html[data-brand='red'] body.poc-mode .app-boot-mark {
   background: linear-gradient(150deg, #f63c30, #d71920 58%);
@@ -233,7 +214,7 @@ html[data-brand='green'] body.poc-mode .app-boot-bar::after {
 }
 
 /* Between Chat, POC and Console the next page opens as a circle from the icon that was pressed, the same movement as the
-   light/dark switch. The old page stays until the new one is drawn: boot.js then adds .vt-go. */
+   skin switch. The old page stays until the new one is drawn: boot.js then adds .vt-go. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;

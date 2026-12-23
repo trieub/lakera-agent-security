@@ -68,7 +68,7 @@ RAG, Langfuse and Elasticsearch/Kibana are optional in Compose. Without RAG the 
 
 The frontend is one React application with two lazily loaded routes, `/` and `/poc`, each with its own style sheets. The Console is plain HTML, CSS and JavaScript served by the backend.
 
-The three surfaces are separate documents that share `frontend/public/boot.js`. It applies theme and skin before the first paint, clears the browser data after *Restore defaults*, and carries the transition from one surface to the next. The old page stays visible until the new one calls `window.__guardlabRevealPage()`, for at most 2.5 seconds.
+The three surfaces are separate documents that share `frontend/public/boot.js`. It applies the skin before the first paint, clears the browser data after *Restore defaults*, and carries the transition from one surface to the next. The old page stays visible until the new one calls `window.__guardlabRevealPage()`, for at most 2.5 seconds.
 
 ## 4. Main flows
 
@@ -129,7 +129,7 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 | Demo sign-in | Backend memory | 60 minutes without activity, or until a restart |
 | POC uploads, imported datasets | Backend memory | 30 minutes, 4 hours |
 | Recent calls and SIEM events in the status panel | Backend memory | Restored from Elasticsearch after a restart (last 24 hours) |
-| Skin, language, theme, POC settings, last connection test in the Console | Browser `localStorage` | Until cleared |
+| Skin, language, POC settings, last connection test in the Console | Browser `localStorage` | Until cleared |
 | Chat sign-in, conversation ID, guest ID, guard mode and Demo setting; POC results | Browser `sessionStorage` | Until the tab closes; POC results also end when the backend restarts |
 
 ## 6. Rules that apply everywhere

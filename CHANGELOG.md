@@ -53,6 +53,7 @@ These change what an existing installation does if nothing was saved in the Cons
 - **Console**
   - The configuration page is shorter and says what needs attention. The save bar names the unsaved changes and sends only those. The log has filters with counts.
 - **Interface**
+  - POC and the Console have one light theme, as Chat has. The light/dark button, the `T` shortcut and the command are gone, and a dark theme saved in the browser earlier is ignored.
   - The three skins have fictional names, logos and sample cards: Blue, Pink (the `red` skin) and Green.
   - Guard, links, display options and restore defaults have the same size and place in Chat, POC and the Console. Restore defaults has its own icon.
   - Inter is the default font, in one self-hosted variable file per character set.

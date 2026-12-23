@@ -61,14 +61,12 @@ The data can take a few seconds to arrive. Both systems start with `./scripts/bo
 | `J` / `K` | Next or previous case |
 | `R` | Run the selected case |
 | `/` | Search |
-| `T` | Light or dark |
 | `Esc` | Close the dialog or the case |
 
 | Storage key | Content | Used by |
 |---|---|---|
 | `bank-demo-brand` | Skin | Chat, POC, Console |
 | `guardlab-language` | Language | Chat, POC, Console |
-| `guardlab-theme` | Light or dark | POC, Console |
 | `bank-poc-dashboard-v6` | Model, mode per case, own prompts | POC |
 | `bank-poc-session-v3` | Results and notes, for this tab only | POC |
 

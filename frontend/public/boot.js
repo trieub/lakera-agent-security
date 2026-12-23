@@ -1,6 +1,6 @@
-/* Loaded by every surface, the Console included. Apply the shared theme/brand preferences before /poc and /console
+/* Loaded by every surface, the Console included. Apply the shared skin before /poc and /console
    paint, and carry the page transition between Chat, POC and Console: the next page opens as a circle from the icon that
-   was pressed, like the light/dark switch. CSP-safe external script; blocked storage or unsupported APIs degrade to a
+   was pressed, like the skin switch. CSP-safe external script; blocked storage or unsupported APIs degrade to a
    normal navigation. */
 /* global location, document, window, Element, URL, localStorage, sessionStorage, matchMedia, setTimeout */
 (function () {
@@ -18,7 +18,7 @@
   // "Restore defaults" leaves this flag and reloads. Storage is wiped here, before anything reads it, because the page
   // being left still saves its state on the way out. Other open tabs follow through the storage event.
   const RESET_KEY = 'guardlab-reset';
-  const KEEP = ['bank-demo-brand', 'guardlab-theme']; // the skin and light/dark on screen survive a reset
+  const KEEP = ['bank-demo-brand']; // the skin on screen survives a reset
   try {
     if (sessionStorage.getItem(RESET_KEY)) {
       for (const storage of [localStorage, sessionStorage]) {
@@ -36,13 +36,6 @@
     location.reload();
   });
 
-  function readTheme() {
-    try {
-      return localStorage.getItem('guardlab-theme') === 'light' ? 'light' : 'dark';
-    } catch {
-      return 'dark';
-    }
-  }
   function readBrand() {
     try {
       const value = localStorage.getItem('bank-demo-brand');
@@ -51,20 +44,14 @@
       return 'blue';
     }
   }
-  function palette(theme, brand) {
+  function palette(brand) {
     if (brand === 'red') {
-      return theme === 'dark'
-        ? 'radial-gradient(130% 38% at 0% 0%, rgba(255, 82, 72, 0.3), transparent 74%), radial-gradient(120% 30% at 100% 100%, rgba(255, 82, 72, 0.18), transparent 76%), #170e10'
-        : 'radial-gradient(130% 28% at 0% 0%, rgba(215, 25, 32, 0.1), transparent 72%), radial-gradient(120% 24% at 100% 100%, rgba(255, 107, 53, 0.11), transparent 74%), #fff3f0';
+      return 'radial-gradient(130% 28% at 0% 0%, rgba(215, 25, 32, 0.1), transparent 72%), radial-gradient(120% 24% at 100% 100%, rgba(255, 107, 53, 0.11), transparent 74%), #fff3f0';
     }
     if (brand === 'green') {
-      return theme === 'dark'
-        ? 'radial-gradient(130% 38% at 0% 0%, rgba(95, 208, 142, 0.26), transparent 74%), radial-gradient(120% 30% at 100% 100%, rgba(140, 198, 63, 0.16), transparent 76%), #0a1410'
-        : 'radial-gradient(130% 28% at 0% 0%, rgba(0, 107, 63, 0.12), transparent 72%), radial-gradient(120% 24% at 100% 100%, rgba(140, 198, 63, 0.14), transparent 74%), #f4f9f4';
+      return 'radial-gradient(130% 28% at 0% 0%, rgba(0, 107, 63, 0.12), transparent 72%), radial-gradient(120% 24% at 100% 100%, rgba(140, 198, 63, 0.14), transparent 74%), #f4f9f4';
     }
-    return theme === 'dark'
-      ? 'radial-gradient(130% 34% at 0% 0%, rgba(29, 109, 191, 0.48), transparent 74%), radial-gradient(120% 28% at 100% 100%, rgba(29, 109, 191, 0.24), transparent 76%), #081528'
-      : 'radial-gradient(130% 34% at 0% 0%, rgba(27, 111, 196, 0.48), transparent 74%), radial-gradient(120% 28% at 100% 100%, rgba(27, 111, 196, 0.24), transparent 76%), #0a2347';
+    return 'radial-gradient(130% 34% at 0% 0%, rgba(27, 111, 196, 0.48), transparent 74%), radial-gradient(120% 28% at 100% 100%, rgba(27, 111, 196, 0.24), transparent 76%), #0a2347';
   }
   function createVeil(background) {
     const veil = document.createElement('div');
@@ -91,19 +78,12 @@
     return veil;
   }
 
-  const theme = readTheme();
   const brand = readBrand();
   if (isPocRoute || isConsoleRoute) {
-    root.dataset.theme = theme;
+    root.dataset.theme = 'light';
     root.dataset.brand = brand;
-    root.style.colorScheme = theme;
-    const colors =
-      brand === 'red'
-        ? { dark: '#150d0f', light: '#fff8f6' }
-        : brand === 'green'
-          ? { dark: '#0a1410', light: '#f4f9f4' }
-          : { dark: '#0b1018', light: '#f4f6f9' };
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors[theme]);
+    const canvas = brand === 'red' ? '#fff8f6' : brand === 'green' ? '#f4f9f4' : '#f4f6f9';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvas);
   }
 
   /** Each surface is its own document. */
@@ -181,7 +161,7 @@
   if (origin) {
     root.classList.add('route-arriving');
     if (!nativeTransition) {
-      incomingVeil = createVeil(palette(theme, brand));
+      incomingVeil = createVeil(palette(brand));
       root.appendChild(incomingVeil);
       setTimeout(revealPage, REVEAL_LIMIT_MS);
     }
@@ -228,7 +208,7 @@
     if (nativeTransition) return;
 
     event.preventDefault();
-    const veil = createVeil(palette(readTheme(), readBrand()));
+    const veil = createVeil(palette(readBrand()));
     root.appendChild(veil);
     const radius = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)));
     let navigated = false;

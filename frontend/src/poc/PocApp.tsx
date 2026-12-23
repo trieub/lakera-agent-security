@@ -6,15 +6,13 @@ import { usePocCatalog } from '../hooks/usePocCatalog';
 import { GuardSwitch } from '../components/GuardSwitch';
 import { useIndicator } from '../hooks/useIndicator';
 import { usePointerGlow } from '../hooks/usePointerGlow';
-import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
 import { usePocModelStatus } from '../hooks/usePocModelStatus';
 import { usePocRunner } from '../hooks/usePocRunner';
 import { usePocStorage } from '../hooks/usePocStorage';
 import { PocBrandContext, PocTextContext, usePocText } from '../hooks/usePocText';
 import { downloadBlob } from '../lib/download';
-import { BRAND_OPTIONS, BRAND_STORAGE_KEY, readStoredBrand, type BrandId } from '../lib/brand';
-import { applyTheme } from '../lib/theme';
+import { BRAND_CANVAS_COLORS, BRAND_OPTIONS, BRAND_STORAGE_KEY, readStoredBrand, type BrandId } from '../lib/brand';
 import { fetchPocSession, setPocMode, setSystemPrompt, setThinkLevel, uploadPocDocument } from '../lib/pocApi';
 import {
   buildPocCsv,
@@ -59,7 +57,6 @@ import { PocOverview } from './PocOverview';
 import { EMPTY_FILTERS, PocSidebar } from './PocSidebar';
 import { PocSegmented } from './PocSegmented';
 import '../styles/poc.css';
-import '../styles/poc-guardlab.css';
 import '../styles/poc-light.css';
 import '../styles/poc-shell.css';
 import '../styles/guard-menu.css';
@@ -171,7 +168,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const { data, loading, error, reload, syncRuntime } = usePocCatalog(prefs.language);
   const t = POC_TEXT[prefs.language];
   const { toast, notify } = useToast();
-  const { theme, toggleTheme } = useTheme();
   const [modeSaving, setModeSaving] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const topbarRef = useRef<HTMLElement>(null);
@@ -371,16 +367,13 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     document.body.classList.toggle('poc-brand-red', brand === 'red');
     document.body.classList.toggle('poc-brand-green', brand === 'green');
     document.documentElement.dataset.brand = brand;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BRAND_CANVAS_COLORS[brand]);
     document.title = `${brandData.name} · Lakera Guardrail POC`;
     return () => {
       document.body.classList.remove('poc-mode', 'poc-brand-red', 'poc-brand-green');
       delete document.documentElement.dataset.brand;
     };
   }, [brand, brandData.name]);
-
-  useEffect(() => {
-    applyTheme(theme);
-  }, [brand, theme]);
 
   // Reveal the workbench to the page transition (boot.js) once the catalog has settled and the shell has painted.
   useEffect(() => {
@@ -614,11 +607,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         runSelected(selectedCase);
         return;
       }
-      if (event.key === 't' || event.key === 'T') {
-        event.preventDefault();
-        toggleTheme();
-        return;
-      }
       if (event.key === 'j' || event.key === 'J' || event.key === 'k' || event.key === 'K') {
         if (!cases.length) return;
         const current = cases.findIndex((testCase) => testCase.id === selectedId);
@@ -641,7 +629,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     selectedBusy,
     selectedCase,
     selectedId,
-    toggleTheme,
   ]);
 
   // The top bar gains its divider once content scrolls underneath.
@@ -754,14 +741,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     icon: 'download',
     keywords: 'csv export download',
     run: exportCsv,
-  });
-  paletteActions.push({
-    id: 'theme',
-    label: t.palette.toggleTheme(theme === 'dark' ? t.theme.light : t.theme.dark),
-    hint: 'T',
-    icon: theme === 'dark' ? 'sun' : 'moon',
-    keywords: 'theme dark light',
-    run: () => toggleTheme(),
   });
   if (selectedCase) {
     paletteActions.push({ id: 'overview', label: t.palette.overview, icon: 'activity', run: closeDetail });
@@ -969,15 +948,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                   </kbd>
                 </button>
                 {guardSwitch}
-                <button
-                  type="button"
-                  className="poc-icon-btn"
-                  onClick={(event) => toggleTheme(event)}
-                  aria-label={theme === 'dark' ? t.theme.toLight : t.theme.toDark}
-                  title={theme === 'dark' ? t.theme.toLight : t.theme.toDark}
-                >
-                  <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
-                </button>
                 <a className="poc-icon-btn" href="/" aria-label={t.nav.chat} title={t.nav.chat}>
                   <Icon name="chat" size={16} />
                 </a>

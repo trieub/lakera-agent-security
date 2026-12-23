@@ -4,15 +4,10 @@
 
   const $ = (id) => document.getElementById(id);
   const API_BASE = '/console/api';
-  const THEME_KEY = 'guardlab-theme';
   const LANGUAGE_KEY = 'guardlab-language';
   const BRAND_KEY = 'bank-demo-brand';
   const BRAND_LABELS = { blue: 'Blue', red: 'Pink', green: 'Green' };
-  const BRAND_COLORS = {
-    blue: { dark: '#0b1018', light: '#f4f6f9' },
-    red: { dark: '#150d0f', light: '#fff8f6' },
-    green: { dark: '#0a1410', light: '#f4f9f4' },
-  };
+  const BRAND_COLORS = { blue: '#f4f6f9', red: '#fff8f6', green: '#f4f9f4' };
   const CONNECTION_TEST_KEY = 'guardlab-console-test';
   const I18N = {
     vi: {
@@ -27,10 +22,6 @@
       'language.label': 'Ngôn ngữ',
       'language.group': 'Chọn ngôn ngữ',
       'settings.label': 'Tuỳ chọn hiển thị',
-      'theme.toLight': 'Chuyển sang giao diện sáng',
-      'theme.toDark': 'Chuyển sang giao diện tối',
-      'theme.light': 'Sáng',
-      'theme.dark': 'Tối',
       'initial.title': 'Đang kiểm tra cấu hình…',
       'actions.dirty': '{count} thay đổi chưa lưu',
       'actions.discard': 'Bỏ thay đổi',
@@ -146,7 +137,7 @@
       'events.emptyFiltered': 'Không có sự kiện khớp bộ lọc.',
       'reset.action': 'Xóa dữ liệu và khôi phục mặc định',
       'reset.confirm':
-        'Xóa toàn bộ và đưa hệ thống về trạng thái ban đầu?\n\n• Cấu hình Lakera và model đã lưu, gồm cả API key nhập tại đây\n• Nhật ký, lịch sử chat, phiên đăng nhập, tài liệu đã tải lên\n• Kết quả POC, bộ dữ liệu đã nhập, cài đặt POC và ngôn ngữ\n\nGiữ nguyên thương hiệu và giao diện sáng/tối đang chọn. Không thể hoàn tác.',
+        'Xóa toàn bộ và đưa hệ thống về trạng thái ban đầu?\n\n• Cấu hình Lakera và model đã lưu, gồm cả API key nhập tại đây\n• Nhật ký, lịch sử chat, phiên đăng nhập, tài liệu đã tải lên\n• Kết quả POC, bộ dữ liệu đã nhập, cài đặt POC và ngôn ngữ\n\nGiữ nguyên thương hiệu đang chọn. Không thể hoàn tác.',
       'reset.partial': 'Chưa xóa được: {parts}. Các phần còn lại đã sạch; hãy kiểm tra dịch vụ rồi thử lại.',
       'reset.part.settings': 'cài đặt',
       'reset.part.model': 'địa chỉ Ollama',
@@ -228,10 +219,6 @@
       'language.label': 'Language',
       'language.group': 'Choose interface language',
       'settings.label': 'Display options',
-      'theme.toLight': 'Switch to light theme',
-      'theme.toDark': 'Switch to dark theme',
-      'theme.light': 'Light',
-      'theme.dark': 'Dark',
       'initial.title': 'Checking configuration…',
       'actions.dirty': '{count} unsaved',
       'actions.discard': 'Discard changes',
@@ -347,7 +334,7 @@
       'events.emptyFiltered': 'No events match the current filter.',
       'reset.action': 'Delete data and restore defaults',
       'reset.confirm':
-        'Delete everything and return the system to its initial state?\n\n• Saved Lakera and model settings, including API keys entered here\n• Logs, chat history, sign-in sessions and uploaded documents\n• POC results, imported datasets, POC settings and language\n\nThe selected brand and light/dark theme are kept. This cannot be undone.',
+        'Delete everything and return the system to its initial state?\n\n• Saved Lakera and model settings, including API keys entered here\n• Logs, chat history, sign-in sessions and uploaded documents\n• POC results, imported datasets, POC settings and language\n\nThe selected brand is kept. This cannot be undone.',
       'reset.partial': 'Could not clear: {parts}. Everything else is clean; check the service and try again.',
       'reset.part.settings': 'settings',
       'reset.part.model': 'Ollama address',
@@ -588,36 +575,6 @@
     return true;
   }
 
-  // ---------- Shared dark/light theme (same preference key as the POC Workbench) ----------
-  function readTheme() {
-    try {
-      return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
-    } catch {
-      return 'dark';
-    }
-  }
-  function updateThemeColor() {
-    const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-    const colors = BRAND_COLORS[state.brand] || BRAND_COLORS.blue;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors[theme]);
-  }
-  function applyTheme(theme) {
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme;
-    updateThemeColor();
-    updateThemeButton();
-  }
-  function updateThemeButton() {
-    const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-    const btn = $('theme-toggle');
-    const text = $('theme-toggle-text');
-    if (btn) {
-      const label = t(theme === 'dark' ? 'theme.toLight' : 'theme.toDark');
-      btn.setAttribute('aria-label', label);
-      btn.setAttribute('title', label);
-    }
-    if (text) text.textContent = t(theme === 'dark' ? 'theme.light' : 'theme.dark');
-  }
   // Repaint the page as a circle growing from the pointer; keyboard activation starts at the top-right corner.
   function revealFrom(event, update) {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -636,21 +593,6 @@
     const transition = document.startViewTransition(update);
     transition.ready?.catch(() => {});
     transition.finished?.catch(() => {}).finally(() => root.classList.remove('vt-theme'));
-  }
-  function initTheme() {
-    applyTheme(readTheme());
-    $('theme-toggle')?.addEventListener('click', (event) => {
-      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-      try {
-        localStorage.setItem(THEME_KEY, next);
-      } catch {
-        /* storage blocked: keep theme for this page only */
-      }
-      revealFrom(event, () => applyTheme(next));
-    });
-    window.addEventListener('storage', (event) => {
-      if (event.key === THEME_KEY) applyTheme(readTheme());
-    });
   }
 
   // ---------- Shared brand skin (same preference key as Chat and the POC Workbench) ----------
@@ -678,7 +620,7 @@
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
     }
-    updateThemeColor();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BRAND_COLORS[brand]);
     window.requestAnimationFrame(positionSegmentedThumbs);
   }
   function initBrand() {
@@ -767,7 +709,6 @@
     }
     updateLanguageButton();
     updateViewCrumb();
-    updateThemeButton();
     updateExamples();
     updatePresetCustomOption();
     updateFormCopy();
@@ -2087,7 +2028,6 @@
 
   // ---------- Boot ----------
   initLanguage();
-  initTheme();
   initBrand();
   applyLanguage();
   initSpotlight();

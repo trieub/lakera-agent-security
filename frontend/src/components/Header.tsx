@@ -73,10 +73,9 @@ export function Header() {
               <a href="#" className="btn btn-orange">
                 {data.headerCta}
               </a>
-              {/* Same size and place as in the top bar of POC and the Console. The gap is where those have the theme button. */}
+              {/* Same size and place as in the top bar of POC and the Console. */}
               <div className="site-tools">
                 <GuardMenu />
-                <span className="site-tools-gap" aria-hidden="true" />
                 <a className="icon-btn" href="/poc" aria-label={tx.pocLink} title={tx.pocLink}>
                   <Icon name="flask" size={16} />
                 </a>

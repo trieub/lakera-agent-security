@@ -1,9 +1,9 @@
 // Guards the shared left navigation rail contract between the Guardrail Console (/console) and the POC
-// workbench (/poc): same width, rhythm, brand/theme tokens and red/green skins so switching surfaces is seamless.
+// workbench (/poc): same width, rhythm, brand tokens and red/green skins so switching surfaces is seamless.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const read = (relative) => readFileSync(new URL(relative, import.meta.url), 'utf8');
 const consoleCss = read('../../backend/console-ui/styles.css');
@@ -11,7 +11,6 @@ const consoleHtml = read('../../backend/console-ui/index.html');
 const pocShell = read('../src/styles/poc-shell.css');
 const pocMotion = read('../src/styles/poc-motion.css');
 const pocLight = read('../src/styles/poc-light.css');
-const pocDark = read('../src/styles/poc-guardlab.css');
 const pocSkinRed = read('../src/styles/poc-skin-red.css');
 const pocSkinGreen = read('../src/styles/poc-skin-green.css');
 const pocHtml = read('../index.html');
@@ -48,7 +47,7 @@ test('console and POC rails share the same width, padding and control sizes', ()
   assert.match(pocShell, /@media \(max-width: 960px\)/);
 });
 
-test('console and POC use identical blue, red and green nav tokens in both themes', () => {
+test('console and POC use identical blue, red and green nav tokens', () => {
   const blueLight = {
     'nav-bg': '#0a2347',
     'nav-ink': '#b9c7dc',
@@ -56,14 +55,6 @@ test('console and POC use identical blue, red and green nav tokens in both theme
     'nav-line': 'rgba(255, 255, 255, 0.12)',
     'nav-mark': '#1b6fc4',
     'nav-tip': '#14315c',
-  };
-  const blueDark = {
-    'nav-bg': '#081528',
-    'nav-ink': '#aebdd2',
-    'nav-faint': '#7d8fab',
-    'nav-line': 'rgba(255, 255, 255, 0.1)',
-    'nav-mark': '#1d6dbf',
-    'nav-tip': '#2b3c57',
   };
   const redLight = {
     'nav-bg': '#fff3f0',
@@ -74,14 +65,6 @@ test('console and POC use identical blue, red and green nav tokens in both theme
     'nav-mark': '#d71920',
     'nav-tip': '#2a1a1c',
   };
-  const redDark = {
-    'nav-bg': '#160d0f',
-    'nav-ink': '#f2dedd',
-    'nav-faint': '#a98f91',
-    'nav-line': 'rgba(255, 255, 255, 0.1)',
-    'nav-mark': '#e0241a',
-    'nav-tip': '#3a2427',
-  };
   const greenLight = {
     'nav-bg': '#043d27',
     'nav-ink': '#c7e2d2',
@@ -91,38 +74,17 @@ test('console and POC use identical blue, red and green nav tokens in both theme
     'nav-mark': '#0a8a52',
     'nav-tip': '#0b3b28',
   };
-  const greenDark = {
-    'nav-bg': '#052a1c',
-    'nav-ink': '#b7d4c3',
-    'nav-faint': '#7fa494',
-    'nav-line': 'rgba(255, 255, 255, 0.1)',
-    'nav-hover': 'rgba(255, 255, 255, 0.06)',
-    'nav-mark': '#1e9b62',
-    'nav-tip': '#17402d',
-  };
   for (const [name, value] of Object.entries(blueLight)) {
     expectToken(pocLight, name, value, 'POC blue light');
     expectToken(consoleCss, name, value, 'Console blue light');
-  }
-  for (const [name, value] of Object.entries(blueDark)) {
-    expectToken(pocDark, name, value, 'POC blue dark');
-    expectToken(consoleCss, name, value, 'Console blue dark');
   }
   for (const [name, value] of Object.entries(redLight)) {
     expectToken(pocLight, name, value, 'POC red light');
     expectToken(consoleCss, name, value, 'Console red light');
   }
-  for (const [name, value] of Object.entries(redDark)) {
-    expectToken(pocDark, name, value, 'POC red dark');
-    expectToken(consoleCss, name, value, 'Console red dark');
-  }
   for (const [name, value] of Object.entries(greenLight)) {
     expectToken(pocLight, name, value, 'POC green light');
     expectToken(consoleCss, name, value, 'Console green light');
-  }
-  for (const [name, value] of Object.entries(greenDark)) {
-    expectToken(pocDark, name, value, 'POC green dark');
-    expectToken(consoleCss, name, value, 'Console green dark');
   }
   for (const shared of [
     'rgba(215, 25, 32, 0.1)',
@@ -130,9 +92,6 @@ test('console and POC use identical blue, red and green nav tokens in both theme
     '#fff3f0',
     '#f2d9d5',
     'rgba(190, 26, 26, 0.35)',
-    'rgba(255, 82, 72, 0.3)',
-    'rgba(255, 82, 72, 0.18)',
-    '#170e10',
     '#f63c30',
     '#d71920 58%',
     'linear-gradient(135deg, #e0241a, #d71920 65%)',
@@ -144,9 +103,6 @@ test('console and POC use identical blue, red and green nav tokens in both theme
     'rgba(140, 198, 63, 0.16)',
     'rgba(0, 107, 63, 0.32)',
     '#043d27',
-    'rgba(126, 214, 160, 0.2)',
-    'rgba(140, 198, 63, 0.13)',
-    '#052a1c',
     'linear-gradient(150deg, #a6d95b, #0a8a52 60%)',
     'linear-gradient(135deg, #0a8a52, #006b3f 65%)',
     '0 10px 22px -10px rgba(0, 107, 63, 0.55)',
@@ -156,15 +112,31 @@ test('console and POC use identical blue, red and green nav tokens in both theme
   }
 });
 
-test('both surfaces apply the shared theme/brand before paint', () => {
+test('both surfaces apply the light theme and the shared skin before paint', () => {
   assert.match(consoleHtml, /src="\/boot\.js"/);
   assert.match(pocHtml, /src="\/boot\.js"/);
-  assert.match(boot, /if \(isPocRoute \|\| isConsoleRoute\) \{\s*root\.dataset\.theme/);
-  assert.match(boot, /guardlab-theme/);
+  assert.match(boot, /if \(isPocRoute \|\| isConsoleRoute\) \{\s*root\.dataset\.theme = 'light';/);
   assert.match(boot, /value === 'red' \|\| value === 'green'/);
-  assert.match(boot, /brand === 'green'/);
-  assert.match(boot, /#0a1410/);
-  assert.match(boot, /#f4f9f4/);
+  // The colour of the browser's bars is written in three places.
+  for (const colour of ['#f4f6f9', '#fff8f6', '#f4f9f4']) {
+    for (const source of [boot, read('../src/lib/brand.ts'), read('../../backend/console-ui/app.js')]) {
+      assert.ok(source.includes(`'${colour}'`), colour);
+    }
+  }
+});
+
+test('there is one light theme: no switch, no dark rules, and a dark choice saved earlier is ignored', () => {
+  const sources = [boot, consoleHtml, consoleCss, read('../../backend/console-ui/app.js'), pocApp, header];
+  for (const name of readdirSync(new URL('../src/styles/', import.meta.url)))
+    sources.push(read(`../src/styles/${name}`));
+  for (const source of sources) {
+    assert.doesNotMatch(
+      source,
+      /data-theme=['"]dark|prefers-color-scheme|color-scheme:\s*dark|toggleTheme|theme-toggle/
+    );
+    assert.doesNotMatch(source, /guardlab-theme/);
+  }
+  assert.match(consoleHtml, /<html lang="vi" data-theme="light"/);
 });
 
 test('every surface opts in to the page transition and opens as a circle, except with reduced motion', () => {
@@ -202,7 +174,7 @@ test('console content follows the POC shell layout: sticky topbar, 1360px page, 
   assert.match(consoleHtml, /id="view-crumb"/);
 });
 
-test('POC theme reveal mirrors console and route arrival waits for the composed shell', () => {
+test('POC skin reveal mirrors console and route arrival waits for the composed shell', () => {
   const reveal =
     /\.vt-theme::view-transition-new\(root\)\s*\{\s*animation:\s*theme-reveal 0\.55s cubic-bezier\(0\.65, 0, 0\.35, 1\)/;
   assert.match(consoleCss, reveal);
@@ -408,7 +380,7 @@ test('Chat and POC share one Guard control, the Console has the same one, and a 
   assert.match(guardSwitch, /onMode=\{\(next\) => void changeGuard\(\{ guardMode: next \}\)\}/);
   assert.match(read('../src/components/GuardMenu.tsx'), /<GuardSwitch\s/);
   assert.match(pocApp, /setGuardMode\(selectedCase\.id, next === pocGuardMode \? null : next\)/);
-  assert.match(pocApp, /\{guardSwitch\}\s*<button[^<]*className="poc-icon-btn"[^<]*toggleTheme/);
+  assert.match(pocApp, /\{guardSwitch\}\s*<a className="poc-icon-btn" href="\/"/);
   assert.match(consoleHtml, /id="guard-menu"[\s\S]*?data-mode-choice="enforce"[\s\S]*?data-mode-choice="monitor"/);
   assert.doesNotMatch(consoleHtml, /name="mode"/, 'one place for the mode');
 });
@@ -424,10 +396,7 @@ test('changing the mode of a POC case moves nothing', () => {
 });
 
 test('Guard ON/OFF of the chat sits first among the header icons, and the Assistant has no switch of its own', () => {
-  assert.match(
-    header,
-    /className="site-tools">\s*<GuardMenu \/>\s*<span className="site-tools-gap" aria-hidden="true" \/>\s*<a className="icon-btn" href="\/poc"/
-  );
+  assert.match(header, /className="site-tools">\s*<GuardMenu \/>\s*<a className="icon-btn" href="\/poc"/);
   const widget = read('../src/components/ChatWidget.tsx');
   assert.doesNotMatch(widget, /chat-guard-mode|value="enforce"|value="monitor"/);
   assert.equal((widget.match(/guardMode: guard\.requested,/g) || []).length, 2, 'messages and uploads send the choice');
@@ -448,7 +417,7 @@ test('restore defaults: the boot script wipes app storage only, and only when as
   };
   const run = (session) => {
     const local = storage({
-      'guardlab-theme': 'light',
+      'guardlab-theme': 'dark', // from a version that had a dark theme
       'bank-demo-brand': 'red',
       'guardlab-language': 'en',
       'bank-poc-dashboard-v6': '{}',
@@ -467,8 +436,8 @@ test('restore defaults: the boot script wipes app storage only, and only when as
   assert.equal(run(storage({})).local['guardlab-language'], 'en');
   const flagged = storage({ 'guardlab-reset': '1', 'bank-demo-session': 'x' });
   const reset = run(flagged);
-  // The skin and theme on screen are kept; everything else of the app goes.
-  assert.deepEqual({ ...reset.local }, { 'guardlab-theme': 'light', 'bank-demo-brand': 'red', other: 'keep' });
+  // The skin on screen is kept; everything else of the app goes.
+  assert.deepEqual({ ...reset.local }, { 'bank-demo-brand': 'red', other: 'keep' });
   assert.deepEqual(Object.keys(flagged), []);
   // Another tab: follows the announcement, ignores the key being cleaned up.
   reset.onStorage({ key: 'guardlab-reset', newValue: null });

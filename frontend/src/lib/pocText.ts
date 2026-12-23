@@ -62,13 +62,6 @@ const vi = {
     evidence: 'Bằng chứng vendor',
   },
 
-  theme: {
-    dark: 'Tối',
-    light: 'Sáng',
-    toLight: 'Chuyển sang giao diện sáng',
-    toDark: 'Chuyển sang giao diện tối',
-  },
-
   palette: {
     title: 'Lệnh nhanh',
     trigger: 'Tìm lệnh',
@@ -81,7 +74,6 @@ const vi = {
     stop: 'Dừng batch đang chạy',
     guardOn: 'Chuyển sang Guard ON',
     guardOff: 'Chuyển sang Guard OFF',
-    toggleTheme: (next: string) => `Đổi giao diện sang ${next}`,
     exportJson: 'Xuất kết quả JSON',
     exportCsv: 'Xuất kết quả CSV',
     overview: 'Về tổng quan',
@@ -791,13 +783,6 @@ const en: PocText = {
     evidence: 'Vendor evidence',
   },
 
-  theme: {
-    dark: 'Dark',
-    light: 'Light',
-    toLight: 'Switch to light theme',
-    toDark: 'Switch to dark theme',
-  },
-
   palette: {
     title: 'Quick commands',
     trigger: 'Commands',
@@ -810,7 +795,6 @@ const en: PocText = {
     stop: 'Stop running batch',
     guardOn: 'Switch to Guard ON',
     guardOff: 'Switch to Guard OFF',
-    toggleTheme: (next: string) => `Switch theme to ${next}`,
     exportJson: 'Export results as JSON',
     exportCsv: 'Export results as CSV',
     overview: 'Back to overview',

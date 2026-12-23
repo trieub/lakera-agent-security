@@ -35,7 +35,7 @@ const render = (open) =>
         actions: [
           action('run-all', 'Chạy tất cả', 'play'),
           action('export-csv', 'Xuất kết quả CSV', 'download'),
-          action('theme', 'Đổi giao diện', 'moon', 'T'),
+          action('language', 'Đổi ngôn ngữ', 'globe', 'L'),
         ],
         cases,
         results: {},
@@ -89,8 +89,8 @@ test('finds Vietnamese text typed without accents and marks the match', async ()
   await type('du lieu');
   expect(names()).toEqual(['Lộ dữ liệu cá nhân']);
   expect(host.querySelector('mark').textContent).toBe('dữ liệu');
-  await type('doi giao');
-  expect(names()).toEqual(['Đổi giao diện']);
+  await type('doi ngon');
+  expect(names()).toEqual(['Đổi ngôn ngữ']);
 });
 
 test('keeps each group in one piece and puts the better match first', async () => {
