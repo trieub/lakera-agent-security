@@ -481,8 +481,10 @@ export type PocModelStatus = 'checking' | 'online' | 'offline';
 
 type PocService = { enabled: boolean; online: boolean; ready: boolean };
 
-/** Live state of the MCP servers (through the AI Gateway), the RAG service and the two systems that receive traces. */
+/** Live state of the AI Gateway (LiteLLM), the MCP servers behind it, the RAG service and the two systems that receive traces. */
 export type PocConnections = {
+  /** LiteLLM; `ready` = it accepts the key of the backend. */
+  gateway: { online: boolean; ready: boolean };
   mcp: { online: boolean; tools: number; servers: { name: string; online: boolean; tools: number }[] };
   rag: PocService;
   /** `ready` = the keys are accepted. */

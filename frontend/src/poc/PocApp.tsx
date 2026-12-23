@@ -25,6 +25,7 @@ import {
   outputText,
   pocStats,
   resolveGuardMode,
+  shownResults,
   resolveManualPrompt,
   isMeasureCase,
   resolvePocModel,
@@ -151,16 +152,19 @@ function LoadingDetail() {
 function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange: (brand: BrandId) => void }) {
   const brandData = BRANDS[brand];
   const {
-    results,
+    results: storedResults,
     manual,
     prefs,
     guardModes,
+    guardedCases,
     promptOverrides,
     recheck,
     recordResult,
     updateManual,
     updatePrefs,
     setGuardMode,
+    setGuardedCase,
+    clearGuardedCases,
     setPromptOverride,
     clearResults,
     syncSessionEpoch,
@@ -227,12 +231,32 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const model = resolvePocModel(runtime, prefs.model);
   const llm = usePocModelStatus(runtime ? model : '');
   const learnLlm = llm.learn;
-  const guardModeFor = useCallback(
-    (caseId: string): PocGuardMode => resolveGuardMode(guardModes, pocGuardMode, caseId),
-    [guardModes, pocGuardMode]
+  // What the cases chose for themselves. While POC is on Guard OFF this also switches Guard on for that case.
+  const caseModes = mode === 'on' ? guardModes : guardedCases;
+  const modeOf = useCallback(
+    (caseId: string): PocMode => (mode === 'on' || guardedCases[caseId] ? 'on' : 'off'),
+    [mode, guardedCases]
   );
+  /** Mode of a case, or null when it runs without Guard. */
+  const guardModeFor = useCallback(
+    (caseId: string): PocGuardMode | null =>
+      modeOf(caseId) === 'on' ? resolveGuardMode(caseModes, pocGuardMode, caseId) : null,
+    [caseModes, modeOf, pocGuardMode]
+  );
+  /** Mode of a case only where it differs from POC. */
+  const ownModeFor = useCallback(
+    (caseId: string) => (mode === 'on' && caseModes[caseId] === pocGuardMode ? undefined : caseModes[caseId]),
+    [caseModes, mode, pocGuardMode]
+  );
+  const results = useMemo(() => shownResults(storedResults, mode, guardedCases), [storedResults, mode, guardedCases]);
   const effectiveGuardModes = useMemo(
-    () => Object.fromEntries(cases.filter((c) => c.runnable).map((c) => [c.id, guardModeFor(c.id)])),
+    () =>
+      Object.fromEntries(
+        cases.flatMap(({ id, runnable }) => {
+          const own = runnable && guardModeFor(id);
+          return own ? [[id, own]] : [];
+        })
+      ),
     [cases, guardModeFor]
   );
   const runOptionsFor = useCallback(
@@ -240,13 +264,13 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
       const uploaded = docUploads[testCase.id];
       const dataset = testCase.dataset ? datasetSelections[testCase.id] || testCase.dataset.defaultId : undefined;
       return {
-        guardMode: guardModes[testCase.id],
+        guardMode: caseModes[testCase.id],
         manualPrompt: testCase.dataset ? undefined : resolveManualPrompt(promptOverrides, testCase.id),
         ...(uploaded ? { uploadId: uploaded.id } : {}),
         ...(dataset ? { dataset, evaluation } : {}),
       };
     },
-    [datasetSelections, docUploads, evaluation, guardModes, promptOverrides]
+    [caseModes, datasetSelections, docUploads, evaluation, promptOverrides]
   );
   const uploadDocument = useCallback(
     async (testCase: PocCase, file: File) => {
@@ -300,7 +324,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         notify(t.toast.systemPromptChangedElsewhere(result.systemPrompt));
       }
       const applied = result.guard.mode;
-      if (!guardModes[result.caseId] && (applied === 'enforce' || applied === 'monitor') && applied !== pocGuardMode) {
+      if (!caseModes[result.caseId] && (applied === 'enforce' || applied === 'monitor') && applied !== pocGuardMode) {
         syncRuntime({ guardMode: applied });
         notify(t.toast.modeChangedElsewhere(guardName('on', applied)));
       }
@@ -309,10 +333,10 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         notify(t.toast.thinkChangedElsewhere(t.command.thinkLevels[result.thinkLevel]));
       }
     },
-    [guardModes, learnLlm, notify, pocGuardMode, recordResult, syncRuntime, systemPrompt, thinkLevel, t]
+    [caseModes, learnLlm, notify, pocGuardMode, recordResult, syncRuntime, systemPrompt, thinkLevel, t]
   );
   const { busyIds, progress, streams, running, runCase, runBatch, stopBatch } = usePocRunner({
-    mode,
+    modeOf,
     model,
     runOptionsFor,
     onResult: handleResult,
@@ -323,7 +347,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const stats = useMemo(() => pocStats(cases, results, manual, mode), [cases, results, manual, mode]);
   const selectedCase = cases.find((c) => c.id === selectedId);
   const datasetCase = cases.find((c) => c.probeType === 'dataset');
-  const selectedGuardMode = selectedCase ? guardModeFor(selectedCase.id) : pocGuardMode;
   const selectedPromptOverride = selectedCase
     ? resolvePromptOverride(promptOverrides, selectedCase.id)
     : EMPTY_PROMPT_OVERRIDE;
@@ -525,6 +548,8 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
           ? cases.filter((c) => c.runnable && guardModes[c.id] && guardModes[c.id] !== saved.guardMode).length
           : 0;
       notify(t.toast.modeChanged(guardName(saved.mode, saved.guardMode), follows) + (own ? t.toast.ownModes(own) : ''));
+      // Switching Guard for all of POC ends the choices that cases made while it was off.
+      if ('mode' in patch) clearGuardedCases();
       return saved.mode === 'on';
     } catch (err) {
       notify(t.toast.modeFailed(errorMessage(err)));
@@ -532,6 +557,16 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     } finally {
       setModeSaving(false);
     }
+  };
+
+  const changeCaseGuard = (caseId: string, next: PocGuardMode) => {
+    if (mode === 'on') {
+      setGuardMode(caseId, next === pocGuardMode ? null : next);
+      return;
+    }
+    const on = guardedCases[caseId] !== next;
+    setGuardedCase(caseId, on ? next : null);
+    notify(`${caseId}: ${guardName(on ? 'on' : 'off', next)}`);
   };
 
   const changeSystemPrompt = useCallback(
@@ -921,8 +956,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
             results={results}
             manual={manual}
             mode={mode}
-            guardModeFor={guardModeFor}
-            pocGuardMode={pocGuardMode}
+            ownModeFor={ownModeFor}
             busyIds={busyIds}
             filters={filters}
             onFiltersChange={setFilters}
@@ -1002,8 +1036,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                 stats={stats}
                 mode={mode}
                 runtime={runtime}
-                model={model}
-                llmStatus={llm.status}
                 cases={cases}
                 categories={meta?.categories ?? NO_CATEGORIES}
                 results={results}
@@ -1151,16 +1183,15 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         // Not `|| manualInvalid`: an empty manual prompt must keep the box editable. Only Run waits
                         // for text (its own `disabled` checks manualInvalid).
                         runDisabled={runDisabled}
-                        guardMode={selectedGuardMode}
-                        ownGuardMode={selectedGuardMode !== pocGuardMode}
-                        guardOn={mode === 'on'}
+                        guardMode={guardModeFor(selectedCase.id)}
+                        ownGuardMode={Boolean(ownModeFor(selectedCase.id))}
                         promptOverride={selectedPromptOverride}
                         docUpload={selectedDocUpload}
                         docUploadBusy={selectedDocUploading}
                         runtimeControls={runtimeBar}
                         onUploadDocument={uploadDocument}
                         onClearDocument={clearDocument}
-                        onGuardModeChange={(next) => setGuardMode(selectedCase.id, next === pocGuardMode ? null : next)}
+                        onGuardModeChange={(next) => changeCaseGuard(selectedCase.id, next)}
                         onPromptModeChange={(manualMode) => {
                           const previous = promptOverrides[selectedCase.id];
                           setPromptOverride(selectedCase.id, {
@@ -1209,7 +1240,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         testCase={selectedCase}
                         result={selectedResult}
                         stream={streams[selectedCase.id]}
-                        mode={mode}
+                        mode={modeOf(selectedCase.id)}
                         systemPrompt={systemPrompt}
                         busy={selectedBusy}
                       />

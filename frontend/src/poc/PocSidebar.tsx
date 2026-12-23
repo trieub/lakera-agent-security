@@ -26,8 +26,8 @@ type Props = {
   results: PocResultMap;
   manual: PocManualMap;
   mode: PocMode;
-  guardModeFor: (caseId: string) => PocGuardMode;
-  pocGuardMode: PocGuardMode;
+  /** Mode of a case only where it differs from POC. */
+  ownModeFor: (caseId: string) => PocGuardMode | undefined;
   busyIds: ReadonlySet<string>;
   filters: PocFilters;
   onFiltersChange: Dispatch<SetStateAction<PocFilters>>;
@@ -115,8 +115,7 @@ export const PocSidebar = memo(function PocSidebar({
   results,
   manual,
   mode,
-  guardModeFor,
-  pocGuardMode,
+  ownModeFor,
   busyIds,
   filters,
   onFiltersChange,
@@ -337,7 +336,6 @@ export const PocSidebar = memo(function PocSidebar({
                 const result = results[testCase.id]?.[mode];
                 const { tone, label } = caseStatus(testCase, result, manual[testCase.id], t);
                 const recorded = testCase.evidence ? manual[testCase.id]?.status : result;
-                const ownMode = mode === 'on' && testCase.runnable ? guardModeFor(testCase.id) : pocGuardMode;
                 return (
                   <CaseRow
                     key={testCase.id}
@@ -346,7 +344,7 @@ export const PocSidebar = memo(function PocSidebar({
                     busy={busyIds.has(testCase.id)}
                     tone={tone}
                     status={recorded ? label : ''}
-                    guardMode={ownMode === pocGuardMode ? undefined : ownMode}
+                    guardMode={testCase.runnable ? ownModeFor(testCase.id) : undefined}
                     onSelect={onSelect}
                   />
                 );

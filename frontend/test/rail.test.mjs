@@ -384,7 +384,7 @@ test('Chat and POC share one Guard control, the Console has the same one, and a 
   assert.match(guardSwitch, /onToggle=\{\(\) => changeGuard\(\{ mode: mode === 'on' \? 'off' : 'on' \}\)\}/);
   assert.match(guardSwitch, /onMode=\{\(next\) => void changeGuard\(\{ guardMode: next \}\)\}/);
   assert.match(read('../src/components/GuardMenu.tsx'), /<GuardSwitch\s/);
-  assert.match(pocApp, /setGuardMode\(selectedCase\.id, next === pocGuardMode \? null : next\)/);
+  assert.match(pocApp, /setGuardMode\(caseId, next === pocGuardMode \? null : next\)/);
   assert.match(pocApp, /\{lakeraMenu\}\s*\{guardSwitch\}\s*<a className="poc-icon-btn" href="\/"/);
   assert.match(consoleHtml, /id="guard-menu"[\s\S]*?data-mode-choice="enforce"[\s\S]*?data-mode-choice="monitor"/);
   assert.doesNotMatch(consoleHtml, /name="mode"/, 'one place for the mode');
@@ -393,9 +393,10 @@ test('Chat and POC share one Guard control, the Console has the same one, and a 
 test('changing the mode of a POC case moves nothing', () => {
   const detail = read('../src/poc/PocDetail.tsx');
   const block = detail.match(/className=\{`poc-guard-mode[\s\S]*?<\/PocSegmented>/)[0];
-  // Texts of different length belong in the tooltip, and Guard OFF disables the choice instead of removing it.
+  // Texts of different length belong in the tooltip, and with POC on Guard OFF the choice stays: it switches Guard on
+  // for this case.
   assert.doesNotMatch(block, />\s*\{[^}]*t\.guardMode\.(own|follows)/);
-  assert.match(block, /disabled=\{[^}]*!props\.guardOn\}/);
+  assert.match(block, /disabled=\{props\.busy \|\| props\.runDisabled\}/);
   assert.match(detail, /\{testCase\.runnable \? \(/);
   assert.match(pocShell, /\.poc-row-sub\s*\{[^}]*height:\s*18px/);
 });

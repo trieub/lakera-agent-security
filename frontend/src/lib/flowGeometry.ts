@@ -1,21 +1,20 @@
 /** Pure geometry of the control-flow stage, shared by the SVG connectors and the canvas particle field so light
  * always travels exactly on the lines. No runtime imports: unit-tested through Node type stripping. */
 
-export const CANVAS_H = 252;
-export const SOURCE_H = 56;
-export const OUTCOME_H = 46;
-/** Streams stop here, just outside the dot rings around the gauge. */
+export const CANVAS_H = 272;
+/** Distance from one row to the next. Both columns fill the stage exactly: 4 x 70 = 5 x 56 = the height plus one gap. */
+export const SOURCE_H = 70;
+export const OUTCOME_H = 56;
+export const ROW_GAP = 8;
+/** Lines meet the gauge here, just outside its dot rings, spread over this height. */
 const RIM = 124;
-const EDGE = 7;
+const SPREAD = 92;
 
 export type Point = { x: number; y: number };
 export type Curve = [Point, Point, Point, Point];
 export type FlowLayout = {
   mid: number;
   cx: number;
-  inX: number;
-  outX: number;
-  hubX: number;
   sources: Curve[];
   outcomes: Curve[];
 };
@@ -23,26 +22,25 @@ export type FlowLayout = {
 export function flowLayout(width: number, sourceCount: number, outcomeCount: number): FlowLayout {
   const mid = CANVAS_H / 2;
   const cx = width / 2;
-  const rim = Math.min(RIM, cx * 0.62);
-  const inX = cx - rim;
-  const outX = cx + rim;
-  const hubX = outX + (width - outX) * 0.3;
+  const rim = Math.min(RIM, cx * 0.7);
   const rowY = (index: number, count: number, height: number) => mid + (index - (count - 1) / 2) * height;
-  const curve = (from: Point, to: Point, bend: number): Curve => {
-    const x = from.x + (to.x - from.x) * bend;
+  /** Where line `index` meets the rim: `side` is -1 on the left of the gauge and 1 on the right. */
+  const onRim = (index: number, count: number, side: number): Point => {
+    const rise = (count > 1 ? index / (count - 1) - 0.5 : 0) * Math.min(SPREAD, rim);
+    return { x: cx + side * Math.sqrt(rim * rim - rise * rise), y: mid + rise };
+  };
+  const curve = (from: Point, to: Point): Curve => {
+    const x = (from.x + to.x) / 2;
     return [from, { x, y: from.y }, { x, y: to.y }, to];
   };
   return {
     mid,
     cx,
-    inX,
-    outX,
-    hubX,
     sources: Array.from({ length: sourceCount }, (_, index) =>
-      curve({ x: EDGE, y: rowY(index, sourceCount, SOURCE_H) }, { x: inX, y: mid }, 0.56)
+      curve({ x: 0, y: rowY(index, sourceCount, SOURCE_H) }, onRim(index, sourceCount, -1))
     ),
     outcomes: Array.from({ length: outcomeCount }, (_, index) =>
-      curve({ x: hubX, y: mid }, { x: width - EDGE, y: rowY(index, outcomeCount, OUTCOME_H) }, 0.46)
+      curve(onRim(index, outcomeCount, 1), { x: width, y: rowY(index, outcomeCount, OUTCOME_H) })
     ),
   };
 }

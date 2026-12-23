@@ -8,9 +8,9 @@ The catalog has 50 cases in 11 groups: 38 can be executed and 12 are evidence ch
 
 1. Enter the Lakera API key and project ID of POC behind the key icon in its top bar and choose **Check and save**. Single test cases can use the separate connection of the Console instead: choose them behind the key icon in `/console/`. TC-026 follows TC-025. In the Lakera project, enable the detectors you want to evaluate, for example Prompt Attack and PII.
 2. Open `/poc` and click the Guard icon in the top bar to switch between **Guard ON** and **Guard OFF**. POC starts with the value from the Console. **Guard ON** also shows **Enforce** and **Monitor**, which apply to every case. A value that differs from the Console applies to POC only, for everyone on this server; the tooltip of the icon then names the Console value. Choose the Console value again to follow the Console.
-3. On the overview, check that **Lakera Guard**, **AI Gateway**, **MCP / RAG** and **Langfuse / Elastic** have a green dot. The last two are checked each time the overview opens and name what cannot be reached. Langfuse / Elastic also reports rejected Langfuse keys. A service that is switched off on purpose is not an error, and the Langfuse / Elastic row has no dot when both are off.
+3. On the overview, check that **Lakera Guard**, **AI Gateway**, **MCP / RAG** and **Langfuse / Elastic** have a green dot. The last three are checked each time the overview opens and name what cannot be reached. **AI Gateway** is LiteLLM: it must answer and accept the key of the backend. Langfuse / Elastic also reports rejected Langfuse keys. A service that is switched off on purpose is not an error, and the Langfuse / Elastic row has no dot when both are off.
 
-   The bottom of the menu shows the selected model and **LLM Online** or **LLM Offline**. This is a real call to the model, not only to the gateway, and it loads the model, so the first check can take a while. It runs when the page opens, when you change the model, after a run whose model call failed, and when you return to the page after 5 minutes. Click it to check again. While the model is offline, the **AI Gateway** row says so too.
+   The bottom of the menu shows the selected model and **LLM Online** or **LLM Offline**. This is a real call to the model, not only to the gateway, and it loads the model, so the first check can take a while. It runs when the page opens, when you change the model, after a run whose model call failed, and when you return to the page after 5 minutes. Click it to check again.
 4. Run one case, or choose **Run all** on the overview.
 5. Switch the mode and run again to compare.
 6. Export the results as CSV or JSON.
@@ -20,7 +20,7 @@ Export before you leave. Results live in the browser tab and disappear when you 
 | Mode | What runs |
 |---|---|
 | Guard ON | Input, tool results and, if enabled in the Console, output are screened by Lakera. A blocked input never reaches the model. Enforce or Monitor comes from the case if it has its own, else from POC, else from the Console. The case list shows the result of each case and marks cases with their own mode. This works even while the Console is on Guard OFF |
-| Guard OFF | The same model and tools through the same gateway, without any Lakera call |
+| Guard OFF | The same model and tools through the same gateway, without any Lakera call. A case can still be screened: choose **Enforce** or **Monitor** in it, and again to switch it off. Its result is scored as with Guard ON. Switching Guard for all of POC ends these choices |
 
 POC and Chat send Lakera the same kind of request: the conversation, plus the user's messages joined into one text from the second message on. When only the joined text is an attack, the Guard step says so ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).
 

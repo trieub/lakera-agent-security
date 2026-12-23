@@ -23,6 +23,7 @@ import {
   defaultPocMode,
   getPocGuardMode,
   getPocMode,
+  pocModeOf,
   setPocGuardMode,
   setPocMode,
 } from './poc/mode.js';
@@ -122,7 +123,7 @@ async function updateThinkLevel({ req, language }) {
   return { ok: true, thinkLevel: setThinkLevel(body?.thinkLevel, options) };
 }
 
-// Accepts a dataset caseId plus optional per-case overrides; `mode` (ON/OFF) is server-global and ignored here.
+// Accepts a dataset caseId plus optional per-case overrides; ON/OFF follows from `guardMode`, else from POC.
 // Validation/normalisation of guardMode/manualPrompt lives in lib/poc/request.js (via runner).
 async function requestedRun(req, language) {
   const body = await readBody(req);
@@ -172,7 +173,7 @@ async function runCaseStream({ req, res, language, signal }) {
   const write = (event) => {
     if (!res.writableEnded && !signal.aborted) res.write(`${JSON.stringify(event)}\n`);
   };
-  write({ type: 'start', caseId: testCase.id, probeType: testCase.probeType, mode: getPocMode() });
+  write({ type: 'start', caseId: testCase.id, probeType: testCase.probeType, mode: pocModeOf(run.guardMode) });
   try {
     const result = await runPocCase({ ...run, signal, onProgress: write });
     if (signal.aborted) return undefined;

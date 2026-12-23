@@ -36,6 +36,10 @@ There were three unrelated settings. The Console had a switch that took effect o
 - **A third option "follow the Console":** clearer to describe, but it adds a control where choosing the default value says the same.
 - **Ask before switching off:** POC does not ask either, and the switch is just as quick to undo.
 
+## Addendum: one case with Guard while POC is off (2026-12-24)
+
+Point 5 let a case choose only between Enforce and Monitor, so with POC on Guard OFF the choice did nothing. Now choosing a mode in a case switches Guard on for that case, in the browser that chose it, and choosing it again switches it off. A run that sends `guardMode` is therefore always screened. The choice is kept apart from the mode a case has while POC is on Guard ON, and it ends when Guard is switched for all of POC, so Guard OFF means off for every case until one is switched on.
+
 ## Addendum: documents flagged in Monitor (2026-12-23)
 
 Point 9 covered only documents that Lakera never judged. Monitor also stores documents that Lakera **flagged**, and these counted as judged: after a change to Enforce, their content reached the model without a check, and uploading the file again returned the stored copy. Now a flagged document counts as checked only while the turn or upload runs in Monitor. In Enforce it is screened when it is read, and a new upload of it is refused.

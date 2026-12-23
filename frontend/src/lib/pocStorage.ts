@@ -22,6 +22,8 @@ export type PocSettings = {
   prefs: PocPrefs;
   /** Per-case Guard ON mode override; missing entries follow the live `/console` mode. */
   guardModes: Record<string, PocGuardMode>;
+  /** Cases that switched Guard on for themselves while POC is on Guard OFF. */
+  guardedCases: Record<string, PocGuardMode>;
   /** Per-case payload source: built-in data (default) or a saved manual prompt draft. */
   promptOverrides: Record<string, PocPromptOverride>;
 };
@@ -125,6 +127,7 @@ export function parseSettings(current: string | null, legacy: string | null): Po
       language: prefs.language === 'en' ? 'en' : 'vi',
     },
     guardModes: parseGuardModes(raw.guardModes),
+    guardedCases: parseGuardModes(raw.guardedCases),
     promptOverrides: parsePromptOverrides(raw.promptOverrides),
   };
 }
@@ -133,6 +136,7 @@ export function serializeSettings(settings: PocSettings): string {
   return JSON.stringify({
     prefs: settings.prefs,
     guardModes: settings.guardModes,
+    guardedCases: settings.guardedCases,
     promptOverrides: settings.promptOverrides,
   });
 }

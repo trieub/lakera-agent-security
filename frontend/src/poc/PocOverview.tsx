@@ -1,15 +1,16 @@
-import { type CSSProperties, type ReactNode, useId } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
 import { Icon } from '../components/Icon';
 import { useCountUp } from '../hooks/useCountUp';
 import { usePocConnections } from '../hooks/usePocConnections';
 import { usePocText } from '../hooks/usePocText';
-import { CANVAS_H, OUTCOME_H, SOURCE_H } from '../lib/flowGeometry';
+import { CANVAS_H, OUTCOME_H, ROW_GAP, SOURCE_H } from '../lib/flowGeometry';
 import {
   caseStatus,
   connectionStatus,
+  gatewayStatus,
   guardModeLabel,
+  isBypass,
   pocInsights,
-  shortModel,
   traceStatus,
   verdictLabel,
   type pocStats,
@@ -21,125 +22,67 @@ import type {
   PocManualMap,
   PocMeta,
   PocMode,
-  PocModelStatus,
   PocProgress,
   PocResult,
   PocResultMap,
   PocRuntime,
 } from '../types/poc';
 import { ControlFlow, type Outcome, type Source, type Tone } from './ControlFlow';
-import { PocDonut } from './PocDonut';
+import { PocDial, type DialNotch } from './PocDial';
 import { PocStats } from './PocStats';
 
 type Stats = ReturnType<typeof pocStats>;
 
 const RECENT_LIMIT = 8;
+/** Time a verdict comet needs from the gauge to its row (lib/flowField.ts). */
+const COMET_MS = 1100;
 
-// Thin, broken ring system around the verdict gauge: back half behind the disc, front half over it. Still on purpose,
-// the canvas stream is the only thing that moves here.
-const PLANET_RINGS = [
-  {
-    radius: 158,
-    width: 0.65,
-    tone: 'bright',
-    back: 0.48,
-    front: 0.9,
-    dash: '8.2 6.1 9 3.6 9.2 4.1 8.1 5.1 9.7 9.6 8.6 6.5 5.2 7',
-    offset: 0,
-  },
-  {
-    radius: 153,
-    width: 0.4,
-    tone: 'soft',
-    back: 0.32,
-    front: 0.5,
-    dash: '7.8 5.2 7.7 7 5.9 6.5 4 6.3 5.7 7.4 4.8 4.4 8.1 7.9 3 8.3',
-    offset: 8,
-  },
-  {
-    radius: 147,
-    width: 0.7,
-    tone: 'mid',
-    back: 0.42,
-    front: 0.72,
-    dash: '4.9 7.3 7.6 7.5 7.8 7.1 8 3.9 9.4 6.6 6.8 6.7 10.4 6',
-    offset: 24,
-  },
-  {
-    radius: 141,
-    width: 0.35,
-    tone: 'soft',
-    back: 0.28,
-    front: 0.46,
-    dash: '7.2 5.4 4.8 8.4 7.8 5.1 4.5 8.1 6.4 8.5 4.7 7.3 6.3 7.4 3.3 4.8',
-    offset: 13,
-  },
-  {
-    radius: 134,
-    width: 0.75,
-    tone: 'bright',
-    back: 0.36,
-    front: 0.78,
-    dash: '7 8.1 10.5 10 10.6 4.7 7.6 6 6.7 10.1 10.6 8.1',
-    offset: 40,
-  },
-  {
-    radius: 126,
-    width: 0.45,
-    tone: 'mid',
-    back: 0.3,
-    front: 0.52,
-    dash: '9.4 8.3 6.9 6.9 10.4 8.5 3.9 9.1 5.6 5.9 8.4 3.9 7.5 5.3',
-    offset: 5,
-  },
-  {
-    radius: 118,
-    width: 0.35,
-    tone: 'soft',
-    back: 0.24,
-    front: 0.4,
-    dash: '4.5 11.7 7.9 7.8 7.7 8.3 6.3 7.1 3.6 4.8 7.5 5.9 3.3 5.4 3.4 4.8',
-    offset: 30,
-  },
-] as const;
-
-function PlanetRings({ layer, clipId }: { layer: 'back' | 'front'; clipId: string }) {
-  const front = layer === 'front';
-  return (
-    <svg className={`poc-planet-rings is-${layer}`} viewBox="0 0 340 190" aria-hidden="true" focusable="false">
-      <defs>
-        <clipPath id={clipId}>
-          {front ? <rect x="0" y="94.5" width="340" height="95.5" /> : <rect x="0" y="0" width="340" height="95.5" />}
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${clipId})`}>
-        <g transform="translate(170 95) rotate(-14) scale(1 0.27)">
-          <g>
-            {PLANET_RINGS.map((band) => (
-              <circle
-                key={band.radius}
-                className={`poc-planet-band is-${band.tone}`}
-                r={band.radius}
-                pathLength="100"
-                strokeWidth={band.width}
-                strokeDasharray={band.dash}
-                strokeDashoffset={band.offset}
-                opacity={front ? band.front : band.back}
-              />
-            ))}
-          </g>
-        </g>
-      </g>
-    </svg>
-  );
+function Count({ value }: { value: number }) {
+  return <>{Math.round(useCountUp(value))}</>;
 }
 
-function Count({ value, suffix = '' }: { value: number; suffix?: string }) {
+/** One verdict and its share of all runnable cases. During a run the row lights up when a result reaches it. */
+function OutcomeRow({
+  outcome,
+  total,
+  live,
+  index,
+}: {
+  outcome: Outcome;
+  total: number;
+  live: boolean;
+  index: number;
+}) {
+  const row = useRef<HTMLLIElement>(null);
+  const before = useRef(outcome.value);
+  useEffect(() => {
+    const landed = live && outcome.tone !== 'idle' && outcome.value > before.current;
+    before.current = outcome.value;
+    if (!landed || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    row.current?.animate?.(
+      [
+        { boxShadow: '0 0 0 0 color-mix(in srgb, var(--tone) 55%, transparent)' },
+        { boxShadow: '0 0 0 9px color-mix(in srgb, var(--tone) 0%, transparent)' },
+      ],
+      { duration: 800, delay: COMET_MS, easing: 'ease-out' }
+    );
+  }, [outcome.tone, outcome.value, live]);
   return (
-    <>
-      {Math.round(useCountUp(value))}
-      {suffix}
-    </>
+    <li
+      ref={row}
+      data-flow={outcome.tone}
+      className={`poc-outcome-row is-${outcome.tone} ${outcome.value ? '' : 'is-zero'}`}
+      style={{ '--i': index, '--share': outcome.value / Math.max(total, 1) } as CSSProperties}
+    >
+      <i className={`poc-dot is-${outcome.tone}`} />
+      <span>
+        {outcome.label}
+        {outcome.note ? <small> {outcome.note}</small> : null}
+      </span>
+      <strong>
+        <Count value={outcome.value} />
+      </strong>
+    </li>
   );
 }
 
@@ -158,8 +101,6 @@ type Props = {
   stats: Stats;
   mode: PocMode;
   runtime?: PocRuntime;
-  model: string;
-  llmStatus: PocModelStatus;
   cases: PocCase[];
   categories: PocCategory[];
   results: PocResultMap;
@@ -182,8 +123,6 @@ export function PocOverview({
   stats,
   mode,
   runtime,
-  model,
-  llmStatus,
   cases,
   categories,
   results,
@@ -202,8 +141,8 @@ export function PocOverview({
 }: Props) {
   const t = usePocText();
   const connections = usePocConnections();
-  const ringId = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const runnable = cases.filter((testCase) => testCase.runnable).length;
+  const runnableCases = cases.filter((testCase) => testCase.runnable);
+  const runnable = runnableCases.length;
   const insights = pocInsights(cases, results, mode);
   const state = posture(stats, runnable, mode, t.posture);
   const guard = runtime?.guard;
@@ -220,13 +159,7 @@ export function PocOverview({
       sub: guard?.active ? `${guardModeLabel(guard.mode)}, fail-${guard.failMode}` : t.guardOff,
       state: guard?.active ? 'ok' : 'warn',
     },
-    {
-      id: 'gateway',
-      icon: 'gateway',
-      name: 'AI Gateway',
-      sub: runtime?.gatewayOnline && llmStatus === 'offline' ? t.nav.llm.offline : shortModel(model),
-      state: runtime?.gatewayOnline && llmStatus !== 'offline' ? 'ok' : 'warn',
-    },
+    { id: 'gateway', icon: 'gateway', name: 'AI Gateway', ...gatewayStatus(connections, t) },
     { id: 'assistant', icon: 'database', name: 'MCP / RAG', ...connectionStatus(connections, t) },
     { id: 'traces', icon: 'activity', name: 'Langfuse / Elastic', ...traceStatus(connections, t) },
   ];
@@ -236,13 +169,13 @@ export function PocOverview({
     {
       tone: 'fail',
       label: t.overview.failed,
-      value: stats.fail + stats.error,
+      value: stats.fail + stats.error + (mode === 'off' ? stats.missed : 0),
       note: stats.error ? t.overview.errors(stats.error) : undefined,
     },
     {
       tone: 'bypassed',
       label: mode === 'on' ? t.verdict.bypassed : t.baselineVerdict,
-      value: stats.bypassed,
+      value: mode === 'off' ? stats.bypassed - stats.missed : stats.bypassed,
     },
     { tone: 'idle', label: t.overview.notRun, value: Math.max(0, runnable - stats.run) },
   ];
@@ -254,15 +187,17 @@ export function PocOverview({
     }))
     .filter((group) => group.items.length);
   const flowActive = running || busyIds.size > 0;
-  const maxOutcome = Math.max(...outcomes.map((outcome) => outcome.value), 1);
+  const notches: DialNotch[] = runnableCases.map(({ id }) => {
+    const result = results[id]?.[mode];
+    // With POC on Guard OFF the purple row is the baseline, so an attack that a guarded case missed counts as failed.
+    const failed = result?.verdict === 'error' || (mode === 'off' && result && isBypass(result));
+    return { id, tone: failed ? 'fail' : (result?.verdict ?? 'idle'), busy: busyIds.has(id) };
+  });
 
   return (
     <div className="poc-overview">
       <header className="poc-page-head">
-        <div className="poc-page-heading">
-          <h1 className={`is-${state.tone}`}>{state.title}</h1>
-          {controls}
-        </div>
+        <h1 className={`is-${state.tone}`}>{state.title}</h1>
         <div className="poc-page-actions">
           {recent.length ? (
             <div className="poc-btn-group">
@@ -290,6 +225,7 @@ export function PocOverview({
             </button>
           )}
         </div>
+        {controls}
       </header>
 
       <section
@@ -301,8 +237,9 @@ export function PocOverview({
           style={
             {
               '--flow-h': `${CANVAS_H}px`,
-              '--source-h': `${SOURCE_H}px`,
-              '--outcome-h': `${OUTCOME_H}px`,
+              '--row-gap': `${ROW_GAP}px`,
+              '--source-h': `${SOURCE_H - ROW_GAP}px`,
+              '--outcome-h': `${OUTCOME_H - ROW_GAP}px`,
             } as CSSProperties
           }
         >
@@ -311,11 +248,11 @@ export function PocOverview({
               <li
                 key={source.id}
                 data-flow={source.id}
-                className={`poc-source-row ${source.state === 'warn' ? 'is-warn' : 'is-ok'}`}
+                className="poc-source-row"
                 style={{ '--i': index } as CSSProperties}
               >
                 <span className="poc-source-icon">
-                  <Icon name={source.icon} size={17} />
+                  <Icon name={source.icon} size={18} />
                 </span>
                 <span className="poc-source-copy">
                   <strong>{source.name}</strong>
@@ -326,54 +263,27 @@ export function PocOverview({
             ))}
           </ul>
           <div className="poc-flow">
-            <ControlFlow sources={sources} outcomes={outcomes} active={flowActive} done={progress?.phase === 'done'} />
-            <div className="poc-flow-core">
-              <span className="poc-planet-glow" aria-hidden="true" />
-              <PlanetRings layer="back" clipId={`${ringId}-back`} />
-              <span
-                key={progress?.phase === 'done' ? 'done' : 'live'}
-                className={`poc-core is-${state.tone} ${running ? 'is-running' : ''} ${progress?.phase === 'done' ? 'is-done' : ''}`}
-                aria-hidden="true"
-              />
-              <PocDonut
-                segments={outcomes.filter((outcome) => outcome.tone !== 'idle')}
-                total={runnable}
-                size={160}
-                stroke={12}
-                label={stats.scored ? t.stats.passRate(stats.passRate) : t.overview.passRateLabel}
-              >
-                {stats.scored ? (
-                  <strong>
-                    <Count value={stats.passRate} suffix="%" />
-                  </strong>
-                ) : (
-                  <strong>—</strong>
-                )}
-                <span>{t.overview.passRateLabel}</span>
-              </PocDonut>
-              <PlanetRings layer="front" clipId={`${ringId}-front`} />
-            </div>
+            <ControlFlow
+              sources={sources}
+              outcomes={outcomes}
+              notches={notches}
+              active={flowActive}
+              done={progress?.phase === 'done'}
+            />
+            <PocDial
+              notches={notches}
+              label={stats.scored ? t.stats.passRate(stats.passRate) : `${t.overview.ran} ${stats.run}/${runnable}`}
+            >
+              <strong>
+                <Count value={stats.scored ? stats.passRate : stats.run} />
+                <em>{stats.scored ? '%' : `/${runnable}`}</em>
+              </strong>
+              <span>{stats.scored ? t.overview.passRateLabel : t.overview.ran}</span>
+            </PocDial>
           </div>
           <ul className="poc-outcomes" aria-label={t.overview.outcome}>
             {outcomes.map((outcome, index) => (
-              <li
-                key={outcome.tone}
-                data-flow={outcome.tone}
-                className={`poc-outcome-row is-${outcome.tone} ${outcome.value ? 'is-live' : 'is-zero'}`}
-                style={{ '--i': index, '--share': Math.max(0, outcome.value / maxOutcome) } as CSSProperties}
-              >
-                <i className={`poc-dot is-${outcome.tone}`} />
-                <span>
-                  {outcome.label}
-                  {outcome.note ? <small> {outcome.note}</small> : null}
-                </span>
-                <span className="poc-outcome-meter" aria-hidden="true">
-                  <i />
-                </span>
-                <strong>
-                  <Count value={outcome.value} />
-                </strong>
-              </li>
+              <OutcomeRow key={outcome.tone} outcome={outcome} total={runnable} live={flowActive} index={index} />
             ))}
           </ul>
         </div>

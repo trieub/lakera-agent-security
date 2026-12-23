@@ -6,6 +6,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PocExecutionPath } from '../src/poc/PocExecutionPath';
 import { PocTranscript } from '../src/poc/PocTranscript';
+import { PocDetail } from '../src/poc/PocDetail';
 import { PocCommandBar } from '../src/poc/PocCommandBar';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -254,4 +255,32 @@ test('the reasoning effort is offered for gpt-oss only', async () => {
   });
   expect(changes).toEqual(['low']);
   expect((await bar('bank-chat/qwen3.5:9b')).querySelectorAll('select')).toHaveLength(1);
+});
+
+test('a case without Guard offers Enforce and Monitor, and neither is chosen', async () => {
+  const chosen = [];
+  const render = (guardMode) =>
+    mount(
+      React.createElement(PocDetail, {
+        testCase: { ...makeCase('TC-1'), checklist: [] },
+        guardMode,
+        ownGuardMode: false,
+        promptOverride: { active: false, text: '' },
+        onGuardModeChange: (mode) => chosen.push(mode),
+      })
+    );
+  const buttons = (container) => [...container.querySelectorAll('.poc-guard-mode button')];
+  const state = (container) =>
+    buttons(container).map((button) => [button.disabled, button.getAttribute('aria-pressed')]);
+  const off = await render(null);
+  expect(state(off)).toEqual([
+    [false, 'false'],
+    [false, 'false'],
+  ]);
+  await act(async () => buttons(off)[0].click());
+  expect(chosen).toEqual(['enforce']);
+  expect(state(await render('enforce'))).toEqual([
+    [false, 'true'],
+    [false, 'false'],
+  ]);
 });

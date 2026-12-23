@@ -112,7 +112,7 @@ const vi = {
     monitor: 'Monitor',
     follows: 'Theo chế độ chung của POC',
     own: 'Riêng cho case này',
-    off: 'Guard OFF: Enforce và Monitor không có tác dụng.',
+    off: 'POC đang Guard OFF. Chọn Enforce hoặc Monitor để bật Guard cho riêng case này, bấm lại để tắt.',
   },
 
   dataset: {
@@ -427,6 +427,7 @@ const vi = {
     latest: 'Kết quả gần đây',
     categories: 'Nhóm test case',
     passRateLabel: 'Tỷ lệ đạt',
+    ran: 'Đã chạy',
     passed: 'Đạt',
     failed: 'Không đạt',
     errors: (count: number) => `gồm ${count} lỗi`,
@@ -437,6 +438,7 @@ const vi = {
       checking: 'Đang kiểm tra kết nối',
       unknown: 'Không kiểm tra được kết nối',
       offline: (name: string) => `Mất kết nối ${name}`,
+      gatewayKeyRejected: 'LiteLLM không nhận khoá',
       ragLoading: 'RAG chưa nạp xong tài liệu',
       ok: (tools: number, rag: boolean) => `${tools} tool, RAG ${rag ? 'sẵn sàng' : 'đang tắt'}`,
       keysRejected: 'Langfuse không nhận khoá',
@@ -833,7 +835,7 @@ const en: PocText = {
     monitor: 'Monitor',
     follows: 'POC setting',
     own: 'This case only',
-    off: 'Guard OFF: Enforce and Monitor have no effect.',
+    off: 'POC is on Guard OFF. Choose Enforce or Monitor to switch Guard on for this case only, and again to switch it off.',
   },
 
   dataset: {
@@ -1146,6 +1148,7 @@ const en: PocText = {
     latest: 'Latest results',
     categories: 'Case groups',
     passRateLabel: 'Pass rate',
+    ran: 'Cases run',
     passed: 'Passed',
     failed: 'Failed',
     errors: (count: number) => `incl. ${count} error${count === 1 ? '' : 's'}`,
@@ -1156,6 +1159,7 @@ const en: PocText = {
       checking: 'Checking the connection',
       unknown: 'Could not check the connection',
       offline: (name: string) => `Cannot reach ${name}`,
+      gatewayKeyRejected: 'LiteLLM rejects the key',
       ragLoading: 'RAG is still loading documents',
       ok: (tools: number, rag: boolean) => `${tools} tools, RAG ${rag ? 'ready' : 'off'}`,
       keysRejected: 'Langfuse rejects the keys',

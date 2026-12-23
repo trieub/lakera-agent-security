@@ -8,7 +8,7 @@ type Connections = PocConnections | null | undefined;
 // The last answer stays on screen while the overview checks again, so the row does not flicker.
 let last: Connections;
 
-/** Checks the MCP servers and RAG each time the overview opens, apart from the catalog, because it can take seconds. */
+/** Checks LiteLLM, the MCP servers, RAG and the trace systems each time the overview opens, apart from the catalog, because it can take seconds. */
 export function usePocConnections() {
   const [connections, setConnections] = useState(last);
   useEffect(() => {

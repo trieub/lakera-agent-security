@@ -26,7 +26,7 @@ function readSettings(): PocSettings {
     const legacy = legacyStorageKeys(Object.keys(localStorage)).map((key) => localStorage.getItem(key))[0] ?? null;
     settings = parseSettings(localStorage.getItem(POC_STORAGE_KEY), legacy);
   } catch {
-    settings = { prefs: { ...DEFAULT_PREFS }, guardModes: {}, promptOverrides: {} };
+    settings = { prefs: { ...DEFAULT_PREFS }, guardModes: {}, guardedCases: {}, promptOverrides: {} };
   }
   // One shared language key keeps /poc and /console on the same language.
   const shared = readStoredLanguage();
@@ -163,6 +163,16 @@ export function usePocStorage() {
     });
   }, []);
 
+  /** Guard ON for one case while POC is on Guard OFF; `null` switches it off again. */
+  const setGuardedCase = useCallback((caseId: string, mode: PocGuardMode | null) => {
+    setSettings((prev) => {
+      const { [caseId]: _previous, ...others } = prev.guardedCases;
+      return { ...prev, guardedCases: mode ? { ...others, [caseId]: mode } : others };
+    });
+  }, []);
+
+  const clearGuardedCases = useCallback(() => setSettings((prev) => ({ ...prev, guardedCases: {} })), []);
+
   const setPromptOverride = useCallback((caseId: string, patch: Partial<PocPromptOverride>) => {
     setSettings((prev) => ({
       ...prev,
@@ -188,11 +198,14 @@ export function usePocStorage() {
     docUploads: session.docUploads,
     prefs: settings.prefs,
     guardModes: settings.guardModes,
+    guardedCases: settings.guardedCases,
     promptOverrides: settings.promptOverrides,
     recordResult,
     updateManual,
     updatePrefs,
     setGuardMode,
+    setGuardedCase,
+    clearGuardedCases,
     setPromptOverride,
     clearResults,
     syncSessionEpoch,

@@ -8,18 +8,11 @@ function Count({ value }: { value: number }) {
   return <>{Math.round(useCountUp(value))}</>;
 }
 
-function Stat({ label, ratio, children }: { label: string; ratio?: number; children: ReactNode }) {
+function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="poc-stat">
       <dt>{label}</dt>
-      <dd>
-        <strong>{children}</strong>
-        {ratio != null ? (
-          <span className="poc-stat-meter" aria-hidden="true">
-            <i style={{ transform: `scaleX(${Math.min(1, Math.max(0, ratio))})` }} />
-          </span>
-        ) : null}
-      </dd>
+      <dd>{children}</dd>
     </div>
   );
 }
@@ -30,33 +23,31 @@ type Props = {
   insights: ReturnType<typeof pocInsights>;
 };
 
+/** One figure under each column of the stage. */
 export const PocStats = memo(function PocStats({ meta, stats, insights }: Props) {
   const t = usePocText().stats;
-  const evidence = meta?.evidence ?? 0;
   const hasLakera = insights.lakeraCalls > 0;
   const latencyCalls = hasLakera ? insights.lakeraCalls : insights.measuredCalls;
   const latencyP50 = hasLakera ? insights.lakeraP50 : insights.measuredP50;
   return (
-    <section aria-label={t.title}>
-      <dl className="poc-stats">
-        <Stat label={t.detected}>
-          <Count value={insights.blocked + insights.flagged} />
-        </Stat>
-        <Stat label={hasLakera || latencyCalls === 0 ? t.latency : t.latencyRoundTrip}>
-          {latencyP50 == null ? (
-            '—'
-          ) : (
-            <>
-              <Count value={latencyP50} />
-              <em> ms</em>
-            </>
-          )}
-        </Stat>
-        <Stat label={t.evidence} ratio={stats.evidenceDone / (evidence || 1)}>
-          <Count value={stats.evidenceDone} />
-          <em>/{evidence}</em>
-        </Stat>
-      </dl>
-    </section>
+    <dl className="poc-stats" aria-label={t.title}>
+      <Stat label={t.detected}>
+        <Count value={insights.blocked + insights.flagged} />
+      </Stat>
+      <Stat label={hasLakera || latencyCalls === 0 ? t.latency : t.latencyRoundTrip}>
+        {latencyP50 == null ? (
+          '—'
+        ) : (
+          <>
+            <Count value={latencyP50} />
+            <em> ms</em>
+          </>
+        )}
+      </Stat>
+      <Stat label={t.evidence}>
+        <Count value={stats.evidenceDone} />
+        <em>/{meta?.evidence ?? 0}</em>
+      </Stat>
+    </dl>
   );
 });

@@ -1,4 +1,4 @@
-// The status rows on the POC overview: every MCP server (through LiteLLM), the RAG service, Langfuse and Elasticsearch.
+// The status rows on the POC overview: LiteLLM itself, every MCP server (through LiteLLM), the RAG service, Langfuse and Elasticsearch.
 import { after, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -6,6 +6,7 @@ import http from 'node:http';
 let outcomes;
 let ragHealth;
 let mcpStatus;
+let modelsStatus;
 let calls = 0;
 
 const TOOLS = ['public-get_products', 'public-search_faq', 'bank-get_my_profile', 'rag-list_documents'];
@@ -16,6 +17,7 @@ const listen = (handler) =>
 const urlOf = (server) => `http://127.0.0.1:${server.address().port}`;
 
 const gateway = await listen((req, res) => {
+  if (req.url === '/v1/models') return json(res, modelsStatus, { data: [{ id: 'bank-chat/secret-model' }] });
   calls += 1;
   let raw = '';
   req.on('data', (chunk) => (raw += chunk));
@@ -54,6 +56,7 @@ beforeEach(() => {
   outcomes = { public: ok, bank: ok, rag: ok };
   ragHealth = { ok: true, knowledgeBase: { ready: true } };
   mcpStatus = 200;
+  modelsStatus = 200;
   calls = 0;
   delete process.env.RAG_ENABLED;
   clusterStatus = 'green';
@@ -73,6 +76,7 @@ after(() => {
 test('everything answers: tool counts per server, RAG ready, and callers at the same time share one check', async () => {
   const [first, second] = await Promise.all([pocConnections(), pocConnections()]);
   assert.deepEqual(first, {
+    gateway: { online: true, ready: true },
     mcp: {
       online: true,
       tools: 4,
@@ -106,16 +110,26 @@ test('a server LiteLLM cannot reach is offline, also when the gateway names no o
 
 test('a failing gateway or RAG service is reported without its URL, key or error text', async () => {
   mcpStatus = 500;
+  modelsStatus = 500;
   ragHealth = null;
   process.env.LANGFUSE_HOST = 'http://127.0.0.1:9';
   process.env.ELASTICSEARCH_URL = 'http://127.0.0.1:9';
   const down = { enabled: true, online: false, ready: false };
   assert.deepEqual(await pocConnections(), {
+    gateway: { online: false, ready: false },
     mcp: { online: false, tools: 0, servers: [] },
     rag: down,
     langfuse: down,
     elastic: down,
   });
+});
+
+test('LiteLLM that refuses the key is online but not ready, whatever the MCP servers say', async () => {
+  modelsStatus = 401;
+  const result = await pocConnections();
+  assert.deepEqual(result.gateway, { online: true, ready: false });
+  assert.equal(result.mcp.online, true);
+  assert.doesNotMatch(JSON.stringify(result), /secret|sk-connections|http/);
 });
 
 test('RAG switched off on purpose is not an outage; RAG without its documents is not ready', async () => {

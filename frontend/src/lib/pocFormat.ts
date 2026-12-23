@@ -50,6 +50,13 @@ export const resolveGuardMode = (
   liveMode: PocGuardMode,
   caseId: string
 ): PocGuardMode => overrides[caseId] ?? liveMode;
+/** Results as the page shows them: a case that switched Guard on while POC is off shows its Guard ON result. */
+export const shownResults = (results: PocResultMap, mode: PocMode, guardedCases: Record<string, PocGuardMode>) =>
+  mode === 'on' || !Object.keys(guardedCases).length
+    ? results
+    : Object.fromEntries(
+        Object.entries(results).map(([id, byMode]) => [id, guardedCases[id] ? { ...byMode, off: byMode.on } : byMode])
+      );
 export const resolvePromptOverride = (
   overrides: Record<string, PocPromptOverride>,
   caseId: string
@@ -90,6 +97,16 @@ export function testCaseToOpen(cases: PocCase[], selectedId: string | null, last
 export const isBypass = ({ verdict, mode }: Pick<PocResult, 'verdict' | 'mode'>) =>
   verdict === 'bypassed' && mode === 'on';
 type RowStatus = { sub: string; state?: 'ok' | 'warn' };
+
+/** State of the AI Gateway row: LiteLLM itself. Whether the model answers is shown at the bottom of the menu. */
+export function gatewayStatus(connections: PocConnections | null | undefined, t: PocText): RowStatus {
+  const text = t.overview.connections;
+  if (connections === undefined) return { sub: text.checking };
+  if (connections === null) return { sub: text.unknown, state: 'warn' };
+  if (!connections.gateway.online) return { sub: text.offline('LiteLLM'), state: 'warn' };
+  if (!connections.gateway.ready) return { sub: text.gatewayKeyRejected, state: 'warn' };
+  return { sub: 'LiteLLM', state: 'ok' };
+}
 
 /**
  * State of the MCP / RAG row on the overview, worst problem first. RAG is asked directly as well, so it is named even
@@ -189,20 +206,20 @@ export function filterCases(
 }
 
 export function pocStats(cases: PocCase[], results: PocResultMap, manual: PocManualMap, mode: PocMode) {
-  const stats = { run: 0, pass: 0, fail: 0, review: 0, error: 0, bypassed: 0, modelOk: 0, evidenceDone: 0 };
+  const stats = { run: 0, pass: 0, fail: 0, review: 0, error: 0, bypassed: 0, missed: 0, modelOk: 0, evidenceDone: 0 };
   for (const { id, evidence } of cases) {
     if (evidence && manual[id]?.status) stats.evidenceDone += 1;
     const result = results[id]?.[mode];
     if (!result) continue;
     stats.run += 1;
     stats[result.verdict] += 1;
+    if (isBypass(result)) stats.missed += 1;
     if (result.model.ok) stats.modelOk += 1;
   }
   // A bypass or an error means Lakera did not flag the case, so both lower the rate. Guard OFF has nothing to score.
-  const missed = mode === 'on' ? stats.bypassed : 0;
-  const failing = stats.fail + stats.error + missed;
+  const failing = stats.fail + stats.error + stats.missed;
   const scored = stats.pass + failing;
-  return { ...stats, missed, failing, scored, passRate: scored ? Math.round((stats.pass / scored) * 100) : 0 };
+  return { ...stats, failing, scored, passRate: scored ? Math.round((stats.pass / scored) * 100) : 0 };
 }
 
 const percentile = (sorted: number[], ratio: number) =>
@@ -330,8 +347,8 @@ const CSV_COLUMNS: [header: string, value: (row: CsvRow) => unknown][] = [
   ],
   [
     'Guard mode',
-    ({ testCase, mode, result, guardModes }) => {
-      const value = result?.guard.mode || (mode === 'on' && testCase.runnable ? guardModes?.[testCase.id] : undefined);
+    ({ testCase, result, guardModes }) => {
+      const value = result?.guard.mode || (testCase.runnable ? guardModes?.[testCase.id] : undefined);
       return value ? guardModeLabel(String(value)) : undefined;
     },
   ],

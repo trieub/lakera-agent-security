@@ -11,7 +11,7 @@ import { assessLatency } from './assess.js';
 import { pocRedaction } from './chatContext.js';
 import { runDirectCase } from './direct.js';
 import { pocMessages } from './language.js';
-import { getPocMode } from './mode.js';
+import { pocModeOf } from './mode.js';
 import { modelLanguage } from './modelLanguage.js';
 import { closeRunTrace, openRunTrace, traceLinks } from './observability.js';
 import {
@@ -31,7 +31,7 @@ import { DIRECT_GUARD, score, summarizeGuard, summarizeModel, verdictFor } from 
  * @param {object} opts.testCase runnable case from lib/poc/cases.js
  * @param {boolean} [opts.includeModel] false screens the probe only
  * @param {string|null} [opts.model] chat model; defaults to the gateway default
- * @param {'enforce'|'monitor'|null} [opts.guardMode] per-case override for Guard ON (default: live `/console` mode)
+ * @param {'enforce'|'monitor'|null} [opts.guardMode] mode of this case; it also turns Guard on while POC is off
  * @param {string|null} [opts.manualPrompt] optional custom prompt replacing the case probe with one user message
  * @param {string|null} [opts.uploadId] optional custom POC document upload id (applies to cases with a RAG fixture)
  * @param {string|null} [opts.dataset] optional preloaded benchmark dataset id for TC-025
@@ -74,7 +74,7 @@ export async function runPocCase({
   const effectiveCase = effectiveTestCase(testCase, resolvedManualPrompt, upload);
 
   const startedAt = Date.now();
-  const mode = getPocMode();
+  const mode = pocModeOf(resolvedGuardMode);
   const datasetRun = normalizeEvaluation({ evaluation, resumeFrom, recheckOf }, testCase, mode);
   // Settings are read once, so a change during the run cannot mix two values in one result.
   const systemPrompt = systemPromptLoaded();

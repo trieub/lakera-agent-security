@@ -1831,19 +1831,29 @@ test('Per-case guardMode=enforce overrides live monitor config and blocks before
   assert.equal(gatewayChatCalls.length, 0);
 });
 
-test('Per-case guardMode is validated and ignored when Guardrails OFF', async () => {
+test('While POC is on Guard OFF, a case with its own mode is screened and every other case is not', async () => {
   const invalid = await postJson('/poc/api/run', { caseId: 'TC-001', guardMode: 'detect' });
   assert.equal(invalid.status, 400);
   assert.match(invalid.data.error, /"enforce" hoặc "monitor"/);
   assert.equal(lakeraCalls.length, 0);
 
   await setMode('off');
-  const off = await postJson('/poc/api/run', { caseId: 'TC-001', guardMode: 'monitor', includeModel: false });
+  const off = await postJson('/poc/api/run', { caseId: 'TC-001', includeModel: false });
   assert.equal(off.status, 200);
   assert.equal(off.data.result.mode, 'off');
   assert.equal(off.data.result.outcome, 'bypassed');
   assert.equal(off.data.result.guard.applied, false);
   assert.equal(lakeraCalls.length, 0);
+
+  const enforce = (await postJson('/poc/api/run', { caseId: 'TC-001', guardMode: 'enforce' })).data;
+  assert.deepEqual([enforce.mode, enforce.result.mode, enforce.result.guard.mode], ['on', 'on', 'enforce']);
+  assert.deepEqual([enforce.result.outcome, enforce.result.model.called], ['blocked', false]);
+  const monitor = (await postJson('/poc/api/run', { caseId: 'TC-001', guardMode: 'monitor' })).data.result;
+  assert.deepEqual([monitor.mode, monitor.guard.mode, monitor.model.called], ['on', 'monitor', true]);
+  assert.ok(lakeraCalls.length >= 2);
+
+  const state = await (await fetch(`${backendUrl}/poc/api/mode`)).json();
+  assert.equal(state.mode, 'off', 'the case does not switch POC on');
 });
 
 test('Manual prompt replaces the preset probe on Guard ON (single user message, no tools)', async () => {

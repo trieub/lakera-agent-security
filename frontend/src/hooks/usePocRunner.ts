@@ -26,7 +26,8 @@ type PocRunOverrides = {
 type PocFollowUp = { resumeFrom: string } | { recheckOf: string };
 
 type Options = {
-  mode: PocMode;
+  /** ON or OFF of one case, as the server is expected to run it. */
+  modeOf: (caseId: string) => PocMode;
   model: string;
   /** Per-case run overrides; omitted fields fall back to the live config/built-in probe. */
   runOptionsFor?: (testCase: PocCase) => PocRunOverrides;
@@ -36,7 +37,7 @@ type Options = {
   notify: (message: string) => void;
 };
 
-export function usePocRunner({ mode, model, runOptionsFor, onResult, onModeChange, notify }: Options) {
+export function usePocRunner({ modeOf, model, runOptionsFor, onResult, onModeChange, notify }: Options) {
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [progress, setProgress] = useState<PocProgress | null>(null);
   const [streams, setStreams] = useState<Record<string, PocStreamState>>({});
@@ -106,13 +107,13 @@ export function usePocRunner({ mode, model, runOptionsFor, onResult, onModeChang
           },
         });
         onResult(result, sessionId);
-        if (result.mode !== mode) onModeChange(result.mode);
+        if (result.mode !== modeOf(testCase.id)) onModeChange(result.mode);
         return true;
       } catch (err) {
         if (effectiveSignal?.aborted) return false;
         const message = errorMessage(err);
         // A follow-up that could not start must not replace the run it builds on.
-        if (!followUp) onResult(requestErrorResult(testCase, mode, message));
+        if (!followUp) onResult(requestErrorResult(testCase, modeOf(testCase.id), message));
         notify(message);
         return true;
       } finally {
@@ -126,7 +127,7 @@ export function usePocRunner({ mode, model, runOptionsFor, onResult, onModeChang
         setBusyIds((prev) => new Set([...prev].filter((id) => id !== testCase.id)));
       }
     },
-    [mode, model, notify, onModeChange, onResult, runOptionsFor]
+    [modeOf, model, notify, onModeChange, onResult, runOptionsFor]
   );
 
   const runBatch = useCallback(

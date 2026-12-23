@@ -11,11 +11,10 @@ type Props = {
   testCase: PocCase;
   busy: boolean;
   runDisabled: boolean;
-  guardMode: PocGuardMode;
-  /** The case differs from the Console default. */
+  /** Null: the case runs without Guard. */
+  guardMode: PocGuardMode | null;
+  /** The case differs from POC. */
   ownGuardMode: boolean;
-  /** Guard ON/OFF of the workbench; a mode has no effect while it is off. */
-  guardOn: boolean;
   promptOverride: PocPromptOverride;
   docUpload?: PocDocUpload | null;
   docUploadBusy?: boolean;
@@ -102,25 +101,27 @@ export const PocDetail = memo(function PocDetail(props: Props) {
           footer={
             <div className="poc-runtime-card">
               {props.runtimeControls}
-              {/* Always the same size: neither the mode nor Guard ON/OFF may move the page. */}
+              {/* While POC is on Guard OFF, choosing a mode switches Guard on for this case only. Always the same size:
+                  the choice may not move the page. */}
               {testCase.runnable ? (
                 <div
-                  className={`poc-guard-mode ${props.guardOn ? `is-${props.guardMode}` : 'is-idle'}`}
-                  data-mode={props.guardMode}
-                  title={props.guardOn ? (props.ownGuardMode ? t.guardMode.own : t.guardMode.follows) : t.guardMode.off}
+                  className={`poc-guard-mode is-${props.guardMode ?? 'idle'}`}
+                  title={
+                    !props.guardMode ? t.guardMode.off : props.ownGuardMode ? t.guardMode.own : t.guardMode.follows
+                  }
                 >
                   <span className="poc-label">
                     <Icon name="shield" size={13} />
                     {t.guardMode.label}
                   </span>
-                  <PocSegmented label={t.guardMode.group} activeKey={props.guardMode}>
+                  <PocSegmented label={t.guardMode.group} activeKey={props.guardMode ?? 'off'}>
                     {(['enforce', 'monitor'] as const).map((option) => (
                       <button
                         key={option}
                         type="button"
                         className={`is-${option} ${props.guardMode === option ? 'is-active' : ''}`}
                         aria-pressed={props.guardMode === option}
-                        disabled={props.busy || props.runDisabled || !props.guardOn}
+                        disabled={props.busy || props.runDisabled}
                         onClick={() => props.onGuardModeChange(option)}
                       >
                         {option === 'enforce' ? <Icon name="shield" size={12} /> : null}

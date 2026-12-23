@@ -1,13 +1,16 @@
-import { allocateParticles, curveAt, flowLayout, type Curve, type FlowLayout } from './flowGeometry';
+import { allocateParticles, CANVAS_H, curveAt, flowLayout, type Curve, type FlowLayout } from './flowGeometry';
 
-/** Canvas particle field of the control-flow stage. Deliberately sparse: evenly spaced dots travelling on the connector
- * lines (one brighter lead per line), a few brief star glints, and three ordered dot rings outside the gauge that echo its verdict arcs. Nothing crosses the gauge, and
- * comets or ripples appear only when a result lands. Purely decorative (the same numbers are in the DOM). One
- * animation loop, paused when off-screen or hidden; a single still frame under prefers-reduced-motion. */
+/** Canvas light of the control-flow stage. Deliberately sparse: evenly spaced dots travelling on the connector lines
+ * (one brighter lead per line), and one light orbiting the gauge that lifts the two dot rings as it passes. The dots take
+ * the colour of the notch they stand beside. Nothing crosses the gauge, and comets or ripples appear only when a result
+ * lands. Purely decorative (the same numbers are in the DOM). One animation loop, paused when off-screen or hidden; a
+ * single still frame under prefers-reduced-motion. */
 
 type FlowFieldState = {
   sources: string[];
   outcomes: { tone: string; value: number }[];
+  /** Tone of each notch of the gauge, clockwise from the top. */
+  notches: string[];
   active: boolean;
   done: boolean;
 };
@@ -16,12 +19,16 @@ type StreamDot = { lane: number; t: number; lead: boolean };
 type Comet = { curve: Curve; tone: string; t: number };
 type Wave = { radius: number; tone: string; strength: number };
 
-const RING_DOTS = 80;
+/** Two dots beside each notch; the fallback is only for the moment before the catalogue is loaded. */
+const DOTS_PER_NOTCH = 2;
 const RINGS = [
-  { radius: 99, size: 2.5, alpha: 0.85 },
-  { radius: 106, size: 2.1, alpha: 0.5 },
-  { radius: 113, size: 1.7, alpha: 0.26 },
+  { radius: 109, size: 2.6, alpha: 0.7 },
+  { radius: 116, size: 1.9, alpha: 0.34 },
 ];
+/** The orbiting light: its radius, turns per second at rest, and the share of a turn its tail covers. */
+const ORBIT = 102.5;
+const ORBIT_SPEED = 0.11;
+const TAIL = 0.34;
 const SOURCE_DOTS = 4;
 const OUTCOME_BUDGET = 16;
 const STREAM_SPEED = 0.11;
@@ -29,10 +36,6 @@ const STREAM_SIZE = 3;
 /** Length of the light streak behind a lead dot, as a share of its line, and how many segments draw its taper. */
 const STREAK = 0.26;
 const STREAK_STEPS = 26;
-/** Sparkle budget: each slot lights one ring dot for GLINT_LIFE out of every GLINT_EVERY seconds, so 2-3 show at once. */
-const GLINT_SLOTS = 6;
-const GLINT_EVERY = 3.6;
-const GLINT_LIFE = 1.5;
 /** The canvas bleeds past the stage so glow at the ports is never cut; mirrors poc-flow.css. */
 const BLEED = 16;
 const SPRITE = 32;
@@ -176,41 +179,37 @@ export function createFlowField(stage: HTMLElement, canvas: HTMLCanvasElement) {
     return next;
   };
 
-  /** Verdict tone next to the gauge arc at this turn (0 = top, clockwise); null where nothing has run yet. */
-  const toneAt = (turn: number) => {
-    const total = state?.outcomes.reduce((sum, { value }) => sum + value, 0) ?? 0;
-    let left = turn * total;
-    for (const { tone, value } of state?.outcomes ?? []) {
-      if (tone === 'idle' || !total) continue;
-      left -= value;
-      if (left < 0) return tone;
-    }
-    return null;
-  };
+  const orbitHead = () => fract(clock * ORBIT_SPEED);
 
   const drawRings = (arrive: number) => {
-    const scale = Math.min(1, height / 246);
+    const scale = Math.min(1, height / CANVAS_H);
+    const notches = state?.notches ?? [];
+    const count = (notches.length || 36) * DOTS_PER_NOTCH;
+    const head = orbitHead();
     RINGS.forEach((ring, ringIndex) => {
-      for (let index = 0; index < RING_DOTS; index++) {
-        const turn = fract((index + (ringIndex % 2) / 2) / RING_DOTS + clock * 0.006);
-        const angle = (turn - 0.25) * Math.PI * 2;
-        const radius = ring.radius + (1 - arrive) * 14 * (ringIndex + 1);
-        let crest = 0;
-        let crestTone = 'brand';
-        for (const wave of waves) {
-          const pull = Math.exp(-(((ring.radius - wave.radius) / 6) ** 2)) * wave.strength;
-          if (pull > crest) {
-            crest = pull;
-            crestTone = wave.tone;
-          }
+      const radius = ring.radius + (1 - arrive) * 14 * (ringIndex + 1);
+      let crest = 0;
+      let crestTone = 'brand';
+      for (const wave of waves) {
+        const pull = Math.exp(-(((ring.radius - wave.radius) / 6) ** 2)) * wave.strength;
+        if (pull > crest) {
+          crest = pull;
+          crestTone = wave.tone;
         }
-        const tone = toneAt(turn);
+      }
+      for (let index = 0; index < count; index++) {
+        const turn = (index + 0.5) / count;
+        const angle = (turn - 0.25) * Math.PI * 2;
+        const behind = fract(head - turn);
+        const lift = still.matches || behind > TAIL ? 0 : (1 - behind / TAIL) ** 2;
+        const notch = notches[Math.floor(index / DOTS_PER_NOTCH)];
+        const tone = notch && notch !== 'idle' ? notch : null;
         dot(
           crest > 0.35 ? crestTone : (tone ?? 'brand'),
           width / 2 + Math.cos(angle) * radius * scale,
           height / 2 + Math.sin(angle) * radius * scale,
-          ring.size * scale * (1 + crest * 0.5),
-          (ring.alpha * (tone ? 1 : 0.6) + crest * 0.5) * arrive
+          ring.size * scale * (1 + crest * 0.5 + lift * 0.55),
+          (ring.alpha * (tone ? 1 : 0.55) + crest * 0.5 + lift * 0.5) * arrive
         );
       }
     });
@@ -236,26 +235,22 @@ export function createFlowField(stage: HTMLElement, canvas: HTMLCanvasElement) {
     }
   };
 
-  const drawGlints = (arrive: number) => {
+  /** One light circles the gauge; a second one joins it on the other side while cases are running. */
+  const drawOrbit = (arrive: number) => {
     if (still.matches) return;
-    const scale = Math.min(1, height / 246);
-    for (let slot = 0; slot < GLINT_SLOTS; slot++) {
-      const time = intro / GLINT_EVERY + slot / GLINT_SLOTS;
-      const life = (fract(time) * GLINT_EVERY) / GLINT_LIFE;
-      if (life >= 1) continue;
-      // Golden-ratio hop: consecutive glints land far apart, always exactly on a dot.
-      const pick = fract((Math.floor(time) * GLINT_SLOTS + slot) * 0.61803398875);
-      const ringIndex = slot % 2;
-      const turn = fract((Math.floor(pick * RING_DOTS) + ringIndex / 2) / RING_DOTS + clock * 0.006);
-      const angle = (turn - 0.25) * Math.PI * 2;
-      const radius = RINGS[ringIndex].radius * scale;
-      const swell = Math.sin(Math.PI * life) ** 2;
-      const x = width / 2 + Math.cos(angle) * radius;
-      const y = height / 2 + Math.sin(angle) * radius;
-      const tone = toneAt(turn) ?? 'brand';
-      dot(tone, x, y, 6 * scale * swell, swell * 0.4 * arrive);
-      glint(tone, x, y, (2.5 + swell * 3.5) * scale, swell * arrive);
-    }
+    const radius = ORBIT * Math.min(1, height / CANVAS_H);
+    const light = (head: number, alpha: number) => {
+      const at = (t: number) => {
+        const angle = (head - ((1 - t) / STREAK) * TAIL - 0.25) * Math.PI * 2;
+        return { x: width / 2 + Math.cos(angle) * radius, y: height / 2 + Math.sin(angle) * radius };
+      };
+      streak(at, 1, 'brand', alpha);
+      const { x, y } = at(1);
+      dot('brand', x, y, 5, alpha);
+      glint('brand', x, y, 7.5, alpha);
+    };
+    light(orbitHead(), arrive);
+    light(orbitHead() + 0.5, energy * arrive);
   };
 
   const drawStreams = (dt: number, arrive: number) => {
@@ -289,11 +284,7 @@ export function createFlowField(stage: HTMLElement, canvas: HTMLCanvasElement) {
     flow(outDots, lanes.outcomes, (lane) => outcomes[lane].tone, outFade);
     comets = comets.filter((comet) => {
       comet.t += dt * 0.85;
-      // Verdict comets first cross the trunk, then take their own branch.
-      const at = (t: number) =>
-        t < 0.3
-          ? { x: lanes.outX + (lanes.hubX - lanes.outX) * (t / 0.3), y: lanes.mid }
-          : curveAt(comet.curve, (t - 0.3) / 0.7);
+      const at = (t: number) => curveAt(comet.curve, t);
       streak(at, comet.t, comet.tone, 1);
       if (comet.t <= 1) {
         const head = at(comet.t);
@@ -309,7 +300,7 @@ export function createFlowField(stage: HTMLElement, canvas: HTMLCanvasElement) {
     ctx.clearRect(-BLEED, 0, width + BLEED * 2, height);
     drawStreams(dt, arrive);
     drawRings(arrive);
-    drawGlints(arrive);
+    drawOrbit(arrive);
   };
 
   const step = (now: number) => {
@@ -324,7 +315,7 @@ export function createFlowField(stage: HTMLElement, canvas: HTMLCanvasElement) {
     last = now;
     intro += dt;
     energy += ((state?.active ? 1 : 0) - energy) * Math.min(1, dt * 2.6);
-    clock += dt * (1 + energy);
+    clock += dt * (1 + energy * 2);
     for (const wave of waves) {
       wave.radius += dt * 34;
       wave.strength *= 1 - dt * 0.6;

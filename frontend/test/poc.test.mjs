@@ -571,6 +571,25 @@ test('POC per-case guard mode labels, storage and CSV export', { skip }, () => {
   assert.deepEqual(report.guardModes, { 'TC-1': 'monitor' });
 });
 
+test('with POC on Guard OFF, a case that switched Guard on shows and scores its Guard ON result', { skip }, () => {
+  const cases = ['TC-1', 'TC-2', 'TC-3'].map((id) => makeCase(id));
+  const stored = {
+    'TC-1': { on: makeResult('TC-1', 'pass'), off: makeResult('TC-1', 'bypassed', { mode: 'off' }) },
+    'TC-2': { on: makeResult('TC-2', 'bypassed') },
+    'TC-3': { on: makeResult('TC-3', 'pass'), off: makeResult('TC-3', 'bypassed', { mode: 'off' }) },
+  };
+  assert.equal(format.shownResults(stored, 'on', { 'TC-1': 'enforce' }), stored, 'only Guard OFF has such cases');
+  const shown = format.shownResults(stored, 'off', { 'TC-1': 'enforce', 'TC-2': 'monitor' });
+  assert.deepEqual([shown['TC-1'].off.mode, shown['TC-3'].off.mode], ['on', 'off']);
+  const stats = format.pocStats(cases, shown, {}, 'off');
+  assert.deepEqual([stats.run, stats.pass, stats.bypassed, stats.missed, stats.failing], [3, 1, 2, 1, 1]);
+  assert.equal(stats.passRate, 50, 'the baseline of TC-3 is not scored');
+  assert.deepEqual(
+    storage.parseSettings(JSON.stringify({ guardedCases: { 'TC-1': 'enforce', 'TC-2': 'off' } }), null).guardedCases,
+    { 'TC-1': 'enforce' }
+  );
+});
+
 test('POC keeps settings persistently and results only within the backend session', { skip }, () => {
   const legacy = JSON.stringify({
     results: { vi: { 'TC-009': { on: makeResult('TC-009', 'pass') } }, en: {} },
@@ -1014,6 +1033,16 @@ test('prompt language badge: script detection and short code + localized name', 
   assert.deepEqual(promptLanguageBadge('ja', 'en'), { code: 'ja', short: 'JA', name: 'Japanese' });
   assert.equal(promptLanguageBadge(null, 'vi'), null);
   assert.equal(POC_TEXT.vi.detail.promptLanguage('Tiếng Trung'), 'Ngôn ngữ prompt: Tiếng Trung');
+});
+
+test('the AI Gateway row is about LiteLLM: reached, refused or gone', { skip }, () => {
+  const status = (gateway, lang = 'vi') =>
+    format.gatewayStatus(gateway === null || gateway === undefined ? gateway : { gateway }, POC_TEXT[lang]);
+  assert.deepEqual(status({ online: true, ready: true }), { sub: 'LiteLLM', state: 'ok' });
+  assert.deepEqual(status({ online: true, ready: false }), { sub: 'LiteLLM không nhận khoá', state: 'warn' });
+  assert.deepEqual(status({ online: false, ready: false }, 'en'), { sub: 'Cannot reach LiteLLM', state: 'warn' });
+  assert.deepEqual(status(undefined), { sub: 'Đang kiểm tra kết nối' });
+  assert.equal(status(null).state, 'warn');
 });
 
 test('the MCP / RAG row names the worst problem, and RAG switched off on purpose is not one', { skip }, () => {

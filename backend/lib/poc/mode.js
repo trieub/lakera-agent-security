@@ -1,7 +1,8 @@
 // Guard of the POC workbench: ON/OFF (ON = Lakera screens the run; OFF = the same workflow without Lakera), and Enforce
 // or Monitor for every case that has no mode of its own.
 // The Console holds the defaults of the whole system. POC keeps a value of its own only while it differs, so choosing
-// the default again makes POC follow the Console. Both values are server-wide; a run may only choose its own mode.
+// the default again makes POC follow the Console. Both values are server-wide; a run may choose its own mode, which also
+// switches Guard on for that run.
 import { loadConfig } from '../guardrailStore.js';
 import { sharedSetting } from '../sharedSetting.js';
 import { pocMessages } from './language.js';
@@ -44,6 +45,8 @@ const guardMode = pocSetting({
 });
 
 export const getPocMode = onOff.get;
+/** ON or OFF of one run: a case that chose Enforce or Monitor is screened even while POC is on Guard OFF. */
+export const pocModeOf = (caseGuardMode) => (caseGuardMode ? 'on' : getPocMode());
 export const setPocMode = onOff.set;
 export const getPocGuardMode = guardMode.get;
 export const setPocGuardMode = guardMode.set;
