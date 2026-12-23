@@ -972,17 +972,6 @@ html[data-theme] body.poc-mode {
   .poc-palette-trigger .poc-palette-kbd {
     margin-left: 14px;
   }
-  .poc-own-mode {
-    margin-right: 4px;
-    color: var(--gl-muted);
-    font-size: 12.5px;
-    white-space: nowrap;
-  }
-  @media (max-width: 1100px) {
-    .poc-own-mode {
-      display: none;
-    }
-  }
   .poc-live-pills {
     display: inline-flex;
     gap: 2px;

@@ -79,7 +79,6 @@
       'form.lastSaved': 'Lưu lần cuối {time}',
       'policy.title': 'Chính sách',
       'policy.mode': 'Khi phát hiện rủi ro',
-      'policy.modeNote': 'Mặc định cho Chat, POC và agent A2A. Chat và POC có thể chọn riêng.',
       'policy.modeAria': 'Khi phát hiện rủi ro',
       'policy.block': 'Chặn',
       'policy.blockNote': 'Nội dung rủi ro không đi tiếp.',
@@ -182,7 +181,6 @@
       'readiness.idleTitle': 'Guardrail bật nhưng chưa kiểm duyệt',
       'readiness.idleSub': 'Bật Kiểm duyệt vào hoặc Kiểm duyệt ra trên đường đi bên dưới.',
       'readiness.testFailed': 'Lần kiểm tra kết nối gần nhất bị lỗi.',
-      'readiness.offSub': 'Lakera không bảo vệ Chat, tài liệu tải lên và agent A2A. POC có thể bật riêng.',
       'readiness.activeTitle': 'Guardrail đang hoạt động',
       'readiness.warnTitle': 'Cần hoàn tất cấu hình',
       'readiness.offTitle': 'Guardrail đang tắt',
@@ -271,7 +269,6 @@
       'form.lastSaved': 'Last saved {time}',
       'policy.title': 'Policy',
       'policy.mode': 'When risk is detected',
-      'policy.modeNote': 'Default for Chat, POC and the A2A agent. Chat and POC can choose their own.',
       'policy.modeAria': 'When risk is detected',
       'policy.block': 'Block',
       'policy.blockNote': 'Risky content goes no further.',
@@ -374,7 +371,6 @@
       'readiness.idleTitle': 'Guardrail is on but screens no messages',
       'readiness.idleSub': 'Switch on input or output screening in the path below.',
       'readiness.testFailed': 'The last connection test failed.',
-      'readiness.offSub': 'Lakera does not protect Chat, uploads or the A2A agent. POC can turn it on for itself.',
       'readiness.activeTitle': 'Guardrail is active',
       'readiness.warnTitle': 'Configuration needs attention',
       'readiness.offTitle': 'Guardrail is off',
@@ -1291,7 +1287,7 @@
         : t('connection.error');
 
     const view = !c.enabled
-      ? { tone: 'off', title: 'readiness.offTitle', sub: [t('readiness.offSub')] }
+      ? { tone: 'off', title: 'readiness.offTitle', sub: [] }
       : !s.active
         ? { tone: 'warn', title: 'readiness.warnTitle', sub: missingFields(s.missing) }
         : !c.screenInput && !c.screenOutput

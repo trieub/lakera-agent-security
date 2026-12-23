@@ -208,6 +208,8 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const guard = runtime?.guard;
   const mode = runtime?.pocMode ?? 'on';
   const defaultMode = runtime?.defaultPocMode ?? mode;
+  // POC differs from the Console: the tooltip of the active button says so.
+  const ownModeHint = mode === defaultMode ? '' : ` ${t.command.ownModeHint(modeLabel(defaultMode))}`;
   const guardInactive = Boolean(guard && !guard.active && mode === 'on');
   const model = resolvePocModel(runtime, prefs.model);
   const defaultGuardMode: PocGuardMode = guard?.mode === 'enforce' ? 'enforce' : 'monitor';
@@ -883,18 +885,13 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                     ⌘K
                   </kbd>
                 </button>
-                {mode !== defaultMode ? (
-                  <span className="poc-own-mode" title={t.command.ownModeHint(modeLabel(defaultMode))}>
-                    {t.command.ownMode}
-                  </span>
-                ) : null}
                 <PocSegmented label={t.command.modeTitle} activeKey={mode} className="poc-live-pills">
                   <button
                     type="button"
                     className={`poc-live-pill is-on ${mode === 'on' ? 'is-active' : ''} ${guardInactive ? 'is-warn' : ''}`}
                     aria-pressed={mode === 'on'}
                     disabled={locked}
-                    title={guardInactive ? t.guardOff : t.command.modeOn}
+                    title={(guardInactive ? t.guardOff : t.command.modeOn) + (mode === 'on' ? ownModeHint : '')}
                     onClick={() => void changeMode('on')}
                   >
                     <i />
@@ -907,7 +904,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                     className={`poc-live-pill is-off ${mode === 'off' ? 'is-active' : ''}`}
                     aria-pressed={mode === 'off'}
                     disabled={locked}
-                    title={t.command.modeOff}
+                    title={t.command.modeOff + (mode === 'off' ? ownModeHint : '')}
                     onClick={() => void changeMode('off')}
                   >
                     <i />

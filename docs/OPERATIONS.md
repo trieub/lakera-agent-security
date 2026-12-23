@@ -138,7 +138,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 | Chat does not follow the Console mode | Enforce or Monitor was chosen in that chat tab | Change it in the chat settings or open a new tab; the footer shows the mode in use |
 | Chat shows **Lakera Guard is off** and the Enforce/Monitor choice is disabled | The Console is on Guard OFF | Switch Guard ON in `/console/`; an open chat follows when its window gets the focus or after the next answer |
 | A document is marked as not screened by Lakera | It was uploaded with Guard OFF, or Lakera did not answer | Switch Guard ON. Its content is then screened when the assistant reads it, or upload the file again |
-| POC does not follow Guard ON/OFF of the Console | POC has its own value, shown as **POC only** beside the switch | Choose the Console value in POC |
+| POC does not follow Guard ON/OFF of the Console | POC has its own value; the tooltip of the switch names the Console value | Choose the Console value in POC |
 | Chat answers `503` and uploads are refused, Lakera not configured | `GUARDRAIL_REQUIRE_ACTIVE=true` without a working configuration | Configure Lakera in `/console/` |
 | Every message is blocked | Lakera does not answer and the fail mode is `closed` | Test the connection in `/console/`; look for a wrong key, network problem or timeout |
 | `429`, daily usage limit | The Lakera quota is used up | Wait for the reset. See which runs are [expensive](POC.md#8-quota) |
