@@ -24,6 +24,7 @@ These change what an existing installation does if nothing was saved in the Cons
 - **POC runs have a complete trace in Langfuse and Elasticsearch,** also when Guard blocks before the model. The result links to both. See the [POC guide](docs/POC.md#follow-a-run-in-langfuse-and-elastic).
 - **TC-020 proves SQL injection end to end,** with a deliberately vulnerable search tool on an in-memory copy of the sample data. See the [POC guide](docs/POC.md#tc-020-sql-injection).
 - **The POC overview checks MCP, RAG, Langfuse and Elasticsearch** and names what cannot be reached.
+- **The POC menu shows whether the selected model answers,** with its name and LLM Online or Offline, instead of the Guard and gateway state. It asks the model itself through LiteLLM, so a stopped Ollama is noticed.
 - **Chat, POC and Console link to each other** with the same icons in the top bar, also on a phone.
 
 ### Changed

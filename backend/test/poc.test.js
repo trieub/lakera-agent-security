@@ -26,6 +26,8 @@ let backend;
 let backendUrl;
 let mockLakera;
 let mockGateway;
+let modelHealth = null;
+const healthChecks = [];
 let mockRag;
 let mockPlatform;
 let mockLangfuse;
@@ -247,6 +249,15 @@ before(async () => {
     if (req.method === 'GET' && req.url === '/v1/models') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ data: [{ id: 'bank-chat/test-model' }, { id: 'bank-chat/gpt-oss:20b' }] }));
+      return;
+    }
+    if (req.method === 'GET' && req.url.startsWith('/health?')) {
+      healthChecks.push(new URL(req.url, 'http://mock').searchParams.get('model'));
+      const { status, body: answer } = modelHealth || { status: 200, body: { healthy_count: 1, unhealthy_count: 0 } };
+      setTimeout(() => {
+        res.writeHead(status, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(answer));
+      }, 50);
       return;
     }
     if (req.method === 'POST' && req.url === '/mcp') {
@@ -2990,5 +3001,26 @@ test('POC trace links are null for a system that is switched off', async () => {
     assert.deepEqual(traceLinks('a'.repeat(32), Date.now()), { langfuse: null, elastic: null });
   } finally {
     keys.forEach((key, i) => (saved[i] === undefined ? delete process.env[key] : (process.env[key] = saved[i])));
+  }
+});
+
+test('The model status is a real check of the selected model, shared by callers and without internal details', async () => {
+  const status = async (model) =>
+    (await fetch(`${backendUrl}/poc/api/model-status${model ? `?model=${encodeURIComponent(model)}` : ''}`)).json();
+  healthChecks.length = 0;
+  const online = { model: 'bank-chat/gpt-oss:20b', online: true };
+  assert.deepEqual(await Promise.all([status('bank-chat/gpt-oss:20b'), status('gpt-oss:20b')]), [online, online]);
+  assert.deepEqual(healthChecks, ['bank-chat/gpt-oss:20b'], 'one call for callers at the same time');
+  assert.deepEqual(await status('not/routed'), await status(), 'an unknown model falls back to the default');
+
+  // What LiteLLM answers while Ollama is down: it is up itself, and its answer names the internal address.
+  const detail = { api_base: 'http://secret-host:11434', error: 'Cannot connect to host secret-host' };
+  try {
+    modelHealth = { status: 503, body: { healthy_count: 0, unhealthy_count: 1, unhealthy_endpoints: [detail] } };
+    assert.deepEqual(await status('bank-chat/test-model'), { model: 'bank-chat/test-model', online: false });
+    modelHealth = { status: 200, body: { healthy_count: 0, unhealthy_count: 1 } };
+    assert.equal((await status('bank-chat/test-model')).online, false);
+  } finally {
+    modelHealth = null;
   }
 });

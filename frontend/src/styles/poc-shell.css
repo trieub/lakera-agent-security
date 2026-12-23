@@ -485,11 +485,19 @@ html[data-theme] body.poc-mode {
     gap: 12px;
     min-height: 40px;
     padding: 10px 14px 0;
+    border: 0;
     border-top: 1px solid var(--nav-line);
+    background: none;
     color: var(--nav-faint);
+    font: inherit;
     font-size: 12px;
     line-height: 1.45;
+    text-align: left;
     white-space: nowrap;
+    cursor: pointer;
+  }
+  .poc-nav-status[aria-disabled='true'] {
+    cursor: default;
   }
   .poc-nav-status strong {
     display: block;
@@ -505,8 +513,11 @@ html[data-theme] body.poc-mode {
     border-radius: 50%;
     background: var(--tone-review);
   }
-  .poc-nav-status.is-ok i {
+  .poc-nav-status.is-online i {
     background: var(--tone-pass);
+  }
+  .poc-nav-status.is-offline i {
+    background: var(--tone-fail);
   }
   @container nav (max-width: 150px) {
     .poc-nav-label {

@@ -16,7 +16,7 @@ export const modelTimeoutMs = () => Math.min(Math.max(Number(process.env.POC_MOD
 // A local Ollama answers one request at a time. Waiting here keeps a batch from spending its model timeout and its
 // measured latency in Ollama's own queue.
 let lastCall = Promise.resolve();
-function whenModelIsFree(task, signal) {
+export function whenModelIsFree(task, signal) {
   const call = lastCall.then(() => {
     signal?.throwIfAborted();
     return task();

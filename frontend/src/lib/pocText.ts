@@ -5,6 +5,7 @@ import type {
   PocExpectation,
   PocLanguage,
   PocManualStatus,
+  PocModelStatus,
   PocOutcome,
   PocProbeType,
   PocVerdict,
@@ -31,8 +32,11 @@ const vi = {
     settings: 'Tuỳ chọn hiển thị',
     brand: 'Thương hiệu',
     language: 'Ngôn ngữ',
-    gatewayOnline: 'AI Gateway online',
-    gatewayOffline: 'AI Gateway offline',
+    llm: { checking: 'Đang kiểm tra LLM', online: 'LLM Online', offline: 'LLM Offline' } as Record<
+      PocModelStatus,
+      string
+    >,
+    llmCheckedAt: (time: string) => `Kiểm tra lúc ${time}. Bấm để kiểm tra lại.`,
     attention: (count: number) => `${count} case bypass, không đạt hoặc lỗi`,
   },
 
@@ -754,8 +758,8 @@ const en: PocText = {
     settings: 'Display options',
     brand: 'Brand',
     language: 'Language',
-    gatewayOnline: 'AI Gateway online',
-    gatewayOffline: 'AI Gateway offline',
+    llm: { checking: 'Checking the LLM', online: 'LLM Online', offline: 'LLM Offline' },
+    llmCheckedAt: (time) => `Checked at ${time}. Click to check again.`,
     attention: (count) => `${count} bypassed, failed or errored cases`,
   },
 

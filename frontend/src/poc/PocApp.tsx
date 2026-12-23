@@ -8,6 +8,7 @@ import { useIndicator } from '../hooks/useIndicator';
 import { usePointerGlow } from '../hooks/usePointerGlow';
 import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
+import { usePocModelStatus } from '../hooks/usePocModelStatus';
 import { usePocRunner } from '../hooks/usePocRunner';
 import { usePocStorage } from '../hooks/usePocStorage';
 import { PocBrandContext, PocTextContext, usePocText } from '../hooks/usePocText';
@@ -211,6 +212,8 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
       : t.command.ownModeHint(guardName(defaultMode, defaultGuardMode));
   const guardInactive = Boolean(guard && !guard.active && mode === 'on');
   const model = resolvePocModel(runtime, prefs.model);
+  const llm = usePocModelStatus(runtime ? model : '');
+  const learnLlm = llm.learn;
   const guardModeFor = useCallback(
     (caseId: string): PocGuardMode => resolveGuardMode(guardModes, pocGuardMode, caseId),
     [guardModes, pocGuardMode]
@@ -277,6 +280,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const handleResult = useCallback(
     (result: PocResult) => {
       recordResult(result);
+      learnLlm(result.model.called, result.model.ok);
       // Another page (the Console, a second tab) may have switched it since this page loaded.
       if (result.systemPrompt !== undefined && result.systemPrompt !== systemPrompt) {
         syncRuntime({ systemPrompt: result.systemPrompt });
@@ -292,7 +296,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         notify(t.toast.thinkChangedElsewhere(t.command.thinkLevels[result.thinkLevel]));
       }
     },
-    [guardModes, notify, pocGuardMode, recordResult, syncRuntime, systemPrompt, thinkLevel, t]
+    [guardModes, learnLlm, notify, pocGuardMode, recordResult, syncRuntime, systemPrompt, thinkLevel, t]
   );
   const { busyIds, progress, streams, running, runCase, runBatch, stopBatch } = usePocRunner({
     mode,
@@ -863,8 +867,14 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
             primary={primaryNav}
             measure={measureNav}
             links={linkNav}
-            guardActive={Boolean(guard?.active)}
-            gatewayOnline={runtime?.gatewayOnline}
+            model={runtime ? model : ''}
+            llmStatus={llm.status}
+            llmCheckedAt={
+              llm.checkedAt === null
+                ? null
+                : new Date(llm.checkedAt).toLocaleTimeString(prefs.language, { hour: '2-digit', minute: '2-digit' })
+            }
+            onCheckLlm={llm.check}
           />
 
           <PocSidebar
@@ -963,6 +973,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                 mode={mode}
                 runtime={runtime}
                 model={model}
+                llmStatus={llm.status}
                 cases={cases}
                 categories={meta?.categories ?? NO_CATEGORIES}
                 results={results}

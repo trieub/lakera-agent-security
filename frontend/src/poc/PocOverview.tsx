@@ -21,6 +21,7 @@ import type {
   PocManualMap,
   PocMeta,
   PocMode,
+  PocModelStatus,
   PocProgress,
   PocResult,
   PocResultMap,
@@ -158,6 +159,7 @@ type Props = {
   mode: PocMode;
   runtime?: PocRuntime;
   model: string;
+  llmStatus: PocModelStatus;
   cases: PocCase[];
   categories: PocCategory[];
   results: PocResultMap;
@@ -181,6 +183,7 @@ export function PocOverview({
   mode,
   runtime,
   model,
+  llmStatus,
   cases,
   categories,
   results,
@@ -221,8 +224,8 @@ export function PocOverview({
       id: 'gateway',
       icon: 'gateway',
       name: 'AI Gateway',
-      sub: shortModel(model),
-      state: runtime?.gatewayOnline ? 'ok' : 'warn',
+      sub: runtime?.gatewayOnline && llmStatus === 'offline' ? t.nav.llm.offline : shortModel(model),
+      state: runtime?.gatewayOnline && llmStatus !== 'offline' ? 'ok' : 'warn',
     },
     { id: 'assistant', icon: 'database', name: 'MCP / RAG', ...connectionStatus(connections, t) },
     { id: 'traces', icon: 'activity', name: 'Langfuse / Elastic', ...traceStatus(connections, t) },

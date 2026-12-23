@@ -255,6 +255,17 @@ export async function probeGateway({ signal, timeoutMs = GATEWAY_TIMEOUT_MS, inc
   }
 }
 
+// Does this model answer? LiteLLM's health route sends it one short question, so this reaches Ollama. The answer of
+// LiteLLM names internal addresses and errors; only the yes or no leaves this function.
+export async function probeModel(model, { timeoutMs } = {}) {
+  try {
+    const { res, data } = await gatewayFetchJson(`/health?model=${encodeURIComponent(model)}`, { timeoutMs });
+    return res.ok && data?.healthy_count > 0;
+  } catch {
+    return false;
+  }
+}
+
 // Short TTL + singleflight cache for frequent status probes (/api/models, POC catalog). Different callers use
 // different keys so their TTLs/payload shapes don't interfere; ttlMs=0 bypasses the cache (tests/refresh).
 const probeCache = new Map();

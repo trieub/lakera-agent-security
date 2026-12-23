@@ -426,6 +426,9 @@ export type PocRuntime = {
   docs: { guard: string; roles: string; evaluation: string; platform: string };
 };
 
+/** Whether the selected LLM answered the last check. */
+export type PocModelStatus = 'checking' | 'online' | 'offline';
+
 type PocService = { enabled: boolean; online: boolean; ready: boolean };
 
 /** Live state of the MCP servers (through the AI Gateway), the RAG service and the two systems that receive traces. */

@@ -3,6 +3,8 @@ import { Icon, type IconName } from '../components/Icon';
 import { useDetailsMenu } from '../hooks/useDetailsMenu';
 import { useIndicator } from '../hooks/useIndicator';
 import { usePocBrand, usePocText } from '../hooks/usePocText';
+import { shortModel } from '../lib/pocFormat';
+import type { PocModelStatus } from '../types/poc';
 
 export type NavItem = {
   id: string;
@@ -19,8 +21,12 @@ type Props = {
   primary: NavItem[];
   measure: NavItem[];
   links: NavItem[];
-  guardActive: boolean;
-  gatewayOnline?: boolean;
+  /** Empty until the catalog is loaded. */
+  model: string;
+  llmStatus: PocModelStatus;
+  /** Time of the last check, already formatted; `null` while one is running. */
+  llmCheckedAt: string | null;
+  onCheckLlm: () => void;
 };
 
 function Entry({ item, active }: { item: NavItem; active: boolean }) {
@@ -62,7 +68,7 @@ function Entry({ item, active }: { item: NavItem; active: boolean }) {
 }
 
 /** Primary navigation: labelled on the overview, an icon rail next to the case list, a tab bar on phones. */
-export function PocNav({ activeId, primary, measure, links, guardActive, gatewayOnline }: Props) {
+export function PocNav({ activeId, primary, measure, links, model, llmStatus, llmCheckedAt, onCheckLlm }: Props) {
   const t = usePocText();
   const brand = usePocBrand();
   const listRef = useRef<HTMLDivElement>(null);
@@ -99,16 +105,21 @@ export function PocNav({ activeId, primary, measure, links, guardActive, gateway
             <Entry key={item.id} item={item} active={false} />
           ))}
         </div>
-        <div
-          className={`poc-nav-status ${guardActive ? 'is-ok' : 'is-off'}`}
-          title={guardActive ? 'Lakera Guard' : t.guardOff}
-        >
-          <i aria-hidden="true" />
-          <span className="poc-nav-label">
-            <strong>{guardActive ? 'Lakera Guard' : t.guardOff}</strong>
-            {gatewayOnline == null ? null : gatewayOnline ? t.nav.gatewayOnline : t.nav.gatewayOffline}
-          </span>
-        </div>
+        {model ? (
+          <button
+            type="button"
+            className={`poc-nav-status is-${llmStatus}`}
+            title={`${shortModel(model)}, ${t.nav.llm[llmStatus]}${llmCheckedAt ? `. ${t.nav.llmCheckedAt(llmCheckedAt)}` : ''}`}
+            aria-disabled={llmStatus === 'checking'}
+            onClick={llmStatus === 'checking' ? undefined : onCheckLlm}
+          >
+            <i aria-hidden="true" />
+            <span className="poc-nav-label">
+              <strong>{shortModel(model)}</strong>
+              {t.nav.llm[llmStatus]}
+            </span>
+          </button>
+        ) : null}
       </div>
     </nav>
   );

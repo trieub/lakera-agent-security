@@ -14,6 +14,7 @@ import { createOrgDataset, deleteOrgDataset, hasOrgDataset, orgDatasetLimit } fr
 import { applyPolicyToProject, createPlatformPolicy, getPlatformPolicySnapshot } from './poc/platformPolicy.js';
 import { DEFAULT_LANGUAGE, parseLanguage, pocMessages } from './poc/language.js';
 import { modelTimeoutMs } from './poc/model.js';
+import { pocModelStatus } from './poc/modelStatus.js';
 import {
   defaultPocGuardMode,
   defaultPocMode,
@@ -237,6 +238,7 @@ const ROUTES = {
   'GET /session': () => ({ sessionId: getPocSessionId() }),
   'GET /cases': listCases,
   'GET /connections': pocConnections,
+  'GET /model-status': ({ url }) => pocModelStatus(trimmed(url.searchParams.get('model')).slice(0, 120) || null),
   'GET /datasets': listDatasets,
   'GET /mode': pocGuard,
   'PUT /mode': updateMode,
@@ -348,7 +350,7 @@ export async function handlePocRequest(req, res, url) {
     }
     const route = ROUTES[`${req.method} ${apiPath}`];
     if (!route) return sendJson(res, 404, { error: 'Not found' });
-    return sendJson(res, 200, await route({ req, language, signal: client.signal }));
+    return sendJson(res, 200, await route({ req, url, language, signal: client.signal }));
   } catch (err) {
     if (client.signal.aborted) {
       console.log(`[poc] client đã huỷ ${req.method} ${url.pathname}`);

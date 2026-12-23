@@ -19,8 +19,14 @@ import { readNdjson } from './ndjson.ts'; // the extension lets the Node tests l
 // Every request carries the language, which selects the catalog text, prompts and error messages.
 const query = (language: PocLanguage) => `language=${encodeURIComponent(language)}`;
 
-async function request<T>(path: string, language: PocLanguage, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/poc/api${path}?${query(language)}`, {
+async function request<T>(
+  path: string,
+  language: PocLanguage,
+  init?: RequestInit,
+  params: Record<string, string> = {}
+): Promise<T> {
+  const extra = Object.entries(params).map(([key, value]) => `&${key}=${encodeURIComponent(value)}`);
+  const res = await fetch(`/poc/api${path}?${query(language)}${extra.join('')}`, {
     cache: 'no-store',
     headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
     ...init,
@@ -35,6 +41,10 @@ export const fetchPocCases = (language: PocLanguage, signal?: AbortSignal) =>
 
 /** The answer has no text in it, so the language does not matter. */
 export const fetchPocConnections = (signal?: AbortSignal) => request<PocConnections>('/connections', 'vi', { signal });
+
+/** A real call to the model, so it can take as long as loading the model. */
+export const fetchPocModelStatus = (model: string, signal?: AbortSignal) =>
+  request<{ model: string; online: boolean }>('/model-status', 'vi', { signal }, { model });
 
 export const fetchPocSession = (language: PocLanguage, signal?: AbortSignal) =>
   request<{ sessionId: string }>('/session', language, { signal });

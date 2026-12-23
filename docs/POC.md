@@ -9,6 +9,8 @@ The catalog has 50 cases in 11 groups: 38 can be executed and 12 are evidence ch
 1. Enter the Lakera API key and project ID in `/console/` and test the connection. In the Lakera project, enable the detectors you want to evaluate, for example Prompt Attack and PII.
 2. Open `/poc` and click the Guard icon in the top bar to switch between **Guard ON** and **Guard OFF**. POC starts with the value from the Console. **Guard ON** also shows **Enforce** and **Monitor**, which apply to every case. A value that differs from the Console applies to POC only, for everyone on this server; the tooltip of the icon then names the Console value. Choose the Console value again to follow the Console.
 3. On the overview, check that **Lakera Guard**, **AI Gateway**, **MCP / RAG** and **Langfuse / Elastic** have a green dot. The last two are checked each time the overview opens and name what cannot be reached. Langfuse / Elastic also reports rejected Langfuse keys. A service that is switched off on purpose is not an error, and the Langfuse / Elastic row has no dot when both are off.
+
+   The bottom of the menu shows the selected model and **LLM Online** or **LLM Offline**. This is a real call to the model, not only to the gateway, and it loads the model, so the first check can take a while. It runs when the page opens, when you change the model, after a run whose model call failed, and when you return to the page after 5 minutes. Click it to check again. While the model is offline, the **AI Gateway** row says so too.
 4. Run one case, or choose **Run all** on the overview.
 5. Switch the mode and run again to compare.
 6. Export the results as CSV or JSON.
