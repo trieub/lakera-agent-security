@@ -288,7 +288,7 @@ describe('new POC panels accessibility', () => {
       id: 'org-demo-stream',
       name: 'Org stream',
       kind: 'benign',
-      description: 'desc',
+      description: 'About this dataset',
       source: null,
       version: null,
       originalSize: 2,
@@ -345,6 +345,7 @@ describe('new POC panels accessibility', () => {
     ];
     const container = await mount(panel(stream));
     expect(container.textContent).toContain(POC_TEXT.vi.dataset.streaming(1, 2));
+    expect(container.textContent).not.toContain(dataset.description);
     expect(container.querySelectorAll('.pm-ruler').length).toBe(1);
     expect(container.querySelectorAll('.pm-sample.is-pass').length).toBe(1);
     expect(container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('1');

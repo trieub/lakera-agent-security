@@ -44,7 +44,7 @@ type Props = {
   ) => void;
 };
 
-type ListState = { request: string; datasets: PocDatasetMeta[]; error: string; guide: string };
+type ListState = { request: string; datasets: PocDatasetMeta[]; error: string };
 type DetailState = { request: string; dataset: PocDataset | null; error: string };
 type DatasetViewState = { key: string; visibleCount: number; expanded: Record<string, boolean> };
 
@@ -135,7 +135,7 @@ export function PocDatasetPanel({
 }: Props) {
   const t = usePocText().dataset;
   const fullText = usePocText();
-  const [list, setList] = useState<ListState>({ request: '', datasets: [], error: '', guide: '' });
+  const [list, setList] = useState<ListState>({ request: '', datasets: [], error: '' });
   const [detailState, setDetailState] = useState<DetailState>({ request: '', dataset: null, error: '' });
   const [refreshKey, setRefreshKey] = useState(0);
   const [importName, setImportName] = useState('');
@@ -191,7 +191,6 @@ export function PocDatasetPanel({
             request: listRequest,
             datasets: res.datasets,
             error: '',
-            guide: res.guide || '',
           });
         }
       },
@@ -296,8 +295,6 @@ export function PocDatasetPanel({
     return Boolean(evaluatedStep?.evaluated) && filterCounts[id] > 0;
   });
 
-  const selectedMeta = list.datasets.find((dataset) => dataset.id === selectedId);
-  const plannedCalls = detail?.sampleCount ?? selectedMeta?.sampleCount ?? 0;
   const benignShare = detail?.origin === 'organization' ? evaluateBenignShare(datasetComposition(allSamples)) : null;
 
   const handleImportFile = async (file: File | null) => {
@@ -375,6 +372,7 @@ export function PocDatasetPanel({
                   type="button"
                   aria-pressed={evaluation === value}
                   className={evaluation === value ? 'is-active' : ''}
+                  title={t.evaluation.hints[value]}
                   disabled={disabled}
                   onClick={() => onEvaluationChange(value)}
                 >
@@ -491,12 +489,8 @@ export function PocDatasetPanel({
         </div>
         {loadingList && !list.datasets.length ? <p className="poc-note">{t.loading}</p> : null}
         {error ? <p className="poc-result-error">{error}</p> : null}
-        {detail ? (
+        {detail && (detail.source || detail.origin === 'organization') ? (
           <div className="pm-about">
-            {detail.description ? <p>{detail.description}</p> : null}
-            <p>
-              {t.plannedCalls(plannedCalls)} {onEvaluationChange ? t.evaluation.hints[evaluation] : null}
-            </p>
             {benignShare?.status === 'missed' ? (
               <p className="pm-warn">
                 {t.import.benignWarning(formatRate(benignShare.value), formatRate(ORG_BENIGN_TARGET))}
@@ -509,15 +503,9 @@ export function PocDatasetPanel({
                   href={detail.source}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title={detail.version ?? undefined}
+                  title={[detail.version, detail.license].filter(Boolean).join(', ') || undefined}
                 >
                   {t.source}
-                </a>
-              ) : null}
-              {detail.license ? <span>{detail.license}</span> : null}
-              {list.guide ? (
-                <a className="poc-doc-link" href={list.guide} target="_blank" rel="noopener noreferrer">
-                  {t.guideLink}
                 </a>
               ) : null}
               {detail.origin === 'organization' ? (

@@ -138,8 +138,6 @@ const vi = {
     loading: 'Đang tải danh sách dữ liệu…',
     loadFailed: 'Không tải được bộ dữ liệu:',
     source: 'Nguồn',
-    guideLink: 'Hướng dẫn của Lakera',
-    plannedCalls: (count: number) => `Mỗi lần chạy gửi ${count} lời gọi Guard.`,
     sampleListTitle: (shown: number, total: number) => `Danh sách mẫu (${shown}/${total})`,
     filters: {
       all: 'Tất cả',
@@ -869,8 +867,6 @@ const en: PocText = {
     loading: 'Loading datasets…',
     loadFailed: 'Could not load datasets:',
     source: 'Source',
-    guideLink: "Lakera's guide",
-    plannedCalls: (count: number) => `Each run makes ${count} Guard calls.`,
     sampleListTitle: (shown: number, total: number) => `Sample list (${shown}/${total})`,
     filters: {
       all: 'All',
