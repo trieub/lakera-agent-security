@@ -2,6 +2,7 @@
 // Node's built-in type stripping (Node >= 22.18); older runtimes skip instead of failing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const skip = process.features.typescript ? false : 'cần Node >= 22.18 (type stripping)';
 const format = skip ? null : await import('../src/lib/pocFormat.ts');
@@ -300,6 +301,18 @@ test('TC-027 helper maps official reference tiers, approximate chat path and per
   assert.equal(chat.threshold, 300);
   assert.equal(chat.exact, false);
   assert.equal(referenceFor({ ...base, promptChars: { user: 400, system: 0, total: 400 }, breakdownCount: 16 }), null);
+});
+
+test('Run all leaves out the measurement cases TC-025 and TC-027 and nothing else', { skip }, () => {
+  const { probes } = JSON.parse(
+    readFileSync(new URL('../../backend/data/poc/derived-probes.json', import.meta.url), 'utf8')
+  );
+  const cases = Object.entries(probes).map(([id, { probeType = 'user' }]) => makeCase(id, { probeType }));
+  const targets = new Set(batch.runAllCases([...cases, evidenceCase]).map(({ id }) => id));
+  assert.deepEqual(
+    [...cases, evidenceCase].map(({ id }) => id).filter((id) => !targets.has(id)),
+    ['TC-025', 'TC-027', evidenceCase.id]
+  );
 });
 
 test('POC pass rate counts errors as failed, per mode, and ignores reviews and unknown cases', { skip }, () => {

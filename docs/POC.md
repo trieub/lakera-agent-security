@@ -191,7 +191,7 @@ Chat and POC share Lakera's daily quota. When it is used up, cases end in an err
 | TC-025 | One per sample: 666, 79, 662 or 8 |
 | Anything with Guard OFF | 0 |
 
-**Run all** includes TC-025 and TC-027. To save quota, run cases one at a time.
+**Run all** leaves out TC-025 and TC-027, which use most of the quota. Open them and run them on their own; until then the overview counts them as *Not run*.
 
 ## 9. For developers
 

@@ -1,3 +1,9 @@
+import type { PocCase } from '../types/poc';
+
+/** Cases of "Run all". TC-025 (dataset) and TC-027 (latency) make up to hundreds of Guard calls, so they run alone. */
+export const runAllCases = (cases: PocCase[]): PocCase[] =>
+  cases.filter(({ runnable, probeType }) => runnable && probeType !== 'dataset' && probeType !== 'latency');
+
 // Runs `task` over `items` with bounded concurrency. Stops picking new items once `signal` aborts.
 // `task` resolves to false when its item did not complete (e.g. cancelled), so `onProgress` counts real results only.
 export async function runPool<T>(

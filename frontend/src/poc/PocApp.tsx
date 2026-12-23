@@ -27,6 +27,7 @@ import {
   resolvePromptOverride,
 } from '../lib/pocFormat';
 import { POC_TEXT } from '../lib/pocText';
+import { runAllCases } from '../lib/pocBatch';
 import { RESET_TEXT, restoreDefaults } from '../lib/restoreDefaults';
 import { revealFrom, withViewTransition } from '../lib/viewTransition';
 import type {
@@ -507,8 +508,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   );
 
   const runAll = () => {
-    const targets = cases.filter((c) => c.runnable);
-    void runBatch(targets);
+    void runBatch(runAllCases(cases));
   };
 
   useEffect(() => {

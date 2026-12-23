@@ -268,7 +268,13 @@ export function PocOverview({
               <Icon name="stop" size={15} /> {t.command.stop}
             </button>
           ) : (
-            <button type="button" className="poc-btn primary" onClick={onRunAll} disabled={locked || !runnable}>
+            <button
+              type="button"
+              className="poc-btn primary"
+              title={t.command.runAllHint}
+              onClick={onRunAll}
+              disabled={locked || !runnable}
+            >
               <Icon name="play" size={15} /> {t.command.runAll}
             </button>
           )}
