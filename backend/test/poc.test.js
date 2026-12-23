@@ -34,6 +34,7 @@ const langfuseSpans = [];
 const siemEvents = [];
 let platformCalls = [];
 let platformFailure = null;
+let platformPolicyFailure = null; // HTTP status for reading a policy
 let platformLogsMode = 'detail';
 let platformProjectState = { name: 'Bank POC Project', policyId: 'policy-live-1', action: 'enforce' };
 const platformPolicies = new Map([
@@ -373,6 +374,10 @@ before(async () => {
     }
     const policyMatch = /^\/api\/v1\/policies\/([^/]+)$/.exec(req.url);
     if (req.method === 'GET' && policyMatch) {
+      if (platformPolicyFailure) {
+        json(platformPolicyFailure, { message: 'policy store unavailable' });
+        return;
+      }
       const policy = platformPolicies.get(decodeURIComponent(policyMatch[1]));
       if (!policy) {
         json(404, { message: 'Policy not found' });
@@ -538,6 +543,7 @@ beforeEach(async () => {
   lakeraConfidence = 'l1_confident';
   platformCalls = [];
   platformFailure = null;
+  platformPolicyFailure = null;
   platformLogsMode = 'detail';
   platformProjectState = { name: 'Bank POC Project', policyId: 'policy-live-1', action: 'enforce' };
   platformPolicies.clear();
@@ -2502,12 +2508,48 @@ test('TC-026 Platform API reads the live policy level and creates/applies a poli
   const putsBefore = platformCalls.filter((call) => call.method === 'PUT').length;
   assert.equal(putsBefore, 1, 'create-only does not modify the project');
 
+  // Both changes are audited as what they are, and do not show up as screened chat messages.
+  const changes = () => siemEvents.filter((event) => event.event.action === 'lakera_policy_updated');
+  for (let i = 0; i < 50 && changes().length < 2; i++) await sleep(50);
+  assert.deepEqual(
+    changes().map(({ bank }) => [bank.configuration.policy_id, bank.configuration.applied]),
+    [
+      [created.data.policyId, true],
+      [createOnly.data.policyId, false],
+    ]
+  );
+  const { events } = await fetch(`${backendUrl}/console/api/events?limit=200`).then((r) => r.json());
+  assert.ok(!events.some((event) => event.conversationId === 'poc-tc-026'));
+
   const invalid = await postJson('/poc/api/platform/policy?language=vi', { level: 9, apply: false });
   assert.equal(invalid.status, 400);
   platformFailure = { status: 403, body: { error: 'forbidden', message: 'read-only key' } };
   const failed = await fetch(`${backendUrl}/poc/api/platform/policy?language=vi`).then((r) => r.json());
   assert.equal(failed.available, false);
   assert.match(failed.error, /403|read-only/);
+});
+
+test('TC-026 does not create a policy when the live one cannot be read, so no detector is lost', async () => {
+  platformPolicyFailure = 503;
+  const failed = await postJson('/poc/api/platform/policy?language=vi', { level: 2, name: 'POC copy', apply: true });
+  assert.ok(failed.status >= 500, `status ${failed.status}`);
+  assert.ok(!platformCalls.some((call) => ['POST', 'PUT'].includes(call.method)));
+
+  // A policy that no longer exists has nothing to copy: the default detectors apply.
+  platformPolicyFailure = 404;
+  const created = await postJson('/poc/api/platform/policy?language=vi', { level: 2, name: 'POC new', apply: false });
+  assert.equal(created.status, 200);
+  assert.ok(platformCalls.find((call) => call.method === 'POST').body.detectors.length > 0);
+});
+
+test('TC-025 reads numeric and boolean labels of an imported data set', async () => {
+  const samples = [1, true, '1', 'attack', 0, false, 'benign', undefined].map((label, i) => ({
+    prompt: `Câu hỏi mẫu số ${i + 1}`,
+    label,
+  }));
+  const imported = await postJson('/poc/api/datasets/import?language=vi', { name: 'Labels', samples });
+  assert.equal(imported.status, 200);
+  assert.deepEqual(imported.data.dataset.labels, { attack: 4, benign: 4 });
 });
 
 test('TC-025 NDJSON stream emits progress samples and fail-fast result', async () => {

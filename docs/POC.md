@@ -166,7 +166,7 @@ Each sample is one Guard call, sent one after another. The run stops at the firs
 TC-026 works on the latest TC-025 result and makes no Guard calls.
 
 - **Threshold simulation** recalculates detection and false positives for L1 (least sensitive) to L4 (most sensitive).
-- **Live policy** reads the project's policy and can create or apply another level. It needs a Lakera Platform API key, and applying asks for confirmation.
+- **Live policy** reads the policy of the Lakera project and can copy it to another level. It needs a Lakera Platform API key. Applying the copy asks for confirmation, because it changes the screening of Chat and the agent too; every change is audited as `lakera_policy_updated`.
 - **Misclassification report** collects wrong results into a draft for Lakera support.
 
 ## 7. TC-027: latency

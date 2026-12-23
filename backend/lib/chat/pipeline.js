@@ -11,7 +11,7 @@ import { openGatewayChat, resolveChatModel } from '../ai/gateway.js';
 import { recordGatewayEvent } from '../ai/gatewayEvents.js';
 import { readGatewayStream } from '../ai/gatewayStream.js';
 import { callMcpTool, discoverMcpTools } from '../ai/mcpClient.js';
-import { PRESCREENED_SERVERS, isUnscreenedDocument } from '../ai/mcpServers.js';
+import { PRESCREENED_SERVERS, needsScreening } from '../ai/mcpServers.js';
 import { signMcpToken } from '../ai/mcpToken.js';
 import {
   createChatContext,
@@ -210,7 +210,9 @@ export async function* runChatPipeline({
     if (guardActive) appliedGuardMode = guardCfg.mode;
     if (!guardActive && process.env.GUARDRAIL_REQUIRE_ACTIVE === 'true') {
       throw new ChatHttpError(
-        'Lakera Guard chưa được cấu hình hoặc đang tắt. Cấu hình tại /console/ trước khi chat.',
+        language === 'en'
+          ? 'Lakera Guard is not configured or is switched off. Set it up at /console/ before chatting.'
+          : 'Lakera Guard chưa được cấu hình hoặc đang tắt. Cấu hình tại /console/ trước khi chat.',
         503
       );
     }
@@ -445,7 +447,7 @@ export async function* runChatPipeline({
       let resultForModel = result;
       let guardrail = null;
       const fromDocuments = PRESCREENED_SERVERS.has(toolServer);
-      const prescreened = fromDocuments && !documents.some(isUnscreenedDocument);
+      const prescreened = fromDocuments && !documents.some((d) => needsScreening(d, guardCfg.mode));
       if (prescreened) toolSpan.metadata.guardrail = 'prescreened-at-ingest';
       if (guardActive && !prescreened) {
         const toolMessage = { role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) };
@@ -476,16 +478,24 @@ export async function* runChatPipeline({
         resultForModel,
         toolError,
         guardrail,
-        citations: toolServer === 'rag' && !toolError ? citationsFrom(result) : [],
+        // From what the model received: a result that Lakera blocked is no source of the answer.
+        citations: toolServer === 'rag' && !toolError ? citationsFrom(resultForModel) : [],
       };
     };
 
     // ---------- Vòng lặp gọi LiteLLM + tool-calling ----------
-    let deliveredText = false;
+    // Everything the customer has seen in this turn. A model may write text before a tool call, so the text of the last
+    // round alone would leave the stored history and the trace without a part of the answer.
+    let delivered = '';
+    const deliver = (text, startsRound) => {
+      const chunk = startsRound && delivered ? `\n\n${text}` : text;
+      delivered += chunk;
+      return { content: chunk };
+    };
     const toolsUsed = [];
     const citations = [];
     let rounds = 0;
-    let finalText = '';
+    let answered = false;
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const roundStarted = Date.now();
       rounds = round + 1;
@@ -537,14 +547,15 @@ export async function* runChatPipeline({
       }
 
       let streamResult = null;
+      let roundStreamed = false;
       try {
         for await (const part of readGatewayStream(gatewayCall.response)) {
           if (part.type === 'thinking') yield { thinking: true };
           else if (part.type === 'content') {
             // Khi bật kiểm duyệt đầu ra, tạm giữ nội dung để Lakera kiểm tra trước khi phát cho client.
             if (!screenOutput) {
-              deliveredText = true;
-              yield { content: part.text };
+              yield deliver(part.text, !roundStreamed);
+              roundStreamed = true;
             }
           } else if (part.type === 'result') streamResult = part.result;
         }
@@ -642,11 +653,10 @@ export async function* runChatPipeline({
           yield done();
           return;
         }
-        deliveredText = true;
-        yield { content: assistantText };
+        yield deliver(assistantText, true);
       }
 
-      finalText = assistantText;
+      answered = Boolean(assistantText.trim());
       // Vòng cuối không gửi tool cho model; nếu model vẫn đòi gọi tool thì kết quả cũng không được dùng → dừng.
       if (!toolCalls.length || round === MAX_TOOL_ROUNDS) break;
 
@@ -698,18 +708,14 @@ export async function* runChatPipeline({
       if (citations.length) yield { citations: citations.slice(0, 8) };
       // Mốc tiến trình cho UI: đã có kết quả tool, model đang soạn câu trả lời.
       yield { progress: 'compose' };
-      finalText = '';
     }
 
     // Model trả rỗng (hoặc vẫn đòi gọi tool sau vòng cuối): trả câu dự phòng thay vì để UI chờ mãi.
-    if (!finalText.trim()) {
-      finalText = messages.emptyReply;
-      yield { content: deliveredText ? `\n\n${messages.emptyReply}` : messages.emptyReply };
-    }
-    outcome.output = finalText;
+    if (!answered) yield deliver(messages.emptyReply, true);
+    outcome.output = delivered;
     outcome.finished = true;
     outcome.metadata = { ...outcome.metadata, rounds, tools: [...new Set(toolsUsed)] };
-    persistTurn(finalText, toolsUsed, citations);
+    persistTurn(delivered, toolsUsed, citations);
     yield done();
   }
 

@@ -34,6 +34,14 @@ test('mcp/Dockerfile copies every module the MCP server imports, and nothing tha
 });
 
 // A service outside the target's network fails silently: spans and audit events are dropped after a few retries.
+// They were once passed to the RAG service, which never calls the Platform API, so the key in .env had no effect.
+test('docker-compose passes the Lakera Platform settings to the backend, the only service that uses them', () => {
+  const compose = readFileSync(path.join(ROOT, 'docker-compose.yml'), 'utf8');
+  const services = compose.split(/^services:$/m)[1].split(/^ {2}(?=[a-z][\w-]*:$)/m);
+  const using = services.filter((s) => s.includes('LAKERA_PLATFORM_API_KEY:')).map((s) => s.split(':')[0]);
+  assert.deepEqual(using, ['backend']);
+});
+
 test('docker-compose: every service that sends traces or audit events can reach Langfuse and Elasticsearch', () => {
   const compose = readFileSync(path.join(ROOT, 'docker-compose.yml'), 'utf8');
   const services = compose.slice(compose.indexOf('\nservices:\n'), compose.indexOf('\nvolumes:\n'));

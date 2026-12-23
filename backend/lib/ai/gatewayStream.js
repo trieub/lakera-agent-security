@@ -4,18 +4,15 @@ function parseToolCalls(parts) {
   return [...parts.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([, c]) => {
-      let args;
+      let args = null;
       try {
-        args = c.arguments ? JSON.parse(c.arguments) : {};
+        args = JSON.parse(c.arguments);
       } catch {
-        args = {};
+        /* no arguments, or damaged JSON */
       }
-      return {
-        id: c.id || null,
-        name: c.name,
-        args,
-        rawArgs: c.arguments || '{}',
-      };
+      // The next round sends `rawArgs` back to the gateway, so it must be the JSON object the tool was called with.
+      const valid = args !== null && typeof args === 'object' && !Array.isArray(args);
+      return { id: c.id || null, name: c.name, args: valid ? args : {}, rawArgs: valid ? c.arguments : '{}' };
     })
     .filter((c) => c.name);
 }

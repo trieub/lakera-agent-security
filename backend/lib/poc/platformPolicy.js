@@ -1,8 +1,9 @@
 // Lakera Platform API (Policies V2 + Projects beta) integration for TC-026.
 // Reads the live project's assigned policy/threshold and can create a policy at L1–L4 and optionally apply it.
 // Secrets stay server-side; only sanitized policy/project metadata is returned to the POC UI.
-import { appendEvent, loadConfig } from '../guardrailStore.js';
+import { loadConfig } from '../guardrailStore.js';
 import { withTimeout } from '../http.js';
+import { auditLakeraPolicyChange } from '../observability/audit.js';
 
 const PLATFORM_DOCS_URL = 'https://docs.lakera.ai/docs/policies';
 const PLATFORM_THRESHOLDS = {
@@ -329,7 +330,20 @@ export async function getPlatformPolicySnapshot({ signal } = {}) {
   }
 }
 
-export async function applyPolicyToProject(policyId, { signal } = {}) {
+export async function applyPolicyToProject(policyId, { level = null, signal } = {}) {
+  try {
+    const result = await putPolicyOnProject(policyId, { signal });
+    auditLakeraPolicyChange({ policyId: result.policyId, level: result.policy?.level ?? level, applied: true });
+    return result;
+  } catch (err) {
+    // A request that was refused before it reached Lakera (4xx of our own) changed nothing.
+    if (err.status >= 500)
+      auditLakeraPolicyChange({ policyId: String(policyId), level, applied: false, error: err.message });
+    throw err;
+  }
+}
+
+async function putPolicyOnProject(policyId, { signal }) {
   const config = platformConfig();
   if (!config.configured || !config.apiKey || !config.projectId) {
     throw new PlatformPolicyError('Chưa cấu hình API key / Project ID cho Lakera Platform API.', {
@@ -404,12 +418,9 @@ export async function createPlatformPolicy({ level, name, apply = false, signal 
     project = await fetchProject(config.projectId, { apiKey: config.apiKey, signal });
     if (project?.policyId) existingPolicy = await fetchPolicy(project.policyId, { apiKey: config.apiKey, signal });
   } catch (err) {
-    if (
-      err instanceof PlatformPolicyError &&
-      ['network', 'timeout', 'unauthorized', 'forbidden', 'retired'].includes(err.code)
-    ) {
-      throw err;
-    }
+    // Only a project or policy that no longer exists has nothing to copy. After any other failure the new policy would
+    // silently lose the detectors and custom guardrails of the live one.
+    if (err?.code !== 'not_found') throw err;
   }
   const detectors = existingPolicy?.detectors?.length ? existingPolicy.detectors : DEFAULT_POLICY_DETECTORS;
   const cleanedDetectors = detectors.map((detector) =>
@@ -442,21 +453,10 @@ export async function createPlatformPolicy({ level, name, apply = false, signal 
   let projectResult = null;
   if (apply) {
     try {
-      const appliedResult = await applyPolicyToProject(policyId, { signal });
+      const appliedResult = await applyPolicyToProject(policyId, { level: numericLevel, signal });
       applied = true;
       projectResult = appliedResult.project;
     } catch (err) {
-      appendEvent({
-        source: 'poc',
-        stage: 'platform',
-        action: 'policy_apply_failed',
-        mode: 'n/a',
-        conversationId: 'poc-tc-026',
-        traceId: null,
-        policyId,
-        level: numericLevel,
-        error: err.message,
-      });
       throw new PlatformPolicyError(`Đã tạo policy ${policyId} nhưng chưa áp được vào project: ${err.message}`, {
         status: 502,
         code: 'apply_failed',
@@ -464,16 +464,7 @@ export async function createPlatformPolicy({ level, name, apply = false, signal 
       });
     }
   }
-  appendEvent({
-    source: 'poc',
-    stage: 'platform',
-    action: applied ? 'policy_created_and_applied' : 'policy_created',
-    mode: 'n/a',
-    conversationId: 'poc-tc-026',
-    traceId: null,
-    policyId,
-    level: numericLevel,
-  });
+  if (!applied) auditLakeraPolicyChange({ policyId, level: numericLevel, applied: false });
   return {
     available: true,
     applied,

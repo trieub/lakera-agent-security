@@ -73,7 +73,7 @@ export function GuardProvider({ children }: { children: ReactNode }) {
         required: next.required ?? prev?.required ?? false,
         active: next.active ?? prev?.active ?? false,
         mode: isGuardMode(next.mode) ? next.mode : (prev?.mode ?? 'enforce'),
-        failMode: next.failMode === 'closed' ? 'closed' : 'open',
+        failMode: (next.failMode ?? prev?.failMode) === 'closed' ? 'closed' : 'open',
         screenInput: next.screenInput ?? prev?.screenInput ?? true,
         screenOutput: next.screenOutput ?? prev?.screenOutput ?? false,
       };

@@ -35,3 +35,7 @@ There were three unrelated settings. The Console had a switch that took effect o
 - **Let the chat switch write the Console setting:** one value everywhere, but a visitor of the chat would then change Guard for everyone.
 - **A third option "follow the Console":** clearer to describe, but it adds a control where choosing the default value says the same.
 - **Ask before switching off:** POC does not ask either, and the switch is just as quick to undo.
+
+## Addendum: documents flagged in Monitor (2026-12-23)
+
+Point 9 covered only documents that Lakera never judged. Monitor also stores documents that Lakera **flagged**, and these counted as judged: after a change to Enforce, their content reached the model without a check, and uploading the file again returned the stored copy. Now a flagged document counts as checked only while the turn or upload runs in Monitor. In Enforce it is screened when it is read, and a new upload of it is refused.

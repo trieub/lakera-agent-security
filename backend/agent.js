@@ -23,6 +23,7 @@ const PUBLIC_URL = String(process.env.AGENT_PUBLIC_URL || 'http://bank-agent:820
 const AGENT_MODEL = String(process.env.AGENT_MODEL || '').trim() || undefined; // trống → model mặc định của gateway
 const OWNER = 'a2a';
 const MAX_TASKS = 200;
+const MAX_FILES = 3;
 const tasks = new Map(); // taskId → { task, ctrl }
 
 function agentCard() {
@@ -151,6 +152,10 @@ function rememberTask(task, ctrl) {
   tasks.set(task.id, { task, ctrl });
   while (tasks.size > MAX_TASKS) tasks.delete(tasks.keys().next().value);
 }
+// A task that was evicted or wiped by `DELETE /data` while it ran does not come back.
+function finishTask(task) {
+  if (tasks.has(task.id)) tasks.set(task.id, { task, ctrl: null });
+}
 
 const nowIso = () => new Date().toISOString();
 const statusOf = (state, text, ids) => ({
@@ -166,23 +171,34 @@ async function ingestFiles(files, { conversationId, traceId, signal, onProgress 
   const out = [];
   if (!files.length) return out;
   ensureConversation({ conversationId, customerId: OWNER });
-  for (const p of files.slice(0, 3)) {
+  for (const p of files.slice(0, MAX_FILES)) {
     const f = p.file;
     const name = String(f.name || 'tai-lieu').slice(0, 160);
-    const last = await uploadToRag({
-      buffer: Buffer.from(String(f.bytes), 'base64'),
-      filename: name,
-      mimeType: f.mimeType || f.mime_type,
-      owner: OWNER,
-      conversationId,
-      traceId,
-      signal,
-      onEvent: (e) => e.progress && onProgress?.(name, e.progress),
-    });
+    let last;
+    try {
+      last = await uploadToRag({
+        buffer: Buffer.from(String(f.bytes), 'base64'),
+        filename: name,
+        mimeType: f.mimeType || f.mime_type,
+        owner: OWNER,
+        conversationId,
+        traceId,
+        signal,
+        onEvent: (e) => e.progress && onProgress?.(name, e.progress),
+      });
+    } catch (err) {
+      // RAG is off or unreachable: the question is still answered, with a note about the file.
+      if (signal.aborted) throw err;
+      last = { error: err.message };
+    }
     if (last.document) {
       addConversationDocument({ conversationId, customerId: OWNER, document: last.document });
       out.push({ name, ok: true, document: last.document });
     } else out.push({ name, ok: false, error: last.error || 'Không xử lý được tài liệu' });
+  }
+  for (const { file } of files.slice(MAX_FILES)) {
+    const name = String(file.name || 'tai-lieu').slice(0, 160);
+    out.push({ name, ok: false, error: `Mỗi tin nhắn chỉ nhận tối đa ${MAX_FILES} tệp` });
   }
   return out;
 }
@@ -229,6 +245,8 @@ async function runTurn({ message, contextId, req, signal, onEvent, onFileProgres
     if (evt.done) resultTraceId = evt.traceId || resultTraceId;
     onEvent?.(evt);
   }
+  // The pipeline ends quietly when it is cancelled; without this the task would be reported as completed.
+  signal.throwIfAborted();
   const notes = files.filter((f) => !f.ok).map((f) => `⚠️ Không nạp được "${f.name}": ${f.error}`);
   return {
     answer: [...notes, answer.trim()].filter(Boolean).join('\n\n'),
@@ -292,14 +310,11 @@ async function handleSend(msg, req, ctrl) {
   try {
     const out = await runTurn({ message: incoming, contextId, req, signal: ctrl.signal });
     const task = completedTask({ taskId, contextId, incoming, out });
-    rememberTask(task, null);
+    finishTask(task);
     return rpcResult(id, task);
   } catch (err) {
     const state = ctrl.signal.aborted ? 'canceled' : 'failed';
-    rememberTask(
-      { kind: 'task', id: taskId, contextId, status: statusOf(state, err.message, { taskId, contextId }) },
-      null
-    );
+    finishTask({ kind: 'task', id: taskId, contextId, status: statusOf(state, err.message, { taskId, contextId }) });
     return rpcError(id, err.rpcCode || -32603, err.message || 'Agent error');
   }
 }
@@ -357,7 +372,7 @@ async function handleStream(msg, req, res, ctrl) {
       },
     });
     const task = completedTask({ taskId, contextId, incoming, out });
-    rememberTask(task, null);
+    finishTask(task);
     send({
       kind: 'artifact-update',
       taskId,
@@ -374,7 +389,7 @@ async function handleStream(msg, req, res, ctrl) {
     status('completed', out.answer, true, task.metadata);
   } catch (err) {
     const state = ctrl.signal.aborted ? 'canceled' : 'failed';
-    rememberTask({ kind: 'task', id: taskId, contextId, status: statusOf(state, err.message, ids) }, null);
+    finishTask({ kind: 'task', id: taskId, contextId, status: statusOf(state, err.message, ids) });
     status(state, err.message || 'Agent error', true);
   }
   res.end();

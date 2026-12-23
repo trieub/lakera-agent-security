@@ -7,7 +7,8 @@ const stats = { requests: 0, errors: 0, lastLatencyMs: null, lastModel: null, la
 const events = [];
 
 function sanitizeEvent(e) {
-  const num = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null);
+  // `Number(null)` is 0, which would record a missing value as a real one.
+  const num = (v) => (v != null && Number.isFinite(Number(v)) ? Math.round(Number(v)) : null);
   return {
     ts: new Date().toISOString(),
     traceId: typeof e.traceId === 'string' ? e.traceId.slice(0, 120) : null,
@@ -16,11 +17,11 @@ function sanitizeEvent(e) {
     customerId: typeof e.customerId === 'string' ? e.customerId.slice(0, 40) : null,
     // Where the call came from: empty for chat, `POC <case>` for the workbench.
     source: typeof e.source === 'string' && e.source ? e.source.slice(0, 40) : null,
-    round: Number.isFinite(Number(e.round)) ? Number(e.round) : null,
+    round: num(e.round),
     model: typeof e.model === 'string' ? e.model.slice(0, 100) : null,
     responseModel: typeof e.responseModel === 'string' ? e.responseModel.slice(0, 100) : null,
     status: e.status === 'error' ? 'error' : 'ok',
-    httpStatus: Number.isFinite(Number(e.httpStatus)) ? Number(e.httpStatus) : null,
+    httpStatus: num(e.httpStatus),
     latencyMs: num(e.latencyMs),
     promptTokens: num(e.promptTokens),
     completionTokens: num(e.completionTokens),
@@ -56,16 +57,16 @@ export function restoreGatewayEvents(history) {
         customerId: customerId === 'guest' ? null : customerId,
         requestId: gateway.request_id,
         source: gateway.source,
-        round: gateway.round ?? undefined,
+        round: gateway.round,
         model: gateway.model,
         responseModel: gateway.response_model,
         status: gateway.status,
-        httpStatus: gateway.http_status ?? undefined,
-        latencyMs: gateway.latency_ms ?? undefined,
-        promptTokens: gateway.prompt_tokens ?? undefined,
-        completionTokens: gateway.completion_tokens ?? undefined,
-        totalTokens: gateway.total_tokens ?? undefined,
-        toolCalls: gateway.tool_calls ?? undefined,
+        httpStatus: gateway.http_status,
+        latencyMs: gateway.latency_ms,
+        promptTokens: gateway.prompt_tokens,
+        completionTokens: gateway.completion_tokens,
+        totalTokens: gateway.total_tokens,
+        toolCalls: gateway.tool_calls,
         finishReason: gateway.finish_reason,
         error: gateway.error,
       }),

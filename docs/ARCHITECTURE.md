@@ -101,13 +101,13 @@ sequenceDiagram
 - Lakera gets the same conversation as the model and decides on the newest content. The input request also carries the user's messages joined into one text, which finds attacks split over several turns ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).
 - The Console value is the default. Chat sends `guardMode` (`enforce`, `monitor` or `off`) only while the choice in that tab differs from it ([ADR 0019](adr/0019-console-sets-the-system-default.md)).
 - With Guard OFF, no stage of a chat turn calls Lakera. The scope guard, the document scanner, access control and masking still run. The `done` event reports the mode that applied.
-- RAG results are not screened again by Lakera, because the documents were screened when they were stored. The exception is a conversation with a document Lakera never judged (stored with Guard OFF, or while Lakera did not answer): its RAG results are screened once Guard is on. The local scanner still checks each passage.
+- RAG results are not screened again by Lakera, because the documents were screened when they were stored. There are two exceptions: a document that Lakera never judged (stored with Guard OFF, or while Lakera did not answer), and, in Enforce, one that it flagged in Monitor. While a conversation holds such a document, its RAG results are screened. The local scanner always checks each passage.
 - When output screening is on, the text is held back until it has passed.
 - LiteLLM replaces personal data with codes such as `[PHONE_KXQTRB]` before the model sees it, and restores the values in the answer and in tool arguments. Lakera, the tools and the stored conversation keep the original text ([ADR 0015](adr/0015-pii-redaction-at-the-gateway.md)).
 
 ### Upload
 
-The backend checks the owner and passes the file to the RAG service. The service extracts the text, screens it once with Lakera and the local scanner, splits it, embeds it through LiteLLM and stores it for that conversation only. Progress is streamed. The upload follows the chat's Guard choice; the local scanner blocks in both modes.
+The backend checks the owner and passes the file to the RAG service. The service extracts the text, screens it with Lakera (in overlapping sections of 8,000 characters) and the local scanner, splits it, embeds it through LiteLLM and stores it for that conversation only. Progress is streamed. The upload follows the chat's Guard choice; the local scanner blocks in both modes.
 
 ### POC run
 

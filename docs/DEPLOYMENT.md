@@ -19,7 +19,7 @@ Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/b
 
 | Topic | Settings |
 |---|---|
-| Address | `APP_PORT` (8080), `APP_BIND` (`127.0.0.1`), `PUBLIC_SCHEME`, `PUBLIC_HOST` |
+| Address | `APP_PORT` (8080), `APP_BIND` (`127.0.0.1`; `0.0.0.0` publishes the site on every network interface), `PUBLIC_SCHEME`, `PUBLIC_HOST` |
 | Admin access | `ADMIN_BASIC_AUTH=user:password` protects `/console` and `/poc` |
 | Models | `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `AGENT_MODEL`, `OLLAMA_THINK` (gpt-oss: `low`, `medium` or `high`; other models: `true` or `false`), `POC_MODEL_TIMEOUT_MS` (90 s per model call) |
 | Links to Langfuse and Kibana | `LANGFUSE_PUBLIC_URL`, `KIBANA_PUBLIC_URL`, used in POC results. Optional: by default they are built from `PUBLIC_SCHEME`, `PUBLIC_HOST` and the ports |
@@ -30,13 +30,12 @@ Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/b
 | Personal data in documents | `RAG_INGEST_ALLOW_PII` (`true` records it without blocking) |
 | Base image | `NODE_IMAGE`, for a private registry or mirror |
 
-Five things to know:
+Four things to know:
 
 - **The Console wins over `.env`.** Lakera and `GUARDRAIL_*` values are used until you save settings in `/console/`. After that the saved settings apply. In the same way, `OLLAMA_THINK` is only the starting value for the reasoning effort of gpt-oss. Without any of them the app starts in Monitor and at the low level.
 - **`GUARDRAIL_REQUIRE_ACTIVE=true` is the exception.** It always comes from the environment. While Lakera is not configured or is switched off, chat answers `503` and uploads are refused.
 - **Two Lakera addresses.** `LAKERA_BASE_URL` is for the backend, RAG service and agent. `LAKERA_API_BASE` is for LiteLLM. Set both when you use another region.
 - **Self-hosted Lakera** needs its host in `LAKERA_ALLOWED_HOSTS`, and `LAKERA_ALLOW_HTTP_BASE_URL=true` if it has no TLS. The production images refuse other addresses.
-- **Check `APP_BIND` in an older `.env`.** If the line is missing, `bootstrap.sh` adds `0.0.0.0`, which publishes the site on every network interface. Set `127.0.0.1` to keep it local.
 
 ### Advanced limits
 
@@ -156,6 +155,9 @@ Back up the volumes first ([how](OPERATIONS.md#3-back-up-and-restore)). Deploy a
 - Restart ClickHouse once to switch off its diagnostic logs, which could make Langfuse drop traces: `docker compose --profile observability restart langfuse-clickhouse`, or restart the matching pod on Kubernetes. The old `system.*_log` tables stay on disk and can be dropped.
 - `OLLAMA_THINK=low`, `medium` or `high` now applies to gpt-oss only. Other models no longer receive a level.
 - **New defaults:** guardrail mode `monitor` instead of `enforce`, and reasoning effort `low` instead of `medium`. They apply where nothing was saved in `/console/` or set in `.env` or the Helm values. Set `GUARDRAIL_MODE=enforce` to keep blocking.
+- **Check `APP_BIND`.** An earlier `bootstrap.sh` may have added `APP_BIND=0.0.0.0` to your `.env`, which publishes the site on every network interface. Set `127.0.0.1` to keep it local.
+- `LAKERA_PLATFORM_API_KEY` in `.env` now takes effect in Compose. A key saved in `/console/` still wins.
+- Documents that Lakera flagged in Monitor are screened again when the chat runs in Enforce, so an answer that used one may now be refused.
 - POC cases outside G1 now run as customer `C002`. Do not compare their results with earlier exports.
 
 ### Upgrading from 1.5.0

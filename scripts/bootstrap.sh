@@ -139,8 +139,7 @@ fi
 for key in APP_BIND BIND_ADDRESS PUBLIC_SCHEME PUBLIC_HOST LITELLM_BACKEND_KEY LITELLM_AGENT_KEY; do
   if ! grep -q "^${key}=" "$ENV_FILE"; then
     case "$key" in
-      APP_BIND) env_set "$key" "0.0.0.0" ;;
-      BIND_ADDRESS) env_set "$key" "127.0.0.1" ;;
+      APP_BIND|BIND_ADDRESS) env_set "$key" "127.0.0.1" ;;
       PUBLIC_SCHEME) env_set "$key" "http" ;;
       PUBLIC_HOST) env_set "$key" "localhost" ;;
       *) env_set "$key" "" ;;
@@ -270,7 +269,7 @@ echo "✓ Hoàn tất deployment."
 echo "  Ứng dụng: ${SCHEME}://${HOST}:${APP_PORT}"
 echo "  Guardrail Console: ${SCHEME}://${HOST}:${APP_PORT}/console/"
 echo "  POC Workbench: ${SCHEME}://${HOST}:${APP_PORT}/poc"
-echo "  LiteLLM Admin: ${SCHEME}://${HOST}:${GW_PORT}/ui/ (admin/Admin@1234)"
+echo "  LiteLLM Admin: ${SCHEME}://${HOST}:${GW_PORT}/ui/ (tài khoản trong ACCESS.md)"
 if [ "$LANGFUSE_ON" = "1" ]; then
   LF_PORT="$(env_get LANGFUSE_PORT)"; LF_PORT="${LF_PORT:-3005}"
   echo "  Langfuse: ${SCHEME}://${HOST}:${LF_PORT}"

@@ -39,6 +39,7 @@ Every chat answer and every POC result has a trace ID. In Langfuse it opens the 
 | `poc_case_completed` | A POC run ended, with its outcome and verdict |
 | `document_uploaded`, `document_rejected`, `document_deleted` | A document changed |
 | `guardrail_config_updated`, `system_prompt_updated`, `think_level_updated`, `factory_reset` | Someone changed a setting or restored defaults |
+| `lakera_policy_updated` | TC-026 created a Lakera policy, applied one, or failed to |
 | `demo_login`, `demo_logout`, `chat_feedback` | Demo sign-in, or a rating |
 | `staff_api_access`, `staff_api_auth_failed`, `staff_note_created` | The staff API was used |
 
@@ -140,6 +141,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 | Chat does not follow the Console | Guard OFF, Enforce or Monitor was chosen in that chat tab | Set the Console value with the Guard icon in the page header, or open a new tab; the chat footer shows what applies |
 | Chat shows **Lakera Guard is off** | The Console or this chat tab is on Guard OFF | Click the Guard icon in the page header, or in `/console/` for everyone; an open chat follows the Console when its window gets the focus or after the next answer |
 | A document is marked as not screened by Lakera | It was uploaded with Guard OFF, or Lakera did not answer | Switch Guard ON. Its content is then screened when the assistant reads it, or upload the file again |
+| An upload that worked in Monitor is refused, or its content is blocked, in Enforce | Lakera flagged the document. Monitor stores it, Enforce screens it again | Remove the document, or check in Lakera why it was flagged |
 | POC does not follow the Console | POC has its own Guard ON/OFF or Enforce/Monitor; the tooltip of the Guard icon names the Console value. A case marked in the list has its own mode | Choose the Console value from the Guard icon in POC, or the POC mode in the case |
 | Chat answers `503` and uploads are refused, Lakera not configured | `GUARDRAIL_REQUIRE_ACTIVE=true` without a working configuration | Configure Lakera in `/console/` |
 | Every message is blocked | Lakera does not answer and the fail mode is `closed` | Test the connection in `/console/`; look for a wrong key, network problem or timeout |

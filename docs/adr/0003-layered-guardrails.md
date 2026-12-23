@@ -1,6 +1,6 @@
 # ADR 0003: Layered guardrails
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by [ADR 0017](0017-screen-the-whole-conversation.md), [ADR 0018](0018-scope-guard-blocks-known-patterns-only.md) and [ADR 0019](0019-console-sets-the-system-default.md)
 - **Date:** 2026-12-18
 - **Code:** `backend/lib/guardrail.js`, `backend/lib/chat/scopeGuard.js`, `backend/lib/rag/security.js`, `backend/lib/chat/prompts.js`
 

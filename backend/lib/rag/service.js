@@ -22,12 +22,14 @@ import {
 } from './store.js';
 import { appendEvent, isActive, loadConfig, withGuardChoice } from '../guardrailStore.js';
 import { evaluateDetection, screenWithLakera } from '../guardrail.js';
-import { isUnscreenedDocument } from '../ai/mcpServers.js';
+import { needsScreening } from '../ai/mcpServers.js';
 import { scanUntrustedText, stripInvisibleControls } from './security.js';
 
 const MAX_CHARS = () => Number(process.env.RAG_MAX_CHARS) || 150_000;
 const MAX_DOCS_PER_CONVERSATION = () => Number(process.env.RAG_MAX_DOCS_PER_CONVERSATION) || 10;
 const SCREEN_WINDOW = 8000;
+// Neighbouring windows share this much text, so an instruction that crosses a boundary is seen whole at least once.
+const SCREEN_OVERLAP = 400;
 // Tài liệu của khách thường có PII của chính họ (sao kê, hợp đồng) → mặc định không chặn vì pii/*,
 // nhưng vẫn ghi nhận; prompt injection / nội dung độc hại vẫn bị chặn.
 const allowPiiInDocuments = () => process.env.RAG_INGEST_ALLOW_PII !== 'false';
@@ -119,7 +121,8 @@ async function screenDocument(text, { owner, conversationId, traceId, filename, 
     return { decision: 'skipped' };
   }
   const windows = [];
-  for (let i = 0; i < text.length; i += SCREEN_WINDOW) windows.push(text.slice(i, i + SCREEN_WINDOW));
+  for (let i = 0; i === 0 || i + SCREEN_OVERLAP < text.length; i += SCREEN_WINDOW - SCREEN_OVERLAP)
+    windows.push(text.slice(i, i + SCREEN_WINDOW));
   const results = new Array(windows.length);
   let next = 0;
   let done = 0;
@@ -247,9 +250,10 @@ export async function ingestDocument(opts) {
     ? []
     : storeList((m) => m.sha256 === sha256 && m.scope === scope && (scope === 'public' || canRead(m, principal)));
   const same = readableSameContent.filter((m) => m.embeddingModel === model);
-  // A copy that Lakera never judged is screened now if the guardrail is on, instead of being returned as it is.
-  const guardOn = isActive(withGuardChoice(loadConfig(), guardMode));
-  const known = same.find((m) => !isUnscreenedDocument(m)) || (guardOn && !trusted ? null : same[0]);
+  // A copy that Lakera never judged, or flagged in Monitor when this upload is in Enforce, is screened now instead of
+  // being returned as it is.
+  const guard = withGuardChoice(loadConfig(), guardMode);
+  const known = same.find((m) => !needsScreening(m, guard.mode)) || (isActive(guard) && !trusted ? null : same[0]);
   if (known) return { document: publicMeta(known), duplicate: true };
   if (scope === 'conversation') {
     const count = storeList((m) => m.scope === 'conversation' && canRead(m, principal)).length;

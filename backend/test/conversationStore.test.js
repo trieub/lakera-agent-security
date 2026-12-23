@@ -183,3 +183,19 @@ test('conversation documents keep a bounded guardrail summary so the chat can wa
   });
   assert.equal(none[2].guardrail, null);
 });
+
+test('An odd message limit still leaves a history that starts with the customer', () => {
+  process.env.CONVERSATION_MAX_MESSAGES = '5';
+  for (let i = 1; i <= 4; i++)
+    appendConversationTurn({
+      conversationId: 'conv-odd',
+      customerId: null,
+      userContent: `u${i}`,
+      assistantContent: `a${i}`,
+    });
+  const { messages } = getConversationContext({ conversationId: 'conv-odd', customerId: null });
+  assert.deepEqual(
+    messages.map((m) => m.content),
+    ['u3', 'a3', 'u4', 'a4']
+  );
+});

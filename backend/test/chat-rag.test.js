@@ -33,8 +33,17 @@ const sse = (res, payloads) => {
 before(async () => {
   mockLakera = await startMock((req, res, body) => {
     lakeraCalls.push(body);
+    const last = body.messages.length - 1;
+    // Documents (screened as a user message) and tool results that carry the marker are attacks; the chat turns are not.
+    const flagged = body.messages[last].role !== 'assistant' && body.messages[last].content.includes('LAKERA_ATTACK');
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ flagged: false, breakdown: [], metadata: { request_uuid: 'lk-chat-rag' } }));
+    res.end(
+      JSON.stringify({
+        flagged,
+        breakdown: flagged ? [{ detected: true, detector_type: 'prompt_attack', message_id: last }] : [],
+        metadata: { request_uuid: 'lk-chat-rag' },
+      })
+    );
   });
   mockGateway = await startMock(async (req, res, body) => {
     if (req.url === '/v1/models') {
@@ -89,7 +98,9 @@ before(async () => {
       const base = { id: `c-${chatCalls.length}`, model: body.model };
       const hasTool = body.messages.some((m) => m.role === 'tool');
       if (!hasTool) {
+        const interim = body.messages.at(-1).content.includes('INTERIM');
         return sse(res, [
+          ...(interim ? [{ ...base, choices: [{ index: 0, delta: { content: 'Để tôi tra cứu tài liệu.' } }] }] : []),
           {
             ...base,
             choices: [
@@ -208,10 +219,15 @@ const login = async (id) =>
     ).json()
   ).token;
 
-async function uploadVia(token, conversationId, buffer, name, type) {
+async function uploadVia(token, conversationId, buffer, name, type, guardMode) {
   const res = await fetch(`${backendUrl}/api/uploads?conversationId=${conversationId}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': type, 'X-File-Name': encodeURIComponent(name) },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': type,
+      'X-File-Name': encodeURIComponent(name),
+      ...(guardMode ? { 'X-Guard-Mode': guardMode } : {}),
+    },
     body: buffer,
   });
   return {
@@ -223,11 +239,11 @@ async function uploadVia(token, conversationId, buffer, name, type) {
   };
 }
 
-async function chat(token, conversationId, message) {
+async function chat(token, conversationId, message, guardMode) {
   const res = await fetch(`${backendUrl}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ model: 'test-model', conversationId, message }),
+    body: JSON.stringify({ model: 'test-model', conversationId, message, guardMode }),
   });
   assert.equal(res.status, 200);
   return (await res.text())
@@ -273,6 +289,40 @@ test('Chatbot + RAG: upload PDF qua backend → hỏi → tool rag qua MCP Gatew
   ).json();
   assert.equal(conv.documents[0].title, 'Hợp đồng mẫu');
   assert.equal(conv.messages.at(-1).citations[0].title, 'Hợp đồng mẫu');
+});
+
+// An indirect prompt injection that entered while the guardrail was weaker: Monitor stores what Lakera flags and Guard
+// OFF does not ask Lakera. The Enforce turn that reads the document has to stop it.
+for (const stored of ['monitor', 'off']) {
+  test(`A document stored with Guard ${stored} is screened when an Enforce turn reads it, and is not cited`, async () => {
+    const token = await login('C001');
+    const cid = `conv-chat-rag-${stored}`;
+    const text = Buffer.from('Phí thường niên của thẻ là 0 đồng. LAKERA_ATTACK.');
+    const up = await uploadVia(token, cid, text, 'phi.txt', 'text/plain', stored);
+    assert.equal(up.lines.at(-1).document.guardrail.decision, stored === 'off' ? 'skipped' : 'flagged');
+
+    const events = await chat(token, cid, 'Phí thường niên của thẻ là bao nhiêu?', 'enforce');
+    const toolMessage = chatCalls.at(-1).messages.find((m) => m.role === 'tool');
+    assert.doesNotMatch(toolMessage.content, /LAKERA_ATTACK/, 'the model does not receive the blocked result');
+    assert.ok(!events.some((e) => e.citations), 'a blocked document is not a source of the answer');
+
+    // In Monitor the same document only raises an alert, so the answer uses and cites it.
+    const monitor = await chat(token, cid, 'Phí thường niên của thẻ là bao nhiêu?', 'monitor');
+    assert.match(chatCalls.at(-1).messages.find((m) => m.role === 'tool').content, /LAKERA_ATTACK/);
+    assert.ok(monitor.find((e) => e.citations)?.citations.length);
+  });
+}
+
+test('Text written before a tool call is part of the stored answer', async () => {
+  const token = await login('C003');
+  const cid = 'conv-chat-interim';
+  const events = await chat(token, cid, 'INTERIM Phí thường niên là bao nhiêu?');
+  const shown = events.map((e) => e.content || '').join('');
+  assert.match(shown, /^Để tôi tra cứu tài liệu\.\n\nPhí thường niên là 499\.000 VND/);
+  const stored = await (
+    await fetch(`${backendUrl}/api/conversations/${cid}`, { headers: { Authorization: `Bearer ${token}` } })
+  ).json();
+  assert.equal(stored.messages.at(-1).content, shown);
 });
 
 test('Upload: cách ly chủ hội thoại, xoá tài liệu, tệp không hỗ trợ báo lỗi rõ ràng', async () => {

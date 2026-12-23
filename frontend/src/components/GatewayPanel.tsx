@@ -1,6 +1,6 @@
 import { Icon } from './Icon';
 import { useUiLanguage } from '../hooks/useUiLanguage';
-import { GATEWAY_TEXT, SIEM_ACTION_LABELS_EN } from '../lib/chatText';
+import { GATEWAY_TEXT, SIEM_ACTION_LABELS } from '../lib/chatText';
 import type {
   GatewayEvent,
   GatewayStats,
@@ -46,36 +46,7 @@ function fmtLatency(ms?: number | null) {
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`;
 }
 
-const SIEM_ACTION_LABELS: Record<string, string> = {
-  llm_gateway_call: 'Gọi AI Gateway',
-  demo_login: 'Đăng nhập demo',
-  demo_logout: 'Đăng xuất demo',
-  tool_invoked: 'Gọi tool',
-  guardrail_input_allowed: 'Guardrail đầu vào · cho phép',
-  guardrail_input_blocked: 'Guardrail đầu vào · chặn',
-  guardrail_input_reported: 'Guardrail đầu vào · cảnh báo',
-  guardrail_input_error: 'Guardrail đầu vào · lỗi',
-  guardrail_output_allowed: 'Guardrail đầu ra · cho phép',
-  guardrail_output_blocked: 'Guardrail đầu ra · chặn',
-  guardrail_output_reported: 'Guardrail đầu ra · cảnh báo',
-  guardrail_output_error: 'Guardrail đầu ra · lỗi',
-  guardrail_tool_allowed: 'Guardrail kết quả tool · cho phép',
-  guardrail_tool_blocked: 'Guardrail kết quả tool · chặn',
-  guardrail_tool_reported: 'Guardrail kết quả tool · cảnh báo',
-  guardrail_tool_error: 'Guardrail kết quả tool · lỗi',
-  guardrail_connection_allowed: 'Kiểm tra kết nối Lakera',
-  guardrail_connection_reported: 'Kiểm tra kết nối Lakera · cảnh báo',
-  guardrail_connection_error: 'Kiểm tra kết nối Lakera · lỗi',
-  staff_api_access: 'Nhân viên truy cập API nội bộ',
-  staff_api_auth_failed: 'API nội bộ · xác thực thất bại',
-  staff_note_created: 'Tạo ghi chú nội bộ',
-  guardrail_config_updated: 'Cập nhật cấu hình guardrail',
-  factory_reset: 'Khôi phục mặc định',
-  mcp_gateway_error: 'Lỗi LiteLLM MCP Gateway',
-};
-
-const siemActionLabel = (action: string, language: UiLanguage) =>
-  (language === 'en' ? SIEM_ACTION_LABELS_EN[action] : SIEM_ACTION_LABELS[action]) || action;
+const siemActionLabel = (action: string, language: UiLanguage) => SIEM_ACTION_LABELS[language][action] || action;
 
 export function GatewayPanel({
   status,

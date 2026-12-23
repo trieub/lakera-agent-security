@@ -20,3 +20,7 @@ The two bank skins had separate data, prompts and knowledge bases, selected by a
 - Switching the skin keeps the session, chat and POC results.
 - The assistant uses neutral product names and figures, which can differ from a skin's marketing text.
 - Banks with really different data need separate deployments.
+
+## Addendum: one assistant name (2026-12-23)
+
+The assistant is called Wood AI in every skin. The name stays a field of the skin, so a new skin can still choose its own.

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   clearGatewayEvents,
   gatewayStats,
+  recordGatewayEvent,
   recentGatewayEvents,
   restoreGatewayEvents,
 } from '../lib/ai/gatewayEvents.js';
@@ -214,6 +215,49 @@ test('SIEM: lỗi từng item (mapping) không gửi lại vô hạn mà ghi nh�
     assert.equal(siemStats().dropped, 1);
   } finally {
     await es.close();
+  }
+});
+
+test('SIEM: only the rejected items of a bulk request are lost; stored ones are not sent twice', async () => {
+  const bodies = [];
+  const es = await startMock((req, res, _json, body) => {
+    bodies.push(body);
+    const first = bodies.length === 1;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify({
+        errors: first,
+        items: (first ? [201, 400, 429] : [201]).map((status) => ({ index: { status } })),
+      })
+    );
+  });
+  try {
+    process.env.SIEM_ENABLED = 'true';
+    process.env.ELASTICSEARCH_URL = es.url;
+    for (const action of ['stored', 'bad_mapping', 'busy']) emitSiemEvent({ action, outcome: 'success', severity: 2 });
+    assert.deepEqual(await flushSiemQueue(), { sent: 1, failed: 2 });
+    const { sent, dropped, queued } = siemStats();
+    assert.deepEqual({ sent, dropped, queued }, { sent: 1, dropped: 1, queued: 1 });
+    assert.deepEqual(await flushSiemQueue(), { sent: 1, failed: 0 });
+    assert.match(bodies[1], /"busy"/);
+    assert.doesNotMatch(bodies[1], /"stored"|"bad_mapping"/);
+  } finally {
+    await es.close();
+  }
+});
+
+test('A gateway call without an HTTP status is recorded without one, not as status 0', () => {
+  try {
+    const event = recordGatewayEvent({
+      model: 'm',
+      status: 'error',
+      httpStatus: null,
+      totalTokens: undefined,
+      round: 1,
+    });
+    assert.deepEqual([event.httpStatus, event.totalTokens, event.round], [null, null, 1]);
+  } finally {
+    clearGatewayEvents();
   }
 });
 

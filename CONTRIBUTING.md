@@ -2,7 +2,7 @@
 
 ## Make a change
 
-1. Branch from `bobtail`, the default branch.
+1. Branch from `main`, the default branch.
 2. Install the dependencies and confirm that everything passes:
 
    ```bash
@@ -18,7 +18,7 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 ## Continuous integration
 
-CI runs on every pull request, on pushes to `main` or `master`, and on manual dispatch. **A direct push to `bobtail` does not start it**, so run `./scripts/verify.sh` locally or open a pull request.
+CI runs on every pull request, on pushes to `main`, and on manual dispatch. A push to another branch does not start it, so open a pull request or run `./scripts/verify.sh` locally.
 
 It audits production dependencies, generates SBOMs, looks for committed secrets, runs `./scripts/verify.sh` and builds the three application images.
 

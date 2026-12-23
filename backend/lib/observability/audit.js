@@ -304,6 +304,22 @@ export function auditThinkLevelChange({ level, updatedBy = null, sourceIp = null
   });
 }
 
+/** TC-026 changed the policy of the Lakera project, which every surface is screened with. */
+export function auditLakeraPolicyChange({ policyId, level = null, applied, error = null }) {
+  return emitSiemEvent({
+    action: 'lakera_policy_updated',
+    category: ['configuration'],
+    outcome: error ? 'failure' : 'success',
+    severity: applied || error ? 6 : 3,
+    message: error
+      ? `Không áp được policy Lakera ${policyId}`
+      : applied
+        ? `Áp policy Lakera ${policyId} vào project`
+        : `Tạo policy Lakera ${policyId}, chưa áp`,
+    fields: { configuration: { policy_id: policyId, policy_level: level, applied, updated_by: 'poc', error } },
+  });
+}
+
 export function auditFactoryReset({ cleared, failed, sourceIp = null } = {}) {
   return emitSiemEvent({
     action: 'factory_reset',

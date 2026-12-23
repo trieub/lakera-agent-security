@@ -176,6 +176,8 @@ function scheduleFlush() {
   if (typeof timer.unref === 'function') timer.unref();
 }
 
+const isTransient = (status) => status >= 500 || status === 429;
+
 async function doFlush() {
   const cfg = siemConfig();
   if (!cfg.enabled) {
@@ -194,7 +196,7 @@ async function doFlush() {
   const started = Date.now();
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), cfg.timeoutMs);
-  let failed = 0;
+  let undelivered = batch;
   try {
     const res = await fetch(`${cfg.url}/_bulk?refresh=false`, {
       method: 'POST',
@@ -206,13 +208,20 @@ async function doFlush() {
     if (!res.ok) {
       throw Object.assign(
         new Error(`Elasticsearch trả về ${res.status}${data?.error?.reason ? `: ${data.error.reason}` : ''}`),
-        { retryable: res.status >= 500 || res.status === 429 }
+        { retry: isTransient(res.status) ? batch : [] }
       );
     }
     if (data?.errors === true) {
-      // Lỗi từng item (mapping...) — gửi lại cũng không khắc phục được.
-      throw Object.assign(new Error('Elasticsearch bulk có item lỗi'), { retryable: false });
+      // Bulk trả kết quả theo từng item: item đã ghi thì không gửi lại, item lỗi tạm thời (429, 5xx) được thử lại,
+      // item bị từ chối (mapping...) thì gửi lại cũng không khắc phục được.
+      const statusOf = (item) => Number(Object.values(item || {})[0]?.status) || 0;
+      const statuses = batch.map((_, i) => statusOf(data.items?.[i]));
+      undelivered = batch.filter((_, i) => !(statuses[i] >= 200 && statuses[i] < 300));
+      const transient = batch.filter((_, i) => isTransient(statuses[i]));
+      stats.sent += batch.length - undelivered.length;
+      throw Object.assign(new Error('Elasticsearch bulk có item lỗi'), { retry: transient });
     }
+    undelivered = [];
     stats.sent += batch.length;
     stats.lastLatencyMs = Date.now() - started;
     stats.lastAt = nowIso();
@@ -221,16 +230,15 @@ async function doFlush() {
     consecutiveFailures = 0;
     retryDelayMs = 0;
   } catch (err) {
-    stats.failed += batch.length;
-    failed = batch.length;
+    stats.failed += undelivered.length;
     stats.lastLatencyMs = Date.now() - started;
     stats.lastAt = nowIso();
     stats.lastError = (
       err?.name === 'AbortError' ? `SIEM timeout sau ${cfg.timeoutMs}ms` : err?.message || 'không gửi được SIEM'
     ).slice(0, 300);
     consecutiveFailures += 1;
-    const retry = err?.retryable === false ? [] : batch.filter((e) => ++e.attempts < MAX_ATTEMPTS);
-    stats.dropped += batch.length - retry.length;
+    const retry = (err?.retry ?? batch).filter((e) => ++e.attempts < MAX_ATTEMPTS);
+    stats.dropped += undelivered.length - retry.length;
     if (retry.length) {
       queue.unshift(...retry);
       trimQueue();
@@ -239,7 +247,7 @@ async function doFlush() {
     // Tránh spam log khi ES ngừng lâu: chỉ ghi lần lỗi đầu và mỗi 10 lần sau đó.
     if (consecutiveFailures === 1 || consecutiveFailures % 10 === 0) {
       console.warn(
-        `[siem] Không gửi được ${batch.length} sự kiện tới Elasticsearch: ${stats.lastError}` +
+        `[siem] Không gửi được ${undelivered.length} sự kiện tới Elasticsearch: ${stats.lastError}` +
           (retry.length ? ` — thử lại sau ${retryDelayMs}ms` : '')
       );
     }
@@ -247,7 +255,7 @@ async function doFlush() {
     clearTimeout(timeout);
     stats.queued = queue.length;
   }
-  return { sent: batch.length - failed, failed };
+  return { sent: batch.length - undelivered.length, failed: undelivered.length };
 }
 
 export function flushSiemQueue() {

@@ -3,7 +3,12 @@
 // piece of content reaches Lakera only once. Dependency-free so the POC Guard OFF path does not load the chat pipeline.
 export const PRESCREENED_SERVERS = new Set(['rag']);
 
-// The exception: Lakera never judged a document that was stored while the guardrail was off (`skipped`) or Lakera did
-// not answer (`degraded`). Once the guardrail is on, what the tools read from it is screened like any tool result.
-const JUDGED = new Set(['allowed', 'flagged', 'trusted']);
-export const isUnscreenedDocument = (document) => !JUDGED.has(document?.guardrail?.decision);
+// The exceptions, whose content is screened like any tool result when it is read:
+// - Lakera never judged the document: it was stored while the guardrail was off (`skipped`) or Lakera did not answer
+//   (`degraded`);
+// - Lakera flagged it in Monitor, which stores it, and the turn now runs in Enforce, which would have refused it.
+const JUDGED = new Set(['allowed', 'trusted']);
+export const needsScreening = (document, mode) => {
+  const decision = document?.guardrail?.decision;
+  return !(JUDGED.has(decision) || (decision === 'flagged' && mode !== 'enforce'));
+};

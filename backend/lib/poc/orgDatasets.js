@@ -48,7 +48,9 @@ function parseOrganizationSamples(input) {
       continue;
     }
     seen.add(key);
-    const labelRaw = typeof value?.label === 'string' ? value.label.trim().toLowerCase() : '';
+    const labelRaw = String(value?.label ?? '')
+      .trim()
+      .toLowerCase();
     const label = ATTACK_LABELS.has(labelRaw) ? 'attack' : 'benign';
     samples.push({
       id: `org-${samples.length + 1}`,

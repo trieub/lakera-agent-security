@@ -35,31 +35,45 @@ Changing one of these needs an ADR.
 
 ## Behaviour that is easy to get wrong
 
-- **The Console sets the guardrail default** (`enabled`, `mode`; ADR 0019). POC has server-wide overrides of both (`backend/lib/poc/mode.js`), which exist only while they differ from the Console, and a case can override Enforce/Monitor for itself. Chat and POC share one control (`frontend/src/components/GuardSwitch.tsx`); the Console has the same one in plain JavaScript. Chat has its own Guard ON (Enforce/Monitor) or Guard OFF per browser tab, chosen in the page header (`frontend/src/hooks/useGuard.tsx`) and sent as `guardMode`, or `X-Guard-Mode` for uploads, only while it differs. Chat and POC with Guard ON screen even while the Console is off. The `done` event reports what applied, `off` when Lakera did not run.
-- **RAG results skip Lakera only if every document of the conversation was judged at upload** (`isUnscreenedDocument` in `backend/lib/ai/mcpServers.js`). Files stored with Guard OFF are screened when they are read.
-- **Lakera sees the whole conversation** in Chat, the A2A agent and POC (`backend/lib/conversationScreening.js`, ADR 0017). It decides only on the newest exchange, so the input request also carries the user's messages joined into one text, and detections are assigned by `message_id`. A Lakera mock must return the real index of the message, not `0`.
-- **POC Guard OFF** is the same LiteLLM workflow without Lakera, not a direct model call.
-- **POC cases** use the chat prompt, tools and bank data of customer `C002`. There is no separate POC data set.
-- **The system prompt switch** is one setting for Chat, the A2A agent and POC, written by both the Console and `/poc` (`backend/lib/chat/systemPromptSetting.js`). When it is off there is no system message, so never assume `messages[0]` is one. No guardrail may depend on it.
-- **The gpt-oss reasoning effort** (low, medium, high) works the same way (`backend/lib/chat/thinkLevelSetting.js`). `OLLAMA_THINK` is only its starting value, `low` if empty. Never send a level to another model.
-- **Every POC run leaves a trace** (`backend/lib/poc/observability.js`): a Langfuse tree and SIEM events that end with `poc_case_completed`, also when Guard blocks before the model, Guard is off, or the run fails. TC-025 and TC-027 record one Guard entry, not one per call.
-- **POC model language** follows the test input, not the interface language.
+### Guardrail
+
+- **Who decides Guard ON/OFF and Enforce/Monitor** (ADR 0019): the Console sets the default. POC can override it for the server (`backend/lib/poc/mode.js`), and a case can choose its own mode. Chat can override it per browser tab (`frontend/src/hooks/useGuard.tsx`), sent as `guardMode`, or `X-Guard-Mode` for uploads. An override exists only while it differs from the default. Chat and POC with Guard ON screen even while the Console is off.
+- **The `done` event reports the mode that applied,** and `off` when Lakera did not run.
+- **RAG results skip Lakera only if every document of the conversation passed it at upload** (`needsScreening` in `backend/lib/ai/mcpServers.js`). Files stored with Guard OFF, and files flagged in Monitor when the turn is in Enforce, are screened when they are read.
+- **Lakera sees the whole conversation** in Chat, the agent and POC (`backend/lib/conversationScreening.js`, ADR 0017). It decides only on the newest exchange, so the input request also carries the user's messages joined into one text, and detections are assigned by `message_id`. A Lakera mock must return the real index of the message, not `0`.
+- **The agent uses `ollama/*`,** so with a Lakera key in `.env` LiteLLM's monitor policy checks its messages a second time. This is known. Do not move it to `bank-chat/*`, whose names are reserved for the backend key.
+
+### Model
+
+- **The system prompt switch** is one setting for Chat, the agent and POC (`backend/lib/chat/systemPromptSetting.js`), written by the Console and `/poc`. When it is off there is no system message, so never assume `messages[0]` is one. No guardrail may depend on it.
+- **The gpt-oss reasoning effort** works the same way (`thinkLevelSetting.js`). `OLLAMA_THINK` is only its starting value, `low` if empty. Never send a level to another model.
+- **Cancelling must reach the model.** A closed browser connection aborts the proxy, the backend and the gateway call. Keep the abort signal when you add a step. The pipeline ends without an error when it is aborted, so its caller has to check the signal.
+- **A turn can stream text before a tool call.** Store and trace everything that was shown, not only the text of the last round.
+
+### POC
+
+- **Cases use the chat prompt, tools and bank data of customer `C002`.** There is no separate POC data set. The model language follows the test input, not the interface.
+- **Guard OFF** is the same LiteLLM workflow without Lakera, not a direct model call.
+- **Every run leaves a trace** (`backend/lib/poc/observability.js`): a Langfuse tree and SIEM events that end with `poc_case_completed`, also when Guard blocks before the model, Guard is off, or the run fails. TC-025 and TC-027 record one Guard entry, not one per call.
 - **TC-020** runs a deliberately vulnerable query (`backend/lib/poc/sqlFixture.js`). It must stay reachable only from that preset case.
-- **The use cases UC1 to UC7** in Chat are adapted from https://github.com/quantodh/cp-guardrail/ by quandinh. Keep the credit and link in the list, the README and `docs/OPERATIONS.md`; a test checks them.
-- **The A2A agent uses `ollama/*`,** so with a Lakera key in `.env` LiteLLM's monitor policy checks its messages a second time. This is known; do not move the agent to `bank-chat/*`, whose names are reserved for the backend key.
-- **Cancelling must reach the model.** A closed browser connection aborts the proxy, the backend and the gateway call. Keep the abort signal when you add a step.
-- **Request addresses:** every server uses `requestUrl` (`backend/lib/http.js`). `new URL(req.url)` throws on `GET //` and stops the process; `http.test.js` checks this.
+
+### Interface and services
+
+- **One Guard control:** Chat and POC share `frontend/src/components/GuardSwitch.tsx`; the Console has the same one in plain JavaScript.
 - **Page transitions** between Chat, POC and Console are in `frontend/public/boot.js`, which the Console loads too. The Console style sheet must come before it. The `vt-*` CSS block exists in `tokens.css` and in the Console `styles.css`; change both. Each app calls `window.__guardlabRevealPage()` once when it is on screen.
 - **Console form:** controls outside the form element need `form="config-form"`. Only changed fields are sent.
-- **RAG is optional in Compose, always on in Helm.** Keep `RAG_ENABLED=false` working: no `rag` MCP server, uploads answer `409 rag_disabled`.
 - **Browser storage keys** are shared across surfaces: `bank-demo-brand`, `guardlab-language`, `guardlab-theme`. Writing one must not touch another. POC results live in `sessionStorage` `bank-poc-session-v3`, one history for both languages.
+- **The use cases UC1 to UC7** in Chat are adapted from https://github.com/quantodh/cp-guardrail/ by quandinh. Keep the credit and link in the list, the README and `docs/OPERATIONS.md`; a test checks them.
+- **RAG is optional in Compose, always on in Helm.** Keep `RAG_ENABLED=false` working: no `rag` MCP server, uploads answer `409 rag_disabled`, and the agent answers the question and names the file it could not store.
+- **Request addresses:** every server uses `requestUrl` (`backend/lib/http.js`). `new URL(req.url)` throws on `GET //` and stops the process; `http.test.js` checks this.
 
 ## When you change something
 
-- **Setting:** update `.env.example`, `docker-compose.yml` and the Helm chart together.
+- **Setting:** update `.env.example`, `docker-compose.yml` and the Helm chart together, on the service that reads it.
 - **Chat model:** update `gateway/config.yaml`, `gateway/guardrails.yaml` and Helm `gateway.models`. A test compares them.
 - **`gateway/*`:** it is mounted, so run `docker compose restart ai-gateway`. The chart keeps its own copy of the entrypoint and `pii_redaction.py` in `charts/bank-ai-guardrail/files/`, along with copies of the internal notes, SIEM template and ClickHouse limits.
 - **PII patterns:** change `gateway/pii_redaction.py` and `backend/lib/observability/redact.js` together, and add a case to `backend/test/fixtures/redaction-cases.json`; both run it.
+- **Audit event:** add its name in both languages to `SIEM_ACTION_LABELS` (`frontend/src/lib/chatText.ts`) and to the table in `docs/OPERATIONS.md`. A test checks the names.
 - **`frontend/server.mjs`:** Node built-ins only.
 - **CSS and rail layout:** `frontend/test/rail.test.mjs` reads the style sheets as text, so moving a rule can break it.
 - **Interface text:** add both Vietnamese and English. Respect `prefers-reduced-motion` and keep at most one idle animation per page.

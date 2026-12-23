@@ -104,7 +104,7 @@ function generateAccessInfo({ envPath, customersPath, workspaceDir } = {}) {
 | Staff API (internal) | ${staffUrl} | Header \`X-Staff-User: an.nv\` (optional label) | Header \`X-Staff-Key: ${staffKey}\` |
 | Ollama (host) | ${envValue(env, 'OLLAMA_BASE_URL', 'http://localhost:11434')} | Not required | Not required |
 
-> **Fast start:** \`./scripts/bootstrap.sh\` starts only the core stack (chat, guardrail console, POC, gateway, RAG, MCP, agent, staff API). Langfuse and Elasticsearch/Kibana are optional Compose profiles — run \`./scripts/bootstrap.sh --full\` to enable them.
+> **Fast start:** \`./scripts/bootstrap.sh\` starts only the core stack (chat, Guardrail Console, POC, gateway, MCP, agent, staff API). RAG (document upload and the knowledge base), Langfuse and Elasticsearch/Kibana are optional: add \`--rag\` for RAG only, or \`--full\` for all of them.
 
 ## Service Details
 
@@ -129,9 +129,9 @@ ${customerRows}
 
 ### 3. POC Dashboard (integrated at /poc)
 - URL: ${pocUrl} (same app port; no separate POC service/port)
-- Runs the built-in 50-case POC catalog with **Guardrails ON** (Lakera Guard config) or **Guardrails OFF** (model baseline), using the same default model/catalog as Chat; export JSON/CSV.
-- Requires Lakera Guard enabled/configured in Guardrail Console (/console/) for Guardrails ON runs; guardrails OFF runs call the model directly.
-- API: \`GET ${appUrl}/poc/api/cases\` · \`POST ${appUrl}/poc/api/run\` with \`{"caseId":"TC-001","includeModel":true}\` (add \`?language=en\` for English prompts) · \`PUT ${appUrl}/poc/api/mode\` with \`{"mode":"on"|"off"}\` (server-global)
+- Runs the built-in 50-case catalog with **Guard ON** (Enforce or Monitor) or **Guard OFF**, on the default model of Chat; exports JSON and CSV.
+- Guard ON needs a Lakera API key and project ID in the Guardrail Console (/console/) and also works while the Console default is off. Guard OFF runs the same LiteLLM workflow without Lakera.
+- API: \`GET ${appUrl}/poc/api/cases\` · \`POST ${appUrl}/poc/api/run\` with \`{"caseId":"TC-001","includeModel":true}\` (add \`?language=en\` for English prompts) · \`PUT ${appUrl}/poc/api/mode\` with \`{"mode":"on"|"off"}\` (applies to everyone who uses this server)
 
 ### 4. Langfuse
 - URL: ${langfuseUrl}
@@ -157,7 +157,7 @@ ${customerRows}
 - Virtual keys (created automatically by setup, stored in \`.env\`):
   - Backend/RAG (AI Gateway + MCP Gateway): alias \`bank-backend\` → \`LITELLM_BACKEND_KEY\` = \`${backendKey}\`
   - A2A Agent (AI Gateway + MCP public/RAG): alias \`bank-agent\` → \`LITELLM_AGENT_KEY\` = \`${agentKey}\`
-  - Models: \`ollama/gpt-oss:20b\`, \`ollama/qwen3.8:27b\`, \`ollama/qwen3.5:9b\`, \`ollama/bge-m3\`, \`bank-rag/bge-m3\`
+  - Models: \`ollama/*\` for external clients and the agent; \`bank-chat/*\` and \`bank-rag/bge-m3\` for the backend key only. The full list is in \`gateway/config.yaml\`.
 - LiteLLM guardrails: \`bank-lakera-guard\` (Lakera v2, pre_call + post_call, monitor) + policy \`bank-ollama-guard-policy\` for public \`ollama/*\` models when \`LAKERA_API_KEY\` + \`LAKERA_PROJECT_ID\` are set in \`.env\`; chatbot uses internal \`bank-chat/*\` models screened by backend (each prompt screened by Lakera once).
 - LiteLLM API debug: ${gatewayUrl}
   - Authorization: \`Bearer ${litellmKey}\`

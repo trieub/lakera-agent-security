@@ -95,14 +95,9 @@ function trimMessages(messages) {
   const limitChars = maxChars();
   const out = messages.slice(-limitMsgs);
   let total = out.reduce((n, m) => n + (m.content?.length || 0), 0);
-  // Giữ cặp user/assistant gần nhất để lịch sử bắt đầu bằng lượt user.
-  while (out.length >= 2 && (out.length > limitMsgs || total > limitChars)) {
-    const removedUser = out.shift();
-    total -= removedUser.content?.length || 0;
-    if (out.length && out[0].role === 'assistant') {
-      const removedAssistant = out.shift();
-      total -= removedAssistant.content?.length || 0;
-    }
+  // Bỏ các lượt cũ nhất cho tới khi đủ ngắn; lịch sử luôn bắt đầu bằng lượt user, kể cả khi giới hạn là số lẻ.
+  while (out.length >= 2 && (total > limitChars || out[0].role === 'assistant')) {
+    total -= out.shift().content?.length || 0;
   }
   return out;
 }

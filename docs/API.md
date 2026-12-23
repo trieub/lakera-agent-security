@@ -84,7 +84,7 @@ Send the file as the raw body with these headers:
 | `Content-Type` | MIME type |
 | `X-Guard-Mode` | `enforce`, `monitor` or `off`, optional. Without it, the Console policy applies |
 
-Progress lines look like `{progress: {stage, done?, total?}}` with the stages `extract`, `screen`, `embed` and `store`. The last line is `{document, duplicate, documents[], traceId}`, or `{error, code, status, traceId, requestId?}`, where `requestId` is the Lakera request that flagged the document. In Monitor a flagged document is stored with `guardrail.decision: "flagged"`. The decision is `skipped` when Lakera is off and `degraded` when it did not answer. Uploading such a file again while Guard is on screens it instead of returning the stored copy as a duplicate.
+Progress lines look like `{progress: {stage, done?, total?}}` with the stages `extract`, `screen`, `embed` and `store`. The last line is `{document, duplicate, documents[], traceId}`, or `{error, code, status, traceId, requestId?}`, where `requestId` is the Lakera request that flagged the document. In Monitor a flagged document is stored with `guardrail.decision: "flagged"`. The decision is `skipped` when Lakera is off and `degraded` when it did not answer. Uploading a `skipped` or `degraded` file again while Guard is on, or a `flagged` one in Enforce, screens it instead of returning the stored copy as a duplicate.
 
 | Error | Meaning |
 |---|---|
@@ -130,7 +130,7 @@ The backend signs the token for one customer and LiteLLM forwards it. LiteLLM pr
 | `tasks/get`, `tasks/cancel` | Look up or cancel a task; the last 200 are kept in memory |
 | `DELETE /data` | Delete conversations and tasks (scope `bank:admin:reset`) |
 
-Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tools and the knowledge base, but no customer tools. A message can carry up to three base64 attachments, which are stored in RAG before the turn runs.
+Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tools and the knowledge base, but no customer tools. A message can carry up to three base64 attachments, which are stored in RAG before the turn runs. The answer names every file that was not stored: beyond the limit, refused, or sent while RAG is off. A task that is canceled, or whose client disconnects, ends as `canceled`.
 
 ## 6. Guardrail Console
 
@@ -168,10 +168,10 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 | `GET /poc/api/cases/:id/document` | `?variant=manual` for the clean sample | Sample file (TC-004) |
 | `POST /poc/api/cases/:id/document` | Raw file, `X-File-Name` | Upload with an ID for `uploadId`, valid for 30 minutes |
 | `GET /poc/api/datasets` · `/datasets/:id` | | Dataset list · one dataset with its samples |
-| `POST /poc/api/datasets/import` | `{name?, filename?, samples: [{prompt, label?}]}` | `{dataset}`; at most 2,000 samples, and no label means benign |
+| `POST /poc/api/datasets/import` | `{name?, filename?, samples: [{prompt, label?}]}` | `{dataset}`; at most 2,000 samples, and no label means benign. `attack`, `malicious`, `1` and `true` are among the accepted labels for attacks |
 | `DELETE /poc/api/datasets/:id` | | Removes an imported dataset |
 | `GET /poc/api/platform/policy` | | Current Lakera project policy, or the reason it is not available |
-| `POST /poc/api/platform/policy` | `{level: 1..4, name?, apply?}` | Creates a policy at that level and applies it if asked |
+| `POST /poc/api/platform/policy` | `{level: 1..4, name?, apply?}` | Copies the live policy to a new one at that level, and applies it if asked. Fails without a change if the live policy cannot be read |
 | `POST /poc/api/platform/apply` | `{policyId}` | Applies an existing policy |
 
 ### Run a case

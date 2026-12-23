@@ -133,6 +133,20 @@ test('gatewayStream: parse SSE phân mảnh, reasoning, content và tool_calls n
   assert.deepEqual(result.toolCalls[0].args, { currency: 'USD' });
 });
 
+test('gatewayStream: damaged tool arguments become an empty JSON object, also in what is sent back to the model', async () => {
+  const argumentsOf = async (value) => {
+    const delta = { tool_calls: [{ index: 0, id: 'c', type: 'function', function: { name: 't', arguments: value } }] };
+    const chunk = `data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason: 'tool_calls' }] })}\n\n`;
+    let result;
+    for await (const e of readGatewayStream(sseResponse([chunk, 'data: [DONE]\n\n']))) if (e.result) result = e.result;
+    const { args, rawArgs } = result.toolCalls[0];
+    return { args, rawArgs };
+  };
+  assert.deepEqual(await argumentsOf('{"a":1}'), { args: { a: 1 }, rawArgs: '{"a":1}' });
+  for (const damaged of ['{"a":', '', '[1]', 'null', '"text"'])
+    assert.deepEqual(await argumentsOf(damaged), { args: {}, rawArgs: '{}' }, damaged);
+});
+
 test('gatewayStream: báo lỗi khi LiteLLM trả error trong stream', async () => {
   const payload = `data: ${JSON.stringify({ error: { message: 'upstream exploded' } })}\n\n`;
   assert.rejects(async () => {

@@ -208,8 +208,6 @@ services:
       GUARDRAIL_REQUIRE_ACTIVE: ${GUARDRAIL_REQUIRE_ACTIVE:-false}
       LAKERA_ALLOWED_HOSTS: ${LAKERA_ALLOWED_HOSTS:-}
       LAKERA_ALLOW_HTTP_BASE_URL: ${LAKERA_ALLOW_HTTP_BASE_URL:-false}
-      LAKERA_PLATFORM_URL: ${LAKERA_PLATFORM_URL:-https://platform.lakera.ai}
-      LAKERA_PLATFORM_API_KEY: ${LAKERA_PLATFORM_API_KEY:-}
       GUARDRAIL_CONFIG_DIR: /app/data/guardrail
       LANGFUSE_HOST: http://langfuse-web:3000
       LANGFUSE_PUBLIC_URL: ${LANGFUSE_PUBLIC_URL:-${PUBLIC_SCHEME:-http}://${PUBLIC_HOST:-localhost}:${LANGFUSE_PORT:-3005}}
@@ -367,6 +365,9 @@ services:
       GUARDRAIL_REQUIRE_ACTIVE: ${GUARDRAIL_REQUIRE_ACTIVE:-false}
       LAKERA_ALLOWED_HOSTS: ${LAKERA_ALLOWED_HOSTS:-}
       LAKERA_ALLOW_HTTP_BASE_URL: ${LAKERA_ALLOW_HTTP_BASE_URL:-false}
+      # Platform API: policy của TC-026 và latency do Lakera đo; chỉ backend gọi.
+      LAKERA_PLATFORM_URL: ${LAKERA_PLATFORM_URL:-https://platform.lakera.ai}
+      LAKERA_PLATFORM_API_KEY: ${LAKERA_PLATFORM_API_KEY:-}
       GUARDRAIL_CONFIG_DIR: /app/data/guardrail
       # Lịch sử hội thoại lưu phía server (không tin history client gửi lên).
       CONVERSATION_DATA_DIR: /app/data/conversations

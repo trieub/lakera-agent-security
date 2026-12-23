@@ -17,6 +17,7 @@ let agentUrl;
 let chatCalls = [];
 let mcpCalls = [];
 let omitToolId = false;
+let holdModel = null; // when set, the model answers only after this promise
 const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'bank-agent-test-'));
 
 function sendSse(res, payloads) {
@@ -33,7 +34,7 @@ function sendRpcSse(res, id, result) {
 }
 
 before(async () => {
-  mockGateway = await startMock((req, res, body) => {
+  mockGateway = await startMock(async (req, res, body) => {
     if (req.method === 'POST' && req.url === '/mcp') {
       mcpCalls.push({ headers: req.headers, body });
       if (body?.method === 'tools/list') {
@@ -57,6 +58,7 @@ before(async () => {
     }
     if (req.method === 'POST' && req.url === '/v1/chat/completions') {
       chatCalls.push({ headers: req.headers, body });
+      if (holdModel) await holdModel;
       const hasTool = (body?.messages || []).some((m) => m.role === 'tool');
       const base = { id: `resp-${chatCalls.length}`, model: 'ollama/gpt-oss:20b', choices: [{ index: 0 }] };
       if (!hasTool) {
@@ -113,6 +115,7 @@ before(async () => {
       AI_GATEWAY_URL: mockGateway.url,
       AI_GATEWAY_API_KEY: 'sk-agent-test-key-123456',
       MCP_SERVERS: 'public,bank',
+      RAG_SERVICE_URL: mockGateway.url,
       MCP_TOOLS_CACHE_TTL_MS: '0',
       // Cô lập test: không gọi Lakera/Langfuse/Elastic thật từ biến môi trường của máy dev.
       GUARDRAIL_CONFIG_DIR: path.join(tmpDir, 'guardrail'),
@@ -324,6 +327,57 @@ test('A2A dùng chung pipeline chatbot: giữ ngữ cảnh theo contextId qua nh
   );
   assert.equal(msgs.at(-1).content, 'Còn kỳ hạn 6 tháng thì sao?');
   assert.equal(chatCalls[0].body.metadata.session_id, 'a2a-ctx-history');
+});
+
+const call = (method, params) =>
+  fetch(agentUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 'rpc', method, params }),
+  });
+
+test('A2A tasks/cancel: the task stays canceled after its turn ends', async () => {
+  let release;
+  holdModel = new Promise((resolve) => (release = resolve));
+  try {
+    const stream = await call('message/stream', {
+      message: { kind: 'message', role: 'user', messageId: 'm-c', parts: [{ kind: 'text', text: 'Lãi suất?' }] },
+    });
+    const reader = stream.body.getReader();
+    let text = new TextDecoder().decode((await reader.read()).value);
+    const taskId = JSON.parse(text.split('\n')[0].slice('data: '.length)).result.id;
+    const canceled = await (await call('tasks/cancel', { id: taskId })).json();
+    assert.equal(canceled.result.status.state, 'canceled');
+    for (let part = await reader.read(); !part.done; part = await reader.read())
+      text += new TextDecoder().decode(part.value);
+    assert.doesNotMatch(text, /"state":"completed"/);
+    const stored = await (await call('tasks/get', { id: taskId })).json();
+    assert.equal(stored.result.status.state, 'canceled');
+  } finally {
+    holdModel = null;
+    release();
+  }
+});
+
+test('A2A: files that cannot be stored or exceed the limit are reported, and the question is still answered', async () => {
+  const file = (n) => ({
+    kind: 'file',
+    file: { name: `tep-${n}.txt`, mimeType: 'text/plain', bytes: Buffer.from(`Ghi chú ${n}`).toString('base64') },
+  });
+  const res = await call('message/send', {
+    message: {
+      kind: 'message',
+      role: 'user',
+      messageId: 'm-f',
+      parts: [{ kind: 'text', text: 'Lãi suất tiết kiệm?' }, ...[1, 2, 3, 4].map(file)],
+    },
+  });
+  const { state, message } = (await res.json()).result.status;
+  const answer = message.parts[0].text;
+  assert.equal(state, 'completed');
+  assert.match(answer, /Không nạp được "tep-1\.txt": RAG service trả về 404/);
+  assert.match(answer, /Lãi suất 12 tháng/, 'the question itself is still answered');
+  assert.match(answer, /Không nạp được "tep-4\.txt": Mỗi tin nhắn chỉ nhận tối đa 3 tệp/);
 });
 
 test('DELETE /data chỉ nhận token reset và xoá lịch sử hội thoại của agent', async () => {

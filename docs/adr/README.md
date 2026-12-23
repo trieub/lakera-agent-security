@@ -6,7 +6,7 @@ Each record explains one decision that is expensive to reverse: the problem, the
 |---|---|---|
 | [0001](0001-litellm-unified-gateway.md) | LiteLLM is the single gateway for models, tools and agents | Accepted |
 | [0002](0002-dedicated-rag-service.md) | RAG runs as its own service with a file-based vector store | Accepted; optional in Compose since 0014 |
-| [0003](0003-layered-guardrails.md) | Guardrails are layered: Lakera, scope guard, document scanner | Accepted; amended by 0017 and 0018 |
+| [0003](0003-layered-guardrails.md) | Guardrails are layered: Lakera, scope guard, document scanner | Accepted; amended by 0017, 0018 and 0019 |
 | [0004](0004-guest-capability-isolation.md) | A random guest ID isolates anonymous conversations | Accepted |
 | [0005](0005-shared-pipeline-a2a-agent.md) | The A2A agent reuses the chat pipeline | Accepted |
 | [0006](0006-file-based-demo-storage.md) | State is stored in files | Accepted for demo scale |
