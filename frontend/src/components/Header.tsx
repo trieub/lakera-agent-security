@@ -84,7 +84,7 @@ export function Header() {
               aria-label={tx.pocLink}
               title={tx.pocLink}
             >
-              POC
+              <Icon name="flask" size={18} />
             </a>
             <SiteSettingsMenu />
             <button type="button" className="icon-btn" aria-label={tx.search}>
