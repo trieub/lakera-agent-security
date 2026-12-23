@@ -35,7 +35,7 @@ Changing one of these needs an ADR.
 
 ## Behaviour that is easy to get wrong
 
-- **Three separate mode settings.** Chat has its own Enforce/Monitor switch (default Enforce) and sends it on every request (`guardMode`, or `X-Guard-Mode` for uploads). The Console `mode` (default Monitor) applies only to requests that omit it. `/poc` has a server-wide Guard ON/OFF switch plus an optional Enforce/Monitor per case.
+- **The Console sets the guardrail default** (`enabled`, `mode`; ADR 0019). POC has a server-wide Guard ON/OFF override and an Enforce/Monitor override per case; both exist only while they differ from the Console. Chat sends a mode (`guardMode`, or `X-Guard-Mode` for uploads) only after the user chose one. POC with Guard ON screens even while the Console is off.
 - **Lakera sees the whole conversation** in Chat, the A2A agent and POC (`backend/lib/conversationScreening.js`, ADR 0017). It decides only on the newest exchange, so the input request also carries the user's messages joined into one text, and detections are assigned by `message_id`. A Lakera mock must return the real index of the message, not `0`.
 - **POC Guard OFF** is the same LiteLLM workflow without Lakera, not a direct model call.
 - **POC cases** use the chat prompt, tools and bank data of customer `C002`. There is no separate POC data set.

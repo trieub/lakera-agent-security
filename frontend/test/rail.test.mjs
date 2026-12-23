@@ -397,10 +397,10 @@ test('customer chat never surfaces raw gateway errors in its outage banner', () 
   assert.doesNotMatch(widget, /setStatusMsg\([^;]*d\.error/);
 });
 
-test('chat guard mode is a local Enforce/Monitor switch independent from Guardrail Console', () => {
+test('chat guard mode offers Enforce/Monitor and starts from the Console default', () => {
   const widget = read('../src/components/ChatWidget.tsx');
-  assert.match(widget, /const \[guardMode, setGuardMode\] = useState<GuardMode>/);
-  assert.match(widget, /guardMode,\s*\n\s*signal: ctrl\.signal/);
+  assert.match(widget, /const guardMode = ownGuardMode \?\? guardStatus\?\.mode \?\? 'enforce'/);
+  assert.match(widget, /guardMode: ownGuardMode \?\? undefined,\s*\n\s*signal: ctrl\.signal/);
   assert.match(widget, /id="chat-guard-mode"[\s\S]*?value=\{guardMode\}/);
   assert.match(widget, /<option value="enforce">\{tx\.enforceOption\}<\/option>/);
   assert.match(widget, /<option value="monitor">\{tx\.monitorOption\}<\/option>/);

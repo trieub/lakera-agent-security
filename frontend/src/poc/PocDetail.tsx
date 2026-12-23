@@ -11,6 +11,8 @@ type Props = {
   busy: boolean;
   runDisabled: boolean;
   guardMode: PocGuardMode;
+  /** The case differs from the Console default. */
+  ownGuardMode: boolean;
   showGuardMode: boolean;
   promptOverride: PocPromptOverride;
   docUpload?: PocDocUpload | null;
@@ -130,6 +132,7 @@ export const PocDetail = memo(function PocDetail(props: Props) {
                       <Icon name="shield" size={13} />
                       {t.guardMode.label}
                     </span>
+                    <small>{props.ownGuardMode ? t.guardMode.own : t.guardMode.follows}</small>
                   </div>
                   {switching ? (
                     <span className="poc-mode-confirm" role="status">

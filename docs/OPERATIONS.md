@@ -77,7 +77,7 @@ Test a restore regularly: start a separate stack from the backup, then check the
 |---|---|
 | Upgrade | Follow the notes in [Deployment](DEPLOYMENT.md#8-upgrade), then [check the deployment](DEPLOYMENT.md#7-check-the-deployment) |
 | Roll back | Compose: deploy the previous version. Helm: `helm rollback` |
-| Change the policy | Save it in `/console/`; it applies to the next request. Chats keep their own Enforce/Monitor choice |
+| Change the policy | Save it in `/console/`; it applies to the next request. Guard ON/OFF applies without saving. A chat whose user chose Enforce or Monitor keeps that choice |
 | Read logs | `docker compose logs`; Compose keeps at most 3 files of 10 MB per service |
 | Clean up | Nothing to do: conversations expire after 7 days, POC uploads after 30 minutes and imported datasets after 4 hours. RAG documents stay until deleted |
 
@@ -135,7 +135,8 @@ This returns the stack to its first-start state and **cannot be undone**.
 |---|---|---|
 | Nothing is ever detected | Lakera is not configured or is switched off | Check `active` and `missing` in `/api/guardrail/status`, then configure `/console/` |
 | An attack is not flagged | The Lakera project has no detector for it, or the detector is ignored (`pii/name` by default) | Check the message with **Try a message** in the Console, then the Lakera project policy and `ignoredDetectors` |
-| Chat does not follow the Console mode | Chat has its own Enforce/Monitor switch | Change it in the chat settings; the footer shows the mode in use |
+| Chat does not follow the Console mode | Enforce or Monitor was chosen in that chat tab | Change it in the chat settings or open a new tab; the footer shows the mode in use |
+| POC does not follow Guard ON/OFF of the Console | POC has its own value, shown as **POC only** beside the switch | Choose the Console value in POC |
 | Chat answers `503` and uploads are refused, Lakera not configured | `GUARDRAIL_REQUIRE_ACTIVE=true` without a working configuration | Configure Lakera in `/console/` |
 | Every message is blocked | Lakera does not answer and the fail mode is `closed` | Test the connection in `/console/`; look for a wrong key, network problem or timeout |
 | `429`, daily usage limit | The Lakera quota is used up | Wait for the reset. See which runs are [expensive](POC.md#8-quota) |

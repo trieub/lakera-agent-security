@@ -63,7 +63,7 @@ flowchart LR
 - **Personal data is masked** by LiteLLM before the model and the logs see it. Lakera receives the original text.
 - **Traceable.** One trace ID links the backend, LiteLLM, Langfuse and the SIEM, for chat turns and POC runs alike.
 
-The defaults favour an uninterrupted demo: only input is screened, chat continues when Lakera does not answer, and POC and API clients record detections instead of blocking them (Monitor). Chat starts in Enforce. [Security](docs/SECURITY.md) explains what to change for production.
+The defaults favour an uninterrupted demo: only input is screened, chat continues when Lakera does not answer, and detections are recorded instead of blocked (Monitor). The Console sets this for the whole system, and Chat and POC can choose their own. [Security](docs/SECURITY.md) explains what to change for production.
 
 ## Development
 

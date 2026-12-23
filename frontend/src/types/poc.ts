@@ -402,6 +402,8 @@ export type PocResult = {
 export type PocRuntime = {
   sessionId: string;
   pocMode: PocMode;
+  /** The Console switch: POC follows it until it chooses the other value. */
+  defaultPocMode: PocMode;
   /** System-wide: the same switch as in the Console, also used by Chat and the A2A agent. */
   systemPrompt: boolean;
   /** System-wide reasoning effort of gpt-oss, also set in the Console. */

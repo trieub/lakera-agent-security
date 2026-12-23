@@ -60,7 +60,11 @@
       'prompt.off':
         'Chat, POC và agent A2A đang gọi model mà không kèm chỉ dẫn nào. Các lớp bảo vệ khác không thay đổi.',
       'form.connection': 'Kết nối Lakera',
-      'form.enable': 'Bật guardrail',
+      'guard.group': 'Guardrail mặc định của toàn hệ thống',
+      'guard.on': 'Bật Lakera Guard cho toàn hệ thống. POC có thể chọn riêng.',
+      'guard.off': 'Tắt Lakera Guard cho toàn hệ thống. POC có thể chọn riêng.',
+      'guard.savedOn': 'Guard ON là mặc định của toàn hệ thống.',
+      'guard.savedOff': 'Guard OFF là mặc định của toàn hệ thống. Lakera không kiểm duyệt Chat và agent A2A.',
       'form.apiKeyPlaceholder': 'Nhập API key',
       'form.apiKeyNewPlaceholder': 'Nhập key mới (đang dùng {masked})',
       'form.platformApiKey': 'Platform API key',
@@ -74,7 +78,7 @@
       'form.lastSaved': 'Lưu lần cuối {time}',
       'policy.title': 'Chính sách',
       'policy.mode': 'Khi phát hiện rủi ro',
-      'policy.modeNote': 'Dùng cho POC và agent A2A. Chat có công tắc riêng.',
+      'policy.modeNote': 'Mặc định cho Chat, POC và agent A2A. Chat và POC có thể chọn riêng.',
       'policy.modeAria': 'Khi phát hiện rủi ro',
       'policy.block': 'Chặn',
       'policy.blockNote': 'Nội dung rủi ro không đi tiếp.',
@@ -177,7 +181,7 @@
       'readiness.idleTitle': 'Guardrail bật nhưng chưa kiểm duyệt',
       'readiness.idleSub': 'Bật Kiểm duyệt vào hoặc Kiểm duyệt ra trên đường đi bên dưới.',
       'readiness.testFailed': 'Lần kiểm tra kết nối gần nhất bị lỗi.',
-      'readiness.offSub': 'Lakera không kiểm duyệt nội dung nào.',
+      'readiness.offSub': 'Lakera không kiểm duyệt Chat và agent A2A. POC có thể bật riêng.',
       'readiness.activeTitle': 'Guardrail đang hoạt động',
       'readiness.warnTitle': 'Cần hoàn tất cấu hình',
       'readiness.offTitle': 'Guardrail đang tắt',
@@ -247,7 +251,11 @@
       'prompt.off':
         'Chat, POC and the A2A agent call the model without any instructions. The other protection layers are unchanged.',
       'form.connection': 'Lakera connection',
-      'form.enable': 'Enable guardrail',
+      'guard.group': 'Default guardrail for the whole system',
+      'guard.on': 'Turn Lakera Guard on for the whole system. POC can choose its own.',
+      'guard.off': 'Turn Lakera Guard off for the whole system. POC can choose its own.',
+      'guard.savedOn': 'Guard ON is the default for the whole system.',
+      'guard.savedOff': 'Guard OFF is the default for the whole system. Lakera does not screen Chat or the A2A agent.',
       'form.apiKeyPlaceholder': 'Enter API key',
       'form.apiKeyNewPlaceholder': 'Enter a new key (currently using {masked})',
       'form.platformApiKey': 'Platform API key',
@@ -261,7 +269,7 @@
       'form.lastSaved': 'Last saved {time}',
       'policy.title': 'Policy',
       'policy.mode': 'When risk is detected',
-      'policy.modeNote': 'Used by POC and the A2A agent. Chat has its own switch.',
+      'policy.modeNote': 'Default for Chat, POC and the A2A agent. Chat and POC can choose their own.',
       'policy.modeAria': 'When risk is detected',
       'policy.block': 'Block',
       'policy.blockNote': 'Risky content goes no further.',
@@ -364,7 +372,7 @@
       'readiness.idleTitle': 'Guardrail is on but screens no messages',
       'readiness.idleSub': 'Switch on input or output screening in the path below.',
       'readiness.testFailed': 'The last connection test failed.',
-      'readiness.offSub': 'Lakera screens nothing.',
+      'readiness.offSub': 'Lakera does not screen Chat or the A2A agent. POC can turn it on for itself.',
       'readiness.activeTitle': 'Guardrail is active',
       'readiness.warnTitle': 'Configuration needs attention',
       'readiness.offTitle': 'Guardrail is off',
@@ -942,7 +950,6 @@
   function fillForm() {
     const c = state.config;
     if (!c) return;
-    $('f-enabled').checked = c.enabled;
     $('f-apiKey').value = '';
     updateFormCopy();
     const platformKey = $('f-platformApiKey');
@@ -1012,9 +1019,46 @@
     }
   });
 
+  // The system default. It applies at once, like the same switch in POC, so it is not part of the form and its Save
+  // button: edits that are still unsaved stay as they are.
+  const guardButtons = [...document.querySelectorAll('[data-guard-choice]')];
+  function renderGuardSwitch() {
+    if (!state.config) return;
+    const choice = state.config.enabled ? 'on' : 'off';
+    for (const button of guardButtons) {
+      const active = button.dataset.guardChoice === choice;
+      button.classList.toggle('is-active', active);
+      button.classList.toggle('is-warn', active && choice === 'on' && !state.status?.active);
+      button.setAttribute('aria-pressed', String(active));
+      button.disabled = false;
+    }
+    positionSegmentedThumbs();
+  }
+  async function changeGuard(enabled) {
+    if (!state.config || state.config.enabled === enabled) return;
+    hideBanner();
+    for (const button of guardButtons) button.disabled = true;
+    try {
+      const data = await api('/config', { method: 'PUT', body: JSON.stringify({ enabled }) });
+      state.config = data.config;
+      state.status = data.status;
+      renderOverview();
+      renderFlow();
+      renderDirty();
+      showBanner('success', t(enabled ? 'guard.savedOn' : 'guard.savedOff'));
+    } catch (err) {
+      showBanner('error', err.message);
+    } finally {
+      renderGuardSwitch();
+    }
+  }
+  for (const button of guardButtons) {
+    button.addEventListener('click', () => void changeGuard(button.dataset.guardChoice === 'on'));
+  }
+
   // The path a message takes under the values on screen, so a change is understood before it is saved.
   function renderFlow() {
-    const on = $('f-enabled').checked;
+    const on = Boolean(state.config?.enabled);
     // Without a key and project Lakera is never called, whatever the switches say.
     const configured =
       Boolean(state.config?.hasApiKey || $('f-apiKey').value.trim()) && Boolean($('f-projectId').value.trim());
@@ -1036,7 +1080,6 @@
 
   // ---------- Unsaved changes: only what differs from the saved settings, so undoing by hand counts too ----------
   const FIELD_LABELS = {
-    enabled: 'form.enable',
     apiKey: 'readiness.apiKey',
     platformApiKey: 'form.platformApiKey',
     projectId: 'readiness.project',
@@ -1066,7 +1109,7 @@
     }
     renderScreenForm();
   }
-  // The guardrail and screening switches sit outside the form element, on the message path.
+  // The screening switches sit outside the form element, on the message path.
   for (const type of ['input', 'change']) {
     document.addEventListener(type, (event) => {
       if (event.target.form?.id !== 'config-form') return;
@@ -1080,7 +1123,6 @@
 
   function collectPatch() {
     const patch = {
-      enabled: $('f-enabled').checked,
       projectId: $('f-projectId').value.trim(),
       baseUrl: selectedBaseUrl(),
       mode: radio('mode'),
@@ -1226,6 +1268,7 @@
       }
     }
     renderReadiness(c, s);
+    renderGuardSwitch();
   }
 
   function focusField(id) {

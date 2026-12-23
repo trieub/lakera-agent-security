@@ -29,11 +29,14 @@ export function usePocCatalog(language: PocLanguage) {
 
   const reload = useCallback(() => setAttempt((prev) => prev + 1), []);
 
-  const syncRuntime = useCallback((patch: Partial<Pick<PocRuntime, 'pocMode' | 'systemPrompt' | 'thinkLevel'>>) => {
-    setSettled((prev) =>
-      prev.data ? { ...prev, data: { ...prev.data, runtime: { ...prev.data.runtime, ...patch } } } : prev
-    );
-  }, []);
+  const syncRuntime = useCallback(
+    (patch: Partial<Pick<PocRuntime, 'pocMode' | 'defaultPocMode' | 'systemPrompt' | 'thinkLevel'>>) => {
+      setSettled((prev) =>
+        prev.data ? { ...prev, data: { ...prev.data, runtime: { ...prev.data.runtime, ...patch } } } : prev
+      );
+    },
+    []
+  );
 
   return { data: settled.data, loading, error: loading ? '' : settled.error, reload, syncRuntime };
 }

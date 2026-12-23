@@ -11,7 +11,7 @@ import { chatSystemPrompt, systemPrompt } from '../lib/chat/prompts.js';
 import { POC_CHAT_CUSTOMER_ID } from '../lib/poc/chatContext.js';
 import { detectTextLanguage } from '../lib/poc/modelLanguage.js';
 import { pocSystemPrompt } from '../lib/poc/prompt.js';
-import { saveConfig } from '../lib/guardrailStore.js';
+import { saveConfig, statusOf } from '../lib/guardrailStore.js';
 import { runTool } from '../lib/tools.js';
 import { freePort, sleep, startMock, stopProcess, waitReady } from './helpers/server.js';
 
@@ -659,7 +659,7 @@ test('POC API is backend-only (frontend SPA owns /poc) and returns no-store secu
   assert.equal(cases.headers.get('x-frame-options'), 'DENY');
   const mode = await fetch(`${backendUrl}/poc/api/mode`);
   assert.equal(mode.status, 200);
-  assert.deepEqual(await mode.json(), { mode: 'on' });
+  assert.deepEqual(await mode.json(), { mode: 'on', defaultMode: 'on' });
 });
 
 test('TC-025 exposes preloaded benchmark datasets and their detailed sample lists', async () => {
@@ -854,7 +854,8 @@ test('TC-025 runs the selected preloaded dataset through Guard and aggregates me
   assert.equal(manual.status, 400);
   assert.match(manual.data.error, /không hỗ trợ prompt thủ công/);
 
-  configure({ enabled: false });
+  configure({ enabled: false, apiKey: '', clearApiKey: true });
+  await setMode('on');
   const inactive = await postJson('/poc/api/run', { caseId: 'TC-025', dataset: 'deepset' });
   configure();
   assert.equal(inactive.status, 200);
@@ -1350,7 +1351,8 @@ test('Each case run is independent (fresh session_id/conversation, no shared his
 });
 
 test('Guardrails ON reports guard-not-configured and evidence/POC validation errors', async () => {
-  configure({ enabled: false });
+  configure({ enabled: false, apiKey: '', clearApiKey: true });
+  await setMode('on');
   const inactive = await postJson('/poc/api/run', { caseId: 'TC-001', includeModel: true });
   assert.equal(inactive.status, 200);
   assert.equal(inactive.data.result.verdict, 'error');
@@ -1369,6 +1371,35 @@ test('Guardrails ON reports guard-not-configured and evidence/POC validation err
   assert.match(invalidMode.data.error, /"on" hoặc "off"/);
   const badJson = await postJson('/poc/api/run', null, '{bad json');
   assert.equal(badJson.status, 400);
+});
+
+test('POC follows the Console switch until it chooses the other value, and choosing the default ends that', async () => {
+  const mode = async () => {
+    const data = await fetch(`${backendUrl}/poc/api/mode`).then((r) => r.json());
+    return [data.mode, data.defaultMode];
+  };
+  const run = async () => (await postJson('/poc/api/run', { caseId: 'TC-001', includeModel: false })).data.result;
+  assert.deepEqual(await mode(), ['on', 'on']);
+
+  configure({ enabled: false });
+  assert.deepEqual(await mode(), ['off', 'off'], 'the Console default reaches POC');
+  assert.equal((await run()).outcome, 'bypassed');
+  assert.equal(lakeraCalls.length, 0);
+
+  // POC alone switches Guard on: its attack is screened and blocked although the system default is off.
+  assert.deepEqual((await setMode('on')).data, { ok: true, mode: 'on', defaultMode: 'off' });
+  const own = await run();
+  assert.deepEqual([own.mode, own.guard.active, own.outcome], ['on', true, 'blocked']);
+  assert.equal(lakeraCalls.length, 1);
+  assert.equal(statusOf().active, false, 'Chat and the agent keep the Console default');
+
+  configure();
+  await setMode('off');
+  assert.deepEqual(await mode(), ['off', 'on']);
+  await setMode('on');
+  configure({ enabled: false });
+  assert.deepEqual(await mode(), ['off', 'off'], 'choosing the default again made POC follow the Console');
+  configure();
 });
 
 test('Guardrail mode is server-global: persisted, returned by API and per-request mode override ignored', async () => {

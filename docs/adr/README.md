@@ -13,19 +13,20 @@ Each record explains one decision that is expensive to reverse: the problem, the
 | [0007](0007-dual-packaging-compose-helm.md) | Compose and Helm share images and setup logic | Accepted; extended by 0014 |
 | [0008](0008-node-frontend-edge-proxy.md) | A Node.js edge proxy replaces nginx | Accepted |
 | [0009](0009-console-embedded-under-console-path.md) | The Console is served by the backend under `/console` | Accepted |
-| [0010](0010-poc-dashboard-guardrails-on-off.md) | The POC workbench compares Guard ON and OFF | Accepted; amended by 0011, 0013 and 0016 |
+| [0010](0010-poc-dashboard-guardrails-on-off.md) | The POC workbench compares Guard ON and OFF | Accepted; amended by 0011, 0013, 0016 and 0019 |
 | [0011](0011-poc-session-ux-and-lean-delivery.md) | POC results last for one session and show only what ran | Accepted |
-| [0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md) | Demo defaults favour an uninterrupted demo; Chat has its own mode | Accepted |
+| [0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md) | Demo defaults favour an uninterrupted demo; Chat has its own mode | Accepted; amended by 0019 |
 | [0013](0013-shared-backend-neutral-data.md) | One backend and one neutral data set serve every skin | Accepted |
 | [0014](0014-optional-rag-in-compose.md) | RAG is optional in Compose | Accepted |
 | [0015](0015-pii-redaction-at-the-gateway.md) | LiteLLM masks personal data for the model and the logs | Accepted |
 | [0016](0016-shared-poc-context-and-system-prompt-switch.md) | POC uses the chat context, and the system prompt can be switched off | Accepted; addendum on reasoning effort |
 | [0017](0017-screen-the-whole-conversation.md) | Chat, the agent and POC screen each message in its conversation | Accepted |
 | [0018](0018-scope-guard-blocks-known-patterns-only.md) | The scope guard blocks only attacks and topics it recognises | Accepted |
+| [0019](0019-console-sets-the-system-default.md) | The Console sets the guardrail default, POC and Chat may differ | Accepted |
 
 ## Add a decision
 
-1. Create `docs/adr/0019-short-name.md` with the sections Context, Decision, Consequences and Alternatives.
+1. Create `docs/adr/0020-short-name.md` with the sections Context, Decision, Consequences and Alternatives.
 2. Add it to the table above.
 3. Update the documents that describe the affected behaviour.
 

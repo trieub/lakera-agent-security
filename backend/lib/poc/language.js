@@ -49,7 +49,7 @@ const MESSAGES = {
     datasetUnsupported: 'Chỉ test case đánh giá bộ dữ liệu mới hỗ trợ tham số dataset.',
     datasetManualUnsupported: 'Test case đánh giá bộ dữ liệu không hỗ trợ prompt thủ công.',
     serverError: 'Lỗi máy chủ POC',
-    guardInactive: 'Lakera Guard chưa được cấu hình hoặc đang tắt. Hãy bật trong Guardrail Console (/console/).',
+    guardInactive: 'Lakera Guard chưa có API key hoặc Project ID. Hãy điền trong Guardrail Console (/console/).',
     guardFailed: ({ error }) => error,
     modelTimeout: (timeoutMs) => `POC model timeout sau ${timeoutMs}ms.`,
     modelFailed: ({ message }) => message,
@@ -88,7 +88,7 @@ const MESSAGES = {
     datasetUnsupported: 'Only dataset-evaluation test cases accept a dataset parameter.',
     datasetManualUnsupported: 'Dataset-evaluation test cases do not support manual prompts.',
     serverError: 'POC server error',
-    guardInactive: 'Lakera Guard is not configured or is turned off. Enable it in the Guardrail Console (/console/).',
+    guardInactive: 'Lakera Guard has no API key or Project ID. Add them in the Guardrail Console (/console/).',
     guardFailed: ({ configError, httpStatus }) => {
       if (configError) return 'Lakera Guard is not configured correctly (API key, Project ID or base URL).';
       if (httpStatus === 429)

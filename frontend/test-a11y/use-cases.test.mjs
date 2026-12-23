@@ -182,7 +182,8 @@ test('a document scenario uploads first and asks only when the document was acce
   backend.upload = () => ndjson({ error: 'Tài liệu bị chặn', status: 422, code: 'guardrail_blocked' });
   await click(button('Tải biểu phí có lệnh ẩn'));
   expect(sent('/api/uploads')).toHaveLength(1);
-  expect(sent('/api/uploads')[0].init.headers.get('X-Guard-Mode')).toBe('enforce');
+  // No choice was made in this chat, so the server applies the Console default.
+  expect(sent('/api/uploads')[0].init.headers.get('X-Guard-Mode')).toBeNull();
   expect(sent('/api/chat')).toHaveLength(0);
   expect(container.querySelector('[role="alert"]').textContent).toContain('Tài liệu bị chặn');
   await click(button('UC3'));

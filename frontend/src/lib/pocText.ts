@@ -87,6 +87,8 @@ const vi = {
     modeTitle: 'Chế độ Guardrails',
     modeOn: 'Bật Lakera Guard cho test case.',
     modeOff: 'Bỏ qua Lakera Guard.',
+    ownMode: 'Riêng cho POC',
+    ownModeHint: (mode: string) => `Mặc định trong Console là ${mode}. Chọn lại ${mode} để POC theo Console.`,
     runAll: 'Chạy tất cả',
     runAllHint: 'Không gồm TC-025 và TC-027. Hai ca này dùng nhiều hạn mức Lakera, hãy chạy riêng',
     stop: 'Dừng',
@@ -112,6 +114,8 @@ const vi = {
     enforce: 'Enforce',
     monitor: 'Monitor',
     enforceSwitched: 'Đã chuyển sang Enforce',
+    follows: 'Theo mặc định của Console',
+    own: 'Riêng cho case này',
   },
 
   dataset: {
@@ -651,7 +655,8 @@ const vi = {
   },
 
   toast: {
-    modeChanged: (mode: string) => `Đã chuyển chế độ: ${mode}`,
+    modeChanged: (mode: string, isDefault: boolean): string =>
+      isDefault ? `POC theo mặc định của Console: ${mode}` : `Chỉ riêng POC: ${mode}`,
     modeChangedElsewhere: (mode: string) => `Chế độ vừa được đổi từ nơi khác: ${mode}`,
     modeFailed: (error: string) => `Không đổi được chế độ: ${error}`,
     systemPromptChanged: (loaded: boolean): string =>
@@ -793,6 +798,8 @@ const en: PocText = {
     modeTitle: 'Guardrails mode',
     modeOn: 'Enable Lakera Guard for test cases.',
     modeOff: 'Bypass Lakera Guard.',
+    ownMode: 'POC only',
+    ownModeHint: (mode) => `The Console default is ${mode}. Choose ${mode} again to follow the Console.`,
     runAll: 'Run all',
     runAllHint: 'Without TC-025 and TC-027. They use a lot of Lakera quota, so run them on their own',
     stop: 'Stop',
@@ -818,6 +825,8 @@ const en: PocText = {
     enforce: 'Enforce',
     monitor: 'Monitor',
     enforceSwitched: 'Switched to Enforce',
+    follows: 'Console default',
+    own: 'This case only',
   },
 
   dataset: {
@@ -1354,7 +1363,7 @@ const en: PocText = {
   },
 
   toast: {
-    modeChanged: (mode) => `Mode switched to ${mode}`,
+    modeChanged: (mode, isDefault) => (isDefault ? `POC follows the Console: ${mode}` : `POC only: ${mode}`),
     modeChangedElsewhere: (mode) => `The mode was just changed elsewhere: ${mode}`,
     modeFailed: (error) => `Could not change the mode: ${error}`,
     systemPromptChanged: (loaded) =>

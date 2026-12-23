@@ -146,12 +146,26 @@ test('the page warns when the guardrail is on but both screening steps are off',
   expect($('readiness-orb').className).toContain('is-warn');
 });
 
-test('switching the guardrail off locks the two screening switches', async () => {
-  const { $, click } = await open();
-  await click('f-enabled');
+test('Guard ON/OFF applies at once, locks the screening switches and keeps unsaved edits', async () => {
+  const { $, document, type, click, calls } = await open();
+  const pill = (choice) => document.querySelector(`[data-guard-choice="${choice}"]`);
+  expect(pill('on').getAttribute('aria-pressed')).toBe('true');
+  type('f-timeout', '8000');
+
+  await click(pill('off'));
+  expect(calls.filter((c) => c.method === 'PUT')).toEqual([
+    { method: 'PUT', path: '/config', body: { enabled: false } },
+  ]);
+  expect(pill('off').getAttribute('aria-pressed')).toBe('true');
+  expect($('readiness-title').textContent).toBe('Guardrail đang tắt');
   expect($('f-screenInput').disabled).toBe(true);
   expect($('flow-input').className).toContain('is-off');
-  await click('f-enabled');
+  expect($('f-timeout').value).toBe('8000');
+  expect($('dirty-badge').textContent).toBe('1 thay đổi chưa lưu');
+
+  await click(pill('off'));
+  expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(1);
+  await click(pill('on'));
   expect($('f-screenInput').disabled).toBe(false);
 });
 

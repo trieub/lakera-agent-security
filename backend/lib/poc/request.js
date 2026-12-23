@@ -95,4 +95,9 @@ export function effectiveTestCase(testCase, manualPrompt, upload = null) {
   return upload ? { ...base, ragUpload: upload, expectation: 'review' } : base;
 }
 
-export const effectiveGuardConfig = (config, guardMode) => (guardMode ? { ...config, mode: guardMode } : config);
+/** Guard config of a POC run with Guard ON: it screens even while the Console default is off, if a key is there. */
+export const effectiveGuardConfig = (config, guardMode = null) => ({
+  ...config,
+  enabled: true,
+  mode: guardMode || config.mode,
+});

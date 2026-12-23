@@ -489,14 +489,6 @@ code {
 .link-btn:hover {
   text-decoration-color: currentColor;
 }
-.master-switch {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 12px;
-  min-height: 38px;
-  font-weight: 600;
-}
 .actions {
   display: flex;
   flex: none;
@@ -1597,6 +1589,39 @@ tbody tr:last-child td {
   opacity: 0.65;
   cursor: default;
 }
+/* Guard ON/OFF: the same switch, size and colours as in the POC top bar. */
+.guard-switch {
+  flex: none;
+  margin-right: 6px;
+}
+.guard-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+}
+.guard-switch i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--idle);
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.guard-switch .is-active i {
+  background: var(--tone);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 22%, transparent);
+}
+.guard-switch .is-on {
+  --tone: var(--ok);
+}
+.guard-switch .is-on.is-warn {
+  --tone: var(--warn);
+}
+.guard-switch .is-off {
+  --tone: var(--bad);
+}
 .seg-thumb {
   position: absolute;
   top: 0;
@@ -1778,6 +1803,23 @@ html.route-arriving .console-view > * {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Room for the icons. Screen readers still get "Guard ON", and the bottom bar names the open view. */
+@media (max-width: 480px) {
+  .topbar-crumbs {
+    display: none;
+  }
+  .topbar-actions {
+    margin-left: auto;
+  }
+  .guard-word {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 @media (max-width: 640px) {
   .topbar {
     gap: 8px;
@@ -1797,10 +1839,6 @@ html.route-arriving .console-view > * {
   }
   .page-title {
     flex-basis: 100%;
-  }
-  .master-switch {
-    flex: 1;
-    justify-content: space-between;
   }
   .choices,
   .field-grid {
@@ -1891,6 +1929,19 @@ html.route-arriving .console-view > * {
   }
   .copy-id {
     max-width: 100%;
+  }
+}
+@media (max-width: 380px) {
+  .topbar,
+  .topbar-actions {
+    gap: 2px;
+  }
+  .guard-switch {
+    margin-right: 0;
+  }
+  .guard-switch button {
+    gap: 5px;
+    padding: 0 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

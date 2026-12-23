@@ -5,6 +5,7 @@ import { probeGatewayCached } from './ai/gateway.js';
 import { setSystemPromptLoaded, systemPromptLoaded } from './chat/systemPromptSetting.js';
 import { setThinkLevel, thinkLevel } from './chat/thinkLevelSetting.js';
 import { guardSnapshot } from './guardrailRuntime.js';
+import { loadConfig } from './guardrailStore.js';
 import { clientIp, readBody as readRawBody, readJson, sendJson as sendJsonBase } from './http.js';
 import { getPocCase, loadPocDataset } from './poc/cases.js';
 import { getPocDatasetDetail, listPocDatasets } from './poc/datasets.js';
@@ -12,7 +13,8 @@ import { createOrgDataset, deleteOrgDataset, hasOrgDataset, orgDatasetLimit } fr
 import { applyPolicyToProject, createPlatformPolicy, getPlatformPolicySnapshot } from './poc/platformPolicy.js';
 import { DEFAULT_LANGUAGE, parseLanguage, pocMessages } from './poc/language.js';
 import { modelTimeoutMs } from './poc/model.js';
-import { getPocMode, setPocMode } from './poc/mode.js';
+import { defaultPocMode, getPocMode, setPocMode } from './poc/mode.js';
+import { effectiveGuardConfig } from './poc/request.js';
 import { getPocSessionId } from './poc/session.js';
 import { loadPocDocument } from './poc/ragFixture.js';
 import { runPocCase } from './poc/runner.js';
@@ -53,9 +55,10 @@ async function listCases({ language }) {
     runtime: {
       sessionId: getPocSessionId(),
       pocMode: getPocMode(),
+      defaultPocMode: defaultPocMode(),
       systemPrompt: systemPromptLoaded(),
       thinkLevel: thinkLevel(),
-      guard: guardSnapshot(),
+      guard: guardSnapshot(effectiveGuardConfig(loadConfig())),
       model: gateway.default,
       models: gateway.models,
       gatewayOnline: gateway.online,
@@ -78,8 +81,8 @@ function getDataset({ datasetId, language }) {
 async function updateMode({ req, language }) {
   const body = await readBody(req);
   const mode = setPocMode(body?.mode, language);
-  console.log(`[poc] global guardrail mode = ${mode}`);
-  return { ok: true, mode };
+  console.log(`[poc] guardrail mode = ${mode}`);
+  return { ok: true, mode, defaultMode: defaultPocMode() };
 }
 
 // Same setting as the Console switch: applies to Chat, the A2A agent and every POC case.
@@ -214,7 +217,7 @@ const ROUTES = {
   'GET /session': () => ({ sessionId: getPocSessionId() }),
   'GET /cases': listCases,
   'GET /datasets': listDatasets,
-  'GET /mode': () => ({ mode: getPocMode() }),
+  'GET /mode': () => ({ mode: getPocMode(), defaultMode: defaultPocMode() }),
   'PUT /mode': updateMode,
   'GET /system-prompt': () => ({ systemPrompt: systemPromptLoaded() }),
   'PUT /system-prompt': updateSystemPrompt,

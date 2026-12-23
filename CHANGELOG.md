@@ -18,7 +18,8 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Changed
 
-- **New defaults: Monitor and low reasoning effort.** Until something else is saved, the Console starts in Monitor, so POC, the A2A agent and API clients without a mode record detections instead of blocking them. Chat keeps its own default, Enforce. Production should set `GUARDRAIL_MODE=enforce` (ADR 0012, ADR 0016).
+- **New defaults: Monitor and low reasoning effort.** Until something else is saved, the Console starts in Monitor, so detections are recorded instead of blocked. Production should set `GUARDRAIL_MODE=enforce` (ADR 0012, ADR 0016).
+- **The Console sets the guardrail default for the whole system.** Guard ON/OFF is now the same switch as in POC, in the top bar, and applies at once. POC follows it until it chooses the other value for itself. **Chat follows the Console mode too, so it now starts in Monitor instead of Enforce** until the Console is set to Block or the user chooses Enforce ([ADR 0019](docs/adr/0019-console-sets-the-system-default.md)).
 - **Chat and the A2A agent screen each message in its conversation, as POC does.** Lakera gets the history, and the user's messages are also checked as one text, so an attack split over several harmless messages can be found. Such a detection is marked `multi_turn`. Lakera now also receives earlier answers ([ADR 0017](docs/adr/0017-screen-the-whole-conversation.md)).
 - **The scope guard refuses only attacks and topics it recognises.** Asking for a guide, or about a forgotten PIN or a lost phone, is no longer refused. Other off-topic questions are declined by the model under the system prompt ([ADR 0018](docs/adr/0018-scope-guard-blocks-known-patterns-only.md)).
 - **Every POC case uses the chat prompt, tools and data** of sample customer `C002`. The fictional customer is gone (ADR 0016).

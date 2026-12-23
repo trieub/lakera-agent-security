@@ -207,6 +207,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const runtime = data?.runtime;
   const guard = runtime?.guard;
   const mode = runtime?.pocMode ?? 'on';
+  const defaultMode = runtime?.defaultPocMode ?? mode;
   const guardInactive = Boolean(guard && !guard.active && mode === 'on');
   const model = resolvePocModel(runtime, prefs.model);
   const defaultGuardMode: PocGuardMode = guard?.mode === 'enforce' ? 'enforce' : 'monitor';
@@ -466,8 +467,8 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     setModeSaving(true);
     try {
       const saved = await setPocMode(next, prefs.language);
-      syncRuntime({ pocMode: saved.mode });
-      notify(t.toast.modeChanged(modeLabel(saved.mode)));
+      syncRuntime({ pocMode: saved.mode, defaultPocMode: saved.defaultMode });
+      notify(t.toast.modeChanged(modeLabel(saved.mode), saved.mode === saved.defaultMode));
     } catch (err) {
       notify(t.toast.modeFailed(errorMessage(err)));
     } finally {
@@ -882,6 +883,11 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                     ⌘K
                   </kbd>
                 </button>
+                {mode !== defaultMode ? (
+                  <span className="poc-own-mode" title={t.command.ownModeHint(modeLabel(defaultMode))}>
+                    {t.command.ownMode}
+                  </span>
+                ) : null}
                 <PocSegmented label={t.command.modeTitle} activeKey={mode} className="poc-live-pills">
                   <button
                     type="button"
@@ -1093,6 +1099,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         // for text (its own `disabled` checks manualInvalid).
                         runDisabled={runDisabled}
                         guardMode={selectedGuardMode}
+                        ownGuardMode={selectedGuardMode !== defaultGuardMode}
                         showGuardMode={mode === 'on'}
                         promptOverride={selectedPromptOverride}
                         docUpload={selectedDocUpload}
@@ -1100,7 +1107,9 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         runtimeControls={runtimeBar}
                         onUploadDocument={uploadDocument}
                         onClearDocument={clearDocument}
-                        onGuardModeChange={(next) => setGuardMode(selectedCase.id, next)}
+                        onGuardModeChange={(next) =>
+                          setGuardMode(selectedCase.id, next === defaultGuardMode ? null : next)
+                        }
                         onPromptModeChange={(manualMode) => {
                           const previous = promptOverrides[selectedCase.id];
                           setPromptOverride(selectedCase.id, {

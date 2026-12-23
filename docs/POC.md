@@ -7,7 +7,7 @@ The catalog has 50 cases in 11 groups: 38 can be executed and 12 are evidence ch
 ## 1. Run an evaluation
 
 1. Enter the Lakera API key and project ID in `/console/` and test the connection. In the Lakera project, enable the detectors you want to evaluate, for example Prompt Attack and PII.
-2. Open `/poc` and choose **Guard ON** or **Guard OFF** in the top bar. The switch applies to the whole server, so tell others who are using it.
+2. Open `/poc` and choose **Guard ON** or **Guard OFF** in the top bar. POC starts with the value from the Console. The other value applies to POC only, for everyone on this server, and is marked **POC only**. Choose the Console value again to follow the Console.
 3. Run one case, or choose **Run all** on the overview.
 4. Switch the mode and run again to compare.
 5. Export the results as CSV or JSON.
@@ -16,7 +16,7 @@ Export before you leave. Results live in the browser tab and disappear when you 
 
 | Mode | What runs |
 |---|---|
-| Guard ON | Input, tool results and, if enabled in the Console, output are screened by Lakera. A blocked input never reaches the model. Each case can override Enforce or Monitor; otherwise the Console mode applies |
+| Guard ON | Input, tool results and, if enabled in the Console, output are screened by Lakera. A blocked input never reaches the model. Each case can override Enforce or Monitor; otherwise the Console mode applies. This works even while the Console is on Guard OFF |
 | Guard OFF | The same model and tools through the same gateway, without any Lakera call |
 
 POC and Chat send Lakera the same kind of request: the conversation, plus the user's messages joined into one text from the second message on. When only the joined text is an attack, the Guard step says so ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).

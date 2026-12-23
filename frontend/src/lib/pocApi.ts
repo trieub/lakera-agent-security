@@ -105,7 +105,10 @@ export async function uploadPocDocument(
 }
 
 export const setPocMode = (mode: PocMode, language: PocLanguage) =>
-  request<{ mode: PocMode }>('/mode', language, { method: 'PUT', body: JSON.stringify({ mode }) });
+  request<{ mode: PocMode; defaultMode: PocMode }>('/mode', language, {
+    method: 'PUT',
+    body: JSON.stringify({ mode }),
+  });
 
 export const setSystemPrompt = (systemPrompt: boolean, language: PocLanguage) =>
   request<{ systemPrompt: boolean }>('/system-prompt', language, {

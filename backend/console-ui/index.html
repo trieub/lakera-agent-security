@@ -79,6 +79,38 @@
             <strong id="view-crumb" data-i18n="nav.config">Cấu hình</strong>
           </div>
           <div class="topbar-actions">
+            <div
+              id="guard-switch"
+              class="segmented guard-switch"
+              data-segmented
+              role="group"
+              aria-label="Guardrail mặc định của toàn hệ thống"
+              data-i18n-aria-label="guard.group"
+            >
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button
+                type="button"
+                class="is-on"
+                data-guard-choice="on"
+                aria-pressed="false"
+                disabled
+                title="Bật Lakera Guard cho toàn hệ thống. POC có thể chọn riêng."
+                data-i18n-title="guard.on"
+              >
+                <i></i><span><span class="guard-word">Guard </span>ON</span>
+              </button>
+              <button
+                type="button"
+                class="is-off"
+                data-guard-choice="off"
+                aria-pressed="false"
+                disabled
+                title="Tắt Lakera Guard cho toàn hệ thống. POC có thể chọn riêng."
+                data-i18n-title="guard.off"
+              >
+                <i></i><span><span class="guard-word">Guard </span>OFF</span>
+              </button>
+            </div>
             <button
               id="theme-toggle"
               type="button"
@@ -256,17 +288,6 @@
                 <p id="readiness-sub" hidden></p>
               </div>
             </div>
-            <div class="master-switch">
-              <span data-i18n="form.enable" aria-hidden="true">Bật guardrail</span
-              ><label class="switch"
-                ><input
-                  id="f-enabled"
-                  type="checkbox"
-                  form="config-form"
-                  aria-label="Bật guardrail"
-                  data-i18n-aria-label="form.enable" /><span class="slider"></span
-              ></label>
-            </div>
           </section>
 
           <section
@@ -392,7 +413,7 @@
                 <div class="set-row">
                   <div class="set-copy">
                     <span class="set-title" data-i18n="policy.mode">Khi phát hiện rủi ro</span>
-                    <p data-i18n="policy.modeNote">Dùng cho POC và agent A2A. Chat có công tắc riêng.</p>
+                    <p data-i18n="policy.modeNote">Mặc định cho Chat, POC và agent A2A. Chat và POC có thể chọn riêng.</p>
                   </div>
                   <div
                     class="choices"

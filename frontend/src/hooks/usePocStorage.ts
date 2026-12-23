@@ -155,8 +155,12 @@ export function usePocStorage() {
     setSettings((prev) => ({ ...prev, prefs: { ...prev.prefs, ...patch } }));
   }, []);
 
-  const setGuardMode = useCallback((caseId: string, mode: PocGuardMode) => {
-    setSettings((prev) => ({ ...prev, guardModes: { ...prev.guardModes, [caseId]: mode } }));
+  /** `null` removes the choice of the case, so it follows the Console again. */
+  const setGuardMode = useCallback((caseId: string, mode: PocGuardMode | null) => {
+    setSettings((prev) => {
+      const { [caseId]: _previous, ...others } = prev.guardModes;
+      return { ...prev, guardModes: mode ? { ...others, [caseId]: mode } : others };
+    });
   }, []);
 
   const setPromptOverride = useCallback((caseId: string, patch: Partial<PocPromptOverride>) => {

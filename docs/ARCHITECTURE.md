@@ -99,7 +99,7 @@ sequenceDiagram
 - **Enforce** stops the turn on a detection. **Monitor** records the detection and continues, and the scope guard does not override that for input Lakera flagged.
 - The system prompt switch and the reasoning effort of gpt-oss are read from the shared volume on every request, so a change in `/console/` or `/poc` applies to the next turn of Chat, the agent and POC.
 - Lakera gets the same conversation as the model and decides on the newest content. The input request also carries the user's messages joined into one text, which finds attacks split over several turns ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).
-- Chat sends its own Enforce/Monitor choice as `guardMode` on every request. The Console mode applies only when a client omits it.
+- The Console mode is the default. Chat sends `guardMode` only after the user chose Enforce or Monitor in that tab ([ADR 0019](adr/0019-console-sets-the-system-default.md)).
 - RAG results are not screened again by Lakera, because the documents were screened when they were stored. The local scanner still checks each passage.
 - When output screening is on, the text is held back until it has passed.
 - LiteLLM replaces personal data with codes such as `[PHONE_KXQTRB]` before the model sees it, and restores the values in the answer and in tool arguments. Lakera, the tools and the stored conversation keep the original text ([ADR 0015](adr/0015-pii-redaction-at-the-gateway.md)).
@@ -110,7 +110,7 @@ The backend checks the owner and passes the file to the RAG service. The service
 
 ### POC run
 
-With Guard ON, a case runs through the same screening and decision logic as chat, using the Console policy. With Guard OFF, the same gateway call and tools run without any Lakera screening, which gives an unprotected baseline to compare with. The switch is server-wide and survives a restart of the backend.
+With Guard ON, a case runs through the same screening and decision logic as chat, using the Console policy. With Guard OFF, the same gateway call and tools run without any Lakera screening, which gives an unprotected baseline to compare with. The run follows the Guard ON/OFF default of the Console unless POC has its own value, which is server-wide and survives a restart of the backend.
 
 Each run opens one trace. Guard checks, model calls, tools and document steps are spans under it in Langfuse, and the matching audit events carry the same trace ID. The result links to both systems. See [POC workbench](POC.md).
 
@@ -152,7 +152,7 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 
 | Term | Meaning |
 |---|---|
-| Guard ON / OFF | Server-wide POC switch: screened workflow or unprotected baseline |
+| Guard ON / OFF | Whether Lakera screens. The Console sets it for the system; POC can override it for itself |
 | Enforce / Monitor | Block a detection, or only record it |
 | Fail open / closed | Continue or block when Lakera does not answer |
 | Scope guard | Deterministic check that blocks known attack patterns and restricted topics before the model is called |

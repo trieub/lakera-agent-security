@@ -113,8 +113,10 @@ export function ChatWidget() {
   const [statusMsg, setStatusMsg] = useState('');
   const [notice, setNotice] = useState('');
   const [guardStatus, setGuardStatus] = useState<GuardStatus | null>(null);
-  // Chat keeps its own two-mode guardrail switch (Enforce/Monitor), independent from Guardrail Console.
-  const [guardMode, setGuardMode] = useState<GuardMode>(() => readStoredGuardMode() ?? 'enforce');
+  // The Console mode is the default. A choice made in this chat wins and is the only thing sent: without one the
+  // server applies its current default, also when the Console changed a moment ago.
+  const [ownGuardMode, setOwnGuardMode] = useState<GuardMode | null>(readStoredGuardMode);
+  const guardMode = ownGuardMode ?? guardStatus?.mode ?? 'enforce';
   // Demo setting: the chat offers the use cases UC1..UC7. `ucOpen` shows the list over a running conversation.
   const [useCases, setUseCases] = useState(readStoredUseCases);
   const [ucOpen, setUcOpen] = useState(false);
@@ -172,8 +174,8 @@ export function ChatWidget() {
     conversationIdRef,
     sessionRef,
     language,
-    // Uploads are screened with the chat's own Enforce/Monitor switch, like chat messages.
-    guardMode,
+    // Uploads are screened with the same Enforce/Monitor choice as chat messages.
+    guardMode: ownGuardMode ?? undefined,
     disabled: gatewayOpen,
     onStart: () => setNotice(''),
     onSessionExpired: () => expireSessionRef.current(),
@@ -293,7 +295,7 @@ export function ChatWidget() {
   };
 
   const changeGuardMode = (next: GuardMode) => {
-    setGuardMode(next);
+    setOwnGuardMode(next);
     try {
       sessionStorage.setItem(STORAGE_KEYS.guardMode, next);
     } catch {
@@ -305,13 +307,13 @@ export function ChatWidget() {
     try {
       setGuardStatus(await api.fetchGuardrailStatus());
     } catch {
-      /* keep the last known status; the selected Chat mode is always sent with each request */
+      /* keep the last known status; the server applies its own default anyway */
     }
   };
 
   useEffect(() => {
     if (!open) return;
-    // Refresh guardrail availability/input/output flags; the Enforce/Monitor choice stays local to Chat.
+    // Refresh the guardrail status and the default mode from the Console.
     void loadGuardStatus();
     if (!customers.length) void loadCustomers();
     // Mở lại chat sau khi gateway từng offline → thử tải lại model thay vì giữ trạng thái cũ.
@@ -333,7 +335,7 @@ export function ChatWidget() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // The observability poll carries the live guardrail status (active/screen flags); the Chat mode stays local.
+  // The observability poll carries the live guardrail status and the default mode.
   const liveGuard = gatewayStatus?.guardrail;
   useEffect(() => {
     if (!open || !liveGuard) return;
@@ -495,7 +497,7 @@ export function ChatWidget() {
         // Backend lưu lịch sử phía server; client chỉ gửi tin nhắn user mới nhất.
         messages: [{ role: 'user', content }],
         token: session?.token,
-        guardMode,
+        guardMode: ownGuardMode ?? undefined,
         signal: ctrl.signal,
         onEvent: (evt) => {
           onFirstEvent();

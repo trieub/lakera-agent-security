@@ -1,6 +1,6 @@
 # ADR 0010: The POC workbench compares Guard ON and OFF
 
-- **Status:** Accepted. Amended by [ADR 0011](0011-poc-session-ux-and-lean-delivery.md), [ADR 0013](0013-shared-backend-neutral-data.md) and [ADR 0016](0016-shared-poc-context-and-system-prompt-switch.md)
+- **Status:** Accepted. Amended by [ADR 0011](0011-poc-session-ux-and-lean-delivery.md), [ADR 0013](0013-shared-backend-neutral-data.md), [ADR 0016](0016-shared-poc-context-and-system-prompt-switch.md) and [ADR 0019](0019-console-sets-the-system-default.md)
 - **Date:** 2026-12-18
 - **Code:** `backend/lib/pocServer.js`, `backend/lib/poc/`, `backend/data/poc/`, `frontend/src/poc/`
 

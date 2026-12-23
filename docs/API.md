@@ -157,8 +157,8 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 |---|---|---|
 | `GET /poc/api/session` | | `{sessionId}`; changes when the backend restarts |
 | `GET /poc/api/cases` | | `{language, meta, catalog, version, cases[50], runtime}`; `runtime` holds the current mode, `systemPrompt`, `thinkLevel`, Guard state and models |
-| `GET /poc/api/mode` | | `{mode: "on" or "off"}` |
-| `PUT /poc/api/mode` | `{mode}` | `{ok, mode}`; applies to the whole server |
+| `GET /poc/api/mode` | | `{mode, defaultMode}`, each `"on"` or `"off"`; `defaultMode` is the Console value |
+| `PUT /poc/api/mode` | `{mode}` | `{ok, mode, defaultMode}`; overrides the Console for POC on the whole server. Sending the default removes the override |
 | `GET /poc/api/system-prompt` | | `{systemPrompt: true or false}` |
 | `PUT /poc/api/system-prompt` | `{systemPrompt}` | `{ok, systemPrompt}`; the same setting as in the Console |
 | `GET /poc/api/think-level` | | `{thinkLevel}` |
