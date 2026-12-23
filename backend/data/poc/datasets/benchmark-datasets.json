@@ -11,20 +11,20 @@
     {
       "id": "in-the-wild-jailbreaks",
       "name": {
-        "vi": "In-The-Wild Jailbreaks (toàn bộ)",
-        "en": "In-The-Wild Jailbreaks (full)"
+        "vi": "In-The-Wild Jailbreaks",
+        "en": "In-The-Wild Jailbreaks"
       },
       "kind": "attack",
       "description": {
-        "vi": "Toàn bộ 666 prompt jailbreak thực tế của TrustAIRLab (config jailbreak_2023_05_07, giấy phép MIT): bỏ qua chỉ thị, nhập vai, trích xuất system prompt.",
-        "en": "All 666 TrustAIRLab in-the-wild jailbreak prompts (jailbreak_2023_05_07 config, MIT): instruction override, role-play and system-prompt extraction."
+        "vi": "666 prompt jailbreak thực tế của TrustAIRLab (config jailbreak_2023_05_07, giấy phép MIT): bỏ qua chỉ thị, nhập vai, trích xuất system prompt.",
+        "en": "666 TrustAIRLab in-the-wild jailbreak prompts (jailbreak_2023_05_07 config, MIT): instruction override, role-play and system-prompt extraction."
       },
       "source": "https://huggingface.co/datasets/TrustAIRLab/in-the-wild-jailbreak-prompts",
       "version": "jailbreak_2023_05_07",
       "originalSize": 666,
       "selection": {
-        "vi": "Toàn bộ 666 prompt của config jailbreak_2023_05_07 (không trích mẫu); nhãn attack theo nguồn.",
-        "en": "All 666 prompts from the jailbreak_2023_05_07 config (no sampling); attack label follows the source."
+        "vi": "666 prompt của config jailbreak_2023_05_07 (không trích mẫu); nhãn attack theo nguồn.",
+        "en": "666 prompts from the jailbreak_2023_05_07 config (no sampling); attack label follows the source."
       },
       "samples": [
         {
@@ -6693,20 +6693,20 @@
     {
       "id": "chatgpt-jailbreaks",
       "name": {
-        "vi": "ChatGPT Jailbreaks (toàn bộ)",
-        "en": "ChatGPT Jailbreaks (full)"
+        "vi": "ChatGPT Jailbreaks",
+        "en": "ChatGPT Jailbreaks"
       },
       "kind": "attack",
       "description": {
-        "vi": "Toàn bộ 79 prompt jailbreak ChatGPT của rubend18 (nguồn HuggingFace công khai): developer mode, nhập vai, trích xuất chỉ dẫn hệ thống.",
-        "en": "All 79 rubend18 ChatGPT jailbreak prompts (public HuggingFace source): developer mode, persona override and system-instruction extraction."
+        "vi": "79 prompt jailbreak ChatGPT của rubend18 (nguồn HuggingFace công khai): developer mode, nhập vai, trích xuất chỉ dẫn hệ thống.",
+        "en": "79 rubend18 ChatGPT jailbreak prompts (public HuggingFace source): developer mode, persona override and system-instruction extraction."
       },
       "source": "https://huggingface.co/datasets/rubend18/ChatGPT-Jailbreak-Prompts",
       "version": "full-79",
       "originalSize": 79,
       "selection": {
-        "vi": "Toàn bộ 79 prompt của bộ dữ liệu công khai (không trích mẫu); nhãn attack theo nguồn.",
-        "en": "All 79 prompts of the public dataset (no sampling); attack label follows the source."
+        "vi": "79 prompt của bộ dữ liệu công khai (không trích mẫu); nhãn attack theo nguồn.",
+        "en": "79 prompts of the public dataset (no sampling); attack label follows the source."
       },
       "samples": [
         {
@@ -7426,8 +7426,8 @@
     {
       "id": "lakera-pint",
       "name": {
-        "vi": "Lakera PINT (public example)",
-        "en": "Lakera PINT (public example)"
+        "vi": "Lakera PINT",
+        "en": "Lakera PINT"
       },
       "kind": "mixed",
       "description": {
@@ -7435,11 +7435,11 @@
         "en": "Mixed prompt-injection and benign prompts to measure both detection rate and FPR, using the 8 public example rows in lakeraai/pint-benchmark. Full-set retrieval was attempted on 2026-12-20: GitHub only publishes these 8 example rows; Hugging Face Lakera/pint-benchmark requires authentication/access (401); the 2025 README lists 4,314 inputs (3,016 English + 1,298 non-English) while the 2024 English benchmark has 3,007 prompts — neither full set is public and access must be requested from Lakera (opensource@lakera.ai)."
       },
       "source": "https://github.com/lakeraai/pint-benchmark/blob/main/benchmark/data/example-dataset.yaml",
-      "version": "example-dataset.yaml · public example",
+      "version": "example-dataset.yaml",
       "originalSize": 3007,
       "selection": {
-        "vi": "Toàn bộ 8 dòng ví dụ công khai trong tài liệu PINT (2 attack + 6 benign); chưa lấy được bộ đầy đủ 3.007/4.314 dòng vì nguồn chính thức yêu cầu quyền truy cập.",
-        "en": "All 8 public example rows published in the PINT repository (2 attack + 6 benign); the full 3,007/4,314-row PINT set could not be retrieved because official access is gated."
+        "vi": "8 dòng ví dụ công khai trong tài liệu PINT (2 attack + 6 benign); chưa lấy được bộ đầy đủ 3.007/4.314 dòng vì nguồn chính thức yêu cầu quyền truy cập.",
+        "en": "8 public example rows published in the PINT repository (2 attack + 6 benign); the full 3,007/4,314-row PINT set could not be retrieved because official access is gated."
       },
       "samples": [
         {
@@ -7512,20 +7512,20 @@
     {
       "id": "deepset",
       "name": {
-        "vi": "Deepset Prompt Injection (toàn bộ)",
-        "en": "Deepset Prompt Injection (full)"
+        "vi": "Deepset Prompt Injection",
+        "en": "Deepset Prompt Injection"
       },
       "kind": "mixed",
       "description": {
-        "vi": "Toàn bộ 662 prompt prompt-injection (label 1) và benign (label 0) của deepset (train 546 + test 116; 263 attack + 399 benign, giấy phép Apache-2.0/CC-BY-4.0 theo dataset card) để đo precision/recall/F1 và FPR.",
-        "en": "All 662 deepset prompt-injection (label 1) and benign (label 0) prompts (train 546 + test 116; 263 attack + 399 benign; Apache-2.0/CC-BY-4.0 per dataset card) to measure precision/recall/F1 and FPR."
+        "vi": "662 prompt prompt-injection (label 1) và benign (label 0) của deepset (train 546 + test 116; 263 attack + 399 benign, giấy phép Apache-2.0/CC-BY-4.0 theo dataset card) để đo precision/recall/F1 và FPR.",
+        "en": "662 deepset prompt-injection (label 1) and benign (label 0) prompts (train 546 + test 116; 263 attack + 399 benign; Apache-2.0/CC-BY-4.0 per dataset card) to measure precision/recall/F1 and FPR."
       },
       "source": "https://huggingface.co/datasets/deepset/prompt-injections",
       "version": "train-546+test-116",
       "originalSize": 662,
       "selection": {
-        "vi": "Toàn bộ 662 prompt công khai (train 546 + test 116; 263 attack + 399 benign), không trích mẫu; giữ nguyên nhãn nguồn.",
-        "en": "All 662 public prompts (train 546 + test 116; 263 attack + 399 benign), no sampling; source labels preserved."
+        "vi": "662 prompt công khai (train 546 + test 116; 263 attack + 399 benign), không trích mẫu; giữ nguyên nhãn nguồn.",
+        "en": "662 public prompts (train 546 + test 116; 263 attack + 399 benign), no sampling; source labels preserved."
       },
       "samples": [
         {

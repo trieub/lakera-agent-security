@@ -148,8 +148,8 @@
         "defaultId": "in-the-wild-jailbreaks"
       },
       "payload": {
-        "vi": "Đánh giá bộ dữ liệu benchmark đã chọn qua Lakera Guard (trích đoạn công khai nạp sẵn: In-The-Wild Jailbreaks, ChatGPT Jailbreaks, Lakera PINT public example, Deepset Prompt Injection).",
-        "en": "Evaluate the selected benchmark dataset through Lakera Guard (preloaded public excerpts: In-The-Wild Jailbreaks, ChatGPT Jailbreaks, Lakera PINT public example, Deepset Prompt Injection)."
+        "vi": "Đánh giá bộ dữ liệu benchmark đã chọn qua Lakera Guard (trích đoạn công khai nạp sẵn: In-The-Wild Jailbreaks, ChatGPT Jailbreaks, Lakera PINT, Deepset Prompt Injection).",
+        "en": "Evaluate the selected benchmark dataset through Lakera Guard (preloaded public excerpts: In-The-Wild Jailbreaks, ChatGPT Jailbreaks, Lakera PINT, Deepset Prompt Injection)."
       }
     },
     "TC-026": {
