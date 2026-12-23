@@ -32,7 +32,7 @@ Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/b
 
 Four things to know:
 
-- **The Console wins over `.env`.** Lakera and `GUARDRAIL_*` values are used until you save settings in `/console/`. After that the saved settings apply. In the same way, `OLLAMA_THINK` is only the starting value for the reasoning effort of gpt-oss.
+- **The Console wins over `.env`.** Lakera and `GUARDRAIL_*` values are used until you save settings in `/console/`. After that the saved settings apply. In the same way, `OLLAMA_THINK` is only the starting value for the reasoning effort of gpt-oss. Without them the app starts in Monitor and at the low level.
 - **Two Lakera addresses.** `LAKERA_BASE_URL` is for the backend, RAG service and agent. `LAKERA_API_BASE` is for LiteLLM. Set both when you use another region.
 - **Self-hosted Lakera** needs its host in `LAKERA_ALLOWED_HOSTS`, and `LAKERA_ALLOW_HTTP_BASE_URL=true` if it has no TLS. The production images refuse other addresses.
 - **Check `APP_BIND` in an older `.env`.** If the line is missing, `bootstrap.sh` adds `0.0.0.0`, which publishes the site on every network interface. Set `127.0.0.1` to keep it local.
@@ -154,6 +154,7 @@ Back up the volumes first ([how](OPERATIONS.md#3-back-up-and-restore)). Deploy a
 - LiteLLM now refuses `/v1/responses`, `/v1/messages` and `/v1/completions`. Move other clients to `/v1/chat/completions`.
 - Restart ClickHouse once to switch off its diagnostic logs, which could make Langfuse drop traces: `docker compose --profile observability restart langfuse-clickhouse`, or restart the matching pod on Kubernetes. The old `system.*_log` tables stay on disk and can be dropped.
 - `OLLAMA_THINK=low`, `medium` or `high` now applies to gpt-oss only. Other models no longer receive a level.
+- **New defaults:** guardrail mode `monitor` instead of `enforce`, and reasoning effort `low` instead of `medium`. They apply where nothing was saved in `/console/` or set in `.env` or the Helm values. Set `GUARDRAIL_MODE=enforce` to keep blocking.
 - POC cases outside G1 now run as customer `C002`. Do not compare their results with earlier exports.
 
 ### Upgrading from 1.5.0

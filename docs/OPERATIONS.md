@@ -162,7 +162,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 | A trace is missing in Langfuse | It can take a few seconds. Otherwise ClickHouse may have run out of memory and Langfuse dropped it | Look for `memory limit exceeded` in `docker compose logs langfuse-worker`. Installations from before the current release need the [upgrade step](DEPLOYMENT.md#after-160) |
 | A POC result says Langfuse or Elastic is off | The backend runs with `LANGFUSE_TRACING=false` or `SIEM_ENABLED=false` | `./scripts/bootstrap.sh --full`, then run the case again |
 | The assistant answers without its role, in another language or off topic | The system prompt is switched off | Switch on **Load system prompt** in `/console/` or `/poc` |
-| Wrong amounts, for example interest | Reasoning effort is low | Choose **Medium** or **High** in `/console/` or `/poc` |
+| Wrong amounts, for example interest | Reasoning effort is low, which is the default | Choose **Medium** or **High** in `/console/` or `/poc` |
 | gpt-oss answers slowly | Reasoning effort is medium or high, or Ollama is loading the model again after 5 idle minutes | Choose **Low** in `/console/` or `/poc`; set `OLLAMA_KEEP_ALIVE` for Ollama on the host |
 | POC results are gone | The tab was closed or the backend restarted | Expected; export results you need |
 | `401` on `/console` or `/poc` | `ADMIN_BASIC_AUTH` is set | Use those credentials |

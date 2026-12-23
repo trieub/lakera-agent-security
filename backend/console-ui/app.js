@@ -395,7 +395,7 @@
     config: null,
     status: null,
     systemPrompt: true,
-    thinkLevel: 'medium',
+    thinkLevel: 'low',
     lastTest: null,
     lastTestFingerprint: null,
     lastScreen: null,

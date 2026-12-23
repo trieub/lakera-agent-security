@@ -18,6 +18,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Changed
 
+- **New defaults: Monitor and low reasoning effort.** Until something else is saved, the Console starts in Monitor, so POC, the A2A agent and API clients without a mode record detections instead of blocking them. gpt-oss starts at the low level, which is faster but calculates less reliably. Chat keeps its own default, Enforce. Production should set `GUARDRAIL_MODE=enforce` (ADR 0012, ADR 0016).
 - **Chat and the A2A agent screen each message in its conversation, as POC does.** Lakera gets the history, the system prompt and tool results in their own roles. The user's messages are also checked as one text, so an attack split over several harmless messages is blocked. The chat, POC, Langfuse and audit events mark such a detection (`multi_turn`). In Monitor, an answer is no longer flagged because of the question before it. Lakera now also receives earlier answers of the conversation (ADR 0017).
 - **Every POC case uses the chat data.** All groups run with the chat prompt, tools and bank data of sample customer `C002`. The separate fictional customer is gone (ADR 0016).
 - **LiteLLM serves models only through `/v1/chat/completions` and `/v1/embeddings`.** `/v1/responses`, `/v1/messages` and `/v1/completions` answer `400`, because they would bypass masking.

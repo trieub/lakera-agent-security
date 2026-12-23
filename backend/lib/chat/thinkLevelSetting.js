@@ -14,7 +14,7 @@ const configured = String(process.env.OLLAMA_THINK || '')
 const setting = sharedSetting({
   file: 'think-level.json',
   key: 'level',
-  fallback: THINK_LEVELS.includes(configured) ? configured : 'medium', // medium is gpt-oss's own default
+  fallback: THINK_LEVELS.includes(configured) ? configured : 'low', // fast answers for the demo; gpt-oss itself starts at medium
   isValid: (value) => THINK_LEVELS.includes(value),
 });
 

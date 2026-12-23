@@ -226,22 +226,22 @@ test('console: the system prompt switch works without a Lakera key and rejects a
 
 test('console: the think level accepts low, medium or high, and only gpt-oss receives it', async () => {
   const put = (body) => jsonReq('/console/api/think-level?lang=en', { method: 'PUT', body });
-  assert.equal((await jsonReq('/console/api/config')).data.thinkLevel, 'medium');
+  assert.equal((await jsonReq('/console/api/config')).data.thinkLevel, 'low');
   for (const value of ['max', 'LOW', '', true, null, ['low']]) {
     const invalid = await put({ thinkLevel: value });
     assert.equal(invalid.status, 400);
     assert.match(invalid.data.error, /must be one of: low, medium, high/);
   }
-  assert.equal(thinkLevel(), 'medium');
+  assert.equal(thinkLevel(), 'low');
 
-  assert.deepEqual((await put({ thinkLevel: 'low' })).data, { ok: true, thinkLevel: 'low' });
-  assert.equal((await jsonReq('/console/api/config')).data.thinkLevel, 'low');
-  assert.equal(thinkFor('bank-chat/gpt-oss:20b'), 'low');
+  assert.deepEqual((await put({ thinkLevel: 'high' })).data, { ok: true, thinkLevel: 'high' });
+  assert.equal((await jsonReq('/console/api/config')).data.thinkLevel, 'high');
+  assert.equal(thinkFor('bank-chat/gpt-oss:20b'), 'high');
   assert.equal(thinkFor('bank-chat/qwen3.5:9b'), undefined);
 
   writeFileSync(path.join(configDir, 'think-level.json'), '{"level":"extreme"}');
-  assert.equal(thinkLevel(), 'medium', 'a damaged file means the default');
-  assert.equal(setThinkLevel('medium'), 'medium');
+  assert.equal(thinkLevel(), 'low', 'a damaged file means the default');
+  assert.equal(setThinkLevel('low'), 'low');
 });
 
 test('bỏ qua đăng nhập: API console mở không cần cookie/key; UI không có màn hình đăng nhập', async () => {
@@ -524,13 +524,13 @@ test('khôi phục mặc định: xoá mọi kho dữ liệu, báo đúng phần
     assert.equal(status, 200);
     assert.deepEqual(data.failed, []);
     assert.equal(data.ok, true);
-    assert.equal(loadConfig().mode, 'enforce');
+    assert.equal(loadConfig().mode, 'monitor');
     assert.equal(loadConfig().failMode, 'open');
     assert.notEqual(loadConfig().apiKey, 'sk_saved_in_console_123');
     assert.doesNotMatch(JSON.stringify(data), /sk_saved_in_console_123/);
     assert.equal(getPocMode(), 'on');
     assert.equal(systemPromptLoaded(), true);
-    assert.equal(thinkLevel(), 'medium');
+    assert.equal(thinkLevel(), 'low');
     assert.notEqual(getPocSessionId(), session);
     assert.equal(sessionFromRequest({ headers: { authorization: `Bearer ${token}` } }).invalid, true);
     assert.deepEqual(readdirSync(conversations), []);

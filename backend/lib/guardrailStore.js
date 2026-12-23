@@ -74,7 +74,7 @@ function envDefaults() {
     platformApiKey: process.env.LAKERA_PLATFORM_API_KEY || '',
     projectId: process.env.LAKERA_PROJECT_ID || '',
     baseUrl: normalizeBaseUrl(baseUrl),
-    mode: MODES.includes(process.env.GUARDRAIL_MODE) ? process.env.GUARDRAIL_MODE : 'enforce',
+    mode: MODES.includes(process.env.GUARDRAIL_MODE) ? process.env.GUARDRAIL_MODE : 'monitor', // demo default: record, do not block
     screenInput: true,
     // Demo defaults: only screen input; output screening must be enabled explicitly in /console.
     screenOutput: false,

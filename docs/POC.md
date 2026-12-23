@@ -90,8 +90,8 @@ Remember that chat users are affected too. Without the prompt the assistant does
 
 | Level | Use it for |
 |---|---|
-| Low | Fast demos. In a small test on one laptop, answers came about 40% faster, but 2 of 6 interest calculations were wrong |
-| Medium | The default |
+| Low | The default. Fast demos. In a small test on one laptop, answers came about 40% faster, but 2 of 6 interest calculations were wrong |
+| Medium | More reliable calculations |
 | High | Careful answers; the slowest |
 
 The level can change what the model does with an attack, so compare runs made at the same level. The transcript and the exports show it. The starting value is `OLLAMA_THINK`. A choice made here survives restarts and `bootstrap.sh`; *Restore defaults* removes it.

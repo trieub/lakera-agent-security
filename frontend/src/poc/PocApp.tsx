@@ -214,7 +214,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const mode = runtime?.pocMode ?? 'on';
   const guardInactive = Boolean(guard && !guard.active && mode === 'on');
   const model = resolvePocModel(runtime, prefs.model);
-  const defaultGuardMode: PocGuardMode = guard?.mode === 'monitor' ? 'monitor' : 'enforce';
+  const defaultGuardMode: PocGuardMode = guard?.mode === 'enforce' ? 'enforce' : 'monitor';
   const guardModeFor = useCallback(
     (caseId: string): PocGuardMode => resolveGuardMode(guardModes, defaultGuardMode, caseId),
     [guardModes, defaultGuardMode]

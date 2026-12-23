@@ -9,6 +9,7 @@
 | `/console` and `/poc` have no login | Anyone who reaches them can change the policy, switch off the system prompt, or delete all data with **Restore defaults** | Set `ADMIN_BASIC_AUTH` or put SSO in front |
 | Customer sign-in has no password | Anyone can open a sample customer | Replace it with real identity |
 | Guests are separated by a random browser ID | This isolates guests but does not authenticate them | Replace it with real identity |
+| The Console starts in Monitor | POC, the A2A agent and API clients that send no mode record Lakera's detections but do not block them | `GUARDRAIL_MODE=enforce`, or save **Block** in `/console/` |
 | Chat continues when Lakera is unavailable | Content passes unscreened by Lakera; the deterministic controls still run | `GUARDRAIL_FAIL_MODE=closed` and `GUARDRAIL_REQUIRE_ACTIVE=true` |
 | Only input is screened | Answers are not checked by Lakera | Enable output screening in `/console/` |
 | The user chooses Enforce or Monitor in Chat, and API clients can send `guardMode` or `X-Guard-Mode` | A user can stop Lakera from blocking their own turn or upload | Remove the switch and the fields, or restrict them |
@@ -82,7 +83,7 @@ The edge proxy counts requests by connection address. Behind an ingress, all use
 
 **Guardrail**
 
-- [ ] `GUARDRAIL_FAIL_MODE=closed`, `GUARDRAIL_REQUIRE_ACTIVE=true`, output screening on
+- [ ] `GUARDRAIL_MODE=enforce`, `GUARDRAIL_FAIL_MODE=closed`, `GUARDRAIL_REQUIRE_ACTIVE=true`, output screening on
 - [ ] Chat Enforce/Monitor switch and per-request `guardMode` removed or restricted
 - [ ] Lakera project policy and `ignoredDetectors` reviewed
 - [ ] `RAG_INGEST_ALLOW_PII` set according to your data policy

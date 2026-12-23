@@ -65,7 +65,7 @@ export function PocCommandBar({
         <label className="poc-model-select" title={t.thinkHint}>
           <span>{t.think}</span>
           <select
-            value={runtime?.thinkLevel ?? 'medium'}
+            value={runtime?.thinkLevel ?? 'low'}
             onChange={(event) => onThinkLevelChange(event.target.value as PocThinkLevel)}
             disabled={locked}
           >

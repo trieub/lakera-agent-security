@@ -151,7 +151,7 @@ gateway:
 
 # Bootstrap defaults for the app guardrail runtime when /console has no saved config yet.
 guardrail:
-  mode: enforce
+  mode: monitor # production: enforce
   failMode: open
   timeoutMs: '5000'
   systemPrompt: ''
