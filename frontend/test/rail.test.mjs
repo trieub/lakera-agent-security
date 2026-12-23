@@ -237,7 +237,7 @@ test('console settings popover and icon buttons match the POC settings pattern',
 test('chat display options reuse the POC/Console brand and language popover pattern', () => {
   assert.match(
     header,
-    /href="\/poc"\s+target="_blank"\s+rel="noopener noreferrer"[^>]*aria-label=\{tx\.pocLink\}[^>]*>\s*<Icon name="flask" size=\{18\} \/>\s*<\/a>\s*<SiteSettingsMenu \/>/
+    /href="\/poc"\s+target="_blank"\s+rel="noopener noreferrer"[^>]*aria-label=\{tx\.pocLink\}[^>]*>\s*<Icon name="flask" size=\{18\} \/>\s*<\/a>\s*<a[^>]*href="\/console\/"\s+target="_blank"\s+rel="noopener noreferrer"[^>]*aria-label=\{tx\.consoleLink\}[^>]*>\s*<Icon name="shield" size=\{18\} \/>\s*<\/a>\s*<SiteSettingsMenu \/>/
   );
   assert.doesNotMatch(header, /brand-switch/);
   assert.doesNotMatch(header, /className="lang"/);

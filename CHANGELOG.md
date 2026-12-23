@@ -8,7 +8,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Added
 
-- **The site header has a POC button** next to the display options (brand and language). It opens the POC workbench in a new tab.
+- **The site header has buttons for the POC workbench and Guardrail Console** next to the display options (brand and language). Each opens in a new tab.
 - **The Assistant has a Demo On/Off switch with use cases.** When it is on, the chat window lists UC1 to UC7 with ready-made scenarios. A scenario runs through the normal chat and upload routes in the selected Guardrails mode, and the answer shows the expected result next to the actual one. It is off by default. See [Operations](docs/OPERATIONS.md#show-the-use-cases-in-chat).
 - **The reasoning effort of gpt-oss can be changed while the app runs.** Low, medium or high, in the POC workbench and in the Console, for Chat, POC and the A2A agent. Low is faster but calculates less reliably. `OLLAMA_THINK` is the starting value, and levels are no longer sent to other models. POC transcripts and exports show the level. See the [POC guide](docs/POC.md#reasoning-effort-of-gpt-oss).
 - **POC runs have a complete trace in Langfuse and Elasticsearch.** Guard checks, model calls, tools and document steps of a run share one trace ID, also when Guard blocks the prompt before the model. The result shows the ID with a link to Langfuse and one to Kibana, and the exports contain them. Elasticsearch gets a new event, `poc_case_completed`, without message text. See the [POC guide](docs/POC.md#follow-a-run-in-langfuse-and-elastic).

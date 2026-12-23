@@ -2440,47 +2440,69 @@
     white-space: nowrap;
   }
   .site[data-brand='blue'] .mainbar-inner {
-    gap: 14px;
+    gap: 12px;
+  }
+  .site[data-brand='blue'] .nav-link {
+    padding-right: 7px;
+    padding-left: 7px;
   }
   .site:is([data-brand='red'], [data-brand='green']) .mainbar-inner {
     gap: 8px;
   }
   .site:is([data-brand='red'], [data-brand='green']) .nav-link {
-    padding-right: 4px;
-    padding-left: 4px;
+    padding-right: 3px;
+    padding-left: 3px;
   }
   .site:is([data-brand='red'], [data-brand='green']) .mainbar-actions .btn-orange {
     min-width: 0;
-    padding-right: 20px;
-    padding-left: 20px;
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+  .site:is([data-brand='red'], [data-brand='green']) .mainbar-actions {
+    gap: 6px;
+  }
+  .site[data-brand] .site-header :is(.logo-sb-word, .logo-green-word) {
+    font-size: 22px;
   }
 }
 @media (min-width: 1081px) and (max-width: 1279px) {
   .site[data-brand] .nav-link svg {
     display: none;
   }
+  .site[data-brand='blue'] .nav-link {
+    padding-right: 5px;
+    padding-left: 5px;
+  }
 }
 
-/* On a phone the search button (no function in the demo) makes room for POC, and long bank names get smaller. */
+/* On a phone the search button (no function in the demo) makes room for POC and Console, and long bank names get smaller. */
 @media (max-width: 520px) {
-  .site[data-brand] .mainbar-actions > .icon-btn:not(.poc-link, .burger) {
+  .site[data-brand] .mainbar-actions > .icon-btn:not(.tool-link, .burger) {
     display: none;
   }
+  .site[data-brand] .mainbar-actions {
+    gap: 6px;
+  }
+  .site[data-brand] .mainbar-actions .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
   .site[data-brand] .site-header :is(.logo-sb-word, .logo-green-word) {
-    font-size: 20px;
+    font-size: 18px;
   }
   .site[data-brand] .site-header :is(.logo-sb-mark, .logo-green-mark) {
     width: 34px;
     height: 34px;
   }
 }
-@media (max-width: 374px) {
-  .site[data-brand] .site-header :is(.logo-sb-word, .logo-green-word) {
-    font-size: 16px;
+@media (max-width: 379px) {
+  .site[data-brand] .site-header .logo-green-word {
+    display: none;
   }
 }
 @media (max-width: 340px) {
-  .site[data-brand] .site-header .logo-green-word {
+  .site[data-brand] .site-header .logo-sb-word {
     display: none;
   }
 }

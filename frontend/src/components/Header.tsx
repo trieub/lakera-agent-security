@@ -77,7 +77,7 @@ export function Header() {
           </nav>
           <div className="mainbar-actions">
             <a
-              className="icon-btn poc-link"
+              className="icon-btn tool-link"
               href="/poc"
               target="_blank"
               rel="noopener noreferrer"
@@ -85,6 +85,16 @@ export function Header() {
               title={tx.pocLink}
             >
               <Icon name="flask" size={18} />
+            </a>
+            <a
+              className="icon-btn tool-link"
+              href="/console/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={tx.consoleLink}
+              title={tx.consoleLink}
+            >
+              <Icon name="shield" size={18} />
             </a>
             <SiteSettingsMenu />
             <button type="button" className="icon-btn" aria-label={tx.search}>
