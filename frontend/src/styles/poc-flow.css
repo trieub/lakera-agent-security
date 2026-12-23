@@ -690,7 +690,3 @@ html[data-theme][data-brand] body.poc-mode .poc-app select {
   background-size: 16px 16px;
   text-overflow: ellipsis;
 }
-
-html[data-theme][data-brand] body.poc-mode .poc-dataset-option-check {
-  color: #fff;
-}

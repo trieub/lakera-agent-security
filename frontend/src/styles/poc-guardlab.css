@@ -215,29 +215,6 @@ html[data-theme='dark'] body.poc-mode .poc-tech {
 html[data-theme='dark'] body.poc-mode .poc-tech-body {
   border-top-color: var(--gl-line);
 }
-html[data-theme='dark'] body.poc-mode .poc-dataset-card {
-  background: rgba(8, 13, 24, 0.45);
-}
-html[data-theme='dark'] body.poc-mode .poc-dataset-option {
-  background: rgba(13, 19, 34, 0.72);
-  border-color: var(--gl-line);
-  color: var(--gl-ink);
-}
-html[data-theme='dark'] body.poc-mode .poc-dataset-option:hover:not(:disabled) {
-  border-color: rgba(119, 120, 255, 0.35);
-  background: rgba(119, 120, 255, 0.08);
-}
-html[data-theme='dark'] body.poc-mode .poc-dataset-option.is-active {
-  border-color: var(--brand-primary);
-  background: rgba(119, 120, 255, 0.14);
-  box-shadow: 0 0 0 1px rgba(119, 120, 255, 0.4);
-}
-html[data-theme='dark'] body.poc-mode .poc-dataset-option strong {
-  color: #fff;
-}
-html[data-theme='dark'] body.poc-mode .poc-dataset-option span {
-  color: var(--gl-muted);
-}
 html[data-theme='dark'] body.poc-mode .poc-dataset-sample {
   background: rgba(8, 13, 24, 0.5);
   border-color: var(--gl-line);
@@ -264,75 +241,33 @@ html[data-theme='dark'] body.poc-mode .poc-dataset-sample-status.is-error {
 html[data-theme='dark'] body.poc-mode .poc-rag-fixture {
   border-top-color: var(--gl-line);
 }
-html[data-theme='dark'] body.poc-mode .poc-latency-option,
-html[data-theme='dark'] body.poc-mode .poc-latency-kpi,
-html[data-theme='dark'] body.poc-mode .poc-latency-panel,
 html[data-theme='dark'] body.poc-mode .poc-latency-table-card,
-html[data-theme='dark'] body.poc-mode .poc-latency-reference,
 html[data-theme='dark'] body.poc-mode .poc-latency-modal {
   background: rgba(8, 13, 24, 0.48);
   border-color: var(--gl-line);
   color: var(--gl-ink);
 }
-html[data-theme='dark'] body.poc-mode .poc-latency-option.is-active {
-  background: rgba(119, 120, 255, 0.13);
-  border-color: var(--brand-primary);
-  box-shadow: 0 0 0 1px rgba(119, 120, 255, 0.36);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-radio {
-  background: rgba(8, 13, 24, 0.8);
-  border-color: var(--gl-line-strong);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-radio:checked {
-  border-color: var(--brand-primary);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-kpi-label,
-html[data-theme='dark'] body.poc-mode .poc-latency-option > span:not(.poc-latency-radio),
-html[data-theme='dark'] body.poc-mode .poc-latency-section-head span,
-html[data-theme='dark'] body.poc-mode .poc-latency-muted,
 html[data-theme='dark'] body.poc-mode .poc-latency-table-foot {
   color: var(--gl-muted);
 }
-html[data-theme='dark'] body.poc-mode .poc-latency-kpi strong,
-html[data-theme='dark'] body.poc-mode .poc-latency-option strong,
-html[data-theme='dark'] body.poc-mode .poc-latency-section-head strong,
-html[data-theme='dark'] body.poc-mode .poc-latency-panel-head strong,
-html[data-theme='dark'] body.poc-mode .poc-latency-proof-headline strong {
-  color: #fff;
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-option-foot em.is-ok {
-  color: var(--success);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-option-foot em.is-over {
-  color: var(--warning);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-chip,
 html[data-theme='dark'] body.poc-mode .poc-latency-select,
 html[data-theme='dark'] body.poc-mode .poc-latency-raw summary {
   background: rgba(8, 13, 24, 0.5);
   border-color: var(--gl-line);
   color: #cbd7ef;
 }
-html[data-theme='dark'] body.poc-mode .poc-latency-chip.is-active {
-  background: var(--gl-accent-soft);
-  border-color: rgba(119, 120, 255, 0.35);
-  color: #fff;
-}
 html[data-theme='dark'] body.poc-mode .poc-latency-select option {
   background: #11192b;
   color: #eef3ff;
 }
-html[data-theme='dark'] body.poc-mode .poc-latency-table-scroll thead th,
-html[data-theme='dark'] body.poc-mode .poc-latency-reference thead th {
+html[data-theme='dark'] body.poc-mode .poc-latency-table-scroll thead th {
   background: rgba(13, 19, 34, 0.72);
   color: var(--gl-faint);
 }
-html[data-theme='dark'] body.poc-mode .poc-latency-table-scroll table,
-html[data-theme='dark'] body.poc-mode .poc-latency-reference table {
+html[data-theme='dark'] body.poc-mode .poc-latency-table-scroll table {
   color: #c7d3e8;
 }
-html[data-theme='dark'] body.poc-mode .poc-latency-row td,
-html[data-theme='dark'] body.poc-mode .poc-latency-reference tbody td {
+html[data-theme='dark'] body.poc-mode .poc-latency-row td {
   border-color: rgba(148, 163, 184, 0.09);
   color: #c7d3e8;
 }
@@ -360,47 +295,8 @@ html[data-theme='dark'] body.poc-mode .poc-latency-modal-head {
 html[data-theme='dark'] body.poc-mode .poc-latency-modal-head strong {
   color: #fff;
 }
-html[data-theme='dark'] body.poc-mode .poc-latency-chart {
-  background: rgba(8, 13, 24, 0.28);
-  border-color: var(--gl-line);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-yaxis span,
-html[data-theme='dark'] body.poc-mode .poc-latency-xaxis span,
-html[data-theme='dark'] body.poc-mode .poc-latency-legend span {
-  color: var(--gl-muted);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-status.is-idle {
-  background: rgba(148, 163, 184, 0.09);
-  border-color: var(--gl-line);
-  color: var(--gl-muted);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-status.is-ok {
-  background: var(--success-bg);
-  border-color: var(--success-border);
-  color: var(--success);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-status.is-over {
-  background: var(--danger-bg);
-  border-color: var(--danger-border);
-  color: var(--danger);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-proof-headline.is-ok .poc-latency-proof-icon {
-  background: var(--success-bg);
-  color: var(--success);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-proof-headline.is-over .poc-latency-proof-icon {
-  background: var(--danger-bg);
-  color: var(--danger);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-proof-headline.is-idle .poc-latency-proof-icon {
-  background: rgba(148, 163, 184, 0.1);
-  color: var(--gl-muted);
-}
 html[data-theme='dark'] body.poc-mode .poc-latency-mini-track {
   background: rgba(148, 163, 184, 0.14);
-}
-html[data-theme='dark'] body.poc-mode .poc-latency-source {
-  color: var(--gl-muted);
 }
 @media (max-width: 760px) {
   html[data-theme='dark'] body.poc-mode .poc-app {
@@ -408,7 +304,6 @@ html[data-theme='dark'] body.poc-mode .poc-latency-source {
   }
 }
 html[data-theme] body.poc-mode .poc-code,
-html[data-theme] body.poc-mode .poc-dataset-option,
 html[data-theme] body.poc-mode .poc-dataset-sample {
   transition:
     background-color 0.26s ease,

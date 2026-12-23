@@ -159,20 +159,30 @@ function extractLakeraReportedLatency(data, headers) {
   return scan(data, 0);
 }
 
+// Every failed answer has the same shape, whichever endpoint was called.
+const failure = (started, fields) => ({
+  ok: false,
+  latencyMs: Date.now() - started,
+  detectors: [],
+  breakdown: [],
+  ...fields,
+});
+
+// A used-up daily quota is also a 429, but waiting a few seconds does not help.
+const QUOTA_EXHAUSTED = /daily|quota|usage limit/i;
+
 /**
- * Gửi nội dung tới Lakera Guard.
- * @param {object} config cấu hình đã chuẩn hóa (apiKey, projectId, baseUrl, timeoutMs, breakdown...)
- * @param {object} opts { messages, tools?, conversationId?, metadata?, payload?, timeoutMs?, signal? }
- * @returns {Promise<object>} { ok, detected, flagged, action, breakdown, detectors, payload, requestId, latencyMs, httpStatus?, error?, aborted? }
+ * One POST to Lakera: configuration check, timeout, cancellation and error texts.
+ * @returns {Promise<object>} `{ ok: true, data, headers, endpoint, started, ttfbMs }` or the failure to return as it is.
+ *   `retryable` marks answers that Lakera asks to send again (a short rate limit or 503).
  */
-export async function screenWithLakera(config, opts = {}) {
+async function callLakera(config, buildRequest, opts) {
   const started = Date.now();
   const language = opts.language;
   const apiKey = String(config?.apiKey || '');
   const projectId = String(config?.projectId || '');
   if (!apiKey || !projectId) {
-    return {
-      ok: false,
+    return failure(started, {
       configError: true,
       error: uiText(
         language,
@@ -180,34 +190,18 @@ export async function screenWithLakera(config, opts = {}) {
         'Lakera SaaS API key and Project ID are not configured.'
       ),
       latencyMs: 0,
-      detectors: [],
-      breakdown: [],
-    };
+    });
   }
 
   let endpoint;
+  let body;
   try {
-    endpoint = guardEndpoint(config.baseUrl, language);
+    ({ endpoint, body } = buildRequest(guardEndpoint(config.baseUrl, language), projectId));
   } catch (err) {
-    return { ok: false, configError: true, error: err.message, latencyMs: 0, detectors: [], breakdown: [] };
+    return failure(started, { configError: true, error: err.message, latencyMs: 0 });
   }
 
   const timeoutMs = Math.min(Math.max(Number(opts.timeoutMs ?? config.timeoutMs) || 5000, 500), 30000);
-  const body = {
-    messages: Array.isArray(opts.messages) ? opts.messages : [],
-    project_id: projectId,
-    breakdown: opts.breakdown ?? config.breakdown !== false,
-  };
-  if (opts.conversationId) body.conversation_id = String(opts.conversationId).slice(0, 512);
-  if (Array.isArray(opts.tools) && opts.tools.length) body.tools = opts.tools;
-  if (opts.payload === true) body.payload = true;
-  const meta = {};
-  if (opts.metadata?.user_id) meta.user_id = String(opts.metadata.user_id).slice(0, 120);
-  if (opts.metadata?.session_id) meta.session_id = String(opts.metadata.session_id).slice(0, 512);
-  if (opts.metadata?.internal_request_id)
-    meta.internal_request_id = String(opts.metadata.internal_request_id).slice(0, 120);
-  if (Object.keys(meta).length) body.metadata = meta;
-
   // Timeout bao cả thời gian đọc body; signal của client (nếu có) huỷ ngay khi người dùng đóng chat.
   const link = withTimeout(opts.signal, timeoutMs);
   let res;
@@ -232,8 +226,7 @@ export async function screenWithLakera(config, opts = {}) {
     const aborted = Boolean(opts.signal?.aborted);
     const timedOut = !aborted && (link.timedOut() || err?.name === 'AbortError' || err?.name === 'TimeoutError');
     const cause = err?.cause?.code || err?.cause?.message || err?.message || 'network error';
-    return {
-      ok: false,
+    return failure(started, {
       aborted,
       endpoint,
       error: aborted
@@ -249,11 +242,8 @@ export async function screenWithLakera(config, opts = {}) {
               `Không kết nối được Lakera Guard (${cause}).`,
               `Could not connect to Lakera Guard (${cause}).`
             ),
-      latencyMs: Date.now() - started,
       ttfbMs,
-      detectors: [],
-      breakdown: [],
-    };
+    });
   } finally {
     link.clear();
   }
@@ -267,34 +257,62 @@ export async function screenWithLakera(config, opts = {}) {
 
   if (!res.ok) {
     const detail = data && typeof data === 'object' ? data : rawText ? { message: rawText } : null;
-    return {
-      ok: false,
+    return failure(started, {
       endpoint,
       httpStatus: res.status,
       error: upstreamMessage(res.status, detail, language),
       requestId: detail?.request_id || null,
-      latencyMs: Date.now() - started,
+      retryable:
+        res.status === 503 || (res.status === 429 && !QUOTA_EXHAUSTED.test(asString(detail?.message, 200) || '')),
       ttfbMs,
-      detectors: [],
-      breakdown: [],
-    };
+    });
   }
   if (!data || typeof data !== 'object') {
-    return {
-      ok: false,
+    return failure(started, {
       endpoint,
       error: uiText(
         language,
         'Lakera Guard trả về dữ liệu không hợp lệ (không phải JSON).',
         'Lakera Guard returned an invalid response (not JSON).'
       ),
-      latencyMs: Date.now() - started,
       ttfbMs,
-      detectors: [],
-      breakdown: [],
-    };
+    });
   }
+  return { ok: true, data, headers: res.headers, endpoint, started, ttfbMs };
+}
 
+function guardBody(config, projectId, opts) {
+  const body = {
+    messages: Array.isArray(opts.messages) ? opts.messages : [],
+    project_id: projectId,
+    breakdown: opts.breakdown ?? config.breakdown !== false,
+  };
+  if (opts.conversationId) body.conversation_id = String(opts.conversationId).slice(0, 512);
+  if (Array.isArray(opts.tools) && opts.tools.length) body.tools = opts.tools;
+  if (opts.payload === true) body.payload = true;
+  const meta = {};
+  if (opts.metadata?.user_id) meta.user_id = String(opts.metadata.user_id).slice(0, 120);
+  if (opts.metadata?.session_id) meta.session_id = String(opts.metadata.session_id).slice(0, 512);
+  if (opts.metadata?.internal_request_id)
+    meta.internal_request_id = String(opts.metadata.internal_request_id).slice(0, 120);
+  if (Object.keys(meta).length) body.metadata = meta;
+  return body;
+}
+
+/**
+ * Gửi nội dung tới Lakera Guard.
+ * @param {object} config cấu hình đã chuẩn hóa (apiKey, projectId, baseUrl, timeoutMs, breakdown...)
+ * @param {object} opts { messages, tools?, conversationId?, metadata?, payload?, timeoutMs?, signal? }
+ * @returns {Promise<object>} { ok, detected, flagged, action, breakdown, detectors, payload, requestId, latencyMs, httpStatus?, error?, aborted? }
+ */
+export async function screenWithLakera(config, opts = {}) {
+  const answer = await callLakera(
+    config,
+    (endpoint, projectId) => ({ endpoint, body: guardBody(config, projectId, opts) }),
+    opts
+  );
+  if (!answer.ok) return answer;
+  const { data, headers, endpoint, started, ttfbMs } = answer;
   const breakdown = Array.isArray(data.breakdown) ? data.breakdown : [];
   const detectors = summarizeDetectors(breakdown);
   // Với project ở chế độ "detect", Lakera trả flagged=false nhưng breakdown có detected=true.
@@ -302,7 +320,7 @@ export async function screenWithLakera(config, opts = {}) {
   const detected = data.flagged === true || detectors.length > 0;
 
   const measuredLatencyMs = Date.now() - started;
-  const lakeraLatencyMs = extractLakeraReportedLatency(data, res.headers);
+  const lakeraLatencyMs = extractLakeraReportedLatency(data, headers);
   const latencyMs = lakeraLatencyMs ?? measuredLatencyMs;
   return {
     ok: true,
@@ -313,11 +331,38 @@ export async function screenWithLakera(config, opts = {}) {
     breakdown,
     detectors,
     payload: Array.isArray(data.payload) ? data.payload : [],
-    requestId: asString(data.metadata?.request_uuid, 120) || asString(res.headers.get('x-request-id'), 120),
+    requestId: asString(data.metadata?.request_uuid, 120) || asString(headers.get('x-request-id'), 120),
     latencyMs,
     measuredLatencyMs,
     lakeraLatencyMs,
     latencySource: lakeraLatencyMs != null ? 'lakera' : 'measured',
+    ttfbMs,
+  };
+}
+
+/**
+ * Confidence levels of every detector, from `/v2/guard/results`. It makes no flagging decision and leaves no request log,
+ * so an evaluation neither depends on the project policy nor distorts Lakera's dashboard. Never use it to decide on live
+ * traffic. Without `project_id`, Lakera applies its Default Policy, as its evaluation guide does.
+ */
+export async function fetchDetectorResults(config, opts = {}) {
+  const answer = await callLakera(
+    config,
+    (endpoint) => ({ endpoint: `${endpoint}/results`, body: { messages: opts.messages } }),
+    opts
+  );
+  if (!answer.ok) return answer;
+  const { data, endpoint, started, ttfbMs } = answer;
+  const breakdown = (Array.isArray(data.results) ? data.results : []).map((item) => ({
+    ...item,
+    detected: item?.custom_matched === true || /^l[1-4]_/.test(String(item?.result || '')),
+  }));
+  return {
+    ok: true,
+    endpoint,
+    breakdown,
+    detectors: summarizeDetectors(breakdown),
+    latencyMs: Date.now() - started,
     ttfbMs,
   };
 }

@@ -1,13 +1,16 @@
 // POC Workbench API — mounted inside the backend at `/poc/api/*`.
 // The UI is the React route `/poc` in the frontend SPA; this module only owns the built-in catalog,
 // the server-global ON/OFF mode and independent case execution.
+import { randomUUID } from 'node:crypto';
 import { probeGatewayCached } from './ai/gateway.js';
 import { setSystemPromptLoaded, systemPromptLoaded } from './chat/systemPromptSetting.js';
 import { setThinkLevel, thinkLevel } from './chat/thinkLevelSetting.js';
 import { guardSnapshot } from './guardrailRuntime.js';
 import { loadConfig } from './guardrailStore.js';
 import { clientIp, readBody as readRawBody, readJson, sendJson as sendJsonBase } from './http.js';
+import { Redactor } from './observability/redact.js';
 import { getPocCase, loadPocDataset } from './poc/cases.js';
+import { pocRedaction } from './poc/chatContext.js';
 import { pocConnections } from './poc/connections.js';
 import { getPocDatasetDetail, listPocDatasets } from './poc/datasets.js';
 import { createOrgDataset, deleteOrgDataset, hasOrgDataset, orgDatasetLimit } from './poc/orgDatasets.js';
@@ -135,6 +138,9 @@ async function requestedRun(req, language) {
     manualPrompt: body.manualPrompt,
     uploadId: body.uploadId,
     dataset: body.dataset,
+    evaluation: body.evaluation,
+    resumeFrom: body.resumeFrom,
+    recheckOf: body.recheckOf,
   };
 }
 
@@ -280,6 +286,18 @@ async function importDataset({ req, language }) {
   }
 }
 
+// Misclassified samples leave the bank in the report for Lakera, so recognised personal data is masked first. The
+// patterns live in the backend only (redact.js); a text that cannot be masked is withheld, never sent as it is.
+async function redactTexts(req) {
+  const { texts } = await readJson(req, { maxBytes: MAX_IMPORT_BODY_BYTES });
+  if (!Array.isArray(texts) || texts.length > orgDatasetLimit() || texts.some((text) => typeof text !== 'string')) {
+    throw Object.assign(new Error('texts must be a list of strings.'), { status: 400 });
+  }
+  const redactor = new Redactor(pocRedaction(`poc-report-${randomUUID()}`));
+  const masked = texts.map((text) => redactor.safeMask(text));
+  return { texts: masked, changed: masked.filter((text, index) => text !== texts[index]).length };
+}
+
 async function platformPolicyRoute({ req, language, signal }) {
   const text = pocMessages(language);
   if (req.method === 'GET') {
@@ -310,6 +328,10 @@ export async function handlePocRequest(req, res, url) {
     if (apiPath === '/datasets/import') {
       if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });
       return sendJson(res, 200, await importDataset({ req, language }));
+    }
+    if (apiPath === '/redact') {
+      if (req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });
+      return sendJson(res, 200, await redactTexts(req));
     }
     if (apiPath === '/platform/policy') {
       if (req.method !== 'GET' && req.method !== 'POST') return sendJson(res, 405, { error: 'Method not allowed' });

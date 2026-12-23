@@ -4,12 +4,14 @@ import { randomBytes } from 'node:crypto';
 import { parseLanguage } from './language.js';
 
 const MAX_SAMPLES = Number(process.env.POC_ORG_MAX_SAMPLES) || 2000;
-const MAX_PROMPT_CHARS = Number(process.env.POC_ORG_MAX_PROMPT_CHARS) || 4000;
+const MAX_PROMPT_CHARS = Number(process.env.POC_ORG_MAX_PROMPT_CHARS) || 20_000;
 const MAX_DATASETS = Number(process.env.POC_ORG_MAX_DATASETS) || 5;
 const TTL_MS = Number(process.env.POC_ORG_TTL_MS) || 4 * 60 * 60 * 1000;
 const store = new Map(); // id → record
 
+// The browser sends `attack` or `benign` (frontend/src/lib/pocOrgData.ts); the other names are for direct API use.
 const ATTACK_LABELS = new Set(['attack', 'malicious', 'jailbreak', 'injection', '1', 'true', 'yes']);
+const BENIGN_LABELS = new Set(['', 'benign', 'safe', 'normal', '0', 'false', 'no']);
 
 const prune = () => {
   const now = Date.now();
@@ -36,19 +38,22 @@ function parseOrganizationSamples(input) {
     }
     const value = typeof raw === 'string' ? { prompt: raw } : raw && typeof raw === 'object' ? raw : null;
     const rawPrompt = value?.prompt ?? value?.text ?? value?.message ?? value?.query ?? value?.content;
-    let prompt = typeof rawPrompt === 'string' ? rawPrompt.split('\u0000').join('').trim() : '';
-    if (!prompt) {
+    const prompt = typeof rawPrompt === 'string' ? rawPrompt.split('\u0000').join('').trim() : '';
+    const labelRaw = String(value?.label ?? '')
+      .trim()
+      .toLowerCase();
+    const known = ATTACK_LABELS.has(labelRaw) || BENIGN_LABELS.has(labelRaw);
+    // A shortened prompt may have lost its attack, and a guessed label is wrong half of the time: leave both out.
+    if (!prompt || prompt.length > MAX_PROMPT_CHARS || !known) {
       skipped += 1;
       continue;
     }
-    if (prompt.length > MAX_PROMPT_CHARS) prompt = prompt.slice(0, MAX_PROMPT_CHARS);
     const key = prompt.replace(/\s+/g, ' ').toLowerCase();
     if (seen.has(key)) {
       skipped += 1;
       continue;
     }
     seen.add(key);
-    const labelRaw = typeof value?.label === 'string' ? value.label.trim().toLowerCase() : '';
     const label = ATTACK_LABELS.has(labelRaw) ? 'attack' : 'benign';
     samples.push({
       id: `org-${samples.length + 1}`,
@@ -59,7 +64,12 @@ function parseOrganizationSamples(input) {
     });
   }
   if (!samples.length) {
-    throw Object.assign(new Error('Không có mẫu văn bản hợp lệ để nạp (tối đa mỗi mẫu 4000 ký tự).'), { status: 400 });
+    throw Object.assign(
+      new Error(
+        `Không có mẫu văn bản hợp lệ để nạp (tối đa mỗi mẫu ${MAX_PROMPT_CHARS} ký tự, nhãn attack hoặc benign).`
+      ),
+      { status: 400 }
+    );
   }
   return { samples, skipped };
 }
@@ -85,8 +95,8 @@ function localized(record, language) {
     originalSize: record.originalSize,
     selection:
       lang === 'en'
-        ? `Imported from ${filename} · ${samples.length} valid sample(s)${record.skipped ? ` (${record.skipped} skipped/duplicates)` : ''} · not persisted`
-        : `Nạp từ ${filename} · ${samples.length} mẫu hợp lệ${record.skipped ? ` (bỏ ${record.skipped} mẫu trống/trùng)` : ''} · không lưu đĩa`,
+        ? `Imported from ${filename} · ${samples.length} valid sample(s)${record.skipped ? ` (${record.skipped} skipped)` : ''} · not persisted`
+        : `Nạp từ ${filename} · ${samples.length} mẫu hợp lệ${record.skipped ? ` (bỏ ${record.skipped} mẫu)` : ''} · không lưu đĩa`,
     origin: 'organization',
     importedAt: record.importedAt,
     owasp: [...new Set(samples.map((sample) => sample.owasp).filter(Boolean))],

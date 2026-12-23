@@ -16,6 +16,8 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 - **TC-020 proves SQL injection end to end,** with a deliberately vulnerable search tool on an in-memory copy of the sample data. See the [POC guide](docs/POC.md#tc-020-sql-injection).
 - **The same Guard switch in Chat, POC and the Console.** One click on the icon switches Guard ON or OFF, and a message confirms it. Guard ON also shows Enforce and Monitor. In POC they apply to every case, and a test case can still choose its own; the case list marks only those. While Guard is on, point at the icon, hold it on a touch screen or press the down arrow to change the mode without switching.
 - **Guard ON/OFF for the chat** in the page header, with Enforce and Monitor inside Guard ON. It applies to the browser tab, may differ from the Console, and replaces the Enforce/Monitor setting of the Assistant. `guardMode` and `X-Guard-Mode` now also accept `off` ([ADR 0019](docs/adr/0019-console-sets-the-system-default.md)).
+- **TC-025 can follow Lakera's evaluation guide:** a baseline with the Default Policy beside the evaluation with your own policy, a table by detector and confidence level, and two benign datasets (320 Vietnamese banking questions, 500 questions from SQuAD 2.0) for the false-positive rate. An interrupted run can be continued. See the [POC guide](docs/POC.md#5-tc-025-benchmark-datasets).
+- **TC-026 closes the tuning loop.** After a policy change it checks the wrong samples and a control group again, shows what got better or worse, and can restore the previous policy. See the [POC guide](docs/POC.md#6-tc-026-tuning).
 - **The POC overview checks MCP, RAG, Langfuse and Elasticsearch.** Their rows have a status dot like Lakera Guard and AI Gateway, and name what cannot be reached or whether Langfuse rejects the keys. Langfuse / Elastic replaces the Catalog row.
 - **Chat, POC and Console link to each other** with the same icons in the top bar, also on a phone.
 
@@ -30,7 +32,10 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 - **Console:** a shorter configuration page that says what needs attention. The screening switches are on the message path. A save bar names the unsaved changes and sends only those. Missing settings link to their field, and the log has filters with counts.
 - **POC:** the overview fits one screen, filters are behind one toggle, and results and exports appear once there are any. The refresh menu is gone, because reloading the page does the same and keeps the results.
 - **One scoring rule for all runtime POC cases:** Lakera must flag the case, in Monitor or Enforce. Preset data that is not flagged shows *Bypass*, a manual prompt that is not flagged shows *Failed*. The pass rate counts bypasses and errors as misses, and the overview shows how many there are ([ADR 0010](docs/adr/0010-poc-dashboard-guardrails-on-off.md)).
-- **Run all in POC leaves out TC-025 and TC-027.** They make up to 666 and 66 Lakera calls and used up the quota for the other cases. Run them on their own.
+- **TC-025 and TC-027 are scored against targets** instead of "Lakera flagged something": detection rate, F1 and false-positive rate, or the p95 of the round trip. Too few samples give *Not enough data* instead of a pass. TC-027 measures 60 calls per input instead of 20, and the round trip decides instead of Lakera's processing time ([ADR 0010](docs/adr/0010-poc-dashboard-guardrails-on-off.md)).
+- **The TC-026 report for Lakera is masked and confirmed first.** Personal data is replaced by the backend, the prompts must be read and confirmed, and they go into files instead of the email. It names the project and policy and no longer stops at 50 samples.
+- **TC-025, TC-026 and TC-027 have a new layout.** One result card shows the verdict and every value on a ruler with its target, also while the case runs. The panels below keep only the setup and the details, TC-026 is a list of five steps, and TC-025 and TC-027 open in their own tab. The table of all latency calls now covers the whole window.
+- **Run all in POC leaves out TC-025 and TC-027.** They make up to 666 and 186 Lakera calls and used up the quota for the other cases. Run them on their own.
 - **The chat opens signed in as the Priority customer** (`C002`, the same one as in POC) and shows the full name. Guest can still be chosen in the settings of the assistant and is kept for the tab. An expired demo session signs the same customer in again. The button for a new conversation is gone; changing the customer starts one.
 - **The assistant is called Wood AI** in all three skins and both languages, instead of Blue, Pink or Green Assistant.
 - **The settings of Chat have the size and place of those in POC and the Console:** Guard, links, display options and restore defaults at the top right, also while scrolling. The menu bar of the site is now 60 px high and as wide as the window, and the demo notice is below it.
@@ -45,6 +50,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Fixed
 
+- **Importing data into TC-025 no longer guesses.** Prompts over 4,000 characters were shortened without a word, and labels such as `unsafe` counted as benign. Long prompts up to 20,000 characters are now kept; longer ones and rows with an unknown label are left out and counted.
 - **Switching a POC case between Enforce and Monitor no longer moves the page.** On a phone the card grew by 44 px, and the rows of the case list shifted.
 - **Chat no longer claims Lakera protection while the Console is on Guard OFF.** The footer and the use cases now show that Lakera is off or not configured, and events and traces record the mode `off`.
 - **`RAG_INGEST_ALLOW_PII` reaches the backend and the A2A agent** in Compose and Helm, because they now apply it too.

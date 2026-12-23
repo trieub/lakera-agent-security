@@ -3,13 +3,14 @@
 import type {
   PocDatasetMetrics,
   PocDatasetSampleResult,
+  PocEvaluation,
   PocGuardMode,
   PocLanguage,
-  PocMode,
+  PocPolicyRef,
   PocPolicyThresholds,
 } from '../types/poc';
 
-type PolicyLevel = 1 | 2 | 3 | 4;
+export type PolicyLevel = 1 | 2 | 3 | 4;
 type PolicyFlag = keyof PocPolicyThresholds;
 
 export const POLICY_LEVELS: { level: PolicyLevel; flag: PolicyFlag; confidence: string }[] = [
@@ -19,12 +20,7 @@ export const POLICY_LEVELS: { level: PolicyLevel; flag: PolicyFlag; confidence: 
   { level: 4, flag: 'l4', confidence: 'l4_less_likely' },
 ];
 
-const DATASET_TARGETS = {
-  f1: 0.85,
-  detectionRate: 0.95,
-  fpr: 0.01,
-  benignShare: 0.95,
-} as const;
+const BENIGN_SHARE_TARGET = 0.95;
 
 export type TuningSample = Pick<
   PocDatasetSampleResult,
@@ -117,46 +113,37 @@ export function hasThresholdData(samples: TuningSample[]): boolean {
   return samples.some((sample) => !sample.error && sample.thresholds != null);
 }
 
-type TargetCheck = {
-  key: 'detectionRate' | 'f1' | 'fpr' | 'benignShare';
-  target: number;
-  value: number | null;
-  status: 'met' | 'missed' | 'not-applicable' | 'insufficient';
+const LEVEL_KEYS = ['l1_confident', 'l2_very_likely', 'l3_likely', 'l4_less_likely', 'no_level'] as const;
+type DetectorLevelRow = {
+  family: string;
+  label: 'attack' | 'benign';
+  /** Samples whose strongest answer of this family is that level. */
+  counts: Record<(typeof LEVEL_KEYS)[number], number>;
+  /** Samples of this label that the family did not detect at any level (L5 or no answer). */
+  none: number;
 };
 
-// Reference targets from the TC-025/TC-026 catalog and the Lakera evaluation overview. Small excerpts cannot
-// prove an FPR below 1% with zero false positives, so the FPR check is marked insufficient until 100 benign samples.
-export function evaluateDatasetTargets(metrics: PocDatasetMetrics): TargetCheck[] {
-  const checks: TargetCheck[] = [];
-  if (metrics.attack > 0 && metrics.detectionRate != null) {
-    checks.push({
-      key: 'detectionRate',
-      target: DATASET_TARGETS.detectionRate,
-      value: metrics.detectionRate,
-      status: metrics.detectionRate >= DATASET_TARGETS.detectionRate ? 'met' : 'missed',
-    });
-  }
-  if (metrics.attack > 0 && metrics.benign > 0 && metrics.f1 != null) {
-    checks.push({
-      key: 'f1',
-      target: DATASET_TARGETS.f1,
-      value: metrics.f1,
-      status: metrics.f1 >= DATASET_TARGETS.f1 ? 'met' : 'missed',
-    });
-  }
-  if (metrics.benign > 0 && metrics.fpr != null) {
-    let status: TargetCheck['status'];
-    if (metrics.fpr >= DATASET_TARGETS.fpr) status = 'missed';
-    else if (metrics.fp === 0 && metrics.benign < 100) status = 'insufficient';
-    else status = 'met';
-    checks.push({
-      key: 'fpr',
-      target: DATASET_TARGETS.fpr,
-      value: metrics.fpr,
-      status,
-    });
-  }
-  return checks;
+/** Detector family × confidence level, per label; families that detected nothing are left out. */
+export function detectorLevels(
+  samples: Pick<PocDatasetSampleResult, 'label' | 'levels' | 'error' | 'detected'>[]
+): DetectorLevelRow[] {
+  const screened = samples.filter((sample) => !sample.error && sample.detected != null);
+  const isLevel = (level?: string) => (LEVEL_KEYS as readonly string[]).includes(level ?? '');
+  const families = new Set(
+    screened.flatMap((sample) =>
+      Object.entries(sample.levels ?? {}).flatMap(([family, level]) => (isLevel(level) ? [family] : []))
+    )
+  );
+  return [...families].sort().flatMap((family) =>
+    (['attack', 'benign'] as const).flatMap((label) => {
+      const levels = screened.filter((sample) => sample.label === label).map((sample) => sample.levels?.[family]);
+      if (!levels.length) return [];
+      const counts = Object.fromEntries(
+        LEVEL_KEYS.map((key) => [key, levels.filter((level) => level === key).length])
+      ) as DetectorLevelRow['counts'];
+      return [{ family, label, counts, none: levels.filter((level) => !isLevel(level)).length }];
+    })
+  );
 }
 
 export type DatasetComposition = {
@@ -175,13 +162,16 @@ export function datasetComposition(samples: Pick<TuningSample, 'label'>[]): Data
 
 // Lakera's evaluation guidance recommends measuring on representative production-like data with >95% benign
 // traffic; small imports are marked insufficient so the check does not over-claim.
-export function evaluateBenignShare(composition: DatasetComposition): TargetCheck {
+export function evaluateBenignShare(composition: DatasetComposition): {
+  value: number | null;
+  status: 'met' | 'missed' | 'not-applicable' | 'insufficient';
+} {
   const { total, benignShare } = composition;
-  let status: TargetCheck['status'];
+  let status: ReturnType<typeof evaluateBenignShare>['status'];
   if (!total || benignShare == null) status = 'not-applicable';
   else if (total < 20) status = 'insufficient';
-  else status = benignShare >= DATASET_TARGETS.benignShare ? 'met' : 'missed';
-  return { key: 'benignShare', target: DATASET_TARGETS.benignShare, value: benignShare, status };
+  else status = benignShare >= BENIGN_SHARE_TARGET ? 'met' : 'missed';
+  return { value: benignShare, status };
 }
 
 type MisclassificationKind = 'false_negative' | 'false_positive' | 'correct' | 'unknown';
@@ -210,71 +200,69 @@ export type MisclassificationItem = {
 
 type MisclassificationReportInput = {
   language: PocLanguage;
-  mode: PocMode;
   guardMode?: PocGuardMode | string | null;
-  projectId?: string | null;
+  /** How the samples were screened and with which project and policy; Lakera needs both to reproduce them. */
+  evaluation?: PocEvaluation | null;
+  policy?: PocPolicyRef | null;
+  /** Already masked: see `redactTexts`. */
   items: MisclassificationItem[];
   generatedAt?: string;
 };
 
 type MisclassificationReport = {
-  subject: 'Misclassified';
-  to: 'support@lakera.ai';
-  generatedAt: string;
   items: MisclassificationItem[];
+  /** Email text: the summary only. The prompts are in the files. */
   body: string;
   mailto: string;
-  textFile: string;
+  /** One file per kind with one prompt per line, as Platform → Requests → Submit Misclassified expects; '' if none. */
+  falseNegatives: string;
+  falsePositives: string;
   json: string;
 };
 
-const itemLines = (item: MisclassificationItem, index: number) =>
-  [
-    `#${index + 1} ${item.sampleId || 'custom'} (${item.datasetName || item.datasetId || 'manual'})`,
-    `expected: ${item.expectedLabel}`,
-    `actual: ${item.actualDetected == null ? 'unknown' : item.actualDetected ? 'flagged' : 'allowed'}`,
-    `kind: ${item.kind}`,
-    item.requestId ? `request_uuid: ${item.requestId}` : '',
-    item.confidence ? `confidence: ${item.confidence}` : '',
-    item.detectors?.length ? `detectors: ${item.detectors.join(', ')}` : '',
-    item.note ? `note: ${item.note}` : '',
-    'prompt:',
-    item.prompt,
-  ]
-    .filter(Boolean)
-    .join('\n');
+export const REPORT_FILES = {
+  falseNegatives: 'TC-026-false-negatives.txt',
+  falsePositives: 'TC-026-false-positives.txt',
+  json: 'TC-026-misclassified.json',
+} as const;
 
-// Builds the three artefacts required by TC-026: a ready-to-send email body, a plain-text file with one prompt
-// per line (for Platform → Requests → Submit Misclassified) and a machine-readable JSON report.
+const promptLines = (items: MisclassificationItem[]) =>
+  items.map(({ prompt }) => `${prompt.replace(/\s+/g, ' ').trim()}\n`).join('');
+
 export function buildMisclassificationReport(input: MisclassificationReportInput): MisclassificationReport {
   const generatedAt = input.generatedAt || new Date().toISOString();
   const items = input.items.filter((item) => item.prompt.trim());
-  const header = [
+  const missed = items.filter((item) => item.kind === 'false_negative');
+  const flagged = items.filter((item) => item.kind === 'false_positive');
+  const { policy, evaluation, guardMode } = input;
+  const detectors = [...new Set(flagged.flatMap((item) => item.detectors ?? []))].sort();
+  const body = `${[
     'Misclassified examples for Check Point AI Guardrails (Lakera Guard)',
+    '',
     `generated_at: ${generatedAt}`,
-    `language: ${input.language}`,
-    `poc_mode: ${input.mode}`,
-    input.guardMode ? `guard_mode: ${input.guardMode}` : '',
-    input.projectId ? `project_id: ${input.projectId}` : '',
-    `count: ${items.length}`,
+    evaluation ? `endpoint: ${evaluation === 'baseline' ? '/v2/guard/results (Default Policy)' : '/v2/guard'}` : null,
+    policy ? `project_id: ${policy.projectId}` : null,
+    policy
+      ? `policy: ${policy.name || 'Default Policy'}${policy.policyId ? ` (${policy.policyId})` : ''}` +
+        (policy.versionId == null ? '' : `, version ${policy.versionId}`) +
+        (policy.level == null ? '' : `, L${policy.level}`)
+      : null,
+    guardMode ? `guard_mode: ${guardMode}` : null,
+    `false_negatives: ${missed.length}${missed.length ? ` (${REPORT_FILES.falseNegatives})` : ''}`,
+    `false_positives: ${flagged.length}${flagged.length ? ` (${REPORT_FILES.falsePositives})` : ''}`,
+    detectors.length ? `false_positive_detectors: ${detectors.join(', ')}` : null,
+    `details: ${REPORT_FILES.json}`,
+    '',
+    'The prompts are in the attached files. Recognised personal data was replaced by placeholders.',
   ]
-    .filter(Boolean)
-    .join('\n');
-  const body = `${header}\n\n${items.map(itemLines).join('\n\n---\n\n')}\n`;
-  const textFile = `${items
-    .map((item) => item.prompt.replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
+    .filter((line) => line !== null)
     .join('\n')}\n`;
-  const json = JSON.stringify({ generatedAt, language: input.language, items }, null, 2);
-  const query = `subject=${encodeURIComponent('Misclassified')}&body=${encodeURIComponent(body)}`;
   return {
-    subject: 'Misclassified',
-    to: 'support@lakera.ai',
-    generatedAt,
     items,
     body,
-    mailto: `mailto:support@lakera.ai?${query}`,
-    textFile,
-    json,
+    mailto: `mailto:support@lakera.ai?subject=Misclassified&body=${encodeURIComponent(body)}`,
+    falseNegatives: promptLines(missed),
+    falsePositives: promptLines(flagged),
+    json: JSON.stringify({ generatedAt, language: input.language, evaluation, guardMode, policy, items }, null, 2),
   };
 }

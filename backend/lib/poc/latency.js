@@ -39,10 +39,11 @@ function percentileNearestRank(sorted, percentile) {
 }
 
 // Stats are computed from successful measured samples only; warm-up runs stay visible in `samples` but excluded.
-export function summarizeLatency(samples) {
+// `field` is `latencyMs` (round trip) or `lakeraLatencyMs` (processing time from Lakera's request log).
+export function summarizeLatency(samples, field = 'latencyMs') {
   const measured = samples
-    .filter((sample) => sample.kind === 'sample' && sample.ok && Number.isFinite(sample.latencyMs))
-    .map((sample) => sample.latencyMs)
+    .filter((sample) => sample.kind === 'sample' && sample.ok && Number.isFinite(sample[field]))
+    .map((sample) => sample[field])
     .sort((a, b) => a - b);
   const errorCount = samples.filter((sample) => sample.kind === 'sample' && !sample.ok).length;
   if (!measured.length) {

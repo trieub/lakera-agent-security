@@ -68,8 +68,11 @@ export function latencyContentTier(dataset: PocLatencyDataset): ReferenceContent
   return null;
 }
 
-// Prompt-Attack-only policy runs 1 detector; every other observed count is compared with the 16-detector tier
-// (conservative when breakdown is missing/0 or the policy uses a custom detector count).
+/** p95 target of a row: Lakera's figure, but at least the typical 150 ms, because the round trip includes the network. */
+export const rowTargetMs = (p95: number) => Math.max(TYPICAL_LATENCY_TARGET_MS, p95);
+
+// Prompt-Attack-only policy runs 1 detector; every other observed count is compared with the 16-detector tier. Lakera
+// documents no other count, so the panel names the observed number when it is neither 1 nor 16.
 export function latencyPolicy(dataset: PocLatencyDataset): ReferencePolicy {
   return dataset.breakdownCount === 1 ? 'attack' : 'all';
 }
@@ -93,22 +96,4 @@ export function applicableLatencyReference(dataset: PocLatencyDataset): Applicab
   const approximateSize = total > tierSize * 1.1 || total < tierSize * 0.9;
   const exact = !dataset.includeSystem && !approximateSize;
   return { row, threshold: row.p95, exact, content, policy };
-}
-
-export function applicableThresholdMs(dataset: PocLatencyDataset): number | null {
-  return applicableLatencyReference(dataset)?.threshold ?? null;
-}
-
-// Both reference lines shown on the chart for the current content tier (attack-only and default policy).
-export function chartThresholdsMs(dataset: PocLatencyDataset): { attack: number | null; all: number | null } {
-  const content = latencyContentTier(dataset);
-  if (!content) {
-    return {
-      attack: dataset.thresholdsMs?.promptAttackOnly ?? null,
-      all: dataset.thresholdsMs?.allDefaultDetectors ?? null,
-    };
-  }
-  const attack = LATENCY_REFERENCE_ROWS.find((row) => row.content === content && row.policy === 'attack');
-  const all = LATENCY_REFERENCE_ROWS.find((row) => row.content === content && row.policy === 'all');
-  return { attack: attack?.p95 ?? null, all: all?.p95 ?? null };
 }

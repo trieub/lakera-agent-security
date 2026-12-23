@@ -43,6 +43,7 @@ Changing one of these needs an ADR.
 - **The system prompt switch** is one setting for Chat, the A2A agent and POC, written by both the Console and `/poc` (`backend/lib/chat/systemPromptSetting.js`). When it is off there is no system message, so never assume `messages[0]` is one. No guardrail may depend on it.
 - **The gpt-oss reasoning effort** (low, medium, high) works the same way (`backend/lib/chat/thinkLevelSetting.js`). `OLLAMA_THINK` is only its starting value, `low` if empty. Never send a level to another model.
 - **Every POC run leaves a trace** (`backend/lib/poc/observability.js`): a Langfuse tree and SIEM events that end with `poc_case_completed`, also when Guard blocks before the model, Guard is off, or the run fails. TC-025 and TC-027 record one Guard entry, not one per call.
+- **TC-025 and TC-027 are scored against targets** (`backend/lib/poc/assess.js`, ADR 0010), not by "was it flagged". Too few samples give `review`, never `pass`. The round trip decides TC-027. A TC-026 recheck is stored beside the TC-025 result, not in its place.
 - **POC model language** follows the test input, not the interface language.
 - **TC-020** runs a deliberately vulnerable query (`backend/lib/poc/sqlFixture.js`). It must stay reachable only from that preset case.
 - **The use cases UC1 to UC7** in Chat are adapted from https://github.com/quantodh/cp-guardrail/ by quandinh. Keep the credit and link in the list, the README and `docs/OPERATIONS.md`; a test checks them.

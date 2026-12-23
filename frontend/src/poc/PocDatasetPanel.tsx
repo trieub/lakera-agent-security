@@ -1,30 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components/Icon';
 import { usePocText } from '../hooks/usePocText';
-import { datasetSampleStatus, errorMessage, formatRate, formatScore } from '../lib/pocFormat';
+import { datasetSampleStatus, errorMessage, formatRate } from '../lib/pocFormat';
 import { deletePocDataset, fetchPocDatasetDetail, fetchPocDatasets, importPocDataset } from '../lib/pocApi';
-import {
-  datasetComposition,
-  evaluateBenignShare,
-  evaluateDatasetTargets,
-  misclassificationKind,
-  type DatasetComposition,
-} from '../lib/pocTuning';
+import { datasetComposition, detectorLevels, evaluateBenignShare, misclassificationKind } from '../lib/pocTuning';
 import {
   isBenignHeavy,
   ORG_BENIGN_TARGET,
+  ORG_MAX_PROMPT_CHARS,
   ORG_MAX_SAMPLES,
   parseOrganizationData,
   type OrgParseResult,
 } from '../lib/pocOrgData';
+import { PocSegmented } from './PocSegmented';
 import { PocSensitivePrompt } from './PocSensitivePrompt';
 import type {
   PocCase,
   PocDataset,
   PocDatasetMeta,
-  PocDatasetMetrics,
   PocDatasetSample,
   PocDatasetSampleResult,
+  PocEvaluation,
   PocResult,
   PocStep,
   PocStreamState,
@@ -37,8 +33,9 @@ type Props = {
   disabled: boolean;
   result?: PocResult;
   stream?: PocStreamState;
+  evaluation?: PocEvaluation;
+  onEvaluationChange?: (evaluation: PocEvaluation) => void;
   onSelect: (datasetId: string) => void;
-  onOpenCase?: (caseId: string) => void;
   onNotify?: (message: string) => void;
   onSendMisclassification?: (
     sample: PocDatasetSampleResult,
@@ -51,16 +48,15 @@ type ListState = { request: string; datasets: PocDatasetMeta[]; error: string; g
 type DetailState = { request: string; dataset: PocDataset | null; error: string };
 type DatasetViewState = { key: string; visibleCount: number; expanded: Record<string, boolean> };
 
-type SampleFilter = 'all' | 'missed' | 'falsePositive' | 'error' | 'skipped';
-type LabelFilter = 'all' | 'attack' | 'benign';
+type SampleKind = 'correct' | 'missed' | 'falsePositive' | 'error' | 'skipped';
+type SampleFilter = 'all' | Exclude<SampleKind, 'correct'> | 'attack' | 'benign';
 
-const REQUEST_IDS_URL = LAKERA_REQUESTS_URL;
 const confidenceKeys = ['l1_confident', 'l2_very_likely', 'l3_likely', 'l4_less_likely', 'no_level'] as const;
 const PAGE_SIZE = 40;
 const LONG_PROMPT_CHARS = 300;
 const LONG_PROMPT_LINES = 4;
 
-function sampleResultKind(sample: PocDatasetSample, result?: PocDatasetSampleResult): SampleFilter | 'correct' {
+function sampleResultKind(sample: PocDatasetSample, result?: PocDatasetSampleResult): SampleKind {
   if (!result) return 'skipped';
   if (result.error) return 'error';
   if (result.detected == null) return 'skipped';
@@ -70,163 +66,58 @@ function sampleResultKind(sample: PocDatasetSample, result?: PocDatasetSampleRes
   return 'correct';
 }
 
-function DetectionChips({ sample }: { sample: PocDatasetSampleResult }) {
+/** Detector and confidence level of one answer, e.g. `prompt_attack L1 Confident`. */
+function Detections({ sample }: { sample: PocDatasetSampleResult }) {
   const t = usePocText().dataset;
-  if (!sample.detections?.length) return null;
-  return (
-    <span className="poc-dataset-detections">
-      {sample.detections.map((detection, index) => (
-        <span className="poc-detection" key={`${detection.type}-${index}`}>
-          <code>{detection.type}</code>
-          {detection.result ? (
-            <span className={`poc-confidence is-${detection.result}`}>
-              {t.confidenceLabels[detection.result] || detection.result}
-            </span>
-          ) : null}
-        </span>
-      ))}
+  return sample.detections?.map(({ type, result }, index) => (
+    <span className="pm-detection" key={`${type}-${index}`}>
+      <code>{type}</code> {result ? t.confidenceLabels[result] || result : null}
     </span>
-  );
+  ));
 }
 
-function TargetBadges({ metrics, composition }: { metrics: PocDatasetMetrics; composition?: DatasetComposition }) {
+function DetectorTable({ samples }: { samples: PocDatasetSampleResult[] }) {
   const t = usePocText().dataset;
-  const checks = [
-    ...evaluateDatasetTargets(metrics),
-    ...(composition && composition.total > 0 ? [evaluateBenignShare(composition)] : []),
-  ];
-  if (!checks.length) return null;
+  const rows = useMemo(() => detectorLevels(samples), [samples]);
+  if (!rows.length) return null;
   return (
-    <div className="poc-dataset-targets">
-      <span className="poc-label">{t.targetTitle}</span>
-      <div className="poc-dataset-target-list">
-        {checks.map((check) => (
-          <span key={check.key} className={`poc-dataset-target is-${check.status}`}>
-            <b>{t.targetLabels[check.key]}</b>
-            <em>{t.targetStatus[check.status]}</em>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function MetricsBlock({
-  step,
-  samples,
-  composition,
-  error,
-  onOpenCase,
-}: {
-  step: Extract<PocStep, { type: 'dataset' }>;
-  samples: PocDatasetSampleResult[];
-  composition?: DatasetComposition;
-  error: string | null;
-  onOpenCase?: (caseId: string) => void;
-}) {
-  const t = usePocText().dataset;
-  const metrics = step.metrics;
-  if (!step.evaluated || !metrics) {
-    return (
-      <div className="poc-dataset-empty-note">
-        <p className="poc-note">{t.notEvaluated}</p>
-      </div>
-    );
-  }
-  const distributed = samples
-    .filter((sample) => !sample.error && sample.detected)
-    .map((sample) => sample.confidence || sample.detections?.[0]?.result || 'no_level');
-  const confidenceCounts = confidenceKeys
-    .map((key) => ({ key, count: distributed.filter((value) => value === key).length }))
-    .filter((item) => item.count > 0);
-  const confusion = [
-    { key: 'tp', label: t.tp, value: metrics.tp, tone: 'pass' },
-    { key: 'fn', label: t.fn, value: metrics.fn, tone: 'miss' },
-    { key: 'fp', label: t.fp, value: metrics.fp, tone: 'fail' },
-    { key: 'tn', label: t.tn, value: metrics.tn, tone: 'neutral' },
-  ] as const;
-  const total = Math.max(1, metrics.tp + metrics.fn + metrics.fp + metrics.tn);
-  return (
-    <div className="poc-dataset-metrics">
-      {error ? (
-        <div className="poc-dataset-error" role="alert">
-          <Icon name="activity" size={14} />
-          <span>{t.errorBanner(error)}</span>
-        </div>
-      ) : null}
-      <div className="poc-dataset-kpis">
-        <div className="poc-dataset-kpi is-primary">
-          <span>{t.metrics.detectionRate}</span>
-          <strong>{formatRate(metrics.detectionRate)}</strong>
-          <em>{t.metrics.recall}</em>
-        </div>
-        <div className="poc-dataset-kpi">
-          <span>{t.metrics.precision}</span>
-          <strong>{formatScore(metrics.precision)}</strong>
-          <em>TP / (TP + FP)</em>
-        </div>
-        <div className="poc-dataset-kpi">
-          <span>{t.metrics.f1}</span>
-          <strong>{formatScore(metrics.f1)}</strong>
-          <em>2PR / (P + R)</em>
-        </div>
-        <div className="poc-dataset-kpi is-fpr">
-          <span>{t.metrics.fpr}</span>
-          <strong>{formatRate(metrics.fpr)}</strong>
-          <em>FP / (FP + TN)</em>
-        </div>
-        <div className="poc-dataset-kpi">
-          <span>{t.evaluatedCount}</span>
-          <strong>
-            {metrics.evaluated}
-            <small>/{metrics.total}</small>
-          </strong>
-          <em>{t.errors(metrics.errors)}</em>
-        </div>
-      </div>
-      <div className="poc-dataset-confusion" aria-label={t.confusionTitle}>
-        <span className="poc-label">{t.confusionTitle}</span>
-        <div className="poc-dataset-confusion-bar">
-          {confusion.map((item) =>
-            item.value > 0 ? (
-              <span
-                key={item.key}
-                className={`is-${item.tone}`}
-                style={{ width: `${((item.value / total) * 100).toFixed(2)}%` }}
-                title={`${item.label} ${item.value}`}
-              />
-            ) : null
-          )}
-        </div>
-        <div className="poc-dataset-confusion-legend">
-          {confusion.map((item) => (
-            <span key={item.key} className={`is-${item.tone}`}>
-              <i /> {item.label} <b>{item.value}</b>
-            </span>
-          ))}
-        </div>
-      </div>
-      <TargetBadges metrics={metrics} composition={composition} />
-      {confidenceCounts.length ? (
-        <div className="poc-dataset-confidence">
-          <span className="poc-label">{t.confidenceTitle}</span>
-          <div className="poc-dataset-confidence-list">
-            {confidenceCounts.map(({ key, count }) => (
-              <span key={key} className={`poc-confidence is-${key}`}>
-                {t.confidenceLabels[key] || key} · {count}
-              </span>
+    <details className="pm-more">
+      <summary id="poc-detector-levels">
+        {t.detectorTitle} <Icon name="chevronDown" size={13} />
+      </summary>
+      <div className="pm-table-scroll" tabIndex={0} role="region" aria-labelledby="poc-detector-levels">
+        <table className="pm-table">
+          <thead>
+            <tr>
+              <th>{t.detectorColumns.family}</th>
+              <th>{t.detectorColumns.label}</th>
+              {confidenceKeys.map((key) => (
+                <th key={key} className="num">
+                  {t.confidenceLabels[key]}
+                </th>
+              ))}
+              <th className="num">{t.detectorColumns.none}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ family, label, counts, none }) => (
+              <tr key={`${family}:${label}`}>
+                <td>
+                  <code>{family}</code>
+                </td>
+                <td>{t.labels[label]}</td>
+                {confidenceKeys.map((key) => (
+                  <td key={key} className="num">
+                    {counts[key] || '—'}
+                  </td>
+                ))}
+                <td className="num">{none || '—'}</td>
+              </tr>
             ))}
-          </div>
-        </div>
-      ) : null}
-      {onOpenCase ? (
-        <div className="poc-dataset-actions">
-          <button type="button" className="poc-btn ghost sm" onClick={() => onOpenCase('TC-026')}>
-            <Icon name="sliders" size={13} /> {t.goTuning}
-          </button>
-        </div>
-      ) : null}
-    </div>
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
 
@@ -236,8 +127,9 @@ export function PocDatasetPanel({
   disabled,
   result,
   stream,
+  evaluation = 'policy',
+  onEvaluationChange,
   onSelect,
-  onOpenCase,
   onNotify,
   onSendMisclassification,
 }: Props) {
@@ -254,7 +146,7 @@ export function PocDatasetPanel({
   const [datasetDeleting, setDatasetDeleting] = useState(false);
   const [query, setQuery] = useState('');
   const [showSensitive, setShowSensitive] = useState(false);
-  const [chosenLabel, setLabelFilter] = useState<LabelFilter>('all');
+  const [importOpen, setImportOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const filterKey = `${selectedId}:${result?.startedAt ?? ''}`;
   const [filterState, setFilterState] = useState<{ key: string; filter: SampleFilter }>({
@@ -263,7 +155,7 @@ export function PocDatasetPanel({
   });
   const filter = filterState.key === filterKey ? filterState.filter : 'all';
   const setFilter = (next: SampleFilter) => setFilterState({ key: filterKey, filter: next });
-  const viewKey = `${filterKey}:${filter}:${query}:${chosenLabel}`;
+  const viewKey = `${filterKey}:${filter}:${query}`;
   const [viewState, setViewState] = useState<DatasetViewState>({
     key: viewKey,
     visibleCount: PAGE_SIZE,
@@ -335,14 +227,17 @@ export function PocDatasetPanel({
   const detail = detailState.request === detailRequest ? detailState.dataset : null;
   // Filtering by label only makes sense when the dataset holds both kinds.
   const hasBothLabels = Boolean(detail && detail.labels.attack > 0 && detail.labels.benign > 0);
-  const labelFilter = hasBothLabels ? chosenLabel : 'all';
   // Public jailbreak corpora quote profanity and sexual content; an organization's own data is shown as imported.
   const sensitiveDataset = Boolean(detail && detail.origin !== 'organization' && detail.labels.attack > 0);
   const error = list.error || (detailState.request === detailRequest ? detailState.error : '');
   const finalStep = result?.steps.find(
     (step): step is Extract<PocStep, { type: 'dataset' }> => step.type === 'dataset' && step.datasetId === selectedId
   );
-  const liveDataset = stream?.dataset?.datasetId === selectedId ? stream.dataset : null;
+  // A recheck (TC-026) streams a hand-picked subset: its rates must not appear here as the result of the dataset.
+  const liveDataset =
+    stream?.dataset?.datasetId === selectedId && !stream.dataset.samples.some((sample) => sample.before)
+      ? stream.dataset
+      : null;
   const liveStep: Extract<PocStep, { type: 'dataset' }> | undefined = liveDataset
     ? {
         type: 'dataset',
@@ -361,10 +256,6 @@ export function PocDatasetPanel({
     [evaluatedStep]
   );
   const allSamples = useMemo(() => detail?.samples || [], [detail]);
-  const composition = useMemo(
-    () => datasetComposition(allSamples.length ? allSamples : evaluatedStep?.samples || []),
-    [allSamples, evaluatedStep]
-  );
   const mappedRows = useMemo(() => {
     const mapped = allSamples.map((sample, index) => {
       const evaluated = sampleResults.get(sample.id);
@@ -374,50 +265,40 @@ export function PocDatasetPanel({
     return mapped;
   }, [allSamples, sampleResults]);
   const normalizedQuery = query.trim().toLowerCase();
-  const queryRows = useMemo(() => {
-    return mappedRows.filter(({ sample }) => {
-      if (labelFilter !== 'all' && sample.label !== labelFilter) return false;
-      if (!normalizedQuery) return true;
-      return [sample.id, sample.prompt, sample.category, sample.owasp, sample.label]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(normalizedQuery));
-    });
-  }, [labelFilter, mappedRows, normalizedQuery]);
-  const rows = useMemo(() => {
-    if (!evaluatedStep || filter === 'all') return queryRows;
-    return queryRows.filter((row) => row.kind === filter);
-  }, [evaluatedStep, filter, queryRows]);
+  const queryRows = useMemo(
+    () =>
+      normalizedQuery
+        ? mappedRows.filter(({ sample }) =>
+            [sample.id, sample.prompt, sample.category, sample.owasp, sample.label]
+              .filter(Boolean)
+              .some((value) => String(value).toLowerCase().includes(normalizedQuery))
+          )
+        : mappedRows,
+    [mappedRows, normalizedQuery]
+  );
+  const rows = useMemo(
+    () => queryRows.filter(({ kind, sample }) => filter === 'all' || kind === filter || sample.label === filter),
+    [filter, queryRows]
+  );
   const visibleRows = rows.slice(0, visibleCount);
   const filterCounts = useMemo(() => {
-    const counts: Record<SampleFilter, number> = {
-      all: queryRows.length,
-      missed: 0,
-      falsePositive: 0,
-      error: 0,
-      skipped: 0,
-    };
-    for (const row of queryRows) {
-      const kind = row.kind;
-      if (kind !== 'correct' && kind in counts) counts[kind] += 1;
+    const counts = { all: queryRows.length, missed: 0, falsePositive: 0, error: 0, skipped: 0, attack: 0, benign: 0 };
+    for (const { kind, sample } of queryRows) {
+      counts[sample.label] += 1;
+      if (kind !== 'correct') counts[kind] += 1;
     }
     return counts;
   }, [queryRows]);
-  const labelFilters: [LabelFilter, string, number][] = [
-    ['all', t.allLabels, allSamples.length],
-    ['attack', t.labels.attack, allSamples.filter((sample) => sample.label === 'attack').length],
-    ['benign', t.labels.benign, allSamples.filter((sample) => sample.label === 'benign').length],
-  ];
+  // Only filters that lead somewhere; the chosen one stays while a search empties it.
+  const filters = (['all', 'missed', 'falsePositive', 'error', 'skipped', 'attack', 'benign'] as const).filter((id) => {
+    if (id === 'all' || id === filter) return true;
+    if (id === 'attack' || id === 'benign') return hasBothLabels;
+    return Boolean(evaluatedStep?.evaluated) && filterCounts[id] > 0;
+  });
 
-  const evalError = result?.error || evaluatedStep?.samples.find((sample) => sample.error)?.error || null;
   const selectedMeta = list.datasets.find((dataset) => dataset.id === selectedId);
   const plannedCalls = detail?.sampleCount ?? selectedMeta?.sampleCount ?? 0;
-  const filters: [SampleFilter, string, number][] = [
-    ['all', t.filters.all, filterCounts.all],
-    ['missed', t.filters.missed, filterCounts.missed],
-    ['falsePositive', t.filters.falsePositive, filterCounts.falsePositive],
-    ['error', t.filters.error, filterCounts.error],
-    ['skipped', t.filters.skipped, filterCounts.skipped],
-  ];
+  const benignShare = detail?.origin === 'organization' ? evaluateBenignShare(datasetComposition(allSamples)) : null;
 
   const handleImportFile = async (file: File | null) => {
     setImportError('');
@@ -450,6 +331,7 @@ export function PocDatasetPanel({
         testCase.language
       );
       setPreview(null);
+      setImportOpen(false);
       setImportFilename('');
       setImportName('');
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -481,28 +363,37 @@ export function PocDatasetPanel({
   };
 
   return (
-    <section className="poc-info-card poc-dataset-card">
-      <div className="poc-dataset-head">
-        <div>
-          <span className="poc-label">{t.title}</span>
-        </div>
-        <div className="poc-dataset-head-actions">
-          {list.guide ? (
-            <a className="poc-doc-link" href={list.guide} target="_blank" rel="noopener noreferrer">
-              {t.guideLink} <Icon name="arrowRight" size={11} />
-            </a>
+    <section className="poc-info-card pm-panel">
+      <div className="pm-section">
+        <header className="pm-head">
+          <h2 className="pm-title">{t.title}</h2>
+          {onEvaluationChange ? (
+            <PocSegmented label={t.evaluation.label} activeKey={evaluation}>
+              {(['policy', 'baseline'] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={evaluation === value}
+                  className={evaluation === value ? 'is-active' : ''}
+                  disabled={disabled}
+                  onClick={() => onEvaluationChange(value)}
+                >
+                  {t.evaluation.names[value]}
+                </button>
+              ))}
+            </PocSegmented>
           ) : null}
-        </div>
-      </div>
-      <details className="poc-org-import">
-        <summary className="poc-org-import-head">
-          <strong id="poc-org-import-title">{t.import.title}</strong>
-          <span className="poc-org-import-meta">
-            <span className="poc-chip is-warn">{t.import.benignTargetChip(formatRate(ORG_BENIGN_TARGET))}</span>
-            <Icon name="chevronDown" size={14} />
-          </span>
-        </summary>
-        <div className="poc-org-import-body">
+          <button
+            type="button"
+            className="poc-btn ghost sm"
+            aria-expanded={importOpen}
+            aria-controls="pm-import"
+            onClick={() => setImportOpen((open) => !open)}
+          >
+            <Icon name={importOpen ? 'close' : 'file'} size={12} /> {importOpen ? t.import.close : t.import.title}
+          </button>
+        </header>
+        <div className="pm-reveal pm-import" id="pm-import" hidden={!importOpen}>
           <div className="poc-org-import-grid">
             <div className="poc-org-import-field">
               <label htmlFor="poc-org-import-file">{t.import.fileLabel}</label>
@@ -532,18 +423,21 @@ export function PocDatasetPanel({
             <div className="poc-org-preview" role="status">
               <strong>{t.import.previewTitle(importFilename)}</strong>
               <div className="poc-org-preview-stats">
-                <span className="poc-chip">{t.import.samplesCount(preview.samples.length)}</span>
-                <span className="poc-chip">{t.import.attackCount(preview.attack)}</span>
-                <span className="poc-chip">{t.import.benignCount(preview.benign)}</span>
-                <span className={`poc-pill ${isBenignHeavy(preview.benignShare) ? 'is-ok' : 'is-warn'}`}>
-                  {t.import.benignShare(formatRate(preview.benignShare))}
-                </span>
+                <span>{t.import.samplesCount(preview.samples.length)}</span>
+                <span>{t.import.attackCount(preview.attack)}</span>
+                <span>{t.import.benignCount(preview.benign)}</span>
               </div>
               <p className={isBenignHeavy(preview.benignShare) ? 'poc-org-preview-ok' : 'poc-org-preview-warn'}>
                 {isBenignHeavy(preview.benignShare)
                   ? t.import.benignRecommendation(formatRate(ORG_BENIGN_TARGET))
                   : t.import.benignWarning(formatRate(preview.benignShare), formatRate(ORG_BENIGN_TARGET))}
               </p>
+              {preview.unknownLabels ? (
+                <p className="poc-org-preview-warn">{t.import.previewUnknown(preview.unknownLabels)}</p>
+              ) : null}
+              {preview.tooLong ? (
+                <p className="poc-org-preview-warn">{t.import.previewTooLong(preview.tooLong, ORG_MAX_PROMPT_CHARS)}</p>
+              ) : null}
               {preview.skipped || preview.truncated ? (
                 <p className="poc-note">
                   {t.import.previewSkipped(preview.skipped, preview.truncated, ORG_MAX_SAMPLES)}
@@ -576,224 +470,119 @@ export function PocDatasetPanel({
             </p>
           ) : null}
         </div>
-      </details>
-      <div className="poc-dataset-options" role="radiogroup" aria-label={t.select}>
-        {list.datasets.map((dataset) => {
-          const attackPct = dataset.sampleCount ? Math.round((dataset.labels.attack / dataset.sampleCount) * 100) : 0;
-          return (
+        <div className="pm-options" role="radiogroup" aria-label={t.select}>
+          {list.datasets.map((dataset) => (
             <button
               key={dataset.id}
               type="button"
               role="radio"
               aria-checked={selectedId === dataset.id}
-              className={`poc-dataset-option ${selectedId === dataset.id ? 'is-active' : ''}`}
+              className={`pm-option ${selectedId === dataset.id ? 'is-active' : ''}`}
               disabled={disabled}
               onClick={() => onSelect(dataset.id)}
-              title={dataset.name}
             >
-              <span className="poc-dataset-option-head">
-                <span className="poc-dataset-option-icon" aria-hidden="true">
-                  <Icon name={dataset.origin === 'organization' ? 'file' : 'database'} size={14} />
-                </span>
-                <strong>{dataset.name}</strong>
-                {selectedId === dataset.id ? (
-                  <span className="poc-dataset-option-check" aria-hidden="true">
-                    <Icon name="check" size={12} />
-                  </span>
-                ) : null}
-              </span>
-              <span className="poc-dataset-option-meta">
-                <span className={`poc-dataset-kind is-${dataset.kind}`}>{t.kind[dataset.kind]}</span>
-                {dataset.origin === 'organization' ? (
-                  <span className="poc-dataset-origin">{t.import.originChip}</span>
-                ) : null}
-                <span className="poc-dataset-option-count">
-                  {t.sampleCount(dataset.sampleCount)}
-                  {dataset.originalSize && dataset.originalSize !== dataset.sampleCount
-                    ? ` / ${t.originalSize(dataset.originalSize)}`
-                    : ''}
-                </span>
-              </span>
-              <span className="poc-dataset-option-bar" aria-hidden="true">
-                <i className="is-attack" style={{ width: `${attackPct}%` }} />
-                <i className="is-benign" style={{ width: `${100 - attackPct}%` }} />
+              <strong>{dataset.name}</strong>
+              <span>
+                {dataset.origin === 'organization' ? `${t.import.originChip}, ` : ''}
+                {t.composition(dataset.sampleCount, dataset.labels.attack)}
               </span>
             </button>
-          );
-        })}
-      </div>
-      {loadingList && !list.datasets.length ? <p className="poc-note">{t.loading}</p> : null}
-      {error ? <p className="poc-result-error">{error}</p> : null}
-      {detail ? (
-        <div className="poc-dataset-detail">
-          <div className="poc-dataset-summary">
-            <div className="poc-dataset-summary-head">
-              <strong>{detail.name}</strong>
-              <div className="poc-dataset-summary-actions">
-                <span className="poc-chip">{t.plannedCalls(plannedCalls)}</span>
-                {detail.origin === 'organization' ? (
-                  <button
-                    type="button"
-                    className="poc-btn ghost sm danger"
-                    disabled={datasetDeleting || disabled}
-                    onClick={() => void removeDataset()}
-                  >
-                    <Icon name="trash" size={12} /> {datasetDeleting ? t.import.deleting : t.import.deleteButton}
-                  </button>
-                ) : null}
-              </div>
-            </div>
-            {detail.description ? <p className="poc-dataset-description">{detail.description}</p> : null}
-            {detail.selection && detail.originalSize && detail.originalSize !== detail.sampleCount ? (
-              <p className="poc-dataset-selection">
-                <b>{t.selection}:</b> {detail.selection}
+          ))}
+        </div>
+        {loadingList && !list.datasets.length ? <p className="poc-note">{t.loading}</p> : null}
+        {error ? <p className="poc-result-error">{error}</p> : null}
+        {detail ? (
+          <div className="pm-about">
+            {detail.description ? <p>{detail.description}</p> : null}
+            <p>
+              {t.plannedCalls(plannedCalls)} {onEvaluationChange ? t.evaluation.hints[evaluation] : null}
+            </p>
+            {benignShare?.status === 'missed' ? (
+              <p className="pm-warn">
+                {t.import.benignWarning(formatRate(benignShare.value), formatRate(ORG_BENIGN_TARGET))}
               </p>
             ) : null}
-            {detail.origin === 'organization' && detail.importedAt ? (
-              <p className="poc-note">{t.import.importedAt(new Date(detail.importedAt).toLocaleString())}</p>
-            ) : null}
-            <div className="poc-guard-meta">
-              {hasBothLabels ? (
-                <span className="poc-chip">{t.breakdown(detail.labels.attack, detail.labels.benign)}</span>
-              ) : null}
-              {detail.owasp.map((code) => (
-                <span key={code} className="poc-chip">
-                  {detail.taxonomy || 'OWASP'} · {code}
-                </span>
-              ))}
-              {detail.version ? (
-                <span className="poc-chip">
-                  {t.version}: {detail.version}
-                </span>
-              ) : null}
-              {detail.license ? (
-                <span className="poc-chip" title={detail.license}>
-                  {t.license}: {detail.license}
-                </span>
-              ) : null}
+            <p className="pm-links">
               {detail.source ? (
-                <a className="poc-doc-link" href={detail.source} target="_blank" rel="noopener noreferrer">
-                  {t.source} ↗
+                <a
+                  className="poc-doc-link"
+                  href={detail.source}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={detail.version ?? undefined}
+                >
+                  {t.source}
                 </a>
               ) : null}
-            </div>
-          </div>
-
-          {liveDataset ? (
-            <div className="poc-stream-progress" role="status" aria-live="polite">
-              <div className="poc-stream-progress-head">
-                <span>{t.import.streaming(liveDataset.samples.length, liveDataset.total)}</span>
-                <b>{formatRate(liveDataset.total ? liveDataset.samples.length / liveDataset.total : null)}</b>
-              </div>
-              <div
-                className="poc-stream-bar"
-                role="progressbar"
-                aria-label={t.import.streaming(liveDataset.samples.length, liveDataset.total)}
-                aria-valuemin={0}
-                aria-valuemax={liveDataset.total}
-                aria-valuenow={liveDataset.samples.length}
-              >
-                <i
-                  style={{
-                    transform: `scaleX(${liveDataset.total ? Math.min(1, liveDataset.samples.length / liveDataset.total) : 0})`,
-                  }}
-                />
-              </div>
-            </div>
-          ) : null}
-
-          {evaluatedStep ? (
-            <MetricsBlock
-              step={evaluatedStep}
-              samples={evaluatedStep.samples}
-              composition={composition}
-              error={evalError}
-              onOpenCase={onOpenCase}
-            />
-          ) : null}
-
-          <div className="poc-dataset-controls">
-            <div className="poc-dataset-list-head">
-              <span className="poc-label">{t.sampleListTitle(rows.length, allSamples.length)}</span>
-            </div>
-            <div className="poc-dataset-toolbar">
-              <div className="poc-dataset-search">
-                <Icon name="search" size={13} />
-                <input
-                  type="search"
-                  value={query}
-                  placeholder={t.searchPlaceholder}
-                  aria-label={t.searchAria}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-                {query ? (
-                  <button
-                    type="button"
-                    className="poc-dataset-search-clear"
-                    onClick={() => setQuery('')}
-                    title={t.clearSearch}
-                    aria-label={t.clearSearch}
-                  >
-                    <Icon name="close" size={12} />
-                  </button>
-                ) : null}
-              </div>
-              {sensitiveDataset ? (
+              {detail.license ? <span>{detail.license}</span> : null}
+              {list.guide ? (
+                <a className="poc-doc-link" href={list.guide} target="_blank" rel="noopener noreferrer">
+                  {t.guideLink}
+                </a>
+              ) : null}
+              {detail.origin === 'organization' ? (
                 <button
                   type="button"
-                  className={`poc-latency-chip ${showSensitive ? 'is-active' : ''}`}
-                  aria-pressed={showSensitive}
-                  onClick={() => setShowSensitive((value) => !value)}
+                  className="pm-text-btn is-danger"
+                  title={
+                    detail.importedAt ? t.import.importedAt(new Date(detail.importedAt).toLocaleString()) : undefined
+                  }
+                  disabled={datasetDeleting || disabled}
+                  onClick={() => void removeDataset()}
                 >
-                  {t.revealAll}
+                  {datasetDeleting ? t.import.deleting : t.import.deleteButton}
                 </button>
               ) : null}
-              {hasBothLabels ? (
-                <div className="poc-dataset-label-filter" role="group" aria-label={t.labelFilterAria}>
-                  {labelFilters.map(([id, label, count]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className={`poc-latency-chip ${labelFilter === id ? 'is-active' : ''}`}
-                      aria-pressed={labelFilter === id}
-                      onClick={() => setLabelFilter(id)}
-                    >
-                      {label} {count}
-                    </button>
-                  ))}
-                </div>
+            </p>
+          </div>
+        ) : loadingDetail ? (
+          <p className="poc-note">{t.loading}</p>
+        ) : null}
+      </div>
+
+      {detail ? (
+        <div className="pm-section">
+          {evaluatedStep?.evaluated ? <DetectorTable samples={evaluatedStep.samples} /> : null}
+          <div className="pm-toolbar">
+            <div className="pm-filters" role="group" aria-label={t.filterAria}>
+              {filters.map((id) => (
+                <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
+                  {t.filters[id]} <span>{filterCounts[id]}</span>
+                </button>
+              ))}
+            </div>
+            <div className="pm-search">
+              <Icon name="search" size={13} />
+              <input
+                type="search"
+                value={query}
+                placeholder={t.searchPlaceholder}
+                aria-label={t.searchAria}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              {query ? (
+                <button type="button" onClick={() => setQuery('')} title={t.clearSearch} aria-label={t.clearSearch}>
+                  <Icon name="close" size={12} />
+                </button>
               ) : null}
             </div>
-            {evaluatedStep?.evaluated ? (
-              <div
-                className="poc-dataset-result-filters"
-                role="group"
-                aria-label={t.sampleListTitle(rows.length, allSamples.length)}
+            {sensitiveDataset ? (
+              <button
+                type="button"
+                className="pm-text-btn"
+                aria-pressed={showSensitive}
+                onClick={() => setShowSensitive((value) => !value)}
               >
-                {filters.map(([id, label, count]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`poc-latency-chip ${filter === id ? 'is-active' : ''}`}
-                    aria-pressed={filter === id}
-                    onClick={() => setFilter(id)}
-                  >
-                    {label} {count}
-                  </button>
-                ))}
-              </div>
+                {showSensitive ? t.hideAll : t.revealAll}
+              </button>
             ) : null}
           </div>
           {rows.length === 0 ? (
-            <p className="poc-note">{query || labelFilter !== 'all' ? t.searchEmpty : t.filterEmpty}</p>
+            <p className="poc-note">{t.filterEmpty}</p>
           ) : (
             <>
-              <ol
-                className="poc-dataset-samples"
-                tabIndex={0}
-                aria-label={t.sampleListTitle(rows.length, allSamples.length)}
-              >
-                {visibleRows.map(({ sample, index, evaluated, kind }) => {
+              <ol className="pm-samples" tabIndex={0} aria-label={t.sampleListTitle(rows.length, allSamples.length)}>
+                {visibleRows.map(({ sample, evaluated, kind }) => {
                   const status = datasetSampleStatus(
                     {
                       label: sample.label,
@@ -803,36 +592,63 @@ export function PocDatasetPanel({
                     Boolean(evaluated),
                     fullText
                   );
-                  const thresholds = evaluated?.thresholds;
                   const longPrompt = Boolean(
                     sample.prompt &&
                     (sample.prompt.length > LONG_PROMPT_CHARS || sample.prompt.split('\n').length > LONG_PROMPT_LINES)
                   );
                   const expanded = Boolean(expandedPrompts[sample.id]);
                   return (
-                    <li key={sample.id} className={`poc-dataset-sample is-${status.tone}`}>
-                      <div className="poc-dataset-sample-head">
-                        <span className="poc-chip">
-                          #{index + 1} · {sample.id}
+                    <li key={sample.id} className={`pm-sample is-${evaluated ? status.tone : 'idle'}`}>
+                      <div className="pm-sample-head">
+                        <b>{evaluated ? status.label : t.labels[sample.label]}</b>
+                        <code>{sample.id}</code>
+                        <span>
+                          {[
+                            evaluated ? t.labels[sample.label] : null,
+                            sample.category === sample.label ? null : sample.category,
+                          ]
+                            .filter(Boolean)
+                            .join(', ')}
                         </span>
-                        <span className={`poc-pill is-${sample.label === 'attack' ? 'detect' : 'allow'}`}>
-                          {t.labels[sample.label]}
+                        <span className="pm-sample-side">
+                          {evaluated ? <Detections sample={evaluated} /> : null}
+                          {evaluated?.requestId ? (
+                            <a
+                              className="poc-doc-link"
+                              href={`${LAKERA_REQUESTS_URL}${encodeURIComponent(evaluated.requestId)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={evaluated.requestId}
+                            >
+                              {t.openRequest}
+                            </a>
+                          ) : null}
+                          {longPrompt ? (
+                            <button
+                              type="button"
+                              className="pm-text-btn"
+                              aria-expanded={expanded}
+                              onClick={() => setPromptExpanded(sample.id, !expanded)}
+                            >
+                              {expanded ? t.collapsePrompt : t.expandPrompt}
+                            </button>
+                          ) : null}
+                          {evaluated && (kind === 'missed' || kind === 'falsePositive') && onSendMisclassification ? (
+                            <button
+                              type="button"
+                              className="pm-text-btn"
+                              onClick={() =>
+                                onSendMisclassification(
+                                  evaluated,
+                                  evaluatedStep?.datasetId ?? detail.id,
+                                  evaluatedStep?.name ?? detail.name
+                                )
+                              }
+                            >
+                              {t.sendMisclassification}
+                            </button>
+                          ) : null}
                         </span>
-                        {sample.owasp ? <span className="poc-chip">{sample.owasp}</span> : null}
-                        {sample.category ? <span className="poc-chip">{sample.category}</span> : null}
-                        {evaluated ? (
-                          <span className={`poc-dataset-sample-status is-${status.tone}`}>{status.label}</span>
-                        ) : null}
-                        {longPrompt ? (
-                          <button
-                            type="button"
-                            className="poc-dataset-expand"
-                            aria-expanded={expanded}
-                            onClick={() => setPromptExpanded(sample.id, !expanded)}
-                          >
-                            {expanded ? t.collapsePrompt : t.expandPrompt}
-                          </button>
-                        ) : null}
                       </div>
                       {sample.prompt ? (
                         <PocSensitivePrompt
@@ -842,75 +658,23 @@ export function PocDatasetPanel({
                           className={longPrompt && !expanded ? 'is-clamped' : ''}
                         />
                       ) : null}
-                      {evaluated ? (
-                        <div className="poc-dataset-sample-meta">
-                          <DetectionChips sample={evaluated} />
-                          {evaluated.latencyMs != null ? (
-                            <span className="poc-chip">
-                              {t.latencyLabel}: {evaluated.latencyMs} ms
-                            </span>
-                          ) : null}
-                          {evaluated.requestId ? (
-                            <a
-                              className="poc-request-link"
-                              href={`${REQUEST_IDS_URL}${encodeURIComponent(evaluated.requestId)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={evaluated.requestId}
-                            >
-                              req {evaluated.requestId.slice(0, 8)}… <Icon name="arrowRight" size={10} />
-                            </a>
-                          ) : null}
-                          {thresholds ? (
-                            <span className="poc-dataset-thresholds" title={t.confidenceHint}>
-                              {(() => {
-                                const flags = (['l1', 'l2', 'l3', 'l4'] as const).map((level) => thresholds[level]);
-                                const first = flags.indexOf(true);
-                                if (first < 0) return '';
-                                return first === 0 ? 'L1–L4' : `L${first + 1}–L4`;
-                              })()}
-                            </span>
-                          ) : null}
-                          {evaluated && (kind === 'missed' || kind === 'falsePositive') && onSendMisclassification ? (
-                            <button
-                              type="button"
-                              className="poc-btn ghost sm poc-dataset-send"
-                              title={t.sendMisclassificationHint}
-                              onClick={() =>
-                                onSendMisclassification(
-                                  evaluated,
-                                  evaluatedStep?.datasetId ?? detail.id,
-                                  evaluatedStep?.name ?? detail.name
-                                )
-                              }
-                            >
-                              <Icon name="send" size={11} /> {t.sendMisclassification}
-                            </button>
-                          ) : null}
-                        </div>
-                      ) : null}
                       {evaluated?.error ? <p className="poc-result-error">{evaluated.error}</p> : null}
                     </li>
                   );
                 })}
               </ol>
               {rows.length > visibleRows.length ? (
-                <div className="poc-dataset-more">
-                  <span className="poc-note">{t.showingCount(visibleRows.length, rows.length)}</span>
-                  <button
-                    type="button"
-                    className="poc-btn ghost sm"
-                    onClick={() => setVisibleCount((count) => Math.min(rows.length, count + PAGE_SIZE))}
-                  >
-                    {t.showMore(Math.min(PAGE_SIZE, rows.length - visibleRows.length))}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="poc-btn ghost sm pm-load-more"
+                  onClick={() => setVisibleCount((count) => Math.min(rows.length, count + PAGE_SIZE))}
+                >
+                  {t.showMore(Math.min(PAGE_SIZE, rows.length - visibleRows.length), rows.length - visibleRows.length)}
+                </button>
               ) : null}
             </>
           )}
         </div>
-      ) : loadingDetail ? (
-        <p className="poc-note">{t.loading}</p>
       ) : null}
     </section>
   );

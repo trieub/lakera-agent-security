@@ -4,6 +4,7 @@ import { EMPTY_MANUAL } from '../lib/pocFormat';
 import {
   DEFAULT_PREFS,
   emptySession,
+  isRecheck,
   parseSession,
   parseSettings,
   POC_SESSION_STORAGE_KEY,
@@ -141,7 +142,9 @@ export function usePocStorage() {
   }, []);
 
   const recordResult = useCallback((result: PocResult) => {
-    setSession((prev) => ({ ...prev, results: withResult(prev.results, result) }));
+    setSession((prev) =>
+      isRecheck(result) ? { ...prev, recheck: result } : { ...prev, results: withResult(prev.results, result) }
+    );
   }, []);
 
   const updateManual = useCallback((caseId: string, patch: Partial<PocManualEntry>) => {
@@ -174,7 +177,7 @@ export function usePocStorage() {
   }, []);
 
   const clearResults = useCallback(() => {
-    setSession((prev) => ({ ...prev, results: {}, manual: {} }));
+    setSession((prev) => ({ ...prev, results: {}, recheck: null, manual: {} }));
   }, []);
 
   const setDocUploads = useCallback((updater: (prev: Record<string, PocDocUpload>) => Record<string, PocDocUpload>) => {
@@ -183,6 +186,7 @@ export function usePocStorage() {
 
   return {
     results: session.results,
+    recheck: session.recheck,
     manual: session.manual,
     docUploads: session.docUploads,
     prefs: settings.prefs,

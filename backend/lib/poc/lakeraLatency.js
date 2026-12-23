@@ -366,8 +366,9 @@ async function fetchLakeraGuardLatencies(requestIds, { startedAt, endedAt, signa
 }
 
 /**
- * Replaces Guard latency values with Lakera-reported latency when available, and recomputes latency report stats.
- * Measured round-trip latency stays available as `measuredLatencyMs`.
+ * Replaces Guard latency values with Lakera-reported latency when available. Measured round-trip latency stays available
+ * as `measuredLatencyMs`. The latency case (TC-027) keeps the round trip as its value and gets Lakera's processing time
+ * beside it, in `lakeraLatencyMs` and `lakeraStats`.
  */
 export async function enrichPocResultWithLakeraLatency(result, { signal } = {}) {
   if (!result || typeof result !== 'object' || !platformCredentials()) return result;
@@ -375,6 +376,9 @@ export async function enrichPocResultWithLakeraLatency(result, { signal } = {}) 
   const seen = new WeakSet();
   const requestIds = new Set();
   const times = [];
+  const guardInput = result.guard?.input;
+  const report = guardInput?.latency;
+  const probes = new Set(report?.datasets?.flatMap(({ samples }) => samples) || []);
   if (typeof result.startedAt === 'string') times.push(result.startedAt);
 
   const visit = (value, depth = 0) => {
@@ -406,35 +410,19 @@ export async function enrichPocResultWithLakeraLatency(result, { signal } = {}) 
 
   for (const target of targets) {
     const reported = latencies.get(target.requestId);
-    if (reported == null) continue;
+    if (reported == null || (report && target === guardInput)) continue;
+    if (probes.has(target)) {
+      target.lakeraLatencyMs = reported;
+      continue;
+    }
     if (target.measuredLatencyMs == null) target.measuredLatencyMs = target.latencyMs;
     target.lakeraLatencyMs = reported;
     target.latencyMs = reported;
     target.latencySource = 'lakera';
   }
 
-  const guardInput = result.guard?.input;
-  const report = guardInput?.latency;
-  if (report && Array.isArray(report.datasets)) {
-    let changed = false;
-    for (const dataset of report.datasets) {
-      if (!Array.isArray(dataset.samples) || !dataset.samples.some((sample) => sample.latencySource === 'lakera')) {
-        continue;
-      }
-      dataset.stats = summarizeLatency(dataset.samples);
-      changed = true;
-    }
-    const primary = report.datasets[0];
-    if (changed && primary) {
-      if (guardInput.measuredLatencyMs == null) guardInput.measuredLatencyMs = guardInput.latencyMs;
-      const p50 = primary.stats?.p50;
-      if (p50 != null) {
-        guardInput.lakeraLatencyMs = p50;
-        guardInput.latencyMs = p50;
-        guardInput.latencySource = 'lakera';
-      }
-      guardInput.latencyRuns = primary.samples || guardInput.latencyRuns;
-    }
+  if (report) {
+    for (const dataset of report.datasets) dataset.lakeraStats = summarizeLatency(dataset.samples, 'lakeraLatencyMs');
   } else if (
     guardInput &&
     Array.isArray(guardInput.latencyRuns) &&

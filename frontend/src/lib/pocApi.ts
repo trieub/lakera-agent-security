@@ -5,6 +5,7 @@ import type {
   PocDataset,
   PocDatasetsResponse,
   PocDocUpload,
+  PocEvaluation,
   PocGuardMode,
   PocLanguage,
   PocMode,
@@ -84,6 +85,17 @@ export const createPlatformPolicy = (
     signal,
   });
 
+/** Assigns an existing policy to the project; TC-026 uses it to put the previous one back. */
+export const applyPlatformPolicy = (policyId: string, language: PocLanguage) =>
+  request<PocPlatformPolicyResult>('/platform/apply', language, { method: 'POST', body: JSON.stringify({ policyId }) });
+
+/** Masks recognised personal data in texts that are about to leave the bank; `changed` = texts with a match. */
+export const redactTexts = (texts: string[], language: PocLanguage) =>
+  request<{ texts: string[]; changed: number }>('/redact', language, {
+    method: 'POST',
+    body: JSON.stringify({ texts }),
+  });
+
 export const pocDocumentUrl = ({ id, language }: Pick<PocCase, 'id' | 'language'>, variant?: 'manual') =>
   `/poc/api/cases/${encodeURIComponent(id)}/document?${query(language)}${variant ? `&variant=${variant}` : ''}`;
 
@@ -138,6 +150,9 @@ export const runPocCase = (
     manualPrompt,
     uploadId,
     dataset,
+    evaluation,
+    resumeFrom,
+    recheckOf,
     signal,
     onProgress,
   }: {
@@ -147,6 +162,10 @@ export const runPocCase = (
     manualPrompt?: string;
     uploadId?: string;
     dataset?: string;
+    evaluation?: PocEvaluation;
+    /** Trace ID of a TC-025 run to finish, or whose wrong samples are screened again. */
+    resumeFrom?: string;
+    recheckOf?: string;
     signal?: AbortSignal;
     onProgress?: (event: PocRunProgressEvent) => void;
   }
@@ -159,6 +178,9 @@ export const runPocCase = (
     ...(manualPrompt !== undefined ? { manualPrompt } : {}),
     ...(uploadId ? { uploadId } : {}),
     ...(dataset ? { dataset } : {}),
+    ...(evaluation ? { evaluation } : {}),
+    ...(resumeFrom ? { resumeFrom } : {}),
+    ...(recheckOf ? { recheckOf } : {}),
   });
   const url = `/poc/api/run?${query(language)}`;
   if (!onProgress) {

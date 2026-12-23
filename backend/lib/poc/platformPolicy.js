@@ -32,6 +32,10 @@ const DEFAULT_POLICY_DETECTORS = [
   { type: 'unknown_links', location: 'assistant::content' },
 ];
 
+// The policy that this process replaced last, so TC-026 can put it back. `policyId` is null for the Default Policy, which
+// the Platform API cannot assign; that one is restored in the Lakera dashboard. Lost on restart; the backend log keeps both IDs.
+let replaced = null;
+
 class PlatformPolicyError extends Error {
   constructor(message, { status = 502, code = 'platform_error', details = null } = {}) {
     super(message);
@@ -315,6 +319,9 @@ export async function getPlatformPolicySnapshot({ signal } = {}) {
         action: project.action,
       },
       policy: policy ? { ...policy, isDefault: Boolean(policy.isDefault) } : null,
+      // Only while the policy that replaced it is still the live one.
+      previous:
+        replaced && replaced.projectId === config.projectId && replaced.by === project.policyId ? replaced : null,
       error: null,
     };
   } catch (err) {
@@ -360,6 +367,8 @@ export async function applyPolicyToProject(policyId, { signal } = {}) {
     },
   });
   const normalized = normalizeProject(updated) || project;
+  if (project.policyId !== id) replaced = { projectId: config.projectId, policyId: project.policyId, by: id };
+  console.log(`[poc] policy ${project.policyId || 'default'} -> ${id}`);
   const policy = await fetchPolicy(id, { apiKey: config.apiKey, signal }).catch(() => null);
   return {
     available: true,

@@ -2,7 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { runPocCase } from '../lib/pocApi';
 import { runPool } from '../lib/pocBatch';
 import { errorMessage, requestErrorResult } from '../lib/pocFormat';
-import type { PocCase, PocGuardMode, PocMode, PocProgress, PocResult, PocStreamState } from '../types/poc';
+import type {
+  PocCase,
+  PocEvaluation,
+  PocGuardMode,
+  PocMode,
+  PocProgress,
+  PocResult,
+  PocStreamState,
+} from '../types/poc';
 
 const BATCH_CONCURRENCY = 3;
 const PROGRESS_LINGER_MS = 3000;
@@ -12,7 +20,10 @@ type PocRunOverrides = {
   manualPrompt?: string;
   uploadId?: string;
   dataset?: string;
+  evaluation?: PocEvaluation;
 };
+/** Builds on an earlier TC-025 run (trace ID). */
+type PocFollowUp = { resumeFrom: string } | { recheckOf: string };
 
 type Options = {
   mode: PocMode;
@@ -46,7 +57,7 @@ export function usePocRunner({ mode, includeModel, model, runOptionsFor, onResul
 
   // Resolves to false only when the run was cancelled before producing a result.
   const runCase = useCallback(
-    async (testCase: PocCase, signal?: AbortSignal): Promise<boolean> => {
+    async (testCase: PocCase, signal?: AbortSignal, followUp?: PocFollowUp): Promise<boolean> => {
       const own = signal ? null : new AbortController();
       if (own) activeRef.current.add(own);
       const effectiveSignal = signal || own?.signal;
@@ -56,6 +67,7 @@ export function usePocRunner({ mode, includeModel, model, runOptionsFor, onResul
           includeModel,
           model,
           ...runOptionsFor?.(testCase),
+          ...followUp,
           signal: effectiveSignal,
           onProgress: (event) => {
             if (event.type === 'dataset-sample') {
@@ -101,7 +113,8 @@ export function usePocRunner({ mode, includeModel, model, runOptionsFor, onResul
       } catch (err) {
         if (effectiveSignal?.aborted) return false;
         const message = errorMessage(err);
-        onResult(requestErrorResult(testCase, mode, message));
+        // A follow-up that could not start must not replace the run it builds on.
+        if (!followUp) onResult(requestErrorResult(testCase, mode, message));
         notify(message);
         return true;
       } finally {

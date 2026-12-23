@@ -29,6 +29,8 @@ export type PocSession = {
   epoch: string;
   /** Latest result per case and Guard mode; `result.language` records the interface language of that run. */
   results: PocResultMap;
+  /** Latest TC-026 recheck. Kept apart, so that it does not replace the TC-025 result it is compared with. */
+  recheck: PocResult | null;
   manual: PocManualMap;
   /** Custom document per case id. */
   docUploads: Record<string, PocDocUpload>;
@@ -38,6 +40,7 @@ export const DEFAULT_PREFS: PocPrefs = { includeModel: true, model: '', language
 export const emptySession = (epoch = ''): PocSession => ({
   epoch,
   results: {},
+  recheck: null,
   manual: {},
   docUploads: {},
 });
@@ -147,6 +150,7 @@ export function parseSession(raw: string | null, expectedEpoch?: string): PocSes
   return {
     epoch: storedEpoch,
     results: asRecord(data.results),
+    recheck: data.recheck && typeof data.recheck === 'object' ? (data.recheck as PocResult) : null,
     manual: asRecord(data.manual),
     docUploads: parseDocUploads(data.docUploads),
   };
@@ -157,6 +161,9 @@ export const withResult = (results: PocResultMap, result: PocResult): PocResultM
   ...results,
   [result.caseId]: { ...results[result.caseId], [result.mode]: result },
 });
+
+export const isRecheck = (result: PocResult) =>
+  result.steps.some((step) => step.type === 'dataset' && Boolean(step.recheck));
 
 export function serializeSession(session: PocSession): string {
   return JSON.stringify(session);

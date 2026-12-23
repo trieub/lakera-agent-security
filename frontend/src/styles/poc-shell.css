@@ -1,7 +1,7 @@
 /* POC workbench shell: navigation, case list, overview, case view and the shared primitives (buttons, chips, tabs).
    Single owner of these classes. Theme values come from poc-guardlab.css (dark) and poc-light.css (light); brand
-   overrides live in poc-skin-red.css and poc-skin-green.css; benchmark panels (dataset, tuning, latency) live in poc.css and
-   poc-improvements.css; light, depth and motion in poc-motion.css. */
+   overrides live in poc-skin-red.css and poc-skin-green.css; the panels of TC-025 to TC-027 live in
+   poc-measure.css; light, depth and motion in poc-motion.css. */
 
 html[data-theme] body.poc-mode {
   --nav-w: 232px;
@@ -1618,7 +1618,7 @@ html[data-theme] body.poc-mode {
     min-width: 0;
   }
   .poc-info-card > .poc-label,
-  :is(.poc-info-head, .poc-dataset-head, .poc-latency-head) .poc-label {
+  .poc-info-head .poc-label {
     color: var(--gl-ink);
     font-size: 15px;
   }
@@ -1848,9 +1848,6 @@ html[data-theme] body.poc-mode {
     color: var(--gl-ink);
     font-size: 13.5px;
   }
-  .poc-dataset-kind {
-    align-self: start;
-  }
   .poc-tab-loading {
     display: grid;
     place-items: center;
@@ -1905,9 +1902,6 @@ html[data-theme] body.poc-mode {
     display: block;
     color: var(--gl-muted);
     font-weight: 500;
-  }
-  .poc-latency-panel {
-    margin: 0;
   }
   .poc-tab-body .poc-info-card > .poc-info-head > .poc-label {
     font-size: 15px;
@@ -2629,69 +2623,6 @@ html[data-theme] body.poc-mode {
   .poc-output-empty {
     padding: 28px 20px;
   }
-  .poc-dataset-detail {
-    gap: 8px;
-  }
-  .poc-dataset-metrics {
-    gap: 8px;
-    padding: 10px;
-  }
-  .poc-org-import {
-    gap: 0;
-    padding: 0;
-    overflow: hidden;
-    border: 1px solid var(--gl-line);
-    border-radius: 12px;
-    background: var(--gl-panel-2);
-  }
-  .poc-org-import-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px 12px;
-    cursor: pointer;
-    list-style: none;
-  }
-  .poc-org-import-head::-webkit-details-marker {
-    display: none;
-  }
-  .poc-org-import-head strong {
-    font-size: 13.5px;
-  }
-  .poc-org-import-meta {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--gl-muted);
-  }
-  .poc-org-import-meta svg {
-    transition: transform 0.2s ease;
-  }
-  .poc-org-import[open] .poc-org-import-meta svg {
-    transform: rotate(180deg);
-  }
-  .poc-org-import-body {
-    display: grid;
-    gap: 10px;
-    padding: 0 12px 12px;
-  }
-  .poc-tuning-card-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .poc-tuning-checklist {
-    gap: 4px;
-    font-size: 12.5px;
-    line-height: 1.5;
-  }
-  .poc-latency-section-head {
-    margin-bottom: 6px;
-  }
-  .poc-latency-reference {
-    padding: 10px;
-  }
 }
 
 /* ── Scientific density pass: compact case chrome, aligned metadata, tight cards ── */
@@ -2772,69 +2703,8 @@ html[data-theme] body.poc-mode {
   .poc-pager small {
     font-size: 11px;
   }
-  .poc-dataset-card {
-    gap: 10px;
-    padding: 12px 14px 14px;
-  }
   .poc-dataset-samples {
     max-height: 340px;
-  }
-  .poc-tuning-panel {
-    gap: 10px;
-  }
-  .poc-tuning-card {
-    gap: 8px;
-    padding: 11px 14px;
-  }
-  .poc-tuning-card-head strong {
-    font-size: 13px;
-  }
-  .poc-tuning-card-actions {
-    gap: 8px;
-  }
-  .poc-evidence-details {
-    display: grid;
-    gap: 6px;
-  }
-  .poc-evidence-details > summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    list-style: none;
-  }
-  .poc-evidence-details > summary::-webkit-details-marker {
-    display: none;
-  }
-  .poc-evidence-details > summary .poc-chip {
-    padding: 0 6px;
-    font-size: 11px;
-  }
-  .poc-evidence-details > summary svg {
-    margin-left: auto;
-    color: var(--gl-muted);
-    transition: transform 0.2s ease;
-  }
-  .poc-evidence-details[open] > summary svg {
-    transform: rotate(180deg);
-  }
-  .poc-evidence-details .poc-tuning-checklist {
-    margin-top: 2px;
-    gap: 3px;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-  .poc-manual-controls.poc-tuning-manual {
-    gap: 8px;
-    margin-top: 0;
-  }
-  .poc-latency-card {
-    gap: 10px;
-    padding: 13px 15px 14px;
-  }
-  .poc-platform-card {
-    gap: 7px;
-    padding: 11px 13px;
   }
 }
 
