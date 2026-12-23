@@ -62,6 +62,8 @@ beforeEach(() => {
     if (url === '/api/guardrail/status') return json(guardrail);
     if (url === '/api/models') return json({ online: true, default: 'm', models: ['m'], guardrail });
     if (url === '/api/demo/customers') return json([]);
+    if (url === '/api/demo/login')
+      return json({ token: 'tok', customer: { id: 'C002', fullName: 'Trần Quốc Bảo', segment: 'Ưu tiên (Priority)' } });
     if (url.startsWith('/api/observability/status')) return json({ rag: { enabled: true }, guardrail });
     if (url.startsWith('/api/uploads')) {
       uploads.push(init.headers.get('X-Guard-Mode'));

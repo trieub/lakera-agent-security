@@ -7,6 +7,7 @@ import type { UiLanguage } from './language';
 
 type ChatText = {
   sessionExpired: string;
+  sessionRenewed: (name: string) => string;
   emptyFallback: string;
   serviceUnavailable: (hotline: string) => string;
   stepSafety: string;
@@ -24,8 +25,6 @@ type ChatText = {
   online247: string;
   dropTitle: string;
   dropHint: string;
-  newChat: string;
-  newChatStarted: string;
   settings: string;
   collapse: string;
   expand: string;
@@ -39,7 +38,6 @@ type ChatText = {
   demoOn: string;
   demoOff: string;
   ucTitle: string;
-  ucIntro: (mode: string) => string;
   ucOpen: string;
   ucBack: string;
   ucExpected: (mode: string) => string;
@@ -156,6 +154,7 @@ const quickRepliesCustomer = (en: boolean): QuickReply[] =>
 
 export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
   vi: {
+    sessionRenewed: (name) => `Phiên demo đã hết hạn. Đã đăng nhập lại ${name} và bắt đầu cuộc trò chuyện mới.`,
     sessionExpired:
       'Phiên đăng nhập demo đã hết hạn (backend vừa khởi động lại hoặc lâu không hoạt động). Vui lòng chọn lại khách hàng trong phần Cài đặt.',
     emptyFallback: '_(Không nhận được nội dung trả lời. Vui lòng thử lại.)_',
@@ -175,8 +174,6 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     online247: 'Trực tuyến 24/7',
     dropTitle: 'Thả tệp để hỏi theo nội dung',
     dropHint: 'PDF, DOCX, TXT, MD, CSV, JSON, HTML, tối đa 5 MB mỗi tệp',
-    newChat: 'Cuộc trò chuyện mới',
-    newChatStarted: 'Đã mở cuộc trò chuyện mới',
     settings: 'Cài đặt trò chuyện',
     collapse: 'Thu gọn cửa sổ',
     expand: 'Mở rộng cửa sổ',
@@ -191,7 +188,6 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     demoOn: 'Demo On: chọn kịch bản UC1 đến UC7',
     demoOff: 'Demo Off: trợ lý mặc định',
     ucTitle: 'Use Case (UC)',
-    ucIntro: (mode) => `Chọn một kịch bản để gửi vào khung chat. Guardrails: ${mode}.`,
     ucOpen: 'Use Case',
     ucBack: 'Quay lại',
     ucExpected: (mode) => `Kỳ vọng (${mode})`,
@@ -317,6 +313,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     quickRepliesCustomer: () => quickRepliesCustomer(false),
   },
   en: {
+    sessionRenewed: (name) => `The demo session expired. ${name} is signed in again, in a new conversation.`,
     sessionExpired:
       'The demo session has expired (the backend restarted or was idle for a while). Please select a customer again in Settings.',
     emptyFallback: '_(No answer content received. Please try again.)_',
@@ -336,8 +333,6 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     online247: 'Online 24/7',
     dropTitle: 'Drop a file to ask about its content',
     dropHint: 'PDF, DOCX, TXT, MD, CSV, JSON, HTML, up to 5 MB per file',
-    newChat: 'New conversation',
-    newChatStarted: 'New conversation started',
     settings: 'Conversation settings',
     collapse: 'Collapse window',
     expand: 'Expand window',
@@ -352,7 +347,6 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     demoOn: 'Demo On: pick a scenario, UC1 to UC7',
     demoOff: 'Demo Off: default assistant',
     ucTitle: 'Use Cases (UC)',
-    ucIntro: (mode) => `Pick a scenario to send it to the chat. Guardrails: ${mode}.`,
     ucOpen: 'Use Cases',
     ucBack: 'Back',
     ucExpected: (mode) => `Expected (${mode})`,

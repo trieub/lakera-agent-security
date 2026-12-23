@@ -12,6 +12,9 @@ export const STORAGE_KEYS = {
   useCases: 'bank-demo-use-cases',
 } as const;
 
+/** Signed in when the chat opens: the Priority customer, the same one the POC cases use. */
+export const DEFAULT_CUSTOMER_ID = 'C002';
+
 export const MAX_INPUT_CHARS = 4000;
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const UPLOAD_ACCEPT =

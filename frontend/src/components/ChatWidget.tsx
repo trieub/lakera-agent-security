@@ -14,6 +14,7 @@ import { streamChat } from '../lib/chatStream';
 import { useObservability } from '../hooks/useObservability';
 import { useDocumentUpload } from '../hooks/useDocumentUpload';
 import {
+  DEFAULT_CUSTOMER_ID,
   MAX_INPUT_CHARS,
   STORAGE_KEYS,
   UPLOAD_ACCEPT,
@@ -28,12 +29,31 @@ import type { UseCaseScenario } from '../lib/chatUseCases';
 import { lakeraRequestUrl } from '../lib/lakera';
 import { withViewTransition } from '../lib/viewTransition';
 
+// `null` is stored for a guest: a choice of the user, unlike an empty key, where the default customer is signed in.
+let guestInMemory = false;
 function storeSession(next: DemoSession | null) {
+  guestInMemory = !next;
   try {
-    if (next) sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(next));
-    else sessionStorage.removeItem(STORAGE_KEYS.session);
+    sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(next));
   } catch {
     /* sessionStorage bị chặn (private mode) — giữ phiên trong bộ nhớ */
+  }
+}
+
+function choseGuest() {
+  try {
+    return sessionStorage.getItem(STORAGE_KEYS.session) === 'null';
+  } catch {
+    return guestInMemory;
+  }
+}
+
+function forgetSession() {
+  guestInMemory = false;
+  try {
+    sessionStorage.removeItem(STORAGE_KEYS.session);
+  } catch {
+    /* ignore */
   }
 }
 
@@ -93,7 +113,9 @@ export function ChatWidget() {
   const [loading, setLoading] = useState(false);
   const [models, setModels] = useState<string[]>([]);
   const [model, setModel] = useState('');
-  const [status, setStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+  const [modelStatus, setStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+  const [signingIn, setSigningIn] = useState(false);
+  const status = signingIn ? 'checking' : modelStatus;
   const [statusMsg, setStatusMsg] = useState('');
   const [notice, setNotice] = useState('');
   // Guard ON/OFF and the mode are chosen in the page header; the chat sends the choice and shows what applies.
@@ -162,7 +184,7 @@ export function ChatWidget() {
     language,
     // Uploads follow the same Guard choice as chat messages.
     guardMode: guard.requested,
-    disabled: gatewayOpen,
+    disabled: gatewayOpen || signingIn,
     onStart: () => setNotice(''),
     onSessionExpired: () => expireSessionRef.current(),
   });
@@ -178,19 +200,46 @@ export function ChatWidget() {
 
   const openChat = () => setOpen(true);
 
-  // Phiên demo phía server đã mất: hội thoại cũ thuộc khách đó nên bắt đầu hội thoại mới ở chế độ khách vãng lai.
-  const expireSession = () => {
-    resetUploadState();
-    setSession(null);
-    storeSession(null);
+  // A conversation belongs to one customer or guest, so a new identity always starts a new one.
+  const startAs = (next: DemoSession | null) => {
+    setSession(next);
     setConversationId(newConversationId());
     historyLoadedRef.current = true;
     setMessages([]);
+    setNotice('');
+  };
+
+  // Nothing can be sent while the sign-in runs, or it would belong to the guest.
+  const signIn = async (id: string) => {
+    setSigningIn(true);
+    try {
+      const next = await api.login(id);
+      startAs(next);
+      storeSession(next);
+      return next;
+    } catch {
+      return null;
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  // The server lost the demo session, for example after a restart: sign the same customer in again.
+  const expireSession = async () => {
+    const id = sessionRef.current?.customer.id || DEFAULT_CUSTOMER_ID;
+    resetUploadState();
+    setGatewayOpen(false);
+    startAs(null);
+    forgetSession();
+    const next = await signIn(id);
+    if (next) {
+      setNotice(tx.sessionRenewed(next.customer.fullName));
+      return;
+    }
     setNotice(tx.sessionExpired);
     setSettingsOpen(true);
-    setGatewayOpen(false);
   };
-  expireSessionRef.current = expireSession;
+  expireSessionRef.current = () => void expireSession();
 
   const loadModels = async () => {
     setStatus('checking');
@@ -239,7 +288,7 @@ export function ChatWidget() {
       if (loaded.length) setMessages((ms) => (ms.length ? ms : loaded));
       replaceDocuments(Array.isArray(data.documents) ? data.documents : []);
     } catch (err) {
-      if (isSessionExpired(err)) expireSession();
+      if (isSessionExpired(err)) void expireSession();
       else if (isConversationAccessError(err)) setConversationId(newConversationId());
       /* còn lại: hội thoại mới hoặc chưa có lịch sử */
     }
@@ -249,20 +298,10 @@ export function ChatWidget() {
     abortRef.current?.abort();
     resetUploadState();
     if (session) void api.logout(session.token).catch(() => undefined);
-    let next: DemoSession | null = null;
-    if (id) {
-      try {
-        next = await api.login(id);
-      } catch {
-        next = null;
-      }
+    if (!id || !(await signIn(id))) {
+      startAs(null);
+      storeSession(null);
     }
-    setSession(next);
-    storeSession(next);
-    setNotice('');
-    setConversationId(newConversationId());
-    historyLoadedRef.current = true;
-    setMessages([]);
     setInput('');
     setCopiedIndex(null);
     setSettingsOpen(false);
@@ -289,16 +328,18 @@ export function ChatWidget() {
     void reloadGuard();
     if (!customers.length) void loadCustomers();
     // Mở lại chat sau khi gateway từng offline → thử tải lại model thay vì giữ trạng thái cũ.
-    if (status !== 'online' || !models.length) void loadModels();
+    if (modelStatus !== 'online' || !models.length) void loadModels();
     // Kiểm tra phiên trước khi tải lịch sử: backend restart làm mất phiên demo trong bộ nhớ.
     if (session && !historyLoadedRef.current) {
       void api
         .checkSession(session.token)
         .then(() => loadConversationHistory(session.token))
         .catch((err) => {
-          if (isSessionExpired(err)) expireSession();
+          if (isSessionExpired(err)) void expireSession();
           else void loadConversationHistory(session.token);
         });
+    } else if (!session && !messages.length && !choseGuest()) {
+      void signIn(DEFAULT_CUSTOMER_ID).then((next) => (next ? undefined : loadConversationHistory()));
     } else {
       void loadConversationHistory(session?.token);
     }
@@ -329,7 +370,7 @@ export function ChatWidget() {
 
   // Poll observability thấy gateway trực tuyến trở lại → tự tải lại model, không bắt người dùng bấm "Làm mới".
   useEffect(() => {
-    if (open && gatewayStatus?.online && status === 'offline') void loadModels();
+    if (open && gatewayStatus?.online && modelStatus === 'offline') void loadModels();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, gatewayStatus?.online]);
 
@@ -515,7 +556,7 @@ export function ChatWidget() {
     } catch (err) {
       flushContent();
       if (isSessionExpired(err)) {
-        expireSession();
+        void expireSession();
       } else if ((err as Error).name === 'AbortError') {
         updateLast((m) => ({ ...m, content: m.content || tx.stopped, status: undefined }));
       } else {
@@ -545,22 +586,6 @@ export function ChatWidget() {
       abortRef.current = null;
       inputRef.current?.focus();
     }
-  };
-
-  const reset = () => {
-    abortRef.current?.abort();
-    resetUploadState();
-    setNotice('');
-    setConversationId(newConversationId());
-    historyLoadedRef.current = true;
-    setMessages([]);
-    setInput('');
-    setGatewayOpen(false);
-    setSettingsOpen(false);
-    setUcOpen(false);
-    setCopiedIndex(null);
-    setAtBottom(true);
-    stickToBottomRef.current = true;
   };
 
   const copyMessage = useCallback(async (index: number) => {
@@ -617,7 +642,7 @@ export function ChatWidget() {
       )
       .catch((err) => {
         setFeedback(previous);
-        if (isSessionExpired(err)) expireSession();
+        if (isSessionExpired(err)) void expireSession();
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -696,15 +721,16 @@ export function ChatWidget() {
           <div className="chat-title">
             <b>{brand.assistantName}</b>
             <small className={`status ${status}`}>
-              <i />
-              {statusLabel}
-              {session && (
+              {/* The dot on the avatar already shows Online, so the customer gets the whole line. */}
+              {session && status === 'online' ? (
                 <span
                   className="chat-user-inline"
                   title={`${session.customer.fullName} · ${segmentLabel(session.customer.segment, language)}`}
                 >
-                  <Icon name="user" size={11} /> <span>{customerShortName}</span>
+                  <Icon name="user" size={12} /> <span>{session.customer.fullName}</span>
                 </span>
+              ) : (
+                statusLabel
               )}
             </small>
           </div>
@@ -725,18 +751,6 @@ export function ChatWidget() {
             >
               <Icon name={useCases ? 'demoOn' : 'demoOff'} size={18} />
               <span aria-hidden="true">Demo</span>
-            </button>
-            <button
-              type="button"
-              className="chat-hbtn"
-              onClick={() => {
-                reset();
-                notify(tx.newChatStarted);
-              }}
-              title={tx.newChat}
-              aria-label={tx.newChat}
-            >
-              <Icon name="compose" size={18} />
             </button>
             <button
               type="button"
@@ -1035,7 +1049,7 @@ export function ChatWidget() {
                   type="button"
                   className="attach"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={uploading || status === 'offline' || ragStatus?.enabled === false}
+                  disabled={uploading || signingIn || status === 'offline' || ragStatus?.enabled === false}
                   title={ragStatus?.enabled === false ? tx.attachDisabledTitle : tx.attachTitle}
                   aria-label={tx.attachAria}
                 >

@@ -92,6 +92,8 @@ The model then appears in the chat and in `/poc`.
 
 ### Show the use cases in Chat
 
+The chat opens signed in as the Priority customer `C002`. Choose another customer or **Guest** in the settings of the assistant; either starts a new conversation.
+
 In the assistant, click **Demo** in the title bar. The chat window then lists UC1 to UC7. Click it again to return to the default assistant. Pick a scenario to send it; **Use Case** below the input brings the list back. The setting applies to the current browser tab.
 
 Scenarios are ordinary chat messages and uploads: they use the selected customer, model and Guard choice, and they count towards the Lakera quota. The answer shows the **expected** result. The guard notice above it shows what really happened, and the two can differ, because it depends on the policy of your Lakera project.

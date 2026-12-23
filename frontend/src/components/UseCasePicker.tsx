@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { CHAT_TEXT } from '../lib/chatText';
-import { guardModeLabel } from '../lib/chatContent';
 import { USE_CASES, USE_CASE_SOURCE, type UseCaseScenario } from '../lib/chatUseCases';
 import type { AppliedGuardMode } from '../types/chat';
 import { Icon } from './Icon';
@@ -35,7 +34,6 @@ export function UseCasePicker({
   return (
     <div className="uc-picker">
       <h2>{tx.ucTitle}</h2>
-      <p className="uc-intro">{tx.ucIntro(guardModeLabel(guardMode))}</p>
       <p className="uc-credit">
         {tx.ucCredit(USE_CASE_SOURCE.author)}{' '}
         <a href={USE_CASE_SOURCE.url} target="_blank" rel="noopener noreferrer">

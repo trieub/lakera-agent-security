@@ -141,8 +141,8 @@ export const segmentLabel = (segment: string, language: UiLanguage = 'vi') => {
   const map: Record<string, string> = {
     'Cá nhân': 'Retail',
     'Doanh nghiệp': 'Business',
-    'Khách hàng ưu tiên': 'Priority Banking',
-    'Private Banking': 'Private Banking',
+    'Ưu tiên (Priority)': 'Priority',
+    'Hộ kinh doanh': 'Household business',
   };
   return map[segment] || segment;
 };

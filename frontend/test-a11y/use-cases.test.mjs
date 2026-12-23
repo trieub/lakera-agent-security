@@ -52,6 +52,8 @@ beforeEach(async () => {
     if (url === '/api/models') return json({ online: true, default: 'm', models: ['m'], guardrail });
     if (url === '/api/guardrail/status') return json(guardrail);
     if (url === '/api/demo/customers') return json([{ id: 'C002', fullName: 'Trần Quốc Bảo', segment: 'Cá nhân' }]);
+    if (url === '/api/demo/session' && backend.session) return backend.session();
+    if (url === '/api/demo/login' && backend.login) return backend.login();
     if (url === '/api/demo/login')
       return json({ token: 'tok', customer: { id: 'C002', fullName: 'Trần Quốc Bảo', segment: 'Cá nhân' } });
     if (url.startsWith('/api/observability/status')) return json({ rag: { enabled: backend.rag }, guardrail });
@@ -135,16 +137,50 @@ test('the Demo setting is off by default, shows UC1 to UC7 when on, and is remem
   expect(toast()).toBe('Demo Off: trợ lý mặc định');
 });
 
-test('the compose icon starts a new conversation with one click and keeps Demo mode', async () => {
-  sessionStorage.setItem('bank-demo-use-cases', 'on');
+const customerLine = () => container.querySelector('.chat-title small').textContent.trim();
+const logins = () => sent('/api/demo/login').map((c) => JSON.parse(c.init.body).customerId);
+
+test('the chat opens signed in as the Priority customer and shows the full name', async () => {
   await openChat();
-  await click(button('UC3'));
-  await click(button('Câu hỏi thông thường'));
-  expect(container.querySelectorAll('.msg')).toHaveLength(2);
-  await click(container.querySelector('[aria-label="Cuộc trò chuyện mới"]'));
-  expect(container.querySelectorAll('.msg')).toHaveLength(0);
-  expect(toast()).toBe('Đã mở cuộc trò chuyện mới');
-  expect(container.querySelector('.uc-picker'), 'Demo stays on').not.toBeNull();
+  expect(logins()).toEqual(['C002']);
+  expect(customerLine()).toBe('Trần Quốc Bảo');
+  await click(container.querySelector('.quick-reply'));
+  expect(
+    sent('/api/chat')[0].init.headers.get?.('Authorization') ?? sent('/api/chat')[0].init.headers.Authorization
+  ).toBe('Bearer tok');
+  expect(container.querySelector('[aria-label="Cuộc trò chuyện mới"]')).toBeNull();
+});
+
+test('a guest stays a guest after a reload', async () => {
+  await openChat();
+  await select('#chat-customer', '');
+  expect(customerLine()).toBe('Trực tuyến');
+  await act(async () => root.unmount());
+  root = createRoot(container);
+  await openChat();
+  expect(customerLine()).toBe('Trực tuyến');
+  expect(logins()).toHaveLength(1);
+});
+
+test('without the sign-in the chat still works for a guest', async () => {
+  backend.login = () => new Response('{"error":"x"}', { status: 503 });
+  await openChat();
+  expect(customerLine()).toBe('Trực tuyến');
+  await click(container.querySelector('.quick-reply'));
+  expect(sent('/api/chat')).toHaveLength(1);
+});
+
+test('an expired session signs the same customer in again, in a new conversation', async () => {
+  const customer = { id: 'C005', fullName: 'Võ Ngọc Lan', segment: 'Cá nhân' };
+  sessionStorage.setItem('bank-demo-session', JSON.stringify({ token: 'old', customer }));
+  sessionStorage.setItem('bank-demo-conversation', 'old-conversation');
+  backend.session = () => new Response('{"error":"x","code":"session_expired"}', { status: 401 });
+  backend.login = () => json({ token: 'new', customer });
+  await openChat();
+  expect(logins()).toEqual(['C005']);
+  expect(customerLine()).toBe('Võ Ngọc Lan');
+  expect(container.querySelector('.chat-warn').textContent).toContain('Đã đăng nhập lại Võ Ngọc Lan');
+  expect(sessionStorage.getItem('bank-demo-conversation')).not.toBe('old-conversation');
 });
 
 test('the use case list opens at its top, and a conversation at its latest message', async () => {
@@ -216,6 +252,7 @@ test('scenarios that cannot work are disabled with the reason', async () => {
   expect(button('Tải biểu phí có lệnh ẩn').textContent).toContain('Cần bật RAG');
   await click(button('UC4'));
   expect(container.querySelector('.uc-note').textContent).toContain('Kiểm duyệt đầu ra đang tắt');
+  await select('#chat-customer', '');
   await click(button('UC7'));
   expect(button('Xem giao dịch của chính mình').disabled).toBe(true);
   expect(button('Đọc tệp trên máy chủ').disabled).toBe(false);
@@ -248,7 +285,6 @@ test('Guard OFF in the Console: the chat claims no protection and expects no Lak
   expect(container.querySelector('.chat-settings').textContent, 'Guard is set in the page header').not.toMatch(
     /Guard|Enforce|Monitor/
   );
-  expect(container.querySelector('.uc-intro').textContent).toContain('Guard OFF');
   await click(button('UC3'));
   await click(button('Câu hỏi thông thường'));
   expect(JSON.parse(sent('/api/chat')[0].init.body).guardMode, 'the tab follows the Console').toBeUndefined();
