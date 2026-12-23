@@ -116,7 +116,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 
 | Method | Use it when |
 |---|---|
-| **Delete data and restore defaults** in the menu of `/poc` or `/console/` | The stack is running. Also clears the browser data of open tabs, except skin and theme |
+| **Delete data and restore defaults** in the display options (brand and language) of `/poc` or `/console/` | The stack is running. Also clears the browser data of open tabs, except skin and theme |
 | `./scripts/bootstrap.sh --reset` | You redeploy, or a service is down. Browser data stays |
 
 | Deleted | Kept |

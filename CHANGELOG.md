@@ -24,7 +24,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 - **Every POC case uses the chat prompt, tools and data** of sample customer `C002`. The fictional customer is gone (ADR 0016).
 - **LiteLLM serves models only through `/v1/chat/completions` and `/v1/embeddings`.** `/v1/responses`, `/v1/messages` and `/v1/completions` answer `400`, because they would bypass masking.
 - **Console:** a shorter configuration page that says what needs attention. The screening switches are on the message path. A save bar names the unsaved changes and sends only those. Missing settings link to their field, and the log has filters with counts.
-- **POC:** the overview fits one screen, filters are behind one toggle, and results and exports appear once there are any.
+- **POC:** the overview fits one screen, filters are behind one toggle, and results and exports appear once there are any. **Restore defaults** is in the same menu as brand and language, as in the Console; the refresh menu is gone, because reloading the page does the same and keeps the results.
 - **Site and chat:** redesigned hero, offers, news and product shelf; calmer chat header; settings side by side in the wide window.
 - **Inter is the default font** on the site, POC and Console, self-hosted as before. One variable file per character set replaces fifteen, so a page loads two font files (59 KB).
 - **Motion:** one rhythm for all pages, and at most one idle animation per page. Moving between Chat, POC and Console opens the next page as a circle from the pressed icon, without a blank screen. Browsers without cross-document view transitions show a veil in the skin colour, and with reduced motion the page simply changes.

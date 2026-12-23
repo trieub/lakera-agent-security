@@ -752,30 +752,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   );
 
   const settingsLocked = running || busyIds.size > 0 || modeSaving;
-  const refreshMenu = (
-    <PocMenu label={t.refresh} icon="refresh">
-      <button
-        type="button"
-        className="poc-btn"
-        disabled={settingsLocked || loading}
-        onClick={(event) => {
-          const menu = event.currentTarget.closest('details');
-          if (menu) menu.open = false;
-          reload();
-        }}
-      >
-        <Icon name="refresh" size={14} /> {t.refreshData}
-      </button>
-      <button
-        type="button"
-        className="poc-menu-reset"
-        disabled={settingsLocked || resetting}
-        onClick={() => void factoryReset()}
-      >
-        {t.factoryReset.action}
-      </button>
-    </PocMenu>
-  );
   const settingsMenu = (
     <PocMenu label={t.nav.settings} icon="sliders">
       <div className="poc-menu-row is-brand">
@@ -805,6 +781,14 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
           onChange={(language) => updatePrefs({ language })}
         />
       </div>
+      <button
+        type="button"
+        className="poc-menu-reset"
+        disabled={settingsLocked || resetting}
+        onClick={() => void factoryReset()}
+      >
+        {t.factoryReset.action}
+      </button>
     </PocMenu>
   );
 
@@ -947,7 +931,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                     </span>
                   </button>
                 </PocSegmented>
-                {refreshMenu}
                 <button
                   type="button"
                   className="poc-icon-btn"

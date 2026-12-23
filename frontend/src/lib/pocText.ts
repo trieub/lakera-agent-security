@@ -15,8 +15,6 @@ const vi = {
   brandGroup: 'Chọn giao diện POC: Blue, Pink hoặc Green',
   navigation: 'Điều hướng',
   guardOff: 'Guard chưa bật',
-  refresh: 'Làm mới',
-  refreshData: 'Tải lại dữ liệu',
   retry: 'Thử lại',
 
   nav: {
@@ -735,8 +733,6 @@ const en: PocText = {
   brandGroup: 'Choose POC interface: Blue, Pink or Green',
   navigation: 'Navigation',
   guardOff: 'Guard is off',
-  refresh: 'Refresh',
-  refreshData: 'Reload data',
   retry: 'Retry',
 
   nav: {

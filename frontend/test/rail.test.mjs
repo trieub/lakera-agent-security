@@ -454,10 +454,11 @@ test('restore defaults: the boot script wipes app storage only, and only when as
   assert.equal(flagged['guardlab-reset'], '1');
 });
 
-test('POC restore defaults lives in the refresh menu, next to a plain reload', () => {
+test('POC and Console keep restore defaults in one menu, after brand and language', () => {
   const app = read('../src/poc/PocApp.tsx');
-  const menu = (name) => app.match(new RegExp(`const ${name} = \\([\\s\\S]*?</PocMenu>`))[0];
-  assert.match(menu('refreshMenu'), /t\.refreshData/);
-  assert.match(menu('refreshMenu'), /factoryReset\(\)/);
-  assert.doesNotMatch(menu('settingsMenu'), /factoryReset/);
+  assert.equal(app.match(/<PocMenu /g).length, 1);
+  const pocMenu = app.match(/<PocMenu [\s\S]*?<\/PocMenu>/)[0];
+  assert.match(pocMenu, /onBrandChange[\s\S]*<LanguageSwitch[\s\S]*factoryReset\(\)/);
+  const consoleMenu = read('../../backend/console-ui/index.html').match(/id="settings-menu"[\s\S]*?<\/details>/)[0];
+  assert.match(consoleMenu, /data-brand-choice[\s\S]*data-lang-choice[\s\S]*id="reset-btn"/);
 });
