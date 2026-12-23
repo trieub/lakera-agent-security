@@ -119,13 +119,15 @@ test('the Demo setting is off by default, shows UC1 to UC7 when on, and is remem
   const badges = [...container.querySelectorAll('.uc-badge')].map((b) => b.textContent);
   expect(badges).toEqual(['UC1', 'UC2', 'UC3', 'UC4', 'UC5', 'UC6', 'UC7']);
   const credit = container.querySelector('.uc-credit');
-  expect(credit.textContent).toBe('Chuyển thể từ dự án gốc quantodh/cp-guardrail');
+  expect(credit.textContent).toBe('Dự án gốc quantodh/cp-guardrail');
   expect(credit.querySelector('a').getAttribute('href')).toBe('https://github.com/quantodh/cp-guardrail/');
   expect(credit.querySelector('a').getAttribute('rel')).toBe('noopener noreferrer');
   expect(container.querySelector('.uc-note')).toBeNull();
   expect(sessionStorage.getItem('bank-demo-use-cases')).toBe('on');
   expect(container.querySelector('.chat-settings')).toBeNull();
   expect(demo().getAttribute('aria-checked')).toBe('true');
+  expect(demo().textContent, 'an icon only; the name is in the tooltip').toBe('');
+  expect(demo().title).toBe('Chế độ Demo: On');
   expect(toast()).toBe('Demo On: chọn kịch bản UC1 đến UC7');
   for (const part of ['.uc-picker', '.chat-head-actions']) {
     const results = await axe.run(container.querySelector(part), { rules: { 'color-contrast': { enabled: false } } });

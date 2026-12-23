@@ -214,21 +214,6 @@
   outline-color: #fff;
   outline-offset: -2px;
 }
-.chat-demo {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  width: auto;
-  padding: 0 7px;
-  font-size: 12px;
-  font-weight: 600;
-}
-/* The assistant's name needs the room on a narrow phone; the switch keeps its icon. */
-@media (max-width: 380px) {
-  .chat-demo span {
-    display: none;
-  }
-}
 .chat-hbtn:disabled {
   opacity: 0.55;
   cursor: default;

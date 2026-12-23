@@ -237,7 +237,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         off: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
       },
     },
-    ucCredit: 'Chuyển thể từ dự án gốc',
+    ucCredit: 'Dự án gốc',
     ucInputOff:
       'Kiểm duyệt đầu vào đang tắt nên Lakera không quét tin nhắn. Bật trong Guardrail Console để thấy kết quả kỳ vọng.',
     ucOutputOff:
@@ -396,7 +396,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         off: 'Nothing is read: the assistant has no tool for files or web pages.',
       },
     },
-    ucCredit: 'Adapted from the original project',
+    ucCredit: 'Original project',
     ucInputOff:
       'Input screening is off, so Lakera does not check messages. Switch it on in Guardrail Console to see the expected result.',
     ucOutputOff:

@@ -751,7 +751,6 @@ export function ChatWidget() {
               disabled={loading}
             >
               <Icon name={useCases ? 'demoOn' : 'demoOff'} size={18} />
-              <span aria-hidden="true">Demo</span>
             </button>
             <button
               type="button"
