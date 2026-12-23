@@ -156,7 +156,7 @@ async function platformRequest(path, { method = 'GET', body, signal, apiKey } = 
     const upstream = data && typeof data === 'object' ? sanitizeMessage(data.message || data.error, '') : '';
     if (res.status === 401) {
       throw new PlatformPolicyError(
-        `Platform API từ chối API key (HTTP 401). Cần API key từ AI Guardrails Dashboard → API Access (đặt LAKERA_PLATFORM_API_KEY nếu khác Guard API key)${upstream ? `: ${upstream}` : '.'}`,
+        'Lakera không cho API key này dùng Platform API (HTTP 401). Cần tài khoản có Platform API và đặt khoá của tài khoản đó vào LAKERA_PLATFORM_API_KEY.',
         { status: 502, code: 'unauthorized' }
       );
     }

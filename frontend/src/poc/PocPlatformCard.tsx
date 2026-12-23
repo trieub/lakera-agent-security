@@ -6,6 +6,7 @@ import { applyPlatformPolicy, createPlatformPolicy, fetchPlatformPolicy } from '
 import { POLICY_LEVELS, type PolicyLevel } from '../lib/pocTuning';
 import type { PocLanguage, PocPlatformPolicySnapshot } from '../types/poc';
 import { NO_AUTOFILL } from '../lib/noAutofill';
+import { LAKERA_POLICIES_URL, LAKERA_PROJECTS_URL } from '../lib/lakera';
 
 type Props = {
   language: PocLanguage;
@@ -14,10 +15,16 @@ type Props = {
   /** This is the next step: the chosen level is not in use yet. */
   next?: boolean;
   onPolicy?: (policy: PocPlatformPolicySnapshot['policy']) => void;
+  /** Without the Platform API the reader changes the policy in the dashboard and says so here. */
+  changedByHand: boolean;
+  onChangedByHand: (changed: boolean) => void;
 };
 
+/** Lakera refuses the key itself, so asking again cannot help. */
+const NO_ACCESS = ['unauthorized', 'forbidden'];
+
 /** TC-026: the policy that the project uses now, a new one with the chosen level, and the way back. */
-export function PocPlatformCard({ language, level, next = false, onPolicy }: Props) {
+export function PocPlatformCard({ language, level, next = false, onPolicy, changedByHand, onChangedByHand }: Props) {
   const t = usePocText().tuning.platform;
   const [snapshot, setSnapshot] = useState<PocPlatformPolicySnapshot | null>(null);
   const [loading, setLoading] = useState(true);
@@ -104,6 +111,8 @@ export function PocPlatformCard({ language, level, next = false, onPolicy }: Pro
   const policy = snapshot?.policy;
   const project = snapshot?.project;
   const busy = creating || restoring || loading;
+  const noAccess = NO_ACCESS.includes(snapshot?.reason ?? '');
+  const problem = loadError ? `${t.loadFailed} ${loadError}` : noAccess ? '' : (snapshot?.message ?? '');
 
   return (
     <>
@@ -112,23 +121,45 @@ export function PocPlatformCard({ language, level, next = false, onPolicy }: Pro
           {t.loading}
         </p>
       ) : null}
-      {loadError ? (
+      {problem ? (
         <div className="pm-actions">
           <p className="poc-result-error" role="alert">
-            {t.loadFailed} {loadError}
+            {problem}
           </p>
           <button type="button" className="poc-btn sm" onClick={() => void load()} disabled={busy}>
             {t.refresh}
           </button>
         </div>
       ) : null}
-      {snapshot && !snapshot.available && !loadError ? (
-        <p className="poc-note" role="status">
-          {snapshot.message || (snapshot.configured === false ? t.missingConfig : t.unavailable)}{' '}
-          <a className="poc-doc-link" href={snapshot.docsUrl} target="_blank" rel="noopener noreferrer">
-            {t.docsLink}
-          </a>
-        </p>
+      {snapshot && !snapshot.available ? (
+        <>
+          {noAccess ? <p className="poc-note">{t.noAccess}</p> : null}
+          <ol className="pm-checklist">
+            <li>{t.setByHand(level)}</li>
+            <li>{t.assignByHand}</li>
+          </ol>
+          <div className="pm-actions">
+            <a
+              className={`poc-btn sm ${next ? 'primary' : ''}`}
+              href={LAKERA_POLICIES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t.openPolicies}
+            </a>
+            <a className="poc-btn sm" href={LAKERA_PROJECTS_URL} target="_blank" rel="noopener noreferrer">
+              {t.openProjects}
+            </a>
+          </div>
+          <label className="pm-check">
+            <input
+              type="checkbox"
+              checked={changedByHand}
+              onChange={(event) => onChangedByHand(event.target.checked)}
+            />
+            {t.changedByHand}
+          </label>
+        </>
       ) : null}
 
       {snapshot?.available ? (

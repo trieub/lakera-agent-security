@@ -2808,6 +2808,9 @@ test('TC-026 Platform API reads the live policy level and creates/applies a poli
   const failed = await fetch(`${backendUrl}/poc/api/platform/policy?language=vi`).then((r) => r.json());
   assert.equal(failed.available, false);
   assert.match(failed.error, /403|read-only/);
+  platformFailure = { status: 401, body: { error: 'Unauthorized', message: 'Invalid Authentication token!' } };
+  const refused = await fetch(`${backendUrl}/poc/api/platform/policy?language=vi`).then((r) => r.json());
+  assert.deepEqual([refused.available, refused.reason], [false, 'unauthorized']);
 });
 
 test('TC-026 does not create a policy when the live one cannot be read, so no detector is lost', async () => {

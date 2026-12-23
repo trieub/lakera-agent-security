@@ -242,6 +242,8 @@ export function PocTuningPanel({
   const [note, setNote] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
   const [livePolicy, setLivePolicy] = useState<PocPlatformPolicySnapshot['policy']>(null);
+  // The TC-025 run whose policy was changed in the dashboard; a newer run starts the loop again.
+  const [changedAfter, setChangedAfter] = useState<string | null>(null);
   const [chosenLevel, setChosenLevel] = useState<PolicyLevel | null>(null);
   const liveLevel = POLICY_LEVELS.find(({ level }) => level === livePolicy?.level)?.level ?? null;
   const level = chosenLevel ?? liveLevel ?? 4;
@@ -353,11 +355,14 @@ export function PocTuningPanel({
   const summary = recheck?.steps.find((step) => step.type === 'dataset')?.recheck;
   // The loop is closed step by step: a policy that differs from the measured one, then a recheck of this very run.
   const measuredPolicy = datasetStep?.policy;
+  const runKey = tc025?.traceId ?? '';
+  const changedByHand = changedAfter === runKey;
   const policyChanged = Boolean(
     livePolicy &&
     measuredPolicy &&
     (livePolicy.id !== measuredPolicy.policyId || livePolicy.versionId !== measuredPolicy.versionId)
   );
+  const policyDone = livePolicy ? policyChanged : changedByHand;
   const rechecked = Boolean(summary && summary.of === tc025?.traceId);
   return (
     <section className="poc-info-card pm-panel">
@@ -389,12 +394,14 @@ export function PocTuningPanel({
           </a>
         </Step>
 
-        <Step number={2} title={t.platform.title} done={policyChanged}>
+        <Step number={2} title={t.platform.title} done={policyDone}>
           <PocPlatformCard
             language={testCase.language}
             level={level}
-            next={!policyChanged && level !== liveLevel}
+            next={!policyDone && level !== liveLevel}
             onPolicy={setLivePolicy}
+            changedByHand={changedByHand}
+            onChangedByHand={(changed) => setChangedAfter(changed ? runKey : null)}
           />
         </Step>
 
@@ -404,7 +411,7 @@ export function PocTuningPanel({
             recheck={recheck}
             stream={recheckStream}
             onRun={onRecheck}
-            next={policyChanged && !rechecked}
+            next={policyDone && !rechecked}
           />
         </Step>
 

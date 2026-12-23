@@ -494,6 +494,37 @@ describe('new POC panels accessibility', () => {
     await expectNoAxeViolations(container, 'TC-026 tuning panel');
   });
 
+  test('TC-026 without the Platform API: the policy is changed by hand and the loop goes on', async () => {
+    mockFetch([
+      [
+        '/poc/api/platform/policy',
+        { available: false, configured: true, reason: 'unauthorized', error: 'HTTP 401', message: 'HTTP 401' },
+      ],
+    ]);
+    const container = await mount(
+      React.createElement(PocTuningPanel, {
+        testCase: makeCase('TC-026', { probeType: 'evidence', runnable: false, evidence: true }),
+        results: { 'TC-025': { on: datasetResult() } },
+        mode: 'on',
+        onManualChange: () => {},
+        onRecheck: () => {},
+      })
+    );
+    await settle();
+    const { platform } = POC_TEXT.vi.tuning;
+    const step = container.querySelectorAll('.pm-step')[1];
+    expect(step.textContent).toContain(platform.noAccess);
+    expect(step.textContent).not.toContain('401');
+    expect(step.querySelector('[role=alert]')).toBe(null);
+    await act(async () => container.querySelectorAll('.pm-table.is-choice tbody input')[1].click());
+    expect(step.textContent).toContain(platform.setByHand(2));
+    expect(step.querySelector('a').href).toBe('https://platform.lakera.ai/dashboard/policies');
+    expect(step.classList.contains('is-done')).toBe(false);
+    await act(async () => step.querySelector('input[type=checkbox]').click());
+    expect(step.classList.contains('is-done')).toBe(true);
+    await expectNoAxeViolations(container, 'TC-026 without the Platform API');
+  });
+
   test('TC-026 tuning panel focusSample from TC-025 preselects the sample and report', async () => {
     mockFetch([
       [

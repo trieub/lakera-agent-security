@@ -25,7 +25,7 @@ Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/b
 | Links to Langfuse and Kibana | `LANGFUSE_PUBLIC_URL`, `KIBANA_PUBLIC_URL`, used in POC results. Optional: by default they are built from `PUBLIC_SCHEME`, `PUBLIC_HOST` and the ports |
 | Lakera | `LAKERA_API_KEY`, `LAKERA_PROJECT_ID`: starting values of the Console, and of Chat and POC where these have none of their own. `LAKERA_BASE_URL`: the region, not shown in the Console |
 | Own Lakera project of Chat and of POC (optional) | `LAKERA_CHAT_API_KEY`, `LAKERA_CHAT_PROJECT_ID`, `LAKERA_POC_API_KEY`, `LAKERA_POC_PROJECT_ID`. Starting values: what is saved behind the key icon wins, and Restore defaults returns to them. They are not checked with Lakera at the start |
-| Lakera Platform (optional) | `LAKERA_PLATFORM_API_KEY` for the TC-026 policy panel and Lakera's own latency figures. Only here, the Console does not show it |
+| Lakera Platform (optional) | `LAKERA_PLATFORM_API_KEY` for the TC-026 policy panel and Lakera's own latency figures. Needs an Enterprise account at Lakera; a key of another account works for Guard but gets `401` here. Only here, the Console does not show it |
 | Guardrail | `GUARDRAIL_MODE`, `GUARDRAIL_FAIL_MODE`, `GUARDRAIL_REQUIRE_ACTIVE`, `GUARDRAIL_IGNORED_DETECTORS` |
 | Limits | `RATE_LIMIT_PER_MINUTE` (600 per IP; 0 switches it off), `RAG_MAX_UPLOAD_BYTES` (5 MB), `FRONTEND_MAX_UPLOAD_BYTES` (8 MB), `CONVERSATION_TTL_MS` (7 days) |
 | Personal data in documents | `RAG_INGEST_ALLOW_PII` (`true` records it without blocking) |
