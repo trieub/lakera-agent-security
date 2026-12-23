@@ -39,6 +39,8 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Fixed
 
+- **Chat no longer claims Lakera protection while the Console is on Guard OFF.** The footer, the settings and the use cases now show that Lakera is off or not configured, and events and traces record the mode `off`.
+- **`RAG_INGEST_ALLOW_PII` reaches the backend and the A2A agent** in Compose and Helm, because they now apply it too.
 - **Stopping an answer or closing the tab now stops the work.** The edge proxy kept the request to the backend open once the answer had started, so the model went on generating.
 - **`scripts/setup-litellm-keys.sh` keeps RAG, Langfuse and SIEM as they are.** It used to switch RAG off in the backend.
 - **`RATE_LIMIT_PER_MINUTE=0` switches the limit off.** It was read as 600.
@@ -55,6 +57,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Security
 
+- **Documents uploaded with Guard OFF are screened once Guard is on.** They were treated as already checked, so an attack inside one reached the model unseen. The same applies to files stored while Lakera did not answer ([ADR 0019](docs/adr/0019-console-sets-the-system-default.md)).
 - **`GUARDRAIL_REQUIRE_ACTIVE=true` also refuses uploads.** Without a working Lakera configuration, a document was stored after the local scan only.
 - **A malformed request address no longer stops a service.** `GET //` ended the backend, agent, RAG, MCP and staff processes. It could be sent from the internal network or, for the staff API, from the host, but not through the edge proxy.
 

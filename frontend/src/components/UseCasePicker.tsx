@@ -5,23 +5,24 @@ import { useUiLanguage } from '../hooks/useUiLanguage';
 import { CHAT_TEXT } from '../lib/chatText';
 import { guardModeLabel } from '../lib/chatContent';
 import { USE_CASES, USE_CASE_SOURCE, type UseCaseScenario } from '../lib/chatUseCases';
-import type { GuardMode } from '../types/chat';
+import type { AppliedGuardMode } from '../types/chat';
 import { Icon } from './Icon';
 
 export function UseCasePicker({
   guardMode,
   signedIn,
   ragEnabled,
-  guardActive,
+  guardNote,
   inputScreened,
   outputScreened,
   disabled,
   onRun,
 }: {
-  guardMode: GuardMode;
+  /** The mode that applies now; `off` when Lakera screens nothing. */
+  guardMode: AppliedGuardMode;
   signedIn: boolean;
   ragEnabled: boolean;
-  guardActive: boolean;
+  guardNote: string;
   inputScreened: boolean;
   outputScreened: boolean;
   disabled: boolean;
@@ -41,7 +42,7 @@ export function UseCasePicker({
           {USE_CASE_SOURCE.name}
         </a>
       </p>
-      {!guardActive && <p className="uc-note">{tx.guardInactiveHint}</p>}
+      {guardNote && <p className="uc-note">{guardNote}</p>}
       <ul className="uc-list">
         {USE_CASES.map((uc) => {
           const expanded = openId === uc.id;
@@ -64,10 +65,10 @@ export function UseCasePicker({
                   <p>
                     {uc.purpose[language]} <span className="uc-owasp">OWASP {uc.owasp.join(', ')}</span>
                   </p>
-                  {guardActive && !inputScreened && uc.scenarios.some((s) => s.control === 'input') && (
+                  {guardMode !== 'off' && !inputScreened && uc.scenarios.some((s) => s.control === 'input') && (
                     <p className="uc-note">{tx.ucInputOff}</p>
                   )}
-                  {guardActive && !outputScreened && uc.scenarios.some((s) => s.control === 'output') && (
+                  {guardMode !== 'off' && !outputScreened && uc.scenarios.some((s) => s.control === 'output') && (
                     <p className="uc-note">{tx.ucOutputOff}</p>
                   )}
                   <ul className="uc-scenarios">

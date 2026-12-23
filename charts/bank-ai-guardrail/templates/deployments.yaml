@@ -138,6 +138,8 @@ spec:
               value: {{ .Values.guardrail.timeoutMs | quote }}
             - name: SYSTEM_PROMPT
               value: {{ .Values.guardrail.systemPrompt | quote }}
+            - name: RAG_INGEST_ALLOW_PII
+              value: {{ .Values.rag.ingestAllowPii | quote }}
             - name: GUARDRAIL_REQUIRE_ACTIVE
               value: {{ .Values.guardrail.requireActive | quote }}
             - name: LAKERA_ALLOWED_HOSTS
@@ -556,6 +558,8 @@ spec:
               value: {{ .Values.guardrail.timeoutMs | quote }}
             - name: SYSTEM_PROMPT
               value: {{ .Values.guardrail.systemPrompt | quote }}
+            - name: RAG_INGEST_ALLOW_PII
+              value: {{ .Values.rag.ingestAllowPii | quote }}
             - name: GUARDRAIL_REQUIRE_ACTIVE
               value: {{ .Values.guardrail.requireActive | quote }}
             - name: LAKERA_ALLOWED_HOSTS

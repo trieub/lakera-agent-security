@@ -1843,6 +1843,9 @@
 .site[data-brand] .chat-trust svg:first-child {
   color: #1f9d63;
 }
+.site[data-brand] .chat-trust.is-off svg:first-child {
+  color: #c77700;
+}
 .site[data-brand] .chat-warn {
   display: flex;
   align-items: center;

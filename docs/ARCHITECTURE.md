@@ -100,7 +100,8 @@ sequenceDiagram
 - The system prompt switch and the reasoning effort of gpt-oss are read from the shared volume on every request, so a change in `/console/` or `/poc` applies to the next turn of Chat, the agent and POC.
 - Lakera gets the same conversation as the model and decides on the newest content. The input request also carries the user's messages joined into one text, which finds attacks split over several turns ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).
 - The Console mode is the default. Chat sends `guardMode` only after the user chose Enforce or Monitor in that tab ([ADR 0019](adr/0019-console-sets-the-system-default.md)).
-- RAG results are not screened again by Lakera, because the documents were screened when they were stored. The local scanner still checks each passage.
+- With Guard OFF, no stage of a chat turn calls Lakera and the request cannot change that. The scope guard, the document scanner, access control and masking still run. The `done` event reports the mode that applied.
+- RAG results are not screened again by Lakera, because the documents were screened when they were stored. The exception is a conversation with a document Lakera never judged (stored with Guard OFF, or while Lakera did not answer): its RAG results are screened once Guard is on. The local scanner still checks each passage.
 - When output screening is on, the text is held back until it has passed.
 - LiteLLM replaces personal data with codes such as `[PHONE_KXQTRB]` before the model sees it, and restores the values in the answer and in tool arguments. Lakera, the tools and the stored conversation keep the original text ([ADR 0015](adr/0015-pii-redaction-at-the-gateway.md)).
 

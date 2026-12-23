@@ -18,13 +18,16 @@ There were three unrelated settings. The Console had a switch that took effect o
 5. Enforce or Monitor on a single POC case works the same way.
 6. Chat starts with the Console mode. A choice made in the chat settings wins for that tab. Without one, Chat sends no mode and the server applies its current default.
 7. If the Console never saved anything, the guardrail is on.
+8. With Guard OFF, Chat says so. The settings show Guard OFF instead of Enforce or Monitor, and every turn reports the mode that really applied (`off`, `enforce` or `monitor`).
+9. A document that Lakera never judged, because Guard was off or Lakera did not answer, is not trusted once Guard is on. What the tools read from it is screened, and uploading the same file again screens it.
 
 ## Consequences
 
 - One place shows and sets what the system does by default, and a change in the Console reaches open chats that made no choice.
 - **Chat now starts in Monitor** unless the Console is set to Block, because Monitor is the Console default. Before, it started in Enforce. Production sets `GUARDRAIL_MODE=enforce` or saves **Block**.
-- Guard OFF in the Console stops Lakera for Chat and the A2A agent with one click. The scope guard, the document scanner, access control and masking keep working. `GUARDRAIL_REQUIRE_ACTIVE=true` refuses chat instead.
-- Chat cannot override Guard OFF.
+- Guard OFF in the Console stops the Lakera screening of Chat, uploads and the A2A agent with one click. With a Lakera key in `.env`, LiteLLM's own policy still checks the agent's `ollama/*` calls, but it only records. The scope guard, the document scanner, access control and masking keep working. `GUARDRAIL_REQUIRE_ACTIVE=true` refuses chat instead.
+- Chat cannot override Guard OFF. A `guardMode` in the request has no effect then.
+- While a conversation holds an unscreened document, every document lookup in it costs one Lakera call.
 
 ## Alternatives
 

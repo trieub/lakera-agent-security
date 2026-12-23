@@ -1,6 +1,6 @@
 // Client stream NDJSON của backend chat + kiểu event tương ứng.
 import type { GatewayCallInfo } from '../types/observability';
-import type { ChatCitation, GuardInfo, GuardMode } from '../types/chat';
+import type { AppliedGuardMode, ChatCitation, GuardInfo, GuardMode } from '../types/chat';
 import { getGuestId, toApiError } from './api';
 import type { UiLanguage } from './language';
 import { readNdjson } from './ndjson';
@@ -17,6 +17,8 @@ type ChatStreamEvent = {
   citations?: ChatCitation[];
   scope?: { blocked?: boolean; reason?: string; category?: string | null };
   traceId?: string;
+  /** With `done`: the mode that applied to this turn. */
+  guardMode?: AppliedGuardMode;
   // Mốc tiến trình: input_checked | output_check | compose
   progress?: string;
 };

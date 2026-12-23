@@ -3,7 +3,8 @@ import type { GuardInfo, GuardMode } from '../types/chat';
 import type { UiLanguage } from './language';
 
 export const isGuardMode = (value: unknown): value is GuardMode => value === 'enforce' || value === 'monitor';
-export const guardModeLabel = (mode?: string | null) => (mode === 'monitor' ? 'Monitor' : 'Enforce');
+export const guardModeLabel = (mode?: string | null) =>
+  mode === 'off' ? 'Guard OFF' : mode === 'monitor' ? 'Monitor' : 'Enforce';
 
 // Tool → nguồn dữ liệu hiển thị dưới câu trả lời ("Đã tra cứu: …").
 const TOOL_SOURCES: Record<string, string> = {

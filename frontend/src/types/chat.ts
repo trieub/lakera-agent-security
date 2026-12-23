@@ -18,6 +18,9 @@ export type GuardInfo = {
   mode?: GuardMode;
 };
 
+/** What applies to a turn. `off`: the Console is on Guard OFF or Lakera has no key, so no mode has an effect. */
+export type AppliedGuardMode = GuardMode | 'off';
+
 export type GuardStatus = {
   enabled: boolean;
   configured: boolean;
@@ -76,7 +79,7 @@ export type ChatMessage = {
   streaming?: boolean;
   feedback?: Feedback;
   /** Demo scenario this turn came from, with the Guardrails mode it was sent in. Not stored on the server. */
-  scenario?: { id: string; mode: GuardMode };
+  scenario?: { id: string; mode: AppliedGuardMode };
   // Tin nhắn khách
   delivery?: 'sent' | 'seen';
 };

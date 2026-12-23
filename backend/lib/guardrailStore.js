@@ -460,7 +460,7 @@ function sanitizeEvent(e) {
     server: typeof e.server === 'string' ? e.server.slice(0, 60) : null,
     customerId: typeof e.customerId === 'string' ? e.customerId.slice(0, 40) : null,
     conversationId: typeof e.conversationId === 'string' ? e.conversationId.slice(0, 64) : null,
-    mode: pick(e.mode, MODES, null),
+    mode: pick(e.mode, [...MODES, 'off'], null),
     error: typeof e.error === 'string' ? e.error.slice(0, 300) : null,
   };
 }

@@ -22,6 +22,7 @@ import {
 } from './store.js';
 import { appendEvent, isActive, loadConfig } from '../guardrailStore.js';
 import { evaluateDetection, screenWithLakera } from '../guardrail.js';
+import { isUnscreenedDocument } from '../ai/mcpServers.js';
 import { scanUntrustedText, stripInvisibleControls } from './security.js';
 
 const MAX_CHARS = () => Number(process.env.RAG_MAX_CHARS) || 150_000;
@@ -103,7 +104,7 @@ async function screenDocument(text, { owner, conversationId, traceId, filename, 
         conversationId,
         traceId,
         tool: filename,
-        mode: cfg.mode,
+        mode: 'off',
         error: null,
       });
       return {
@@ -247,7 +248,9 @@ export async function ingestDocument(opts) {
     ? []
     : storeList((m) => m.sha256 === sha256 && m.scope === scope && (scope === 'public' || canRead(m, principal)));
   const same = readableSameContent.filter((m) => m.embeddingModel === model);
-  if (same.length) return { document: publicMeta(same[0]), duplicate: true };
+  // A copy that Lakera never judged is screened now if the guardrail is on, instead of being returned as it is.
+  const known = same.find((m) => !isUnscreenedDocument(m)) || (isActive(loadConfig()) && !trusted ? null : same[0]);
+  if (known) return { document: publicMeta(known), duplicate: true };
   if (scope === 'conversation') {
     const count = storeList((m) => m.scope === 'conversation' && canRead(m, principal)).length;
     // Bản cũ cùng nội dung (khác embedding model) sẽ được thay thế nên không tính vào giới hạn.

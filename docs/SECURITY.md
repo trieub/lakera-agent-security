@@ -11,6 +11,7 @@
 | Guests are separated by a random browser ID | This isolates guests but does not authenticate them. A client that sends no ID creates conversations without an owner | Replace it with real identity |
 | The Console starts in Monitor | Chat, POC, the A2A agent and API clients that choose no mode record Lakera's detections but do not block them | `GUARDRAIL_MODE=enforce`, or save **Block** in `/console/` |
 | Chat and uploads continue when Lakera is unavailable | Content passes unscreened by Lakera; the deterministic controls still run | `GUARDRAIL_FAIL_MODE=closed` for a Lakera that does not answer, and `GUARDRAIL_REQUIRE_ACTIVE=true` for one that is not configured |
+| Guard OFF in the Console applies to everyone at once | Chat, uploads and the A2A agent run without Lakera; the deterministic controls still run and Chat shows that Lakera is off | Protect `/console` as above, and set `GUARDRAIL_REQUIRE_ACTIVE=true` to refuse chat and uploads instead |
 | Only input is screened | Answers are not checked by Lakera | Enable output screening in `/console/` |
 | The user chooses Enforce or Monitor in Chat, and API clients can send `guardMode` or `X-Guard-Mode` | A user can stop Lakera from blocking their own turn or upload | Remove the switch and the fields, or restrict them |
 | `pii/name` detections are ignored | Names are recorded but never block or warn | Review `ignoredDetectors` in the Console |

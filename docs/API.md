@@ -59,7 +59,7 @@ All browser-facing endpoints share one origin through the edge proxy, by default
 
 The server keeps the history, so send only the new message. Closing the connection cancels the turn, including the model call, and nothing is stored.
 
-`guardMode` applies to one turn: `enforce` blocks a detection, `monitor` records it and continues. Without it, the Console policy applies. Any other value gives `400`. It does not affect the document scanner or the fail mode.
+`guardMode` applies to one turn: `enforce` blocks a detection, `monitor` records it and continues. Without it, the Console policy applies. Any other value gives `400`. It does not affect the document scanner or the fail mode, and it cannot switch Lakera on while the Console is on Guard OFF.
 
 | Event | Meaning |
 |---|---|
@@ -72,7 +72,7 @@ The server keeps the history, so send only the new message. Closing the connecti
 | `{gateway}` | Model call metadata: model, latency, tokens, round |
 | `{citations}` | Sources used |
 | `{error}` | The turn failed |
-| `{done: true, model, traceId}` | End of the turn |
+| `{done: true, model, traceId, guardMode}` | End of the turn. `guardMode` is what really applied: `enforce`, `monitor`, or `off` when Lakera is switched off or not configured |
 
 ### Upload a document
 
@@ -84,7 +84,7 @@ Send the file as the raw body with these headers:
 | `Content-Type` | MIME type |
 | `X-Guard-Mode` | `enforce` or `monitor`, optional. Without it, the Console policy applies |
 
-Progress lines look like `{progress: {stage, done?, total?}}` with the stages `extract`, `screen`, `embed` and `store`. The last line is `{document, duplicate, documents[], traceId}`, or `{error, code, status, traceId, requestId?}`, where `requestId` is the Lakera request that flagged the document. In Monitor a flagged document is stored with `guardrail.decision: "flagged"`.
+Progress lines look like `{progress: {stage, done?, total?}}` with the stages `extract`, `screen`, `embed` and `store`. The last line is `{document, duplicate, documents[], traceId}`, or `{error, code, status, traceId, requestId?}`, where `requestId` is the Lakera request that flagged the document. In Monitor a flagged document is stored with `guardrail.decision: "flagged"`. The decision is `skipped` when Lakera is off and `degraded` when it did not answer. Uploading such a file again while Guard is on screens it instead of returning the stored copy as a duplicate.
 
 | Error | Meaning |
 |---|---|

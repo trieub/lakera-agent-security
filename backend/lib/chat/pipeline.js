@@ -11,7 +11,7 @@ import { openGatewayChat, resolveChatModel } from '../ai/gateway.js';
 import { recordGatewayEvent } from '../ai/gatewayEvents.js';
 import { readGatewayStream } from '../ai/gatewayStream.js';
 import { callMcpTool, discoverMcpTools } from '../ai/mcpClient.js';
-import { PRESCREENED_SERVERS } from '../ai/mcpServers.js';
+import { PRESCREENED_SERVERS, isUnscreenedDocument } from '../ai/mcpServers.js';
 import { signMcpToken } from '../ai/mcpToken.js';
 import {
   createChatContext,
@@ -45,6 +45,9 @@ const settle = (promise) =>
     (value) => ({ value }),
     (error) => ({ error })
   );
+
+const isPiiDetector = (type) => type.startsWith('pii/');
+const allowPiiInDocuments = () => process.env.RAG_INGEST_ALLOW_PII !== 'false';
 
 // Trích dẫn từ kết quả tool RAG (search_knowledge_base / read_document) để UI hiển thị nguồn.
 function citationsFrom(result) {
@@ -132,7 +135,9 @@ export async function* runChatPipeline({
     ...history,
     { role: 'user', content: userMessage },
   ];
-  const done = () => ({ done: true, model, traceId: ctx.traceId });
+  // What really applied to this turn: 'enforce', 'monitor' or 'off'. The client shows it, so it never claims protection.
+  let appliedGuardMode = 'off';
+  const done = () => ({ done: true, model, traceId: ctx.traceId, guardMode: appliedGuardMode });
 
   const persistTurn = (assistantContent, tools = [], citations = []) => {
     try {
@@ -201,6 +206,7 @@ export async function* runChatPipeline({
     // Chat có thể chọn enforce/monitor cho riêng lượt này; không ghi đè cấu hình toàn cục của Console.
     const guardCfg = requestedGuardMode ? { ...baseGuardCfg, mode: requestedGuardMode } : baseGuardCfg;
     const guardActive = isActive(guardCfg);
+    if (guardActive) appliedGuardMode = guardCfg.mode;
     if (!guardActive && process.env.GUARDRAIL_REQUIRE_ACTIVE === 'true') {
       throw new ChatHttpError(
         'Lakera Guard chưa được cấu hình hoặc đang tắt. Cấu hình tại /console/ trước khi chat.',
@@ -219,7 +225,7 @@ export async function* runChatPipeline({
         customerId: ctx.customerId,
         conversationId,
         traceId: ctx.traceId,
-        mode: guardCfg.mode,
+        mode: appliedGuardMode,
         ...e,
       });
 
@@ -227,7 +233,11 @@ export async function* runChatPipeline({
     // (enforce/monitor, fail-open/closed).
     // Trả về { decision: allowed|flagged|degraded|blocked, blocked, unavailable, event } — `event` là payload
     // `guardrail` gửi cho client (null nếu cho phép bình thường). Ghi event log + SIEM cho mọi quyết định.
-    const screen = async (stage, messages, { tool = null, server = null, parentSpan = null } = {}) => {
+    const screen = async (
+      stage,
+      messages,
+      { tool = null, server = null, parentSpan = null, ignorePii = false } = {}
+    ) => {
       const toolFields = stage === 'tool' ? { tool, server } : {};
       const spanOpts = {
         name: `guardrail.${stage}`,
@@ -254,7 +264,11 @@ export async function* runChatPipeline({
         span.end({ level: 'WARNING', statusMessage: 'Huỷ do khách đóng chat' });
         return { aborted: true };
       }
-      const { activeNames, ignoredNames, detected, blocked, decision } = evaluateGuardResult(r, guardCfg);
+      const piiTypes = ignorePii ? (r.detectors || []).map((d) => String(d.type || '')).filter(isPiiDetector) : [];
+      const { activeNames, ignoredNames, detected, blocked, decision } = evaluateGuardResult(r, {
+        ...guardCfg,
+        ignoredDetectors: [...(guardCfg.ignoredDetectors || []), ...piiTypes],
+      });
       const names = detected ? activeNames : ignoredNames;
       const multiTurn = Boolean(detected && r.multiTurn);
       const allowed = decision === 'allowed';
@@ -331,7 +345,7 @@ export async function* runChatPipeline({
 
     const guardTags = guardrailLangfuseTags({ inputDecision, guardActive, screenOutput, mode: guardCfg.mode });
     outcome.tags = ['chat', ctx.customerId ? 'customer' : 'guest', ...guardTags];
-    outcome.metadata = { model, guardrail_input: inputDecision, guardrail_mode: guardCfg.mode };
+    outcome.metadata = { model, guardrail_input: inputDecision, guardrail_mode: appliedGuardMode };
 
     // ---------- Phạm vi chủ đề: chỉ trả lời ngân hàng – tài chính + tài liệu của hội thoại ----------
     const scope = analyzeScope(userMessage, {
@@ -429,7 +443,8 @@ export async function* runChatPipeline({
 
       let resultForModel = result;
       let guardrail = null;
-      const prescreened = PRESCREENED_SERVERS.has(toolServer);
+      const fromDocuments = PRESCREENED_SERVERS.has(toolServer);
+      const prescreened = fromDocuments && !documents.some(isUnscreenedDocument);
       if (prescreened) toolSpan.metadata.guardrail = 'prescreened-at-ingest';
       if (guardActive && !prescreened) {
         const toolMessage = { role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) };
@@ -437,6 +452,8 @@ export async function* runChatPipeline({
           tool: displayName,
           server: toolServer,
           parentSpan: toolSpan,
+          // Same rule as at upload: personal data in a document is recorded, not blocked.
+          ignorePii: fromDocuments && allowPiiInDocuments(),
         });
         if (g.aborted) {
           toolSpan.end({ level: 'WARNING', statusMessage: 'Huỷ do khách đóng chat' });

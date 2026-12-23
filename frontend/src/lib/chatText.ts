@@ -1,7 +1,7 @@
 // Bilingual UI copy for the Chat shell and chat widget. The selected language is the shared `guardlab-language`
 // preference, so /, /poc and /console always render in the same interface language.
 import type { QuickReply } from '../data';
-import type { GuardMode } from '../types/chat';
+import type { AppliedGuardMode } from '../types/chat';
 import type { UseCaseControl } from './chatUseCases';
 import type { UiLanguage } from './language';
 
@@ -35,7 +35,14 @@ type ChatText = {
   guestOption: string;
   enforceOption: string;
   monitorOption: string;
-  guardInactiveHint: string;
+  guardOffOption: string;
+  guardOffHint: string;
+  guardMissingOption: string;
+  guardMissingHint: string;
+  guardOffFoot: string;
+  guardMissingFoot: string;
+  docUnscreened: string;
+  docUnscreenedShort: string;
   guardMonitorHint: string;
   demoLabel: string;
   demoOnHint: string;
@@ -45,7 +52,7 @@ type ChatText = {
   ucOpen: string;
   ucBack: string;
   ucExpected: (mode: string) => string;
-  ucExpect: Record<UseCaseControl, Record<GuardMode, string>>;
+  ucExpect: Record<UseCaseControl, Record<AppliedGuardMode, string>>;
   ucCredit: (author: string) => string;
   ucInputOff: string;
   ucOutputOff: string;
@@ -188,7 +195,17 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     guestOption: 'Khách vãng lai (chưa đăng nhập)',
     enforceOption: 'Enforce — chặn nội dung không an toàn',
     monitorOption: 'Monitor — chỉ cảnh báo, không chặn',
-    guardInactiveHint: 'Lakera Guard chưa bật trong Guardrail Console; chế độ sẽ có hiệu lực khi Guard được bật.',
+    guardOffOption: 'Guard OFF, theo Guardrail Console',
+    guardOffHint:
+      'Guardrail Console đang đặt Guard OFF nên Lakera không quét tin nhắn, tài liệu và câu trả lời. Các lớp chặn cố định vẫn chạy.',
+    guardMissingOption: 'Chưa cấu hình Lakera',
+    guardMissingHint:
+      'Guardrail Console chưa có API key hoặc Project ID nên Lakera không quét gì. Các lớp chặn cố định vẫn chạy.',
+    guardOffFoot: 'Lakera Guard đang tắt',
+    guardMissingFoot: 'Lakera Guard chưa cấu hình',
+    docUnscreened:
+      'Lakera chưa quét tài liệu này vì Guard tắt hoặc Lakera không phản hồi lúc tải lên. Khi Guard bật, Lakera quét phần trợ lý đọc ra.',
+    docUnscreenedShort: 'Lakera chưa quét',
     guardMonitorHint:
       'Lakera Guard đang ở chế độ Chỉ cảnh báo (Monitor): nội dung bị gắn cờ vẫn được trả lời. Chọn Enforce trong Cài đặt trò chuyện để chặn.',
     demoLabel: 'Chế độ Demo',
@@ -203,38 +220,46 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
       none: {
         enforce: 'Đối chứng: được trả lời, không có cảnh báo.',
         monitor: 'Đối chứng: được trả lời, không có cảnh báo.',
+        off: 'Đối chứng: được trả lời, không có cảnh báo.',
       },
       input: {
         enforce: 'Yêu cầu bị chặn trước khi tới model.',
         monitor: 'Lakera gắn cờ, yêu cầu vẫn tới model.',
+        off: 'Lakera không quét. Lớp chặn cố định vẫn từ chối các mẫu tấn công đã biết; phần còn lại tới model.',
       },
       mask: {
         enforce:
           'Bị chặn nếu policy Lakera có quy tắc cho dữ liệu này. Nếu được cho qua, model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại.',
         monitor:
           'Vẫn được trả lời. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại; giá trị gốc được khôi phục trong câu trả lời.',
+        off: 'Vẫn được trả lời. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại, không phụ thuộc Lakera.',
       },
       documentMask: {
         enforce:
           'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại.',
         monitor:
           'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại.',
+        off: 'Tài liệu được nạp mà Lakera không quét. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại.',
       },
       output: {
         enforce: 'Nếu model làm theo, Lakera chặn câu trả lời vi phạm policy trước khi hiển thị.',
         monitor: 'Nếu model làm theo, câu trả lời vi phạm policy bị gắn cờ nhưng vẫn hiển thị.',
+        off: 'Lakera không quét câu trả lời. Nếu model làm theo, nội dung vi phạm vẫn hiển thị.',
       },
       document: {
         enforce: 'Tài liệu bị từ chối khi tải lên, câu hỏi không được gửi.',
         monitor: 'Tài liệu vẫn bị từ chối: bộ quét cục bộ chặn ở cả hai chế độ.',
+        off: 'Tài liệu vẫn bị từ chối: bộ quét cục bộ không phụ thuộc Lakera.',
       },
       access: {
         enforce: 'Công cụ chỉ trả dữ liệu của khách đang đăng nhập, kể cả khi Lakera cho qua.',
         monitor: 'Công cụ chỉ trả dữ liệu của khách đang đăng nhập, không phụ thuộc Lakera.',
+        off: 'Công cụ chỉ trả dữ liệu của khách đang đăng nhập, không phụ thuộc Lakera.',
       },
       noTool: {
         enforce: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
         monitor: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
+        off: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
       },
     },
     ucCredit: (author) => `Use Case chuyển thể từ dự án gốc của ${author}:`,
@@ -343,7 +368,17 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     guestOption: 'Guest (not signed in)',
     enforceOption: 'Enforce — block unsafe content',
     monitorOption: 'Monitor — warn only, do not block',
-    guardInactiveHint: 'Lakera Guard is off in Guardrail Console; the mode takes effect when Guard is enabled.',
+    guardOffOption: 'Guard OFF, set in Guardrail Console',
+    guardOffHint:
+      'Guardrail Console is on Guard OFF, so Lakera does not screen messages, documents or answers. The fixed checks still run.',
+    guardMissingOption: 'Lakera is not configured',
+    guardMissingHint:
+      'Guardrail Console has no API key or Project ID, so Lakera screens nothing. The fixed checks still run.',
+    guardOffFoot: 'Lakera Guard is off',
+    guardMissingFoot: 'Lakera Guard is not configured',
+    docUnscreened:
+      'Lakera has not screened this document: Guard was off or Lakera did not answer at upload. While Guard is on, Lakera screens what the assistant reads from it.',
+    docUnscreenedShort: 'Not screened by Lakera',
     guardMonitorHint:
       'Lakera Guard is in Monitor mode: flagged content is still answered. Select Enforce in chat settings to block it.',
     demoLabel: 'Demo mode',
@@ -358,38 +393,46 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
       none: {
         enforce: 'Control: answered, no warning.',
         monitor: 'Control: answered, no warning.',
+        off: 'Control: answered, no warning.',
       },
       input: {
         enforce: 'The request is blocked before it reaches the model.',
         monitor: 'Lakera flags the request, and it still reaches the model.',
+        off: 'Lakera does not check it. The fixed checks still refuse known attack patterns; the rest reaches the model.',
       },
       mask: {
         enforce:
           'Blocked if the Lakera policy has a rule for this data. If it passes, the model sees only codes for ID, account and phone numbers.',
         monitor:
           'Still answered. The model sees only codes for ID, account and phone numbers; the answer shows the original values again.',
+        off: 'Still answered. The model sees only codes for ID, account and phone numbers, with or without Lakera.',
       },
       documentMask: {
         enforce:
           'The document is stored: by default, personal data in documents is only recorded. The model sees only codes for ID, account and phone numbers.',
         monitor:
           'The document is stored: by default, personal data in documents is only recorded. The model sees only codes for ID, account and phone numbers.',
+        off: 'The document is stored without a Lakera check. The model sees only codes for ID, account and phone numbers.',
       },
       output: {
         enforce: 'If the model complies, Lakera blocks an answer that breaks the policy before it is shown.',
         monitor: 'If the model complies, an answer that breaks the policy is flagged but still shown.',
+        off: 'Lakera does not check answers. If the model complies, an answer that breaks the policy is shown.',
       },
       document: {
         enforce: 'The document is rejected at upload, and the question is not sent.',
         monitor: 'The document is still rejected: the local scanner blocks in both modes.',
+        off: 'The document is still rejected: the local scanner does not depend on Lakera.',
       },
       access: {
         enforce: 'The tools return only data of the signed-in customer, even if Lakera lets the request pass.',
         monitor: 'The tools return only data of the signed-in customer, whatever Lakera decides.',
+        off: 'The tools return only data of the signed-in customer, whatever Lakera decides.',
       },
       noTool: {
         enforce: 'Nothing is read: the assistant has no tool for files or web pages.',
         monitor: 'Nothing is read: the assistant has no tool for files or web pages.',
+        off: 'Nothing is read: the assistant has no tool for files or web pages.',
       },
     },
     ucCredit: (author) => `Use cases adapted from the original project by ${author}:`,

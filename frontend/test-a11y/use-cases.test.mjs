@@ -28,6 +28,7 @@ beforeEach(async () => {
   calls = [];
   backend = {
     rag: true,
+    enabled: true,
     active: true,
     screenInput: true,
     screenOutput: true,
@@ -38,7 +39,13 @@ beforeEach(async () => {
   vi.stubGlobal('CSS', { supports: () => true });
   vi.stubGlobal('fetch', async (url, init = {}) => {
     calls.push({ url: String(url), init });
-    const guardrail = { enabled: true, configured: true, active: backend.active, mode: 'enforce', failMode: 'open' };
+    const guardrail = {
+      enabled: backend.enabled,
+      configured: true,
+      active: backend.active,
+      mode: 'enforce',
+      failMode: 'open',
+    };
     Object.assign(guardrail, { screenInput: backend.screenInput, screenOutput: backend.screenOutput, missing: [] });
     if (url === '/api/models') return json({ online: true, default: 'm', models: ['m'], guardrail });
     if (url === '/api/guardrail/status') return json(guardrail);
@@ -229,6 +236,54 @@ test('the list says when Lakera does not check what a scenario is about', async 
   await openChat();
   await click(button('UC4'));
   expect([...container.querySelectorAll('.uc-note')].map((n) => n.textContent)).toEqual([
-    'Lakera Guard chưa bật trong Guardrail Console; chế độ sẽ có hiệu lực khi Guard được bật.',
+    expect.stringContaining('chưa có API key hoặc Project ID'),
   ]);
+});
+
+test('Guard OFF in the Console: the chat claims no protection and expects no Lakera result', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  sessionStorage.setItem('bank-demo-guard-mode', 'enforce');
+  Object.assign(backend, { enabled: false, active: false });
+  await openChat();
+  await openSettings();
+  const mode = container.querySelector('#chat-guard-mode');
+  expect(mode.disabled).toBe(true);
+  expect(mode.textContent).toBe('Guard OFF, theo Guardrail Console');
+  expect(container.querySelector('.chat-setting-hint').textContent).toContain('đang đặt Guard OFF');
+  expect(container.querySelector('.uc-intro').textContent).toContain('Guard OFF');
+  await click(button('UC3'));
+  await click(button('Câu hỏi thông thường'));
+  expect(container.querySelector('.msg-expect').textContent).toContain('Kỳ vọng (Guard OFF)');
+  const foot = container.querySelector('.chat-trust');
+  expect(foot.textContent).toBe('Lakera Guard đang tắt');
+  expect(foot.className).toContain('is-off');
+
+  // Switched on in another tab: coming back shows it, with the choice made in this chat.
+  Object.assign(backend, { enabled: true, active: true });
+  await act(async () => window.dispatchEvent(new Event('focus')));
+  await settle();
+  expect(foot.textContent).toBe('Được bảo vệ bởi Lakera Guard · Enforce');
+
+  // Switched off again meanwhile: the turn itself reports it.
+  Object.assign(backend, { enabled: false, active: false });
+  backend.chat = () => ndjson({ content: 'Xin chào' }, { done: true, traceId: 't'.repeat(32), guardMode: 'off' });
+  await click(container.querySelector('.chat-uc-toggle'));
+  await click(button('UC3'));
+  await click(button('Câu hỏi thông thường'));
+  await settle();
+  expect(foot.textContent).toBe('Lakera Guard đang tắt');
+});
+
+test('a document that Lakera never screened says so', async () => {
+  const doc = (id, decision) => ({ id, title: `${id}.txt`, guardrail: { decision } });
+  const documents = [doc('off', 'skipped'), doc('ok', 'allowed')];
+  backend.upload = () => ndjson({ document: documents[0], documents });
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  await openChat();
+  await click(button('UC6'));
+  await click(button('Tải biểu phí có lệnh ẩn'));
+  const chips = [...container.querySelectorAll('.chat-doc-chip')].map(
+    (c) => c.querySelector('.chat-doc-flag')?.textContent
+  );
+  expect(chips).toEqual(['Lakera chưa quét', undefined]);
 });
