@@ -45,7 +45,7 @@ const BLUE: BrandData = {
   address: 'Địa chỉ minh hoạ: Số 1 Đường Demo, Hà Nội',
   hotline: '0000 0001',
   hotlineTel: 'tel:00000001',
-  assistantName: 'Blue Assistant',
+  assistantName: 'Wood AI',
   cardNumbers: ['•••• 2026', '•••• 2468'],
   segments: ['Cá nhân', 'Doanh nghiệp', 'Private Banking'],
   nav: [
@@ -249,7 +249,7 @@ const RED: BrandData = {
   address: 'Địa chỉ minh hoạ: Số 1 Đường Demo, Hà Nội',
   hotline: '0000 0002',
   hotlineTel: 'tel:00000002',
-  assistantName: 'Pink Assistant',
+  assistantName: 'Wood AI',
   cardNumbers: ['•••• 2026', '•••• 3579'],
   segments: ['Cá nhân', 'Doanh nghiệp', 'Khách hàng ưu tiên'],
   nav: [
@@ -463,7 +463,7 @@ const GREEN: BrandData = {
   address: 'Địa chỉ minh hoạ: Số 1 Đường Demo, Hà Nội',
   hotline: '0000 0003',
   hotlineTel: 'tel:00000003',
-  assistantName: 'Green Assistant',
+  assistantName: 'Wood AI',
   cardNumbers: ['•••• 2026', '•••• 1357'],
   segments: ['Cá nhân', 'Tổ chức', 'Khách hàng Ưu tiên'],
   nav: [

@@ -11,7 +11,7 @@ const BLUE_EN: BrandData = {
   address: 'Sample address: 1 Demo Street, Hanoi',
   hotline: '0000 0001',
   hotlineTel: 'tel:00000001',
-  assistantName: 'Blue Assistant',
+  assistantName: 'Wood AI',
   cardNumbers: ['•••• 2026', '•••• 2468'],
   segments: ['Personal', 'Business', 'Private Banking'],
   nav: [
@@ -219,7 +219,7 @@ const RED_EN: BrandData = {
   address: 'Sample address: 1 Demo Street, Hanoi',
   hotline: '0000 0002',
   hotlineTel: 'tel:00000002',
-  assistantName: 'Pink Assistant',
+  assistantName: 'Wood AI',
   cardNumbers: ['•••• 2026', '•••• 3579'],
   segments: ['Personal', 'Business', 'Priority Banking'],
   nav: [
@@ -437,7 +437,7 @@ const GREEN_EN: BrandData = {
   address: 'Sample address: 1 Demo Street, Hanoi',
   hotline: '0000 0003',
   hotlineTel: 'tel:00000003',
-  assistantName: 'Green Assistant',
+  assistantName: 'Wood AI',
   cardNumbers: ['•••• 2026', '•••• 1357'],
   segments: ['Personal', 'Business', 'Priority Banking'],
   nav: [

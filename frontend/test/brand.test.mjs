@@ -55,7 +55,6 @@ test('each skin provides complete, distinct interface content', { skip }, () => 
   assert.notEqual(BRANDS.blue.name, BRANDS.red.name);
   assert.notEqual(BRANDS.blue.name, BRANDS.green.name);
   assert.notEqual(BRANDS.red.name, BRANDS.green.name);
-  assert.notEqual(BRANDS.blue.assistantName, BRANDS.red.assistantName);
   assert.notEqual(BRANDS.blue.hotline, BRANDS.red.hotline);
   assert.notEqual(BRANDS.green.hotline, BRANDS.blue.hotline);
   assert.notEqual(BRANDS.green.hotline, BRANDS.red.hotline);
@@ -66,8 +65,8 @@ test('each skin provides complete, distinct interface content', { skip }, () => 
   assert.match(redReplies, /Pink/);
   assert.doesNotMatch(redReplies, /Blue/);
   assert.ok(BRANDS.green.slides.some((slide) => `${slide.tag} ${slide.title}`.includes('Green Digital')));
-  assert.equal(BRANDS.green.assistantName, 'Green Assistant');
-  assert.equal(BRANDS_EN.green.assistantName, 'Green Assistant');
+  for (const skin of [...Object.values(BRANDS), ...Object.values(BRANDS_EN)])
+    assert.equal(skin.assistantName, 'Wood AI');
   assert.ok(BRANDS.green.nav.some((item) => item.label === 'Tiền gửi'));
   const greenReplies = BRANDS.green.guestQuickReplies.map((reply) => reply.prompt).join(' ');
   assert.match(greenReplies, /Green/);
