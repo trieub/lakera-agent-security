@@ -1,9 +1,18 @@
 import { type CSSProperties, type ReactNode, useId } from 'react';
 import { Icon } from '../components/Icon';
 import { useCountUp } from '../hooks/useCountUp';
-import { usePocBrand, usePocText } from '../hooks/usePocText';
+import { usePocConnections } from '../hooks/usePocConnections';
+import { usePocText } from '../hooks/usePocText';
 import { CANVAS_H, OUTCOME_H, SOURCE_H } from '../lib/flowGeometry';
-import { caseStatus, guardModeLabel, pocInsights, shortModel, verdictLabel, type pocStats } from '../lib/pocFormat';
+import {
+  caseStatus,
+  connectionStatus,
+  guardModeLabel,
+  pocInsights,
+  shortModel,
+  verdictLabel,
+  type pocStats,
+} from '../lib/pocFormat';
 import type { PocText } from '../lib/pocText';
 import type {
   PocCase,
@@ -188,7 +197,7 @@ export function PocOverview({
   onSelectResult,
 }: Props) {
   const t = usePocText();
-  const brand = usePocBrand();
+  const connections = usePocConnections();
   const ringId = useId().replace(/[^a-zA-Z0-9]/g, '');
   const runnable = cases.filter((testCase) => testCase.runnable).length;
   const insights = pocInsights(cases, results, mode);
@@ -214,7 +223,7 @@ export function PocOverview({
       sub: shortModel(model),
       state: runtime?.gatewayOnline ? 'ok' : 'warn',
     },
-    { id: 'assistant', icon: 'database', name: 'MCP / RAG', sub: brand.assistantName },
+    { id: 'assistant', icon: 'database', name: 'MCP / RAG', ...connectionStatus(connections, t) },
     {
       id: 'catalog',
       icon: 'file',

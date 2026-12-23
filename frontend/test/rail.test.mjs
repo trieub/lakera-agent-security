@@ -401,10 +401,13 @@ test('customer chat never surfaces raw gateway errors in its outage banner', () 
   assert.doesNotMatch(widget, /setStatusMsg\([^;]*d\.error/);
 });
 
-test('the Guard icon is the switch in POC and the Console; POC leaves Enforce and Monitor to each test case', () => {
-  const guardSwitch = pocApp.match(/const guardSwitch = \([\s\S]*?<\/button>/)[0];
-  assert.match(guardSwitch, /onClick=\{\(\) => void changeMode\(mode === 'on' \? 'off' : 'on'\)\}/);
-  assert.doesNotMatch(guardSwitch, /enforce|monitor/i);
+test('Chat and POC share one Guard control, the Console has the same one, and a case can override the POC mode', () => {
+  const guardSwitch = pocApp.match(/const guardSwitch = \([\s\S]*?\n {2}\);/)[0];
+  assert.match(guardSwitch, /<GuardSwitch\s/);
+  assert.match(guardSwitch, /onToggle=\{\(\) => changeGuard\(\{ mode: mode === 'on' \? 'off' : 'on' \}\)\}/);
+  assert.match(guardSwitch, /onMode=\{\(next\) => void changeGuard\(\{ guardMode: next \}\)\}/);
+  assert.match(read('../src/components/GuardMenu.tsx'), /<GuardSwitch\s/);
+  assert.match(pocApp, /setGuardMode\(selectedCase\.id, next === pocGuardMode \? null : next\)/);
   assert.match(pocApp, /\{guardSwitch\}\s*<button[^<]*className="poc-icon-btn"[^<]*toggleTheme/);
   assert.match(consoleHtml, /id="guard-menu"[\s\S]*?data-mode-choice="enforce"[\s\S]*?data-mode-choice="monitor"/);
   assert.doesNotMatch(consoleHtml, /name="mode"/, 'one place for the mode');

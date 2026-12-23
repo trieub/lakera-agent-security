@@ -1,8 +1,8 @@
 // Validation and normalisation of per-run POC overrides shared by the HTTP API and `runPocCase`.
 import { hasPocDataset } from './datasets.js';
 import { pocMessages } from './language.js';
+import { POC_GUARD_MODES, getPocGuardMode } from './mode.js';
 
-const POC_GUARD_MODES = ['enforce', 'monitor'];
 const MAX_MANUAL_PROMPT_CHARS = 4000;
 const isPocGuardMode = (value) => POC_GUARD_MODES.includes(value);
 
@@ -95,9 +95,12 @@ export function effectiveTestCase(testCase, manualPrompt, upload = null) {
   return upload ? { ...base, ragUpload: upload, expectation: 'review' } : base;
 }
 
-/** Guard config of a POC run with Guard ON: it screens even while the Console default is off, if a key is there. */
+/**
+ * Guard config of a POC run with Guard ON: it screens even while the Console default is off, if a key is there.
+ * The mode of the case wins over the mode of POC, which wins over the Console.
+ */
 export const effectiveGuardConfig = (config, guardMode = null) => ({
   ...config,
   enabled: true,
-  mode: guardMode || config.mode,
+  mode: guardMode || getPocGuardMode(),
 });

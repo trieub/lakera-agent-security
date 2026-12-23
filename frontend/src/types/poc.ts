@@ -404,6 +404,8 @@ export type PocRuntime = {
   pocMode: PocMode;
   /** The Console switch: POC follows it until it chooses the other value. */
   defaultPocMode: PocMode;
+  /** Enforce or Monitor in the Console. `guard.mode` is the value of POC. */
+  defaultPocGuardMode: PocGuardMode;
   /** System-wide: the same switch as in the Console, also used by Chat and the A2A agent. */
   systemPrompt: boolean;
   /** System-wide reasoning effort of gpt-oss, also set in the Console. */
@@ -422,6 +424,12 @@ export type PocRuntime = {
   gatewayOnline: boolean;
   modelTimeoutMs: number;
   docs: { guard: string; roles: string; evaluation: string; platform: string };
+};
+
+/** Live state of the MCP servers (through the AI Gateway) and of the RAG service. */
+export type PocConnections = {
+  mcp: { online: boolean; tools: number; servers: { name: string; online: boolean; tools: number }[] };
+  rag: { enabled: boolean; online: boolean; ready: boolean };
 };
 
 export type PocCasesResponse = {

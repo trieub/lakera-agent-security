@@ -188,6 +188,22 @@ export async function discoverMcpTools({ token, traceId, signal, timeoutMs } = {
   return abortable(load, signal);
 }
 
+// Live state of every MCP server, asked through LiteLLM on the same path as the chat. It never uses the tool cache.
+export async function probeMcp({ timeoutMs } = {}) {
+  try {
+    const result = await mcpRpc('tools/list', {}, { timeoutMs });
+    const names = (Array.isArray(result?.tools) ? result.tools : []).map((tool) => String(tool?.name || ''));
+    const outcomes = result?._meta?.['litellm.ai/server_outcomes'];
+    const servers = MCP_SERVERS.map((name) => {
+      const tools = names.filter((tool) => tool.startsWith(`${name}-`)).length;
+      return { name, online: outcomes?.[name] ? outcomes[name].status === 'ok' : tools > 0, tools };
+    });
+    return { online: true, tools: servers.reduce((sum, server) => sum + server.tools, 0), servers };
+  } catch {
+    return { online: false, tools: 0, servers: [] };
+  }
+}
+
 // Cho caller ngừng chờ khi client huỷ, không huỷ lượt tải dùng chung.
 function abortable(promise, signal) {
   if (!signal) return promise;

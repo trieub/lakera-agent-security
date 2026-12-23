@@ -843,7 +843,7 @@ html[data-theme] body.poc-mode {
     align-items: center;
     gap: 8px;
     margin-top: 1px;
-    /* Fixed, so the Monitor mark does not move the rows below. */
+    /* Fixed, so the mode mark does not move the rows below. */
     height: 18px;
     color: var(--gl-muted);
     font-size: 12px;
@@ -862,6 +862,10 @@ html[data-theme] body.poc-mode {
   }
   .poc-row-sub em.is-monitor {
     background: var(--warning-bg);
+  }
+  .poc-row-sub em.is-enforce {
+    background: color-mix(in srgb, var(--poc-enforce-accent) 14%, transparent);
+    color: var(--poc-enforce-strong);
   }
   .poc-row-side {
     display: flex;
@@ -983,7 +987,8 @@ html[data-theme] body.poc-mode {
   .poc-menu summary::-webkit-details-marker {
     display: none;
   }
-  .poc-menu[open] summary {
+  .poc-menu[open] summary,
+  .guard-menu.is-open > .poc-icon-btn {
     background: var(--gl-panel-3);
     color: var(--gl-ink);
   }
@@ -999,6 +1004,10 @@ html[data-theme] body.poc-mode {
     border-radius: 12px;
     box-shadow: var(--shadow-lg);
     transform-origin: 100% 0;
+  }
+  .guard-menu .poc-menu-panel {
+    width: 244px;
+    padding: 8px;
   }
   .poc-menu-row {
     display: flex;

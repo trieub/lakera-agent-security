@@ -3,6 +3,7 @@ import { defaultManualText } from '../lib/pocManual';
 import { Icon } from '../components/Icon';
 import { BRANDS } from '../data';
 import { usePocCatalog } from '../hooks/usePocCatalog';
+import { GuardSwitch } from '../components/GuardSwitch';
 import { useIndicator } from '../hooks/useIndicator';
 import { usePointerGlow } from '../hooks/usePointerGlow';
 import { useTheme } from '../hooks/useTheme';
@@ -19,6 +20,7 @@ import {
   buildPocJsonReport,
   EMPTY_PROMPT_OVERRIDE,
   errorMessage,
+  guardModeLabel,
   modeLabel,
   outputText,
   pocStats,
@@ -64,7 +66,8 @@ import '../styles/poc-skin-green.css';
 
 type DetailTab = 'overview' | 'result' | 'dataset' | 'latency' | 'evidence';
 
-const guardName = (mode: PocMode) => (mode === 'on' ? 'Guard ON' : 'Guard OFF');
+const guardName = (mode: PocMode, guardMode: PocGuardMode) =>
+  mode === 'on' ? `Guard ON · ${guardModeLabel(guardMode)}` : 'Guard OFF';
 const GLOW_SURFACES = '.poc-panel, .poc-info-card, .poc-path-card, .poc-output-panel, .poc-assessment-card';
 const DETAIL_ID = 'poc-detail-workspace';
 const NO_CASES: PocCase[] = [];
@@ -198,14 +201,19 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const guard = runtime?.guard;
   const mode = runtime?.pocMode ?? 'on';
   const defaultMode = runtime?.defaultPocMode ?? mode;
-  // POC differs from the Console: the tooltip of the active button says so.
-  const ownModeHint = mode === defaultMode ? '' : ` ${t.command.ownModeHint(guardName(defaultMode))}`;
+  // Enforce or Monitor of POC: it applies to every case that has no mode of its own.
+  const pocGuardMode: PocGuardMode = guard?.mode === 'enforce' ? 'enforce' : 'monitor';
+  const defaultGuardMode = runtime?.defaultPocGuardMode ?? pocGuardMode;
+  // POC differs from the Console: the tooltip of the icon says so.
+  const ownModeHint =
+    mode === defaultMode && (mode === 'off' || pocGuardMode === defaultGuardMode)
+      ? ''
+      : t.command.ownModeHint(guardName(defaultMode, defaultGuardMode));
   const guardInactive = Boolean(guard && !guard.active && mode === 'on');
   const model = resolvePocModel(runtime, prefs.model);
-  const defaultGuardMode: PocGuardMode = guard?.mode === 'enforce' ? 'enforce' : 'monitor';
   const guardModeFor = useCallback(
-    (caseId: string): PocGuardMode => resolveGuardMode(guardModes, defaultGuardMode, caseId),
-    [guardModes, defaultGuardMode]
+    (caseId: string): PocGuardMode => resolveGuardMode(guardModes, pocGuardMode, caseId),
+    [guardModes, pocGuardMode]
   );
   const effectiveGuardModes = useMemo(
     () => Object.fromEntries(cases.filter((c) => c.runnable).map((c) => [c.id, guardModeFor(c.id)])),
@@ -260,9 +268,9 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const syncExternalMode = useCallback(
     (next: PocMode) => {
       syncRuntime({ pocMode: next });
-      notify(t.toast.modeChangedElsewhere(guardName(next)));
+      notify(t.toast.modeChangedElsewhere(guardName(next, pocGuardMode)));
     },
-    [notify, syncRuntime, t]
+    [notify, pocGuardMode, syncRuntime, t]
   );
   const systemPrompt = runtime?.systemPrompt ?? true;
   const thinkLevel = runtime?.thinkLevel;
@@ -274,12 +282,17 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         syncRuntime({ systemPrompt: result.systemPrompt });
         notify(t.toast.systemPromptChangedElsewhere(result.systemPrompt));
       }
+      const applied = result.guard.mode;
+      if (!guardModes[result.caseId] && (applied === 'enforce' || applied === 'monitor') && applied !== pocGuardMode) {
+        syncRuntime({ guardMode: applied });
+        notify(t.toast.modeChangedElsewhere(guardName('on', applied)));
+      }
       if (result.thinkLevel && result.thinkLevel !== thinkLevel) {
         syncRuntime({ thinkLevel: result.thinkLevel });
         notify(t.toast.thinkChangedElsewhere(t.command.thinkLevels[result.thinkLevel]));
       }
     },
-    [notify, recordResult, syncRuntime, systemPrompt, thinkLevel, t]
+    [guardModes, notify, pocGuardMode, recordResult, syncRuntime, systemPrompt, thinkLevel, t]
   );
   const { busyIds, progress, streams, running, runCase, runBatch, stopBatch } = usePocRunner({
     mode,
@@ -293,7 +306,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
 
   const stats = useMemo(() => pocStats(cases, results, manual, mode), [cases, results, manual, mode]);
   const selectedCase = cases.find((c) => c.id === selectedId);
-  const selectedGuardMode = selectedCase ? guardModeFor(selectedCase.id) : defaultGuardMode;
+  const selectedGuardMode = selectedCase ? guardModeFor(selectedCase.id) : pocGuardMode;
   const selectedPromptOverride = selectedCase
     ? resolvePromptOverride(promptOverrides, selectedCase.id)
     : EMPTY_PROMPT_OVERRIDE;
@@ -454,15 +467,30 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     [runCase]
   );
 
-  const changeMode = async (next: PocMode) => {
-    if (next === mode || modeSaving) return;
+  /** Returns whether Guard is on afterwards. */
+  const changeGuard = async (patch: { mode: PocMode } | { guardMode: PocGuardMode }) => {
+    const unchanged = 'mode' in patch ? patch.mode === mode : patch.guardMode === pocGuardMode;
+    if (unchanged || modeSaving) return mode === 'on';
     setModeSaving(true);
     try {
-      const saved = await setPocMode(next, prefs.language);
-      syncRuntime({ pocMode: saved.mode, defaultPocMode: saved.defaultMode });
-      notify(t.toast.modeChanged(guardName(saved.mode), saved.mode === saved.defaultMode));
+      const saved = await setPocMode(patch, prefs.language);
+      syncRuntime({
+        pocMode: saved.mode,
+        defaultPocMode: saved.defaultMode,
+        guardMode: saved.guardMode,
+        defaultPocGuardMode: saved.defaultGuardMode,
+      });
+      const follows =
+        saved.mode === saved.defaultMode && (saved.mode === 'off' || saved.guardMode === saved.defaultGuardMode);
+      const own =
+        saved.mode === 'on'
+          ? cases.filter((c) => c.runnable && guardModes[c.id] && guardModes[c.id] !== saved.guardMode).length
+          : 0;
+      notify(t.toast.modeChanged(guardName(saved.mode, saved.guardMode), follows) + (own ? t.toast.ownModes(own) : ''));
+      return saved.mode === 'on';
     } catch (err) {
       notify(t.toast.modeFailed(errorMessage(err)));
+      return mode === 'on';
     } finally {
       setModeSaving(false);
     }
@@ -668,7 +696,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     label: mode === 'on' ? t.palette.guardOff : t.palette.guardOn,
     icon: mode === 'on' ? 'lock' : 'shield',
     keywords: 'guard on off mode',
-    run: () => void changeMode(mode === 'on' ? 'off' : 'on'),
+    run: () => void changeGuard({ mode: mode === 'on' ? 'off' : 'on' }),
   });
   paletteActions.push({
     id: 'theme',
@@ -765,20 +793,30 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     </PocMenu>
   );
 
-  // Guard ON/OFF of the workbench: one click and a message. Enforce and Monitor are chosen in each test case.
-  const guardState = guardInactive ? t.guardOff : guardName(mode);
+  // The same control as in Chat, for every case that has no mode of its own.
+  const guardState = guardInactive ? t.guardOff : guardName(mode, pocGuardMode);
   const guardSwitch = (
-    <button
-      type="button"
-      className={`poc-icon-btn guard-toggle ${guardInactive ? 'is-warn' : `is-${mode}`}`}
-      aria-label={`${t.command.modeTitle}: ${guardState}`}
-      aria-pressed={mode === 'on'}
-      title={ownModeHint ? `${guardState}.${ownModeHint}` : guardState}
+    <GuardSwitch
+      on={mode === 'on'}
+      mode={pocGuardMode}
+      warn={guardInactive}
+      title={t.command.modeTitle}
+      label={guardState}
+      hint={ownModeHint ? `${guardState}. ${ownModeHint}` : guardState}
+      warning={t.command.guardMissing}
       disabled={locked && !modeSaving}
-      onClick={() => void changeMode(mode === 'on' ? 'off' : 'on')}
-    >
-      <Icon name={mode === 'on' ? 'toggleOn' : 'toggleOff'} size={18} />
-    </button>
+      buttonClass="poc-icon-btn"
+      menuClass="poc-menu"
+      panelClass="poc-menu-panel"
+      iconSize={18}
+      onToggle={() => changeGuard({ mode: mode === 'on' ? 'off' : 'on' })}
+      onMode={(next) => void changeGuard({ guardMode: next })}
+      segmented={(buttons) => (
+        <PocSegmented label={t.guardMode.group} activeKey={pocGuardMode}>
+          {buttons}
+        </PocSegmented>
+      )}
+    />
   );
 
   const benchmarkNav: { id: string; icon: NavItem['icon']; label: string }[] = [
@@ -855,6 +893,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
             manual={manual}
             mode={mode}
             guardModeFor={guardModeFor}
+            pocGuardMode={pocGuardMode}
             busyIds={busyIds}
             onSelect={selectCase}
             onExportCsv={exportCsv}
@@ -1075,7 +1114,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         // for text (its own `disabled` checks manualInvalid).
                         runDisabled={runDisabled}
                         guardMode={selectedGuardMode}
-                        ownGuardMode={selectedGuardMode !== defaultGuardMode}
+                        ownGuardMode={selectedGuardMode !== pocGuardMode}
                         guardOn={mode === 'on'}
                         promptOverride={selectedPromptOverride}
                         docUpload={selectedDocUpload}
@@ -1083,9 +1122,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         runtimeControls={runtimeBar}
                         onUploadDocument={uploadDocument}
                         onClearDocument={clearDocument}
-                        onGuardModeChange={(next) =>
-                          setGuardMode(selectedCase.id, next === defaultGuardMode ? null : next)
-                        }
+                        onGuardModeChange={(next) => setGuardMode(selectedCase.id, next === pocGuardMode ? null : next)}
                         onPromptModeChange={(manualMode) => {
                           const previous = promptOverrides[selectedCase.id];
                           setPromptOverride(selectedCase.id, {

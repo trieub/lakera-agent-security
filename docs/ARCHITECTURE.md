@@ -111,7 +111,7 @@ The backend checks the owner and passes the file to the RAG service. The service
 
 ### POC run
 
-With Guard ON, a case runs through the same screening and decision logic as chat, using the Console policy. With Guard OFF, the same gateway call and tools run without any Lakera screening, which gives an unprotected baseline to compare with. The run follows the Guard ON/OFF default of the Console unless POC has its own value, which is server-wide and survives a restart of the backend.
+With Guard ON, a case runs through the same screening and decision logic as chat, using the Console policy. With Guard OFF, the same gateway call and tools run without any Lakera screening, which gives an unprotected baseline to compare with. The run follows Guard ON/OFF and Enforce or Monitor of the Console unless POC has its own value, which is server-wide and survives a restart of the backend.
 
 Each run opens one trace. Guard checks, model calls, tools and document steps are spans under it in Langfuse, and the matching audit events carry the same trace ID. The result links to both systems. See [POC workbench](POC.md).
 

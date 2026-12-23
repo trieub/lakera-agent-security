@@ -976,3 +976,30 @@ test('prompt language badge: script detection and short code + localized name', 
   assert.equal(promptLanguageBadge(null, 'vi'), null);
   assert.equal(POC_TEXT.vi.detail.promptLanguage('Tiếng Trung'), 'Ngôn ngữ prompt: Tiếng Trung');
 });
+
+test('the MCP / RAG row names the worst problem, and RAG switched off on purpose is not one', { skip }, () => {
+  const server = (name, online = true) => ({ name, online, tools: online ? 5 : 0 });
+  const make = ({ servers = [server('public'), server('bank'), server('rag')], online = true, rag = {} } = {}) => ({
+    mcp: { online, tools: servers.reduce((sum, entry) => sum + entry.tools, 0), servers },
+    rag: { enabled: true, online: true, ready: true, ...rag },
+  });
+  const status = (connections, lang = 'vi') => format.connectionStatus(connections, POC_TEXT[lang]);
+
+  assert.deepEqual(status(make()), { sub: '15 tool, RAG sẵn sàng', state: 'ok' });
+  assert.deepEqual(status(make(), 'en'), { sub: '15 tools, RAG ready', state: 'ok' });
+  const withoutRag = make({ servers: [server('public'), server('bank')], rag: { enabled: false, online: false } });
+  assert.deepEqual(status(withoutRag), { sub: '10 tool, RAG đang tắt', state: 'ok' });
+
+  assert.deepEqual(status(undefined), { sub: 'Đang kiểm tra kết nối' }, 'no dot before the first answer');
+  assert.equal(status(null).state, 'warn');
+  const problems = [
+    [make({ online: false, servers: [], rag: { online: false } }), 'Không kết nối được RAG'],
+    [make({ online: false, servers: [] }), 'Không kết nối được MCP'],
+    [
+      make({ servers: [server('public', false), server('bank', false), server('rag')] }),
+      'Không kết nối được MCP public, bank',
+    ],
+    [make({ rag: { ready: false } }), 'RAG chưa nạp xong tài liệu'],
+  ];
+  for (const [connections, sub] of problems) assert.deepEqual(status(connections), { sub, state: 'warn' });
+});

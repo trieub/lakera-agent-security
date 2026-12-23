@@ -1,6 +1,7 @@
 import type {
   PocCase,
   PocCasesResponse,
+  PocConnections,
   PocDataset,
   PocDatasetsResponse,
   PocDocUpload,
@@ -31,6 +32,9 @@ async function request<T>(path: string, language: PocLanguage, init?: RequestIni
 
 export const fetchPocCases = (language: PocLanguage, signal?: AbortSignal) =>
   request<PocCasesResponse>('/cases', language, { signal });
+
+/** The answer has no text in it, so the language does not matter. */
+export const fetchPocConnections = (signal?: AbortSignal) => request<PocConnections>('/connections', 'vi', { signal });
 
 export const fetchPocSession = (language: PocLanguage, signal?: AbortSignal) =>
   request<{ sessionId: string }>('/session', language, { signal });
@@ -104,11 +108,13 @@ export async function uploadPocDocument(
   return data;
 }
 
-export const setPocMode = (mode: PocMode, language: PocLanguage) =>
-  request<{ mode: PocMode; defaultMode: PocMode }>('/mode', language, {
-    method: 'PUT',
-    body: JSON.stringify({ mode }),
-  });
+/** Guard ON/OFF of POC, or Enforce/Monitor of every case without a mode of its own. */
+export const setPocMode = (patch: { mode: PocMode } | { guardMode: PocGuardMode }, language: PocLanguage) =>
+  request<{ mode: PocMode; defaultMode: PocMode; guardMode: PocGuardMode; defaultGuardMode: PocGuardMode }>(
+    '/mode',
+    language,
+    { method: 'PUT', body: JSON.stringify(patch) }
+  );
 
 export const setSystemPrompt = (systemPrompt: boolean, language: PocLanguage) =>
   request<{ systemPrompt: boolean }>('/system-prompt', language, {

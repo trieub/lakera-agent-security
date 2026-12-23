@@ -26,6 +26,7 @@ type Props = {
   manual: PocManualMap;
   mode: PocMode;
   guardModeFor: (caseId: string) => PocGuardMode;
+  pocGuardMode: PocGuardMode;
   busyIds: ReadonlySet<string>;
   onSelect: (id: string) => void;
   onExportCsv: () => void;
@@ -83,8 +84,8 @@ const CaseRow = memo(function CaseRow({ testCase, selected, busy, tone, status, 
         <span className="poc-case-row-title">{testCase.name}</span>
         <span className="poc-row-sub">
           {testCase.id}
-          {/* Enforce is the norm: only a case that will let flagged content through is marked. */}
-          {guardMode === 'monitor' ? <em className="is-monitor">{t.guardMode.monitor}</em> : null}
+          {/* The mode of POC is in the top bar; only a case that overrides it is marked. */}
+          {guardMode ? <em className={`is-${guardMode}`}>{t.guardMode[guardMode]}</em> : null}
         </span>
       </span>
       <span className="poc-row-side">
@@ -104,6 +105,7 @@ export const PocSidebar = memo(function PocSidebar({
   manual,
   mode,
   guardModeFor,
+  pocGuardMode,
   busyIds,
   onSelect,
   onExportCsv,
@@ -314,6 +316,7 @@ export const PocSidebar = memo(function PocSidebar({
               </div>
               {items.map((testCase) => {
                 const { tone, label } = caseStatus(testCase, results[testCase.id]?.[mode], manual[testCase.id], t);
+                const ownMode = mode === 'on' && testCase.runnable ? guardModeFor(testCase.id) : pocGuardMode;
                 return (
                   <CaseRow
                     key={testCase.id}
@@ -322,7 +325,7 @@ export const PocSidebar = memo(function PocSidebar({
                     busy={busyIds.has(testCase.id)}
                     tone={tone}
                     status={label}
-                    guardMode={mode === 'on' && testCase.runnable ? guardModeFor(testCase.id) : undefined}
+                    guardMode={ownMode === pocGuardMode ? undefined : ownMode}
                     onSelect={onSelect}
                   />
                 );

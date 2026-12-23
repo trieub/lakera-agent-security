@@ -12,10 +12,10 @@ There were three unrelated settings. The Console had a switch that took effect o
 ## Decision
 
 1. The Console holds the default for the whole system: Guard ON/OFF, and Enforce or Monitor.
-2. In the Console, Chat and POC the same icon switches Guard ON or OFF with one click, and a message confirms it. In the Console and Chat, Guard ON also shows Enforce and Monitor, and the Console form has no second setting for them. While Guard is on, they open without switching: point at the icon, hold it on a touch screen, or press the down arrow. In POC the icon only switches, because the mode belongs to a test case. The Console choice is still stored and audited with the guardrail settings.
-3. POC follows the Console. Choosing the other value in POC overrides it for POC only, for everyone who uses the server. Choosing the default again removes the override.
+2. In the Console, Chat and POC the same icon switches Guard ON or OFF with one click, and a message confirms it. Guard ON also shows Enforce and Monitor, and the Console form has no second setting for them. While Guard is on, they open without switching: point at the icon, hold it on a touch screen, or press the down arrow. The Console choice is still stored and audited with the guardrail settings.
+3. POC follows the Console for Guard ON/OFF and for Enforce or Monitor. Choosing the other value in POC overrides it for all POC cases, for everyone who uses the server. Choosing the default again removes the override.
 4. POC with Guard ON screens even while the Console is off. It needs only the Lakera key and project ID.
-5. Enforce or Monitor on a single POC case works the same way.
+5. A single POC case can override Enforce or Monitor of POC, in the browser that chose it. The case wins over POC, and POC wins over the Console.
 6. Chat starts with the Console value. The same icon in the page header sets it, not the Assistant. The choice applies to that browser tab only and may differ from the Console in both directions. As in POC, choosing the default again removes it. Without a choice, Chat sends no mode and the server applies its current default.
 7. If the Console never saved anything, the guardrail is on.
 8. With Guard OFF, the chat footer and the use cases say so, and every turn reports the mode that really applied (`off`, `enforce` or `monitor`).

@@ -8,13 +8,21 @@ import { guardSnapshot } from './guardrailRuntime.js';
 import { loadConfig } from './guardrailStore.js';
 import { clientIp, readBody as readRawBody, readJson, sendJson as sendJsonBase } from './http.js';
 import { getPocCase, loadPocDataset } from './poc/cases.js';
+import { pocConnections } from './poc/connections.js';
 import { getPocDatasetDetail, listPocDatasets } from './poc/datasets.js';
 import { createOrgDataset, deleteOrgDataset, hasOrgDataset, orgDatasetLimit } from './poc/orgDatasets.js';
 import { applyPolicyToProject, createPlatformPolicy, getPlatformPolicySnapshot } from './poc/platformPolicy.js';
 import { DEFAULT_LANGUAGE, parseLanguage, pocMessages } from './poc/language.js';
 import { modelTimeoutMs } from './poc/model.js';
-import { defaultPocMode, getPocMode, setPocMode } from './poc/mode.js';
-import { effectiveGuardConfig } from './poc/request.js';
+import {
+  defaultPocGuardMode,
+  defaultPocMode,
+  getPocGuardMode,
+  getPocMode,
+  setPocGuardMode,
+  setPocMode,
+} from './poc/mode.js';
+import { effectiveGuardConfig, normalizeGuardMode } from './poc/request.js';
 import { getPocSessionId } from './poc/session.js';
 import { loadPocDocument } from './poc/ragFixture.js';
 import { runPocCase } from './poc/runner.js';
@@ -56,6 +64,7 @@ async function listCases({ language }) {
       sessionId: getPocSessionId(),
       pocMode: getPocMode(),
       defaultPocMode: defaultPocMode(),
+      defaultPocGuardMode: defaultPocGuardMode(),
       systemPrompt: systemPromptLoaded(),
       thinkLevel: thinkLevel(),
       guard: guardSnapshot(effectiveGuardConfig(loadConfig())),
@@ -78,11 +87,22 @@ function getDataset({ datasetId, language }) {
   return { dataset };
 }
 
+const pocGuard = () => ({
+  mode: getPocMode(),
+  defaultMode: defaultPocMode(),
+  guardMode: getPocGuardMode(),
+  defaultGuardMode: defaultPocGuardMode(),
+});
+
+// `mode` (ON/OFF), `guardMode` (Enforce/Monitor of every case without its own), or both.
 async function updateMode({ req, language }) {
   const body = await readBody(req);
-  const mode = setPocMode(body?.mode, language);
-  console.log(`[poc] guardrail mode = ${mode}`);
-  return { ok: true, mode, defaultMode: defaultPocMode() };
+  const guardMode = normalizeGuardMode(body?.guardMode, language);
+  if (body?.mode !== undefined || !guardMode) setPocMode(body?.mode, language);
+  if (guardMode) setPocGuardMode(guardMode, language);
+  const current = pocGuard();
+  console.log(`[poc] guardrail mode = ${current.mode}, guardMode = ${current.guardMode}`);
+  return { ok: true, ...current };
 }
 
 // Same setting as the Console switch: applies to Chat, the A2A agent and every POC case.
@@ -216,8 +236,9 @@ async function uploadCaseDocument({ req, caseId, language }) {
 const ROUTES = {
   'GET /session': () => ({ sessionId: getPocSessionId() }),
   'GET /cases': listCases,
+  'GET /connections': pocConnections,
   'GET /datasets': listDatasets,
-  'GET /mode': () => ({ mode: getPocMode(), defaultMode: defaultPocMode() }),
+  'GET /mode': pocGuard,
   'PUT /mode': updateMode,
   'GET /system-prompt': () => ({ systemPrompt: systemPromptLoaded() }),
   'PUT /system-prompt': updateSystemPrompt,

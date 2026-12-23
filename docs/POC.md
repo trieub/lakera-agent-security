@@ -7,16 +7,17 @@ The catalog has 50 cases in 11 groups: 38 can be executed and 12 are evidence ch
 ## 1. Run an evaluation
 
 1. Enter the Lakera API key and project ID in `/console/` and test the connection. In the Lakera project, enable the detectors you want to evaluate, for example Prompt Attack and PII.
-2. Open `/poc` and click the Guard icon in the top bar to switch between **Guard ON** and **Guard OFF**. POC starts with the value from the Console. The other value applies to POC only, for everyone on this server; the tooltip of the icon then names the Console value. Switch back to follow the Console.
-3. Run one case, or choose **Run all** on the overview.
-4. Switch the mode and run again to compare.
-5. Export the results as CSV or JSON.
+2. Open `/poc` and click the Guard icon in the top bar to switch between **Guard ON** and **Guard OFF**. POC starts with the value from the Console. **Guard ON** also shows **Enforce** and **Monitor**, which apply to every case. A value that differs from the Console applies to POC only, for everyone on this server; the tooltip of the icon then names the Console value. Choose the Console value again to follow the Console.
+3. On the overview, check that **Lakera Guard**, **AI Gateway** and **MCP / RAG** have a green dot. The MCP / RAG row is checked each time the overview opens: it shows the number of tools and whether RAG is ready, or names what cannot be reached. RAG that is switched off on purpose is not an error.
+4. Run one case, or choose **Run all** on the overview.
+5. Switch the mode and run again to compare.
+6. Export the results as CSV or JSON.
 
 Export before you leave. Results live in the browser tab and disappear when you close it or when the backend restarts.
 
 | Mode | What runs |
 |---|---|
-| Guard ON | Input, tool results and, if enabled in the Console, output are screened by Lakera. A blocked input never reaches the model. Each case can override Enforce or Monitor; otherwise the Console mode applies. This works even while the Console is on Guard OFF |
+| Guard ON | Input, tool results and, if enabled in the Console, output are screened by Lakera. A blocked input never reaches the model. Enforce or Monitor comes from the case if it has its own, else from POC, else from the Console. The case list marks cases with their own mode. This works even while the Console is on Guard OFF |
 | Guard OFF | The same model and tools through the same gateway, without any Lakera call |
 
 POC and Chat send Lakera the same kind of request: the conversation, plus the user's messages joined into one text from the second message on. When only the joined text is an attack, the Guard step says so ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).

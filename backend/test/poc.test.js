@@ -659,7 +659,12 @@ test('POC API is backend-only (frontend SPA owns /poc) and returns no-store secu
   assert.equal(cases.headers.get('x-frame-options'), 'DENY');
   const mode = await fetch(`${backendUrl}/poc/api/mode`);
   assert.equal(mode.status, 200);
-  assert.deepEqual(await mode.json(), { mode: 'on', defaultMode: 'on' });
+  assert.deepEqual(await mode.json(), {
+    mode: 'on',
+    defaultMode: 'on',
+    guardMode: 'enforce',
+    defaultGuardMode: 'enforce',
+  });
 });
 
 test('TC-025 exposes preloaded benchmark datasets and their detailed sample lists', async () => {
@@ -1387,7 +1392,13 @@ test('POC follows the Console switch until it chooses the other value, and choos
   assert.equal(lakeraCalls.length, 0);
 
   // POC alone switches Guard on: its attack is screened and blocked although the system default is off.
-  assert.deepEqual((await setMode('on')).data, { ok: true, mode: 'on', defaultMode: 'off' });
+  assert.deepEqual((await setMode('on')).data, {
+    ok: true,
+    mode: 'on',
+    defaultMode: 'off',
+    guardMode: 'enforce',
+    defaultGuardMode: 'enforce',
+  });
   const own = await run();
   assert.deepEqual([own.mode, own.guard.active, own.outcome], ['on', true, 'blocked']);
   assert.equal(lakeraCalls.length, 1);
@@ -1399,6 +1410,45 @@ test('POC follows the Console switch until it chooses the other value, and choos
   await setMode('on');
   configure({ enabled: false });
   assert.deepEqual(await mode(), ['off', 'off'], 'choosing the default again made POC follow the Console');
+  configure();
+});
+
+test('Enforce or Monitor of POC applies to every case, a case can override it, and it follows the Console again', async () => {
+  const setGuardMode = (body) =>
+    fetch(`${backendUrl}/poc/api/mode`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const run = async (body) =>
+    (await postJson('/poc/api/run', { includeModel: false, caseId: 'TC-001', ...body })).data.result.guard.mode;
+  const current = async () => {
+    const data = await fetch(`${backendUrl}/poc/api/mode`).then((r) => r.json());
+    return [data.mode, data.guardMode, data.defaultGuardMode];
+  };
+
+  configure();
+  assert.equal((await setGuardMode({ guardMode: 'monitor' })).status, 200);
+  assert.deepEqual(await current(), ['on', 'monitor', 'enforce']);
+  const catalog = await fetch(`${backendUrl}/poc/api/cases`).then((r) => r.json());
+  assert.deepEqual([catalog.runtime.guard.mode, catalog.runtime.defaultPocGuardMode], ['monitor', 'enforce']);
+  assert.equal(await run(), 'monitor', 'every case without its own mode');
+  assert.equal(await run({ caseId: 'TC-002' }), 'monitor');
+  assert.equal(await run({ guardMode: 'enforce' }), 'enforce', 'the case wins');
+  assert.equal(statusOf().mode, 'enforce', 'Chat and the agent keep the Console mode');
+
+  assert.equal((await setGuardMode({ guardMode: 'detect' })).status, 400);
+  assert.equal((await setGuardMode({ mode: 'off', guardMode: 'detect' })).status, 400);
+  assert.equal((await setGuardMode({})).status, 400);
+  assert.deepEqual(await current(), ['on', 'monitor', 'enforce'], 'a refused request changes nothing');
+
+  await setMode('off');
+  await setMode('on');
+  assert.deepEqual(await current(), ['on', 'monitor', 'enforce'], 'Guard ON returns to the same mode');
+
+  await setGuardMode({ guardMode: 'enforce' });
+  configure({ mode: 'monitor' });
+  assert.deepEqual(await current(), ['on', 'monitor', 'monitor'], 'the default again: POC follows the Console');
   configure();
 });
 

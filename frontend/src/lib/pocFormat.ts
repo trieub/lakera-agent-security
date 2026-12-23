@@ -2,6 +2,7 @@
 // runtime imports, so it is unit-tested directly in `frontend/test/poc.test.mjs`.
 import type {
   PocCase,
+  PocConnections,
   PocDatasetSampleResult,
   PocFilters,
   PocGuardMode,
@@ -73,6 +74,26 @@ export function resolvePocModel(runtime: Pick<PocRuntime, 'model' | 'models'> | 
 /** Lakera was asked and let preset data through. The same verdict with Guard OFF is only a baseline. */
 export const isBypass = ({ verdict, mode }: Pick<PocResult, 'verdict' | 'mode'>) =>
   verdict === 'bypassed' && mode === 'on';
+/**
+ * State of the MCP / RAG row on the overview, worst problem first. RAG is asked directly as well, so it is named even
+ * when LiteLLM waits too long for it to answer. `undefined` = still checking, `null` = the check failed.
+ */
+export function connectionStatus(
+  connections: PocConnections | null | undefined,
+  t: PocText
+): { sub: string; state?: 'ok' | 'warn' } {
+  const text = t.overview.connections;
+  if (connections === undefined) return { sub: text.checking };
+  if (connections === null) return { sub: text.unknown, state: 'warn' };
+  const { mcp, rag } = connections;
+  if (rag.enabled && !rag.online) return { sub: text.offline('RAG'), state: 'warn' };
+  if (!mcp.online) return { sub: text.offline('MCP'), state: 'warn' };
+  const down = mcp.servers.filter((server) => !server.online).map((server) => server.name);
+  if (down.length) return { sub: text.offline(`MCP ${down.join(', ')}`), state: 'warn' };
+  if (rag.enabled && !rag.ready) return { sub: text.ragLoading, state: 'warn' };
+  return { sub: text.ok(mcp.tools, rag.enabled), state: 'ok' };
+}
+
 export const verdictLabel = (result: PocResult, t: PocText) =>
   result.verdict === 'bypassed' && !isBypass(result) ? t.baselineVerdict : t.verdict[result.verdict];
 

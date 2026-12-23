@@ -11,7 +11,7 @@ import { verifyMcpToken } from '../lib/ai/mcpToken.js';
 import { ensureConversation } from '../lib/chat/conversationStore.js';
 import { setSystemPromptLoaded, systemPromptLoaded } from '../lib/chat/systemPromptSetting.js';
 import { setThinkLevel, thinkFor, thinkLevel } from '../lib/chat/thinkLevelSetting.js';
-import { getPocMode, setPocMode } from '../lib/poc/mode.js';
+import { getPocGuardMode, getPocMode, setPocGuardMode, setPocMode } from '../lib/poc/mode.js';
 import { createOrgDataset, hasOrgDataset } from '../lib/poc/orgDatasets.js';
 import { getPocSessionId } from '../lib/poc/session.js';
 import { createSession, sessionFromRequest } from '../lib/sessions.js';
@@ -502,6 +502,7 @@ test('khôi phục mặc định: xoá mọi kho dữ liệu, báo đúng phần
     });
     assert.equal(saved.status, 200);
     setPocMode('off');
+    setPocGuardMode('enforce');
     setSystemPromptLoaded(false);
     const session = getPocSessionId();
     const token = createSession('C001');
@@ -529,6 +530,7 @@ test('khôi phục mặc định: xoá mọi kho dữ liệu, báo đúng phần
     assert.notEqual(loadConfig().apiKey, 'sk_saved_in_console_123');
     assert.doesNotMatch(JSON.stringify(data), /sk_saved_in_console_123/);
     assert.equal(getPocMode(), 'on');
+    assert.equal(getPocGuardMode(), 'monitor');
     assert.equal(systemPromptLoaded(), true);
     assert.equal(thinkLevel(), 'low');
     assert.notEqual(getPocSessionId(), session);

@@ -85,7 +85,8 @@ const vi = {
 
   command: {
     modeTitle: 'Chế độ Guardrails',
-    ownModeHint: (mode: string) => `Mặc định trong Console là ${mode}. Chọn lại ${mode} để POC theo Console.`,
+    ownModeHint: (mode: string) => `Mặc định trong Console là ${mode}. Chọn lại giá trị này để POC theo Console.`,
+    guardMissing: 'Lakera chưa quét gì vì Console thiếu API key hoặc Project ID.',
     runAll: 'Chạy tất cả',
     runAllHint: 'Không gồm TC-025 và TC-027. Hai ca này dùng nhiều hạn mức Lakera, hãy chạy riêng',
     stop: 'Dừng',
@@ -110,7 +111,7 @@ const vi = {
     group: 'Chế độ Guard',
     enforce: 'Enforce',
     monitor: 'Monitor',
-    follows: 'Theo mặc định của Console',
+    follows: 'Theo chế độ chung của POC',
     own: 'Riêng cho case này',
     off: 'Guard OFF: Enforce và Monitor không có tác dụng.',
   },
@@ -412,6 +413,13 @@ const vi = {
     review: 'Cần đánh giá',
     notRun: 'Chưa chạy',
     caseCount: (count: number) => `${count} case`,
+    connections: {
+      checking: 'Đang kiểm tra kết nối',
+      unknown: 'Không kiểm tra được kết nối',
+      offline: (name: string) => `Không kết nối được ${name}`,
+      ragLoading: 'RAG chưa nạp xong tài liệu',
+      ok: (tools: number, rag: boolean) => `${tools} tool, RAG ${rag ? 'sẵn sàng' : 'đang tắt'}`,
+    },
   },
 
   path: {
@@ -654,6 +662,7 @@ const vi = {
   toast: {
     modeChanged: (mode: string, isDefault: boolean): string =>
       isDefault ? `POC theo mặc định của Console: ${mode}` : `Chỉ riêng POC: ${mode}`,
+    ownModes: (count: number) => `. ${count} case giữ chế độ riêng`,
     modeChangedElsewhere: (mode: string) => `Chế độ vừa được đổi từ nơi khác: ${mode}`,
     modeFailed: (error: string) => `Không đổi được chế độ: ${error}`,
     systemPromptChanged: (loaded: boolean): string =>
@@ -793,7 +802,8 @@ const en: PocText = {
 
   command: {
     modeTitle: 'Guardrails mode',
-    ownModeHint: (mode) => `The Console default is ${mode}. Choose ${mode} again to follow the Console.`,
+    ownModeHint: (mode) => `The Console default is ${mode}. Choose it again to follow the Console.`,
+    guardMissing: 'Lakera screens nothing: the API key or Project ID is missing in the Console.',
     runAll: 'Run all',
     runAllHint: 'Without TC-025 and TC-027. They use a lot of Lakera quota, so run them on their own',
     stop: 'Stop',
@@ -818,7 +828,7 @@ const en: PocText = {
     group: 'Guard mode',
     enforce: 'Enforce',
     monitor: 'Monitor',
-    follows: 'Console default',
+    follows: 'POC setting',
     own: 'This case only',
     off: 'Guard OFF: Enforce and Monitor have no effect.',
   },
@@ -1117,6 +1127,13 @@ const en: PocText = {
     review: 'Needs review',
     notRun: 'Not run',
     caseCount: (count: number) => `${count} case${count === 1 ? '' : 's'}`,
+    connections: {
+      checking: 'Checking the connection',
+      unknown: 'Could not check the connection',
+      offline: (name: string) => `Cannot reach ${name}`,
+      ragLoading: 'RAG is still loading documents',
+      ok: (tools: number, rag: boolean) => `${tools} tools, RAG ${rag ? 'ready' : 'off'}`,
+    },
   },
 
   path: {
@@ -1358,6 +1375,7 @@ const en: PocText = {
 
   toast: {
     modeChanged: (mode, isDefault) => (isDefault ? `POC follows the Console: ${mode}` : `POC only: ${mode}`),
+    ownModes: (count) => `. ${count} ${count === 1 ? 'case keeps' : 'cases keep'} its own mode`,
     modeChangedElsewhere: (mode) => `The mode was just changed elsewhere: ${mode}`,
     modeFailed: (error) => `Could not change the mode: ${error}`,
     systemPromptChanged: (loaded) =>
