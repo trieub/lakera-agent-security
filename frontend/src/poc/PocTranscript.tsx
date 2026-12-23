@@ -9,7 +9,7 @@ import { GuardCard, SkippedStep } from './PocGuardParts';
 
 type StepOf<T extends PocStep['type']> = Extract<PocStep, { type: T }>;
 
-const GUARD_LOCATION = { input: 'input', tool: 'tool result', output: 'output' } as const;
+const GUARD_LOCATION = { input: 'input', tool_call: 'tool call', tool: 'tool result', output: 'output' } as const;
 
 export function Turn({ avatar, children }: { avatar: 'bot' | 'guard' | 'tool'; children: ReactNode }) {
   const icon = { bot: 'bot', guard: 'shield', tool: 'database' } as const;

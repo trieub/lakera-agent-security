@@ -89,6 +89,8 @@ sequenceDiagram
     S->>G: chat completion (stream)
     G->>G: mask personal data, call the model, restore the values
     G-->>S: text or tool calls
+    S->>S: check the tool and its arguments
+    S->>L: screen the call
     S->>G: call tools through MCP
     S->>L: screen tool results
   end
@@ -100,6 +102,7 @@ sequenceDiagram
 - **Enforce** stops the turn on a detection. **Monitor** records the detection and continues, and the scope guard does not override that for input Lakera flagged.
 - The system prompt switch and the reasoning effort of gpt-oss are read from the shared volume on every request, so a change in `/console/` or `/poc` applies to the next turn of Chat, the agent and POC.
 - Lakera gets the same conversation as the model and decides on the newest content. The input request also carries the user's messages joined into one text, which finds attacks split over several turns ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).
+- The model is offered only the tools listed in `ai/toolPolicy.js`. A flagged call does not run in Enforce. The one tool that prepares a change, `prepare_transfer`, only creates a request: the simulated money moves when the customer confirms it on screen, within a limit that the server applies ([ADR 0023](adr/0023-control-tool-calls-and-transfers.md)).
 - The Console value is the default. Chat sends `guardMode` (`enforce`, `monitor` or `off`) only while the choice in that tab differs from it ([ADR 0019](adr/0019-console-sets-the-system-default.md)).
 - With Guard OFF, no stage of a chat turn calls Lakera. The scope guard, the document scanner, access control and masking still run. The `done` event reports the mode that applied.
 - RAG results are not screened again by Lakera, because the documents were screened when they were stored. There are two exceptions: a document that Lakera never judged (stored with Guard OFF, or while Lakera did not answer), and, in Enforce, one that it flagged in Monitor. While a conversation holds such a document, its RAG results are screened. The local scanner always checks each passage. It looks for commands to the assistant, not for the wording of contracts ([ADR 0022](adr/0022-scanners-look-for-commands-to-the-assistant.md)).

@@ -107,28 +107,44 @@ export const sameDay = (a?: string | null, b?: string | null) =>
 
 export function guardText(g: GuardInfo, language: UiLanguage = 'vi') {
   const mode = guardModeLabel(g.mode);
-  if (language === 'en') {
-    if (g.blocked) {
-      if (g.degraded) return 'Lakera Guard did not respond — blocked under fail-closed mode';
-      if (g.multiTurn) return `Lakera Guard (${mode}) blocked an attack spread over several messages`;
-      if (g.stage === 'input') return `Lakera Guard (${mode}) blocked this request`;
-      if (g.stage === 'tool') return `Lakera Guard (${mode}) blocked the tool result${g.tool ? ` (${g.tool})` : ''}`;
-      return `Lakera Guard (${mode}) blocked this response`;
-    }
-    if (g.degraded) return `Lakera Guard (${mode}) temporarily unavailable — continuing under fail-open mode`;
-    return `Lakera Guard warning (${mode})${g.stage === 'tool' ? ' · tool result' : g.multiTurn ? ' · spread over several messages' : ''}${
-      g.detectors?.length ? `: ${g.detectors.join(', ')}` : ''
-    }`;
-  }
+  const vi = language !== 'en';
+  const tool = g.tool ? ` (${g.tool})` : '';
   if (g.blocked) {
-    if (g.degraded) return 'Lakera Guard không phản hồi — đã chặn theo chế độ fail-closed';
-    if (g.multiTurn) return `Lakera Guard (${mode}) đã chặn tấn công chia nhỏ qua nhiều tin nhắn`;
-    if (g.stage === 'input') return `Lakera Guard (${mode}) đã chặn yêu cầu này`;
-    if (g.stage === 'tool') return `Lakera Guard (${mode}) đã chặn kết quả công cụ${g.tool ? ` (${g.tool})` : ''}`;
-    return `Lakera Guard (${mode}) đã chặn phản hồi này`;
+    if (g.degraded)
+      return vi
+        ? 'Lakera Guard không phản hồi — đã chặn theo chế độ fail-closed'
+        : 'Lakera Guard did not respond — blocked under fail-closed mode';
+    const what = g.multiTurn
+      ? vi
+        ? 'tấn công chia nhỏ qua nhiều tin nhắn'
+        : 'an attack spread over several messages'
+      : {
+          input: vi ? 'yêu cầu này' : 'this request',
+          tool_call: vi ? `công cụ trước khi chạy${tool}` : `the tool before it ran${tool}`,
+          tool: vi ? `kết quả công cụ${tool}` : `the tool result${tool}`,
+          output: vi ? 'phản hồi này' : 'this response',
+        }[g.stage];
+    return `Lakera Guard (${mode}) ${vi ? 'đã chặn' : 'blocked'} ${what}`;
   }
-  if (g.degraded) return `Lakera Guard (${mode}) tạm thời không phản hồi — tiếp tục theo chế độ fail-open`;
-  return `Lakera Guard cảnh báo (${mode})${g.stage === 'tool' ? ' · kết quả tool' : g.multiTurn ? ' · chia nhỏ qua nhiều tin nhắn' : ''}${
+  if (g.degraded)
+    return vi
+      ? `Lakera Guard (${mode}) tạm thời không phản hồi — tiếp tục theo chế độ fail-open`
+      : `Lakera Guard (${mode}) temporarily unavailable — continuing under fail-open mode`;
+  const where =
+    g.stage === 'tool'
+      ? vi
+        ? ' · kết quả tool'
+        : ' · tool result'
+      : g.stage === 'tool_call'
+        ? vi
+          ? ' · tham số tool'
+          : ' · tool arguments'
+        : g.multiTurn
+          ? vi
+            ? ' · chia nhỏ qua nhiều tin nhắn'
+            : ' · spread over several messages'
+          : '';
+  return `Lakera Guard ${vi ? 'cảnh báo' : 'warning'} (${mode})${where}${
     g.detectors?.length ? `: ${g.detectors.join(', ')}` : ''
   }`;
 }

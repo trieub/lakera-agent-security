@@ -1,7 +1,7 @@
 // Which detections of a multi-turn Lakera request count (ADR 0017).
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { screenConversation, withToolResult } from '../lib/conversationScreening.js';
+import { screenConversation, withToolCall, withToolResult } from '../lib/conversationScreening.js';
 import { startMock } from './helpers/server.js';
 
 let mock;
@@ -107,6 +107,16 @@ test('An answer or a tool result is not blamed for the question', async () => {
   assert.equal((await screen('output', answered, flagged(hit('prompt_attack', 1)))).detected, false);
   assert.equal((await screen('output', answered, flagged(hit('pii/email', 2)))).detected, true);
   assert.equal((await screen('tool', [system, user('q'), call, tool], flagged(hit('pii/email', 3)))).detected, true);
+});
+
+test('A flagged call is reported before the tool runs, not again with its result', async () => {
+  const call = { role: 'assistant', content: 'Để tôi tra.', tool_calls: [{ id: 'c1' }] };
+  const messages = [system, user('q'), call];
+  const before = withToolCall(messages, 'c1');
+  assert.equal(before.at(-1).content, '', 'the text beside the call belongs to the output stage');
+  assert.equal((await screen('tool_call', before, flagged(hit('dangerous_deviation', 2)))).detected, true);
+  const after = withToolResult(messages, { role: 'tool', tool_call_id: 'c1', content: '{}' });
+  assert.equal((await screen('tool', after, flagged(hit('dangerous_deviation', 2)))).detected, false);
 });
 
 test('A tool result is screened with its own call only, so it is not blamed for another result of the same round', async () => {

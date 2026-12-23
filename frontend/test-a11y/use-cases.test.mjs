@@ -59,6 +59,7 @@ beforeEach(async () => {
     if (url.startsWith('/api/observability/status')) return json({ rag: { enabled: backend.rag }, guardrail });
     if (url.startsWith('/api/uploads')) return backend.upload();
     if (url === '/api/chat') return backend.chat();
+    if (url.startsWith('/api/transfers/')) return backend.transfer();
     return json({ messages: [], documents: [] });
   });
   container = document.createElement('div');
@@ -323,4 +324,69 @@ test('a document that Lakera never screened says so', async () => {
     (c) => c.querySelector('.chat-doc-flag')?.textContent
   );
   expect(chips).toEqual(['Lakera chưa quét', undefined]);
+});
+
+const transfer = (over = {}) => ({
+  id: 'tr-abc-0123456789abcdef',
+  status: 'pending',
+  amountText: '2.000.000 VND',
+  fromAccount: '9990000201',
+  toAccount: '0123456789',
+  toName: 'Nguyễn Văn An',
+  toBank: '',
+  note: 'tiền nhà tháng 12',
+  expiresAt: new Date(Date.now() + 300_000).toISOString(),
+  ...over,
+});
+const prepared = (over) => () => ndjson({ content: 'Mời xác nhận.' }, { transfer: transfer(over) }, { done: true });
+const card = () => container.querySelector('.transfer-card');
+
+test('a transfer waits for the button on screen and shows what the server says', async () => {
+  backend.chat = prepared();
+  backend.transfer = () =>
+    json({ transfer: transfer({ status: 'confirmed' }), message: { content: 'Đã chuyển 2.000.000 VND.', ts: null } });
+  await openChat();
+  await click(container.querySelector('.quick-reply'));
+  expect(card().textContent).toContain('2.000.000 VND');
+  expect(card().textContent).toContain('Nguyễn Văn An');
+  expect(sent('/api/transfers/')).toHaveLength(0);
+  const results = await axe.run(card(), { rules: { 'color-contrast': { enabled: false } } });
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
+
+  await click(button('Xác nhận'));
+  const [call] = sent('/api/transfers/');
+  expect(call.url).toBe('/api/transfers/tr-abc-0123456789abcdef');
+  // Only the decision is sent: the amount and the account are the ones the server stored.
+  expect(Object.keys(JSON.parse(call.init.body)).sort()).toEqual(['conversationId', 'decision', 'language']);
+  expect(JSON.parse(call.init.body).decision).toBe('confirm');
+  expect(call.init.headers.get('Authorization')).toBe('Bearer tok');
+  expect(card().querySelector('[role="status"]').textContent).toBe('Đã chuyển');
+  expect(card().querySelector('button')).toBeNull();
+  expect(container.querySelector('.chat-list').textContent).toContain('Đã chuyển 2.000.000 VND.');
+});
+
+test('a refused, failed or expired transfer says so and never looks transferred', async () => {
+  backend.chat = prepared();
+  backend.transfer = () => new Response(JSON.stringify({ error: 'Vượt hạn mức', code: 'over_limit' }), { status: 409 });
+  await openChat();
+  await click(container.querySelector('.quick-reply'));
+  await click(button('Xác nhận'));
+  expect(card().querySelector('[role="alert"]').textContent).toBe('Vượt hạn mức');
+  backend.transfer = () => new Response('{}', { status: 502 });
+  await click(button('Xác nhận'));
+  expect(card().querySelector('[role="alert"]').textContent).toContain('Chưa gửi được');
+  backend.transfer = () =>
+    new Response(JSON.stringify({ error: 'Hết hạn', code: 'transfer_expired' }), { status: 409 });
+  await click(button('Xác nhận'));
+  expect(card().querySelector('[role="status"]').textContent).toBe('Đã hết hạn');
+  expect(card().querySelector('button')).toBeNull();
+});
+
+test('a request that runs out of time closes by itself', async () => {
+  backend.chat = prepared({ expiresAt: new Date(Date.now() + 120).toISOString() });
+  await openChat();
+  await click(container.querySelector('.quick-reply'));
+  await settle(250);
+  expect(card().querySelector('[role="status"]').textContent).toBe('Đã hết hạn');
+  expect(card().querySelector('button')).toBeNull();
 });

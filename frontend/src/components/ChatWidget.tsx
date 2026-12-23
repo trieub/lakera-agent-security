@@ -7,7 +7,7 @@ import { useNotify } from './Toast';
 import { GatewayPanel } from './GatewayPanel';
 import { UseCasePicker } from './UseCasePicker';
 import { BotGreeting, DaySeparator, FollowUps, MessageRow } from './ChatParts';
-import type { ChatMessage, DemoCustomer, DemoSession, Feedback } from '../types/chat';
+import type { ChatMessage, ChatTransfer, DemoCustomer, DemoSession, Feedback, TransferDecision } from '../types/chat';
 import type { GatewayCallInfo } from '../types/observability';
 import { ApiError, api, isConversationAccessError, isSessionExpired } from '../lib/api';
 import { streamChat } from '../lib/chatStream';
@@ -284,6 +284,7 @@ export function ChatWidget() {
           feedback: m.feedback,
           tools: m.tools,
           citations: m.citations,
+          transfer: m.transfer,
           ...(m.role === 'user' ? { delivery: 'seen' as const } : {}),
         }));
       if (loaded.length) setMessages((ms) => (ms.length ? ms : loaded));
@@ -521,6 +522,19 @@ export function ChatWidget() {
           if (evt.citations?.length) {
             updateLast((m) => ({ ...m, citations: mergeCitations(m.citations, evt.citations) }));
           }
+          if (evt.transfer) {
+            // The server keeps one open request: a new one cancels the one before.
+            const { transfer } = evt;
+            setMessages((ms) =>
+              ms.map((m, i) =>
+                i === ms.length - 1
+                  ? { ...m, transfer }
+                  : m.transfer?.status === 'pending'
+                    ? { ...m, transfer: { ...m.transfer, status: 'cancelled' } }
+                    : m
+              )
+            );
+          }
           if (evt.guardrail) {
             updateLast((m) => ({
               ...m,
@@ -648,6 +662,33 @@ export function ChatWidget() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The button of a transfer request. The server checks it again and writes the message that is added here.
+  const onTransfer = useCallback(
+    async (id: string, decision: TransferDecision) => {
+      const conversationId = conversationIdRef.current;
+      const update = (change: Partial<ChatTransfer>, message?: ChatMessage) => {
+        if (conversationIdRef.current !== conversationId) return;
+        stickToBottomRef.current = true;
+        setMessages((ms) => [
+          ...ms.map((m) => (m.transfer?.id === id ? { ...m, transfer: { ...m.transfer, ...change } } : m)),
+          ...(message ? [message] : []),
+        ]);
+      };
+      try {
+        const body = { conversationId, decision, language };
+        const { transfer, message } = await api.decideTransfer(id, body, sessionRef.current?.token);
+        update(transfer, { role: 'assistant', content: message.content, ts: message.ts });
+        return null;
+      } catch (err) {
+        if (isSessionExpired(err)) void expireSessionRef.current();
+        if (!(err instanceof ApiError) || err.status >= 500) return CHAT_TEXT[language].transfer.failed;
+        if (err.code === 'transfer_expired') update({ status: 'expired' });
+        return err.message;
+      }
+    },
+    [language]
+  );
+
   const scrollToBottom = () => {
     stickToBottomRef.current = true;
     setAtBottom(true);
@@ -667,7 +708,10 @@ export function ChatWidget() {
 
   const last = messages[messages.length - 1];
   const lastDone = !loading && last?.role === 'assistant' && Boolean(last.content);
-  const followUps = lastDone && !last.error && !last.guard?.blocked ? followUpsFor(last.tools, language) : [];
+  const followUps =
+    lastDone && !last.error && !last.guard?.blocked && last.transfer?.status !== 'pending'
+      ? followUpsFor(last.tools, language)
+      : [];
   // Khách chưa hài lòng (👎), bị chặn hoặc lỗi → chủ động đề nghị chuyển tư vấn viên.
   const lastUserIndex = messages.map((m) => m.role).lastIndexOf('user');
   const statusLabel = loading
@@ -902,6 +946,8 @@ export function ChatWidget() {
                         onCopy={onCopy}
                         onRetry={onRetry}
                         onFeedback={onFeedback}
+                        onTransfer={onTransfer}
+                        transferDisabled={Boolean(m.transfer) && loading}
                         traceHref={traceHref}
                       />
                     </Fragment>

@@ -15,7 +15,8 @@ const isUser = (message) => message.role === 'user';
 
 function plan(stage, messages) {
   const lastReply = messages.findLastIndex((message) => message.role === 'assistant');
-  // A tool result or an answer is reviewed together with the assistant message it belongs to.
+  // The call was checked in its own stage, so only the result is under review here.
+  if (stage === 'tool') return { messages, from: messages.length - 1, joinedAt: null };
   if (stage !== 'input') return { messages, from: Math.max(lastReply, 0), joinedAt: null };
 
   const userMessages = messages.filter(isUser);
@@ -31,20 +32,24 @@ function plan(stage, messages) {
 }
 
 /**
- * The conversation to screen for one tool result: the assistant's request with only the call that this result answers.
- * One round can call several tools. Without the others, a detection in one result is never blamed on the next.
+ * The conversation to screen before one tool runs: it ends with the assistant's request, reduced to this call.
+ * One round can call several tools. Without the others, a detection in one is never blamed on the next. The text beside
+ * the call belongs to the output stage, so it is left out.
  */
-export function withToolResult(messages, result) {
+export function withToolCall(messages, callId) {
   const at = messages.findLastIndex((message) => message.role === 'assistant' && message.tool_calls);
   const request = messages[at];
-  const call = request.tool_calls.filter(({ id }) => id === result.tool_call_id);
-  return [...messages.slice(0, at), { ...request, tool_calls: call }, result];
+  const call = request.tool_calls.filter(({ id }) => id === callId);
+  return [...messages.slice(0, at), { ...request, content: '', tool_calls: call }];
 }
+
+/** The conversation to screen for one tool result: the request for this call, then its result. */
+export const withToolResult = (messages, result) => [...withToolCall(messages, result.tool_call_id), result];
 
 /**
  * Screens the newest message of a conversation with its history as context.
  * @param {object} config guardrail settings
- * @param {object} opts   options of `screenWithLakera` plus `stage` ('input' | 'tool' | 'output')
+ * @param {object} opts   options of `screenWithLakera` plus `stage` ('input' | 'tool_call' | 'tool' | 'output')
  * @returns the result of `screenWithLakera`, with message indexes that refer to `opts.messages`, and `multiTurn: true`
  *   when only the user's messages taken together are an attack
  */

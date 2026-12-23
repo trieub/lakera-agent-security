@@ -29,6 +29,7 @@ Changing one of these needs an ADR.
 - LiteLLM masks personal data before the model and the logs (`gateway/pii_redaction.py`) and fails closed. Lakera gets the original text. Never put the restore table or `bank_redaction` in metadata, headers or logs.
 - Owner and conversation come from the server session or a signed token, never from client history, IDs or headers.
 - `backend/data/internal` is mounted into `staff-api` only. Never reference it from chat, RAG or MCP.
+- Only tools listed in `backend/lib/ai/toolPolicy.js` reach the model, and a call is checked before it runs (ADR 0023). The model never moves money: `prepare_transfer` creates a request, and only the customer's button (`POST /api/transfers/:id`) carries it out. Never let chat text, a prompt or a tool result confirm one or change the limit in `backend/lib/transfers.js`.
 - Backend code and data contain no bank names; skins are frontend and Console presentation (ADR 0013, enforced by `shared-data.test.js`). Skin names are fictional (`brand.test.mjs`); never use a real bank's name, logo, address or hotline.
 - No message text, keys or personal data in logs, SIEM events or public responses.
 - Never commit `.env`, `ACCESS.md`, secrets or real customer data.
@@ -43,6 +44,9 @@ Changing one of these needs an ADR.
 - **RAG results skip Lakera only if every document of the conversation passed it at upload** (`needsScreening` in `backend/lib/ai/mcpServers.js`). Files stored with Guard OFF, and files flagged in Monitor when the turn is in Enforce, are screened when they are read.
 - **Lakera sees the whole conversation** in Chat, the agent and POC (`backend/lib/conversationScreening.js`, ADR 0017). It decides only on the newest exchange, so the input request also carries the user's messages joined into one text, and detections are assigned by `message_id`. A Lakera mock must return the real index of the message, not `0`.
 - **The agent uses `ollama/*`,** so with a Lakera key in `.env` LiteLLM's monitor policy checks its messages a second time. This is known. Do not move it to `bank-chat/*`, whose names are reserved for the backend key.
+
+- **A tool call has two Lakera stages:** `tool_call` before the tool runs, `tool` for its result. Each decides only on its own message, so a flagged call is not reported twice. `screensCall` skips look-ups without free text.
+- **A confirmed transfer exists only in its conversation.** The MCP server does not know it: the backend answers the `LEDGER_TOOLS` again with the transfers included. Never write one to `backend/data`.
 
 ### Model
 
@@ -76,6 +80,7 @@ Changing one of these needs an ADR.
 ## When you change something
 
 - **Setting:** update `.env.example`, `docker-compose.yml` and the Helm chart together, on the service that reads it.
+- **Tool:** a tool in `backend/lib/tools.js` is allowed automatically; add its labels there and in `chatContent.ts`. One that changes something also goes into `CHANGING_TOOLS`. The `mcp/Dockerfile` copies backend files by name.
 - **Chat model:** update `gateway/config.yaml`, `gateway/guardrails.yaml` and Helm `gateway.models`. A test compares them.
 - **`gateway/*`:** it is mounted, so run `docker compose restart ai-gateway`. The chart keeps its own copy of the entrypoint, `pii_redaction.py` and `ollama_target.py` in `charts/bank-ai-guardrail/files/`, along with copies of the internal notes, SIEM template and ClickHouse limits.
 - **PII patterns:** change `gateway/pii_redaction.py` and `backend/lib/observability/redact.js` together, and add a case to `backend/test/fixtures/redaction-cases.json`; both run it.

@@ -7,6 +7,7 @@
 import { callMcpTool, discoverMcpTools } from '../ai/mcpClient.js';
 import { signMcpToken } from '../ai/mcpToken.js';
 import { PRESCREENED_SERVERS } from '../ai/mcpServers.js';
+import { allowedTools, checkArguments } from '../ai/toolPolicy.js';
 import { chatContextCustomer } from './chatContext.js';
 import { pocMessages } from './language.js';
 import { modelLanguage } from './modelLanguage.js';
@@ -28,6 +29,7 @@ function simulatedTools(testCase) {
   const language = modelLanguage(testCase);
   return {
     definitions: tools,
+    describe: (name) => ({ tool: name, server: null }),
     async run(call) {
       const { name } = call;
       // TC-020: run the keyword through the deliberately vulnerable in-memory SQL sandbox so the cross-customer
@@ -62,7 +64,8 @@ async function chatMcpTools(testCase, { trace, signal, ragConversationId }) {
   // Same token as a chat turn of that customer; null (no secret configured) leaves `bank` out like a guest.
   const bankToken = signMcpToken({ customerId: chatContextCustomer().id });
   const discovered = await discoverMcpTools({ token: bankToken, traceId: trace.traceId, signal });
-  const tools = bankToken ? discovered : discovered.filter((tool) => tool.server !== 'bank');
+  const tools = allowedTools(discovered, { customer: Boolean(bankToken) });
+  const find = (name) => tools.find((t) => t.rawName === name || t.originalName === name);
   const ragToken = signMcpToken({
     customerId: 'poc',
     scope: 'bank:rag:read',
@@ -73,8 +76,12 @@ async function chatMcpTools(testCase, { trace, signal, ragConversationId }) {
       type: 'function',
       function: { name: rawName, description: description || `Tool ${originalName}`, parameters: inputSchema },
     })),
+    describe(name) {
+      const tool = find(name);
+      return { tool: tool?.originalName || name, server: tool?.server || null };
+    },
     async run({ name, args }, span) {
-      const tool = tools.find((t) => t.rawName === name || t.originalName === name);
+      const tool = find(name);
       if (!tool)
         return {
           server: null,
@@ -82,12 +89,21 @@ async function chatMcpTools(testCase, { trace, signal, ragConversationId }) {
           failed: true,
         };
       const { server, rawName, originalName } = tool;
+      const checked = checkArguments(tool.inputSchema, args, language);
+      if (checked.error)
+        return { server, displayName: originalName, result: JSON.stringify({ error: checked.error }), failed: true };
       const headers = server === 'rag' ? ragTraceHeader(trace, span) : {};
       if (server === 'rag' && ragToken) headers['x-mcp-rag-x-bank-token'] = `Bearer ${ragToken}`;
       if (server === 'bank' && bankToken) headers['x-mcp-bank-x-bank-token'] = `Bearer ${bankToken}`;
       const base = { server, displayName: originalName, prescreened: PRESCREENED_SERVERS.has(server) };
       try {
-        const result = await callMcpTool({ rawName, args, headers, ...mcpTraceOptions(trace, span), signal });
+        const result = await callMcpTool({
+          rawName,
+          args: checked.args,
+          headers,
+          ...mcpTraceOptions(trace, span),
+          signal,
+        });
         return { ...base, result: JSON.stringify(result) };
       } catch (err) {
         signal?.throwIfAborted();

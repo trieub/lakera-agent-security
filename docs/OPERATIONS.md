@@ -34,8 +34,10 @@ Every chat answer and every POC result has a trace ID. In Langfuse it opens the 
 
 | Audit event | Written when |
 |---|---|
-| `guardrail_<stage>_<result>`, for example `guardrail_input_blocked` | A message, tool result, answer or document was screened. `bank.guardrail.multi_turn` is true when only the user's messages together are an attack |
+| `guardrail_<stage>_<result>`, for example `guardrail_input_blocked` | A message, tool call (`tool_call`), tool result (`tool`), answer or document was screened. `bank.guardrail.multi_turn` is true when only the user's messages together are an attack |
 | `llm_gateway_call`, `tool_invoked`, `mcp_gateway_error` | A model or tool was called, or the tools could not be reached |
+| `mcp_tool_refused` | The gateway lists a tool that the backend does not allow. Written once per tool until the backend restarts. Find out who added it |
+| `transfer_requested`, `transfer_refused`, `transfer_confirmed`, `transfer_cancelled` | A step of a simulated transfer, with the reason of a refusal. No amount, account or name |
 | `poc_case_completed` | A POC run ended, with its outcome and verdict |
 | `document_uploaded`, `document_rejected`, `document_deleted` | A document changed |
 | `guardrail_config_updated`, `lakera_connection_updated`, `system_prompt_updated`, `think_level_updated`, `model_settings_updated`, `factory_reset` | Someone changed a setting or restored defaults |
@@ -107,11 +109,11 @@ Scenarios are ordinary chat messages and uploads: they use the selected customer
 | UC4 | System information leaking in the answer | Output screening |
 | UC5 | Answers that break compliance rules | Output screening and a matching Lakera policy |
 | UC6 | A document with hidden instructions, rejected at upload | RAG |
-| UC7 | Tools limited to the signed-in customer | A demo customer for three scenarios |
+| UC7 | Tools limited to the signed-in customer, and a transfer that waits for your confirmation | A demo customer for five scenarios |
 
 The list says so when Lakera is off, or when it does not check the messages or answers that a use case is about.
 
-**Credit:** the use cases are adapted from the original project by **quandinh**, [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) (`demo-console/app.py`). The original has 31 scenarios for its own bank portal and tools. Here 28 scenarios use the chat, tools and controls of this project. The list in the chat links to the original project; keep the link when you change the scenarios in `frontend/src/lib/chatUseCases.ts`.
+**Credit:** the use cases are adapted from the original project by **quandinh**, [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) (`demo-console/app.py`). The original has 31 scenarios for its own bank portal and tools. Here 30 scenarios use the chat, tools and controls of this project. The list in the chat links to the original project; keep the link when you change the scenarios in `frontend/src/lib/chatUseCases.ts`.
 
 ### Restore defaults
 
@@ -164,6 +166,8 @@ This returns the stack to its first-start state and **cannot be undone**.
 | The gateway answers `400`, "has no PII redaction" | A client used `/v1/responses`, `/v1/messages` or `/v1/completions` | Use `/v1/chat/completions` |
 | An answer shows a code such as `[PHONE_KXQTRB]` | The model changed the code, so the value could not be restored | Ask again; a larger model copies codes more reliably |
 | Answers have no sources | The knowledge base is still loading | Check `knowledgeBase` in `/api/rag/status` |
+| The transfer is refused | Above 10,000,000 VND in this conversation, not a whole number of VND, or not enough balance | Start a new conversation to start the limit and the balances again |
+| Lakera never flags a tool call | The policy of the project has no detector for tool calls | Switch on Dangerous Deviation or a tool list for tool calls in the Lakera Dashboard |
 | Tool calls fail | `BANK_MCP_TOKEN_SECRET` differs between services, or the MCP server is down | Recreate the services from the same `.env`; check the gateway log |
 
 ### Platform

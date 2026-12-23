@@ -154,6 +154,7 @@
       'source.consoleScreen': 'Kiểm thử nhanh',
       'stage.input': 'Đầu vào',
       'stage.output': 'Đầu ra',
+      'stage.tool_call': 'Tham số tool',
       'stage.tool': 'Kết quả tool',
       'stage.document': 'Tài liệu',
       'stage.connection': 'Kết nối',
@@ -335,6 +336,7 @@
       'source.consoleScreen': 'Quick screen',
       'stage.input': 'Input',
       'stage.output': 'Output',
+      'stage.tool_call': 'Tool arguments',
       'stage.tool': 'Tool result',
       'stage.document': 'Document',
       'stage.connection': 'Connection',
@@ -1631,6 +1633,7 @@
     const labels = {
       input: t('stage.input'),
       output: t('stage.output'),
+      tool_call: t('stage.tool_call'),
       tool: t('stage.tool'),
       document: t('stage.document'),
       connection: t('stage.connection'),

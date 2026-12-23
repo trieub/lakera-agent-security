@@ -4,11 +4,12 @@ import { useBrand } from '../hooks/useBrand';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { Icon } from './Icon';
 import { Markdown } from './Markdown';
+import { TransferCard } from './TransferCard';
 import { shortTrace } from '../lib/links';
 import { CHAT_TEXT } from '../lib/chatText';
 import { dayLabel, formatTime, guardModeLabel, guardText, shortName, toolSourceLabel } from '../lib/chatContent';
 import { findScenario } from '../lib/chatUseCases';
-import type { ChatMessage, ChatStep, DemoSession, Feedback } from '../types/chat';
+import type { ChatMessage, ChatStep, DemoSession, Feedback, TransferDecision } from '../types/chat';
 import { lakeraRequestUrl } from '../lib/lakera';
 
 export function DaySeparator({ ts }: { ts?: string | null }) {
@@ -109,6 +110,8 @@ export const MessageRow = memo(function MessageRow({
   onCopy,
   onRetry,
   onFeedback,
+  onTransfer,
+  transferDisabled,
   traceHref,
 }: {
   m: ChatMessage;
@@ -118,6 +121,8 @@ export const MessageRow = memo(function MessageRow({
   onCopy: (index: number) => void;
   onRetry: (index: number) => void;
   onFeedback: (index: number, value: Feedback) => void;
+  onTransfer: (id: string, decision: TransferDecision) => Promise<string | null>;
+  transferDisabled: boolean;
   traceHref: (traceId?: string | null) => string | null;
 }) {
   const { data: brand } = useBrand();
@@ -252,6 +257,10 @@ export const MessageRow = memo(function MessageRow({
             </details>
           )}
         </div>
+
+        {isBot && m.transfer && (
+          <TransferCard transfer={m.transfer} disabled={transferDisabled} onDecide={onTransfer} />
+        )}
 
         {(finished || m.error || (m.role === 'user' && time)) && (
           <div className="msg-actions">

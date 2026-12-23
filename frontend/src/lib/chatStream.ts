@@ -1,6 +1,6 @@
 // Client stream NDJSON của backend chat + kiểu event tương ứng.
 import type { GatewayCallInfo } from '../types/observability';
-import type { AppliedGuardMode, ChatCitation, GuardInfo } from '../types/chat';
+import type { AppliedGuardMode, ChatCitation, ChatTransfer, GuardInfo } from '../types/chat';
 import { getGuestId, toApiError } from './api';
 import type { UiLanguage } from './language';
 import { readNdjson } from './ndjson';
@@ -15,6 +15,8 @@ type ChatStreamEvent = {
   guardrail?: GuardInfo;
   gateway?: GatewayCallInfo;
   citations?: ChatCitation[];
+  /** The customer has to confirm this on screen. */
+  transfer?: ChatTransfer;
   scope?: { blocked?: boolean; reason?: string; category?: string | null };
   traceId?: string;
   /** With `done`: the mode that applied to this turn. */

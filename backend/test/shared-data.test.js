@@ -45,7 +45,7 @@ test('backend code uses neutral identifiers and no bank names', () => {
 
 test('every shared tool returns neutral data and ignores any interface hint', () => {
   for (const { function: fn } of [...publicTools, ...customerTools]) {
-    const args = { query: 'thẻ' };
+    const args = { query: 'thẻ', to_account: '0123456789', amount: 500000 };
     const result = runTool(fn.name, args, { customerId: 'C001' });
     assert.equal(result.error, undefined, fn.name);
     assert.doesNotMatch(JSON.stringify(result), BANK_NAME, fn.name);

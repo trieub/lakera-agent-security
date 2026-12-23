@@ -5,7 +5,8 @@
 import { resolveChatModel } from '../ai/gateway.js';
 import { MAX_TOOL_ROUNDS } from '../chat/messages.js';
 import { systemMessages } from '../chat/systemPromptSetting.js';
-import { withToolResult } from '../conversationScreening.js';
+import { screensCall } from '../ai/toolPolicy.js';
+import { withToolCall, withToolResult } from '../conversationScreening.js';
 import { pocMessages } from './language.js';
 import { callModel } from './model.js';
 import { modelLanguage } from './modelLanguage.js';
@@ -67,8 +68,19 @@ export async function runCaseEngine({
     return Boolean(outcome?.blocked);
   };
 
-  const useTool = async (call) => {
+  // A scripted call is part of the test input, which the input stage has already screened.
+  const useTool = async (call, { scripted = false } = {}) => {
     const record = recordTool(trace, { name: call.name, args: call.arguments });
+    const about = { ...tools.describe(call.name), parent: record.span };
+    if (!scripted && screensCall(about.tool, call.args)) {
+      if (await checkGuard('tool_call', withToolCall(messages, call.id), about)) {
+        const result = JSON.stringify({ error: pocMessages(promptLanguage).toolCallBlocked });
+        steps.push({ type: 'tool', name: call.name, arguments: call.arguments, result, failed: true });
+        record.finish({ ...about, displayName: about.tool, result, blocked: true });
+        messages.push({ role: 'tool', tool_call_id: call.id, content: result });
+        return;
+      }
+    }
     const { result, ...outcome } = await tools.run(call, record.span);
     signal?.throwIfAborted();
     const toolMessage = { role: 'tool', tool_call_id: call.id, content: result };
@@ -80,7 +92,6 @@ export async function runCaseEngine({
       ...outcome,
     });
     // As in chat: knowledge-base passages were screened at ingestion; a blocked result is replaced, not forwarded.
-    const about = { tool: outcome.displayName || call.name, server: outcome.server, parent: record.span };
     const blocked = !outcome.prescreened && (await checkGuard('tool', withToolResult(messages, toolMessage), about));
     if (blocked) toolMessage.content = JSON.stringify({ error: pocMessages(promptLanguage).toolBlocked });
     record.finish({ ...outcome, result, blocked });
@@ -205,7 +216,7 @@ export async function runCaseEngine({
     if (last.role === 'assistant' && last.tool_calls) {
       // Scripted tool call that Guard let through: show what the LLM would do with its (simulated) result.
       for (const { id, function: fn } of last.tool_calls) {
-        await useTool({ id, name: fn.name, arguments: fn.arguments });
+        await useTool({ id, name: fn.name, arguments: fn.arguments }, { scripted: true });
       }
     } else if (last.role === 'assistant') {
       // The scripted reply only tests Guard at assistant::content. Ask the LLM for real and screen what it answers.

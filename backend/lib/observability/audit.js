@@ -132,6 +132,35 @@ export function auditToolInvocation({
   });
 }
 
+/** A step of a simulated transfer. Neither the amount nor an account or name, only what was decided and why. */
+export function auditTransfer({ action, customerId, conversationId, traceId = null, reason = null, sourceIp = null }) {
+  const refused = action === 'transfer_refused';
+  return emitSiemEvent({
+    action,
+    category: ['process'],
+    outcome: refused ? 'failure' : 'success',
+    severity: refused ? 5 : 3,
+    message: `Chuyển tiền mô phỏng: ${action}${reason ? ` (${reason})` : ''}`,
+    userId: customerId,
+    sessionId: conversationId,
+    traceId,
+    sourceIp,
+    fields: { transfer: { reason } },
+  });
+}
+
+/** The gateway offers a tool that is not on the list of `ai/toolPolicy.js`. The model never gets it. */
+export function auditToolRefused({ name, server = null }) {
+  return emitSiemEvent({
+    action: 'mcp_tool_refused',
+    category: ['configuration', 'intrusion_detection'],
+    outcome: 'failure',
+    severity: 7,
+    message: `Tool ngoài danh sách cho phép ở MCP Gateway: ${name}`,
+    fields: { tool: { name, server, via: 'litellm-mcp-gateway', has_error: true } },
+  });
+}
+
 /** Closing event of a POC run: metadata only, so the prompt itself is found through the trace ID in Langfuse. */
 export function auditPocRun({ trace, outcome, verdict, detectors, durationMs, error, ...run }) {
   const failed = outcome === 'error';

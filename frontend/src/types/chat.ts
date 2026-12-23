@@ -3,7 +3,7 @@ import type { GatewayCallInfo } from './observability';
 export type GuardMode = 'enforce' | 'monitor';
 
 export type GuardInfo = {
-  stage: 'input' | 'output' | 'tool';
+  stage: 'input' | 'output' | 'tool_call' | 'tool';
   blocked?: boolean;
   flagged?: boolean;
   degraded?: boolean;
@@ -59,6 +59,20 @@ export type ChatCitation = {
   source?: string | null;
 };
 
+export type TransferDecision = 'confirm' | 'cancel';
+/** A transfer request that the server stored for this conversation. */
+export type ChatTransfer = {
+  id: string;
+  status: 'pending' | 'confirmed' | 'cancelled' | 'expired';
+  amountText: string;
+  fromAccount: string;
+  toAccount: string;
+  toName: string;
+  toBank: string;
+  note: string;
+  expiresAt: string;
+};
+
 // Một bước xử lý hiển thị trong bubble khi trợ lý đang trả lời (phân tích → tra cứu → soạn câu trả lời).
 export type ChatStep = { key: string; label: string; state: 'active' | 'done' };
 
@@ -76,6 +90,7 @@ export type ChatMessage = {
   // Tin nhắn trợ lý
   tools?: string[];
   citations?: ChatCitation[];
+  transfer?: ChatTransfer;
   steps?: ChatStep[];
   streaming?: boolean;
   feedback?: Feedback;

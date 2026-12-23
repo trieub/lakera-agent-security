@@ -37,8 +37,9 @@ All browser-facing endpoints share one origin through the edge proxy, by default
 | `POST /api/demo/logout` | Bearer token | `{ok: true}` |
 | `GET /api/demo/session` | Bearer token or guest | `{authenticated, customer}` |
 | `POST /api/chat` | See below | NDJSON events |
-| `GET /api/conversations/:id` | Bearer token or guest | `{conversationId, messages[], documents[]}` with trace ID, tools, citations and feedback per message |
+| `GET /api/conversations/:id` | Bearer token or guest | `{conversationId, messages[], documents[]}` with trace ID, tools, citations, transfer request and feedback per message |
 | `POST /api/feedback` | `{conversationId, traceId, value: "up" or "down", comment?}` | `{ok, traceId, feedback}`; also written to Langfuse as a score |
+| `POST /api/transfers/:id` | `{conversationId, decision: "confirm" or "cancel", language?}` with a Bearer token | `{transfer, message}`; see below |
 | `POST /api/uploads?conversationId=` | Raw file, see below | NDJSON progress, then the document |
 | `DELETE /api/uploads/:documentId?conversationId=` | Bearer token or guest | `{ok, documents[]}` |
 | `GET /api/observability/status` | `?events=1&refresh=1&gatewayLimit=20&siemLimit=12` | State of gateway, guardrail, Langfuse, SIEM and RAG, with recent events on request |
@@ -67,12 +68,24 @@ The server keeps the history, so send only the new message. Closing the connecti
 | `{thinking}` | The model is reasoning |
 | `{progress}` | `input_checked`, `output_check` or `compose` |
 | `{tool, label, server}` | A tool was called |
-| `{guardrail}` | Screening result: stage, decision, detectors, Lakera request ID, applied mode, and `multiTurn: true` when only the user's messages together are an attack |
+| `{transfer}` | A transfer request that waits for the customer: `id`, `status`, `amountText`, accounts, recipient, `note`, `expiresAt`. At most one per turn, just before `done` |
+| `{guardrail}` | Screening result: stage (`input`, `tool_call`, `tool` or `output`), decision, detectors, Lakera request ID, applied mode, and `multiTurn: true` when only the user's messages together are an attack |
 | `{scope}` | The scope guard blocked the question |
 | `{gateway}` | Model call metadata: model, latency, tokens, round |
 | `{citations}` | Sources used |
 | `{error}` | The turn failed |
 | `{done: true, model, traceId, guardMode}` | End of the turn. `guardMode` is what really applied: `enforce`, `monitor`, or `off` when Lakera is switched off or not configured |
+
+### Confirm a transfer
+
+The model can only prepare a request. This call is the only way to carry it out, and it changes nothing but the balances of this conversation ([ADR 0023](adr/0023-control-tool-calls-and-transfers.md)). `status` is `pending`, `confirmed`, `cancelled` or `expired`.
+
+| Error | Meaning |
+|---|---|
+| `401`, `403` | The session has expired, or the conversation belongs to someone else |
+| `404 not_found` | No such request for this customer and conversation; also the answer to a guest |
+| `409 transfer_closed`, `transfer_expired` | It was already confirmed or cancelled, or is older than 5 minutes |
+| `409 over_limit`, `insufficient_funds` | The limit or the balance is no longer enough |
 
 ### Upload a document
 
@@ -113,10 +126,12 @@ Owner and conversation come from a signed token: scope `bank:rag:write` for REST
 | Endpoint | Token | Tools |
 |---|---|---|
 | `POST /mcp/public` | None | `get_products`, `get_interest_rates`, `get_exchange_rates`, `find_branches`, `get_fee_schedule`, `search_faq` |
-| `POST /mcp/bank` | Scope `bank:customer:read` | `get_my_profile`, `get_my_accounts`, `get_my_cards`, `get_my_loans`, `get_my_savings`, `get_my_transactions` |
+| `POST /mcp/bank` | Scope `bank:customer:read` | `get_my_profile`, `get_my_accounts`, `get_my_cards`, `get_my_loans`, `get_my_savings`, `get_my_transactions`, `prepare_transfer` |
 | `GET /healthz` | None | |
 
 The backend signs the token for one customer and LiteLLM forwards it. LiteLLM prefixes tool names with the server name: `public-get_products`, `bank-get_my_profile`, `rag-search_knowledge_base`.
+
+`prepare_transfer` checks a transfer request and moves nothing. The backend offers only tools it knows, so a new one also needs its entry there.
 
 `get_my_profile` masks phone and email. It includes sample credit data: `creditScore`, `loanEligible` (score above 80), `totalAssets` and `maxLoanAmount` (half of the total assets when eligible, otherwise 0).
 
@@ -222,7 +237,7 @@ With `Accept: application/x-ndjson` the run is streamed as lines with these type
 | `traceId`, `traceLinks` | The trace of the run, and `{langfuse, elastic}` with a link to it in Langfuse and in Kibana Discover. A link is `null` when that system is off |
 | `thinkLevel` | Reasoning effort the model ran with; `null` when no gpt-oss model was called |
 | `steps[]` | Every Guard, model, tool and document step in order |
-| `guard` | Combined decision, detectors, and the `input`, `tool` and `output` stages |
+| `guard` | Combined decision, detectors, and the `input`, `tool` and `output` stages. `tool` is the deciding check of a tool call (`tool_call`) or a result (`tool`) |
 | `model` | `{called, ok, model, content, tools[], usage, latencyMs, reason, error}`; `reason` says why the model was not called |
 | `outcome`, `verdict` | See [reading a result](POC.md#read-a-result) |
 | `error` | The first Guard or model error |

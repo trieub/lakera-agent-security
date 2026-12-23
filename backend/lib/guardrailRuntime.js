@@ -16,6 +16,19 @@ export function guardSnapshot(config = loadConfig()) {
   };
 }
 
+const isPiiDetector = (type) => type.startsWith('pii/');
+/**
+ * The settings for a check in which personal data is recorded but does not count: a document of the customer, or the
+ * arguments of a tool, which carry the customer's own data to a system of the bank.
+ */
+export const ignoringPii = (config, result) => ({
+  ...config,
+  ignoredDetectors: [
+    ...(config.ignoredDetectors || []),
+    ...(result.detectors || []).map((detector) => String(detector.type || '')).filter(isPiiDetector),
+  ],
+});
+
 // Evaluate a successful/failed Lakera response with the app's detector-ignore and enforce/monitor policy.
 export function evaluateGuardResult(result, config = loadConfig()) {
   const evaluation = result.ok ? evaluateDetection(result, config) : null;
@@ -63,5 +76,5 @@ export async function screenGuardStage({
     breakdown,
     signal,
   });
-  return { result, ...evaluateGuardResult(result, config) };
+  return { result, ...evaluateGuardResult(result, stage === 'tool_call' ? ignoringPii(config, result) : config) };
 }

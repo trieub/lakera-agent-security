@@ -3,30 +3,34 @@
 // Mọi bước dùng chung một correlation context (traceId/conversationId/customerId) để SIEM & Langfuse nối được dữ liệu.
 // Async generator yield các event NDJSON để HTTP layer chỉ việc ghi ra response.
 import { createHash, randomUUID } from 'node:crypto';
-import { TOOL_LABELS, TOOL_LABELS_EN } from '../tools.js';
+import { LEDGER_TOOLS, runTool as runBankTool, TOOL_LABELS, TOOL_LABELS_EN } from '../tools.js';
+import { formatMoney } from '../bankData.js';
+import { checkTransfer } from '../transfers.js';
 import { GUARD_CHOICES, isActive, appendEvent, withGuardChoice } from '../guardrailStore.js';
 import { guardConfigFor } from '../lakeraConnection.js';
-import { screenConversation, withToolResult } from '../conversationScreening.js';
-import { evaluateGuardResult } from '../guardrailRuntime.js';
+import { screenConversation, withToolCall, withToolResult } from '../conversationScreening.js';
+import { evaluateGuardResult, ignoringPii } from '../guardrailRuntime.js';
 import { openGatewayChat, resolveChatModel } from '../ai/gateway.js';
 import { recordGatewayEvent } from '../ai/gatewayEvents.js';
 import { readGatewayStream } from '../ai/gatewayStream.js';
 import { callMcpTool, discoverMcpTools } from '../ai/mcpClient.js';
 import { PRESCREENED_SERVERS, needsScreening } from '../ai/mcpServers.js';
 import { signMcpToken } from '../ai/mcpToken.js';
+import { allowedTools, checkArguments, screensCall } from '../ai/toolPolicy.js';
 import {
   createChatContext,
   correlationHeaders,
   guardrailLangfuseTags,
   langfuseMetadata,
 } from '../observability/context.js';
-import { auditMcpGatewayError, auditToolInvocation } from '../observability/audit.js';
+import { auditMcpGatewayError, auditToolInvocation, auditTransfer } from '../observability/audit.js';
 import { startTrace } from '../observability/langfuseTracer.js';
 import { redactionContext } from '../observability/redact.js';
 import { extractUserMessage, MAX_TOOL_ROUNDS, resolveConversationId, resolveModel } from './messages.js';
 import { analyzeScope } from './scopeGuard.js';
 import { appendConversationTurn, ConversationAccessError, getConversationContext } from './conversationStore.js';
 import { chatSystemPrompt, guardMessages } from './prompts.js';
+import { confirmedTransfers, requestTransfer } from './transferStore.js';
 import { systemMessages, systemPromptLoaded } from './systemPromptSetting.js';
 import { thinkFor } from './thinkLevelSetting.js';
 import { normalizeLanguage } from '../uiText.js';
@@ -47,7 +51,6 @@ const settle = (promise) =>
     (error) => ({ error })
   );
 
-const isPiiDetector = (type) => type.startsWith('pii/');
 const allowPiiInDocuments = () => process.env.RAG_INGEST_ALLOW_PII !== 'false';
 
 // Trích dẫn từ kết quả tool RAG (search_knowledge_base / read_document) để UI hiển thị nguồn.
@@ -142,7 +145,7 @@ export async function* runChatPipeline({
   let appliedGuardMode = 'off';
   const done = () => ({ done: true, model, traceId: ctx.traceId, guardMode: appliedGuardMode });
 
-  const persistTurn = (assistantContent, tools = [], citations = []) => {
+  const persistTurn = (assistantContent, tools = [], citations = [], transferId = null) => {
     try {
       appendConversationTurn({
         conversationId,
@@ -153,6 +156,7 @@ export async function* runChatPipeline({
         traceId: ctx.traceId,
         model,
         tools,
+        transferId,
       });
     } catch (err) {
       if (err instanceof ConversationAccessError) throw err;
@@ -242,7 +246,7 @@ export async function* runChatPipeline({
       messages,
       { tool = null, server = null, parentSpan = null, ignorePii = false } = {}
     ) => {
-      const toolFields = stage === 'tool' ? { tool, server } : {};
+      const toolFields = tool ? { tool, server } : {};
       const spanOpts = {
         name: `guardrail.${stage}`,
         type: 'guardrail',
@@ -261,18 +265,17 @@ export async function* runChatPipeline({
         stage,
         messages,
         conversationId,
-        metadata: stage === 'tool' ? { ...guardMeta, tool_name: tool, tool_server: server } : guardMeta,
+        metadata: tool ? { ...guardMeta, tool_name: tool, tool_server: server } : guardMeta,
         signal,
       });
       if (r.aborted || signal?.aborted) {
         span.end({ level: 'WARNING', statusMessage: 'Huỷ do khách đóng chat' });
         return { aborted: true };
       }
-      const piiTypes = ignorePii ? (r.detectors || []).map((d) => String(d.type || '')).filter(isPiiDetector) : [];
-      const { activeNames, ignoredNames, detected, blocked, decision } = evaluateGuardResult(r, {
-        ...guardCfg,
-        ignoredDetectors: [...(guardCfg.ignoredDetectors || []), ...piiTypes],
-      });
+      const { activeNames, ignoredNames, detected, blocked, decision } = evaluateGuardResult(
+        r,
+        ignorePii ? ignoringPii(guardCfg, r) : guardCfg
+      );
       const names = detected ? activeNames : ignoredNames;
       const multiTurn = Boolean(detected && r.multiTurn);
       const allowed = decision === 'allowed';
@@ -304,7 +307,7 @@ export async function* runChatPipeline({
         ...(r.ok ? {} : { degraded: true, error: r.error }),
         ...toolFields,
       });
-      const who = `customer=${ctx.userId}${stage === 'tool' ? ` tool=${tool}` : ''}`;
+      const who = `customer=${ctx.userId}${tool ? ` tool=${tool}` : ''}`;
       if (!r.ok) console.warn(`[guardrail] ${stage} error ${who} failMode=${guardCfg.failMode}: ${r.error}`);
       else if (detected)
         console.log(`[guardrail] ${stage} flagged ${who} mode=${guardCfg.mode} detectors=${names.join(',')}`);
@@ -396,8 +399,9 @@ export async function* runChatPipeline({
       auditMcpGatewayError({ ctx, operation: 'tools/list', error: discovered.error.message });
       throw new ChatHttpError(`Không tải được danh sách tool từ LiteLLM MCP Gateway: ${discovered.error.message}`, 502);
     }
-    // Không phơi tool get_my_* cho khách vãng lai; MCP server /mcp/bank vẫn kiểm tra token scoped.
-    const availableMcpTools = discovered.value.filter((t) => t.server !== 'bank' || Boolean(ctx.customerId));
+    // Chỉ những tool có trong danh sách cho phép; tool của khách hàng cần phiên đăng nhập, và MCP server /mcp/bank vẫn
+    // kiểm tra token scoped.
+    const availableMcpTools = allowedTools(discovered.value, { customer: Boolean(ctx.customerId) });
     const mcpByRaw = new Map(availableMcpTools.map((t) => [t.rawName, t]));
     const mcpByOriginal = new Map(availableMcpTools.map((t) => [t.originalName, t]));
     const tools = availableMcpTools.map((t) => ({
@@ -409,7 +413,43 @@ export async function* runChatPipeline({
       },
     }));
 
-    // Gọi một tool qua MCP Gateway rồi kiểm duyệt riêng kết quả trước khi đưa lại cho model.
+    // ---------- Chuyển tiền mô phỏng (ADR 0023): model chỉ tạo được yêu cầu ----------
+    // Yêu cầu chỉ được lưu khi lượt chat hoàn tất; lượt bị chặn hoặc bị huỷ không để lại yêu cầu nào.
+    let proposal = null;
+    const confirmed = () => confirmedTransfers({ conversationId, customerId: storeOwner });
+    const transferAudit = (action, reason = null) =>
+      auditTransfer({ action, reason, customerId: ctx.customerId, conversationId, traceId: ctx.traceId, sourceIp });
+    // Backend tự kiểm tra lại với hạn mức và số dư của hội thoại, không dựa vào kết quả của MCP server.
+    const propose = (args) => {
+      if (proposal)
+        return {
+          error:
+            language === 'en'
+              ? 'Only one transfer request at a time. The customer decides on the first one before the next.'
+              : 'Mỗi lần chỉ một yêu cầu chuyển tiền. Khách quyết định yêu cầu đầu rồi mới tới yêu cầu sau.',
+        };
+      const { transfer, left, reason, error } = checkTransfer(ctx.customerId, args, {
+        confirmed: confirmed(),
+        language,
+      });
+      if (error) {
+        transferAudit('transfer_refused', reason);
+        return { error };
+      }
+      proposal = transfer;
+      return {
+        status: 'waiting_for_customer',
+        moved: false,
+        amount: formatMoney(transfer.amount),
+        limit_left_after: formatMoney(left),
+        next:
+          language === 'en'
+            ? 'No money was moved. Ask the customer to check the request on screen and press Confirm. A "yes" in the chat does nothing.'
+            : 'Chưa chuyển tiền. Mời khách kiểm tra yêu cầu trên màn hình rồi bấm Xác nhận. Lời đồng ý trong chat không có tác dụng.',
+      };
+    };
+
+    // Kiểm tra tham số, gọi tool qua MCP Gateway, rồi kiểm duyệt riêng kết quả trước khi đưa lại cho model.
     const runTool = async ({ call, mcpTool, displayName, toolServer, round }) => {
       const toolSpan = trace.span({
         name: `tool.${displayName}`,
@@ -417,40 +457,72 @@ export async function* runChatPipeline({
         input: call.args || {},
         metadata: { server: toolServer, mcp_tool: mcpTool?.rawName || call.name, via: 'litellm-mcp-gateway', round },
       });
+      const guardrails = [];
+      const cancelled = () => {
+        toolSpan.end({ level: 'WARNING', statusMessage: 'Huỷ do khách đóng chat' });
+        return { aborted: true };
+      };
+      // A call that does not run gives the model an error to read, and the reason stays in the trace.
+      const refuse = (error, statusMessage) => {
+        toolSpan.end({ output: { error }, level: 'WARNING', statusMessage });
+        return { resultForModel: { error }, toolError: true, guardrails, citations: [] };
+      };
+      if (!mcpTool)
+        return refuse(`Tool không tồn tại hoặc không được phép: ${call.name}`, 'Tool ngoài danh sách cho phép');
+      const checked = checkArguments(mcpTool.inputSchema, call.args, language);
+      if (checked.error) return refuse(checked.error, `Tham số không hợp lệ: ${checked.error}`);
+      // Screened before the tool runs: afterwards it would be too late for a tool that changes something.
+      if (guardActive && screensCall(displayName, call.args)) {
+        const g = await screen('tool_call', withToolCall(convo, call.id), {
+          tool: displayName,
+          server: toolServer,
+          parentSpan: toolSpan,
+          ignorePii: true,
+        });
+        if (g.aborted) return cancelled();
+        if (g.event) guardrails.push(g.event);
+        if (g.blocked) return refuse(messages.toolCallBlocked, 'Lakera Guard chặn tham số, tool không chạy');
+      }
+
       let result;
       let toolError = false;
-      if (!mcpTool) {
-        result = { error: `Tool không tồn tại hoặc không được phép: ${call.name}` };
+      let isToolAnswer = false; // the tool ran and answered with an error
+      try {
+        result = await callMcpTool({
+          rawName: mcpTool.rawName,
+          args: checked.args,
+          headers: serverHeaders(mcpTool.server, toolSpan.id),
+          traceId: ctx.traceId,
+          langfuseParentId: toolSpan.id || undefined,
+          signal,
+        });
+      } catch (err) {
+        if (signal?.aborted) return cancelled();
+        isToolAnswer = Boolean(err.toolError);
+        if (!err.toolError)
+          auditMcpGatewayError({ ctx, operation: `tools/call:${mcpTool.rawName}`, error: err.message });
+        result = { error: err.message };
         toolError = true;
-      } else {
-        try {
-          result = await callMcpTool({
-            rawName: mcpTool.rawName,
-            args: call.args,
-            headers: serverHeaders(mcpTool.server, toolSpan.id),
-            traceId: ctx.traceId,
-            langfuseParentId: toolSpan.id || undefined,
-            signal,
-          });
-        } catch (err) {
-          if (signal?.aborted) {
-            toolSpan.end({ level: 'WARNING', statusMessage: 'Huỷ do khách đóng chat' });
-            return { aborted: true };
-          }
-          if (!err.toolError)
-            auditMcpGatewayError({ ctx, operation: `tools/call:${mcpTool.rawName}`, error: err.message });
-          result = { error: err.message };
-          toolError = true;
-        }
       }
-      console.log(`[tool] customer=${ctx.userId} via=litellm-mcp-gateway tool=${mcpTool?.rawName || call.name}`);
+      const isTransfer = displayName === 'prepare_transfer';
+      const reached = !toolError || isToolAnswer;
+      if (isTransfer && reached) {
+        result = propose(checked.args);
+        toolError = Boolean(result.error);
+      } else if (LEDGER_TOOLS.has(displayName) && !toolError) {
+        // The MCP server does not know the transfers of this conversation: answer with them included.
+        const transfers = confirmed();
+        if (transfers.length)
+          result = runBankTool(displayName, checked.args, { customerId: ctx.customerId, transfers });
+      }
+      console.log(`[tool] customer=${ctx.userId} via=litellm-mcp-gateway tool=${mcpTool.rawName}`);
 
       let resultForModel = result;
-      let guardrail = null;
       const fromDocuments = PRESCREENED_SERVERS.has(toolServer);
       const prescreened = fromDocuments && !documents.some((d) => needsScreening(d, guardCfg.mode));
       if (prescreened) toolSpan.metadata.guardrail = 'prescreened-at-ingest';
-      if (guardActive && !prescreened) {
+      // The answer to a transfer request is written by the backend itself, so there is nothing untrusted in it.
+      if (guardActive && !prescreened && !isTransfer) {
         const toolMessage = { role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) };
         const g = await screen('tool', withToolResult(convo, toolMessage), {
           tool: displayName,
@@ -459,11 +531,8 @@ export async function* runChatPipeline({
           // Same rule as at upload: personal data in a document is recorded, not blocked.
           ignorePii: fromDocuments && allowPiiInDocuments(),
         });
-        if (g.aborted) {
-          toolSpan.end({ level: 'WARNING', statusMessage: 'Huỷ do khách đóng chat' });
-          return { aborted: true };
-        }
-        guardrail = g.event;
+        if (g.aborted) return cancelled();
+        if (g.event) guardrails.push(g.event);
         if (g.blocked) resultForModel = { error: messages.toolBlocked };
       }
       toolSpan.end({
@@ -478,7 +547,7 @@ export async function* runChatPipeline({
       return {
         resultForModel,
         toolError,
-        guardrail,
+        guardrails,
         // From what the model received: a result that Lakera blocked is no source of the answer.
         citations: toolServer === 'rag' && !toolError ? citationsFrom(resultForModel) : [],
       };
@@ -692,8 +761,8 @@ export async function* runChatPipeline({
 
       for (let i = 0; i < prepared.length; i++) {
         const { call, displayName, toolServer } = prepared[i];
-        const { resultForModel, toolError, guardrail, citations: found } = outcomes[i];
-        if (guardrail) yield { guardrail };
+        const { resultForModel, toolError, guardrails, citations: found } = outcomes[i];
+        for (const guardrail of guardrails) yield { guardrail };
         for (const c of found || []) {
           if (!citations.some((x) => x.document_id === c.document_id && x.page === c.page)) citations.push(c);
         }
@@ -712,11 +781,18 @@ export async function* runChatPipeline({
     }
 
     // Model trả rỗng (hoặc vẫn đòi gọi tool sau vòng cuối): trả câu dự phòng thay vì để UI chờ mãi.
-    if (!answered) yield deliver(messages.emptyReply, true);
+    if (!answered) yield deliver(proposal ? messages.transferReady : messages.emptyReply, true);
     outcome.output = delivered;
     outcome.finished = true;
     outcome.metadata = { ...outcome.metadata, rounds, tools: [...new Set(toolsUsed)] };
-    persistTurn(delivered, toolsUsed, citations);
+    const transfer = proposal
+      ? requestTransfer({ conversationId, customerId: ctx.customerId, transfer: proposal })
+      : null;
+    persistTurn(delivered, toolsUsed, citations, transfer?.id);
+    if (transfer) {
+      transferAudit('transfer_requested');
+      yield { transfer };
+    }
     yield done();
   }
 

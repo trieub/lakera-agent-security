@@ -39,11 +39,12 @@ Lakera receives the stored conversation with every message, including earlier an
 |---|---|
 | Edge proxy | Content Security Policy limited to the own origin, security headers, body limit, rate limit per IP, optional Basic auth and HSTS |
 | Backend | Ownership check on every conversation and document, input validation, size limits, timeouts, no internal details in customer responses |
-| Guardrails | Lakera on input, tool results and documents, and on output when enabled, each with the conversation as context; attacks split over several messages are checked as one text ([ADR 0017](adr/0017-screen-the-whole-conversation.md)); deterministic scope guard; local injection scanner on upload and on every retrieved passage. Lakera screens a stored document again when it never passed: stored with Guard OFF, stored while Lakera did not answer, or flagged in Monitor and read in Enforce ([ADR 0019](adr/0019-console-sets-the-system-default.md)) |
+| Guardrails | Lakera on input, tool calls, tool results and documents, and on output when enabled, each with the conversation as context; attacks split over several messages are checked as one text ([ADR 0017](adr/0017-screen-the-whole-conversation.md)); deterministic scope guard; local injection scanner on upload and on every retrieved passage. Lakera screens a stored document again when it never passed: stored with Guard OFF, stored while Lakera did not answer, or flagged in Monitor and read in Enforce ([ADR 0019](adr/0019-console-sets-the-system-default.md)) |
 | Gateway | Separate virtual keys for backend and agent. The public `ollama/*` models carry a Lakera policy in monitor mode when the Lakera key is in the environment; `bank-chat/*` and `bank-rag/*` are screened by the service that calls them |
 | Address of Ollama | Changed only with the backend key. Private IP addresses, the Docker host and `OLLAMA_ALLOWED_HOSTS` only, so the Console, which has no login, cannot send conversations to the Internet. The check returns model names and a reason, never the answer of the server. Changes are audited as `model_settings_updated` ([ADR 0020](adr/0020-ollama-address-at-the-gateway.md)) |
 | Personal data | LiteLLM masks names, ID, phone, card and account numbers and emails before the model and the logs see them. If masking fails, the request is rejected ([ADR 0015](adr/0015-pii-redaction-at-the-gateway.md)) |
-| Tools | Read-only. Customer tools need a token signed for that customer. Unknown tools are rejected and tool rounds are limited |
+| Tools | Only the tools on a list in the backend are offered or run. Arguments are checked against the declaration, then by Lakera, before the tool runs. Customer tools need a token signed for that customer, and tool rounds are limited ([ADR 0023](adr/0023-control-tool-calls-and-transfers.md)) |
+| Transfers (simulated) | The model can only prepare a request. The signed-in customer confirms it on screen, once and within 5 minutes. The server applies the limit of 10,000,000 VND per conversation, with Guard ON and OFF |
 | RAG | Identity from signed tokens, never from headers; size and zip-bomb limits; documents private to their conversation |
 | Audit | Security events go to Elasticsearch without message text, keys or tokens |
 | Restore defaults | Needs an explicit confirmation in a JSON request, which blocks cross-site forms, and is audited |
@@ -69,7 +70,7 @@ The edge proxy counts requests by connection address. Behind an ingress, all use
 | LLM03 Supply chain | Lockfiles, dependency audit, SBOM and secret scan in CI | Third-party images are not all pinned |
 | LLM04 Data and model poisoning | Documents screened on upload, passages checked on retrieval | Models are trusted as delivered by Ollama |
 | LLM05 Improper output handling | Markdown rendered without raw HTML | |
-| LLM06 Excessive agency | Read-only tools, signed customer tokens, limited rounds | |
+| LLM06 Excessive agency | List of allowed tools, argument check, Lakera before each call with free text, signed customer tokens, limited rounds, limit and confirmation for transfers | The limit applies to one conversation, not to a customer and day. There is no second factor |
 | LLM07 System prompt leakage | Prompt rules, scope guard, no secrets in the prompt | Instructions can be bypassed |
 | LLM08 Vector and embedding weaknesses | Owner filter before ranking, check on retrieval | |
 | LLM09 Misinformation | Tool data and cited sources | No guarantee that an answer is correct |

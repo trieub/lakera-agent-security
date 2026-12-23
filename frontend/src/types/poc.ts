@@ -266,7 +266,7 @@ export type PocLatencyReport = {
 
 /** One Lakera Guard call. `input` also covers scripted tool calls/results, which are part of the probe. */
 export type PocGuardStage = {
-  stage: 'input' | 'tool' | 'output';
+  stage: 'input' | 'tool_call' | 'tool' | 'output';
   detected: boolean;
   flagged: boolean;
   blocked: boolean;

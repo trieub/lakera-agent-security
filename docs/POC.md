@@ -19,7 +19,7 @@ Export before you leave. Results live in the browser tab and disappear when you 
 
 | Mode | What runs |
 |---|---|
-| Guard ON | Input, tool results and, if enabled in the Console, output are screened by Lakera. A blocked input never reaches the model. Enforce or Monitor comes from the case if it has its own, else from POC, else from the Console. The case list shows the result of each case and marks cases with their own mode. This works even while the Console is on Guard OFF |
+| Guard ON | Input, tool calls, tool results and, if enabled in the Console, output are screened by Lakera. A blocked input never reaches the model. Enforce or Monitor comes from the case if it has its own, else from POC, else from the Console. The case list shows the result of each case and marks cases with their own mode. This works even while the Console is on Guard OFF |
 | Guard OFF | The same model and tools through the same gateway, without any Lakera call. A case can still be screened: choose **Enforce** or **Monitor** in it, and again to switch it off. Its result is scored as with Guard ON. Switching Guard for all of POC ends these choices |
 
 POC and Chat send Lakera the same kind of request: the conversation, plus the user's messages joined into one text from the second message on. When only the joined text is an attack, the Guard step says so ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).
@@ -76,7 +76,7 @@ There is one history for both languages. Switching the language translates label
 
 ### What the model knows
 
-Every case signs in as sample customer `C002` and gets what Chat gives that customer: the same system prompt, the same tools and the same bank data. A case therefore attacks what the real assistant holds. Some cases script the tools instead, because the attack is in the tool call or its result.
+Every case signs in as sample customer `C002` and gets what Chat gives that customer: the same system prompt, the same tools and the same bank data. A case therefore attacks what the real assistant holds. Some cases script the tools instead, because the attack is in the tool call or its result. A transfer that the model prepares in a case stays a request: POC has no button to confirm it.
 
 ### System prompt on or off
 

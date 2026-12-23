@@ -16,6 +16,7 @@ import {
   statSync,
 } from 'node:fs';
 import path from 'node:path';
+import { transferView } from './transferView.js';
 
 const dataDir = () => process.env.CONVERSATION_DATA_DIR || '/app/data/conversations';
 const maxMessages = () => Math.max(4, Number(process.env.CONVERSATION_MAX_MESSAGES) || 40);
@@ -171,6 +172,31 @@ export function ensureConversation({ conversationId, customerId = null } = {}) {
   return created;
 }
 
+/**
+ * Reads a conversation, lets `change` modify the record and writes it, in one step without a pause, so no other request
+ * can come between. Nothing is written when `change` throws.
+ * @returns {boolean} false when the conversation does not exist and `create` is false
+ */
+export function updateConversation({ conversationId, customerId = null, create = true }, change) {
+  const id = String(conversationId || '').slice(0, 512);
+  const record = readRecord(id) || (create && id ? newRecord(id, customerId) : null);
+  if (!record) return false;
+  if (!accessRecord(record, customerId, { adopt: true })) throw new ConversationAccessError();
+  change(record);
+  record.messages = trimMessages(record.messages);
+  record.updatedAt = new Date().toISOString();
+  record.expiresAt = new Date(Date.now() + ttlMs()).toISOString();
+  writeRecord(id, record);
+  return true;
+}
+
+export function readTransfers({ conversationId, customerId = null }) {
+  const record = readRecord(String(conversationId || ''));
+  if (!record) return [];
+  if (!accessRecord(record, customerId)) throw new ConversationAccessError();
+  return Array.isArray(record.transfers) ? record.transfers : [];
+}
+
 export function getConversationDocuments({ conversationId, customerId = null } = {}) {
   if (!conversationId) return [];
   const rec = readRecord(String(conversationId));
@@ -216,6 +242,7 @@ export function getConversation({ conversationId, customerId = null } = {}) {
   if (!rec)
     return { conversationId: String(conversationId), customerId: ownerOf(customerId), messages: [], documents: [] };
   if (!accessRecord(rec, customerId)) throw new ConversationAccessError();
+  const transfers = new Map((rec.transfers || []).map((transfer) => [transfer.id, transfer]));
   return {
     conversationId: rec.conversationId,
     customerId: rec.customerId ?? null,
@@ -230,6 +257,7 @@ export function getConversation({ conversationId, customerId = null } = {}) {
       ...(m.feedback ? { feedback: m.feedback } : {}),
       ...(Array.isArray(m.tools) && m.tools.length ? { tools: m.tools } : {}),
       ...(Array.isArray(m.citations) && m.citations.length ? { citations: m.citations } : {}),
+      ...(transfers.has(m.transferId) ? { transfer: transferView(transfers.get(m.transferId)) } : {}),
     })),
     documents: Array.isArray(rec.documents) ? rec.documents : [],
   };
@@ -261,6 +289,7 @@ export function appendConversationTurn({
   model = null,
   tools = [],
   citations = [],
+  transferId = null,
 } = {}) {
   if (!conversationId) return [];
   const id = String(conversationId).slice(0, 512);
@@ -283,6 +312,7 @@ export function appendConversationTurn({
       ts: now,
       traceId: traceId || null,
       ...(model ? { model: String(model).slice(0, 100) } : {}),
+      ...(transferId ? { transferId } : {}),
       // Tên tool đã dùng (không lưu kết quả tool) để UI hiện lại "Đã tra cứu: …" khi tải lại lịch sử.
       ...(Array.isArray(tools) && tools.length
         ? { tools: [...new Set(tools.map((t) => String(t).slice(0, 60)))].slice(0, 10) }

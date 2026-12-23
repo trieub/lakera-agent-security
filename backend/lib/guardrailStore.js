@@ -443,7 +443,7 @@ function sanitizeEvent(e) {
   return {
     ts: typeof e.ts === 'string' ? e.ts.slice(0, 40) : new Date().toISOString(),
     source: pick(e.source, ['chat', 'a2a', 'rag', 'console-test', 'console-screen'], 'chat'),
-    stage: pick(e.stage, ['input', 'output', 'tool', 'document', 'connection'], 'input'),
+    stage: pick(e.stage, ['input', 'output', 'tool_call', 'tool', 'document', 'connection'], 'input'),
     action: pick(e.action, ['allowed', 'blocked', 'reported', 'error', 'unavailable'], 'allowed'),
     flagged: e.flagged === true,
     blocked: e.blocked === true,

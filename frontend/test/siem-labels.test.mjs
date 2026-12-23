@@ -16,7 +16,7 @@ test('SIEM actions have a Vietnamese and an English label', () => {
   const actions = new Set(
     sources.flatMap((text) => [...text.matchAll(/\baction: '([a-z]+(?:_[a-z]+)+)'/g)].map((m) => m[1]))
   );
-  for (const stage of ['input', 'output', 'tool', 'document'])
+  for (const stage of ['input', 'output', 'tool_call', 'tool', 'document'])
     for (const action of ['allowed', 'blocked', 'reported', 'error']) actions.add(`guardrail_${stage}_${action}`);
   assert.ok(actions.size > 25, `found ${actions.size}`);
   for (const [language, labels] of Object.entries(SIEM_ACTION_LABELS))

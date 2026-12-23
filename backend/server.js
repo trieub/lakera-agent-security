@@ -13,6 +13,7 @@ import { guardConfigFor } from './lib/lakeraConnection.js';
 import { GATEWAY_URL, probeGatewayCached } from './lib/ai/gateway.js';
 import { defaultModel } from './lib/chat/defaultModelSetting.js';
 import { runChatPipeline } from './lib/chat/pipeline.js';
+import { decideTransfer } from './lib/chat/transferStore.js';
 import {
   addConversationDocument,
   ensureConversation,
@@ -28,7 +29,7 @@ import { CONVERSATION_RE } from './lib/chat/messages.js';
 import { sendJson, readJson, readBody, clientIp, handleShutdown, requestUrl } from './lib/http.js';
 import { getObservabilityStatus, getGatewayEvents, getSiemEvents } from './lib/observability/status.js';
 import { drainSiemQueue, probeSiem, siemStats } from './lib/observability/siem.js';
-import { auditAuth, auditChatFeedback, auditDocument } from './lib/observability/audit.js';
+import { auditAuth, auditChatFeedback, auditDocument, auditTransfer } from './lib/observability/audit.js';
 import { flushLangfuseTraces, sendLangfuseScore } from './lib/observability/langfuseTracer.js';
 import { Redactor, redactionContext } from './lib/observability/redact.js';
 import { publicDocumentError, publicObservability, publicPayload, serviceUnavailable } from './lib/publicErrors.js';
@@ -342,6 +343,29 @@ async function handleDeleteUpload(req, res, url, documentId) {
   sendJson(res, 200, { ok: true, documents });
 }
 
+// The customer confirms or cancels a transfer request on screen. This is the only way to move money: who decides comes
+// from the session, and the amount and account from the stored request, never from this call.
+async function handleTransfer(req, res, transferId) {
+  const session = requireSessionOrGuest(req, res);
+  if (session === undefined) return;
+  const { decision, language, ...body } = await readJson(req, { maxBytes: 4 * 1024 });
+  const conversationId = validConversationId(body.conversationId);
+  if (!conversationId || !['confirm', 'cancel'].includes(decision))
+    return sendJson(res, 400, { error: 'Cần conversationId và decision = confirm|cancel.' });
+  const customerId = session?.customerId || null;
+  const audit = (action, reason) =>
+    auditTransfer({ action, reason, customerId: customerId || 'guest', conversationId, sourceIp: clientIp(req) });
+  try {
+    const result = decideTransfer({ conversationId, customerId, transferId, decision, language });
+    audit(decision === 'confirm' ? 'transfer_confirmed' : 'transfer_cancelled');
+    sendJson(res, 200, result);
+  } catch (err) {
+    if (!err.status || err.status >= 500) throw err;
+    audit('transfer_refused', err.code || 'access_denied');
+    sendJson(res, err.status, { error: err.message, ...(err.code ? { code: err.code } : {}) });
+  }
+}
+
 function handleConversation(req, res, conversationId) {
   const session = requireSessionOrGuest(req, res);
   if (session === undefined) return;
@@ -411,6 +435,8 @@ const server = http.createServer(async (req, res) => {
     if (route) return await route(req, res, url);
     const del = /^\/api\/uploads\/([a-z0-9-]{3,81})$/.exec(url.pathname);
     if (req.method === 'DELETE' && del) return await handleDeleteUpload(req, res, url, del[1]);
+    const transfer = /^\/api\/transfers\/(tr-[a-z0-9-]{8,60})$/.exec(url.pathname);
+    if (req.method === 'POST' && transfer) return await handleTransfer(req, res, transfer[1]);
     if (req.method === 'GET') {
       const m = CONVERSATION_PATH_RE.exec(url.pathname);
       if (m) {

@@ -275,11 +275,10 @@ test('Chatbot + RAG: upload PDF qua backend → hỏi → tool rag qua MCP Gatew
   assert.ok(cites?.length, 'có event citations');
   assert.equal(cites[0].title, 'Hợp đồng mẫu');
   assert.equal(cites[0].page, 1);
-  // Lakera: chỉ đầu vào + đầu ra; kết quả tool RAG không bị quét lại (đã quét khi nạp).
-  assert.equal(lakeraCalls.length, 2);
+  // Lakera: đầu vào, tham số tool và đầu ra; kết quả tool RAG không bị quét lại (đã quét khi nạp).
   assert.deepEqual(
-    lakeraCalls.map((c) => c.messages.at(-1).role),
-    ['user', 'assistant']
+    lakeraCalls.map(({ messages }) => (messages.at(-1).tool_calls ? 'tool_call' : messages.at(-1).role)),
+    ['user', 'tool_call', 'assistant']
   );
   // System prompt biết tài liệu đã tải lên; token RAG scoped được chuyển tiếp qua header x-mcp-rag-*.
   assert.match(chatCalls[0].messages[0].content, /Hợp đồng mẫu/);

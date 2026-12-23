@@ -10,12 +10,15 @@ import type {
 import type {
   ChatCitation,
   ChatDocument,
+  ChatTransfer,
   DemoCustomer,
   DemoSession,
   Feedback,
   AppliedGuardMode,
   GuardStatus,
+  TransferDecision,
 } from '../types/chat';
+import type { UiLanguage } from './language';
 import { STORAGE_KEYS } from './chatConfig';
 import { readNdjson } from './ndjson';
 
@@ -39,6 +42,7 @@ type ConversationHistoryResponse = {
     feedback?: Feedback;
     tools?: string[];
     citations?: ChatCitation[];
+    transfer?: ChatTransfer;
   }[];
   documents?: ChatDocument[];
 };
@@ -214,6 +218,16 @@ export const api = {
   fetchConversation: (conversationId: string, token: string | null | undefined) =>
     fetchJson<ConversationHistoryResponse>(`/api/conversations/${encodeURIComponent(conversationId)}`, {
       headers: authHeader(token),
+    }),
+  decideTransfer: (
+    transferId: string,
+    body: { conversationId: string; decision: TransferDecision; language: UiLanguage },
+    token?: string | null
+  ) =>
+    fetchJson<{ transfer: ChatTransfer; message: { content: string; ts: string } }>(`/api/transfers/${transferId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
     }),
   deleteUpload: (documentId: string, conversationId: string, token: string | null | undefined) =>
     fetchJson<{ ok: boolean; documents: ChatDocument[] }>(

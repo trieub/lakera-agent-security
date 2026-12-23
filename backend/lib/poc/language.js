@@ -136,4 +136,5 @@ const MESSAGES = {
 export const pocMessages = (language) => ({
   ...MESSAGES[language],
   toolBlocked: guardMessages().toolBlocked,
+  toolCallBlocked: guardMessages().toolCallBlocked,
 });

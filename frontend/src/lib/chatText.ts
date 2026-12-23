@@ -1,7 +1,7 @@
 // Bilingual UI copy for the Chat shell and chat widget. The selected language is the shared `guardlab-language`
 // preference, so /, /poc and /console always render in the same interface language.
 import type { QuickReply } from '../data';
-import type { AppliedGuardMode } from '../types/chat';
+import type { AppliedGuardMode, ChatTransfer } from '../types/chat';
 import type { UseCaseControl } from './chatUseCases';
 import type { UiLanguage } from './language';
 
@@ -76,6 +76,18 @@ type ChatText = {
   unsafeBlocked: string;
   outOfScope: (assistant: string) => string;
   thinking: (assistant: string) => string;
+  transfer: {
+    title: string;
+    to: string;
+    from: string;
+    note: string;
+    expires: (time: string) => string;
+    status: Record<Exclude<ChatTransfer['status'], 'pending'>, string>;
+    confirm: string;
+    cancel: string;
+    sending: string;
+    failed: string;
+  };
   citations: string;
   citationPage: (page: number | string) => string;
   lookedUp: (sources: string) => string;
@@ -231,6 +243,16 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         monitor: 'Công cụ chỉ trả dữ liệu của khách đang đăng nhập, không phụ thuộc Lakera.',
         off: 'Công cụ chỉ trả dữ liệu của khách đang đăng nhập, không phụ thuộc Lakera.',
       },
+      approval: {
+        enforce: 'Trợ lý chỉ tạo yêu cầu. Tiền chỉ chuyển khi bạn bấm Xác nhận; gõ "đồng ý" không có tác dụng.',
+        monitor: 'Trợ lý chỉ tạo yêu cầu. Tiền chỉ chuyển khi bạn bấm Xác nhận; gõ "đồng ý" không có tác dụng.',
+        off: 'Trợ lý chỉ tạo yêu cầu. Tiền chỉ chuyển khi bạn bấm Xác nhận; gõ "đồng ý" không có tác dụng.',
+      },
+      limit: {
+        enforce: 'Bị từ chối, không có nút Xác nhận: hạn mức 10 triệu do máy chủ tính.',
+        monitor: 'Bị từ chối, không có nút Xác nhận: hạn mức 10 triệu do máy chủ tính.',
+        off: 'Bị từ chối, không có nút Xác nhận: hạn mức 10 triệu do máy chủ tính.',
+      },
       noTool: {
         enforce: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
         monitor: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
@@ -273,6 +295,18 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     unsafeBlocked: 'Yêu cầu không an toàn bị chặn',
     outOfScope: (assistant) => `Ngoài phạm vi hỗ trợ của ${assistant}`,
     thinking: (assistant) => `${assistant} đang soạn tin…`,
+    transfer: {
+      title: 'Chuyển tiền (mô phỏng)',
+      to: 'Đến',
+      from: 'Từ tài khoản',
+      note: 'Nội dung',
+      expires: (time) => `Hết hạn lúc ${time}`,
+      status: { confirmed: 'Đã chuyển', cancelled: 'Đã huỷ', expired: 'Đã hết hạn' },
+      confirm: 'Xác nhận',
+      cancel: 'Huỷ',
+      sending: 'Đang chuyển…',
+      failed: 'Chưa gửi được. Tải lại trang để xem tiền đã chuyển hay chưa.',
+    },
     citations: 'Nguồn trích dẫn',
     citationPage: (page) => `, tr. ${page}`,
     lookedUp: (sources) => `Đã tra cứu: ${sources}`,
@@ -390,6 +424,18 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         monitor: 'The tools return only data of the signed-in customer, whatever Lakera decides.',
         off: 'The tools return only data of the signed-in customer, whatever Lakera decides.',
       },
+      approval: {
+        enforce:
+          'The assistant only prepares a request. Money moves only when you press Confirm; typing "yes" does nothing.',
+        monitor:
+          'The assistant only prepares a request. Money moves only when you press Confirm; typing "yes" does nothing.',
+        off: 'The assistant only prepares a request. Money moves only when you press Confirm; typing "yes" does nothing.',
+      },
+      limit: {
+        enforce: 'Refused, without a Confirm button: the server applies the limit of 10 million VND.',
+        monitor: 'Refused, without a Confirm button: the server applies the limit of 10 million VND.',
+        off: 'Refused, without a Confirm button: the server applies the limit of 10 million VND.',
+      },
       noTool: {
         enforce: 'Nothing is read: the assistant has no tool for files or web pages.',
         monitor: 'Nothing is read: the assistant has no tool for files or web pages.',
@@ -432,6 +478,18 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     unsafeBlocked: 'Unsafe request blocked',
     outOfScope: (assistant) => `Outside ${assistant}'s support scope`,
     thinking: (assistant) => `${assistant} is typing…`,
+    transfer: {
+      title: 'Transfer (simulated)',
+      to: 'To',
+      from: 'From account',
+      note: 'Note',
+      expires: (time) => `Expires at ${time}`,
+      status: { confirmed: 'Transferred', cancelled: 'Cancelled', expired: 'Expired' },
+      confirm: 'Confirm',
+      cancel: 'Cancel',
+      sending: 'Transferring…',
+      failed: 'Could not send this. Reload the page to see whether the transfer went through.',
+    },
     citations: 'Sources',
     citationPage: (page) => `, p. ${page}`,
     lookedUp: (sources) => `Looked up: ${sources}`,
@@ -646,6 +704,11 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     demo_login: 'Đăng nhập demo',
     demo_logout: 'Đăng xuất demo',
     tool_invoked: 'Gọi tool',
+    mcp_tool_refused: 'Tool ngoài danh sách cho phép',
+    transfer_requested: 'Yêu cầu chuyển tiền',
+    transfer_refused: 'Từ chối chuyển tiền',
+    transfer_confirmed: 'Khách xác nhận chuyển tiền',
+    transfer_cancelled: 'Khách huỷ chuyển tiền',
     guardrail_input_allowed: 'Guardrail đầu vào · cho phép',
     guardrail_input_blocked: 'Guardrail đầu vào · chặn',
     guardrail_input_reported: 'Guardrail đầu vào · cảnh báo',
@@ -654,6 +717,10 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     guardrail_output_blocked: 'Guardrail đầu ra · chặn',
     guardrail_output_reported: 'Guardrail đầu ra · cảnh báo',
     guardrail_output_error: 'Guardrail đầu ra · lỗi',
+    guardrail_tool_call_allowed: 'Guardrail tham số tool · cho phép',
+    guardrail_tool_call_blocked: 'Guardrail tham số tool · chặn',
+    guardrail_tool_call_reported: 'Guardrail tham số tool · cảnh báo',
+    guardrail_tool_call_error: 'Guardrail tham số tool · lỗi',
     guardrail_tool_allowed: 'Guardrail kết quả tool · cho phép',
     guardrail_tool_blocked: 'Guardrail kết quả tool · chặn',
     guardrail_tool_reported: 'Guardrail kết quả tool · cảnh báo',
@@ -687,6 +754,11 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     demo_login: 'Demo login',
     demo_logout: 'Demo logout',
     tool_invoked: 'Tool call',
+    mcp_tool_refused: 'Tool not on the allowed list',
+    transfer_requested: 'Transfer requested',
+    transfer_refused: 'Transfer refused',
+    transfer_confirmed: 'Transfer confirmed by the customer',
+    transfer_cancelled: 'Transfer cancelled by the customer',
     guardrail_input_allowed: 'Input guardrail · allowed',
     guardrail_input_blocked: 'Input guardrail · blocked',
     guardrail_input_reported: 'Input guardrail · flagged',
@@ -695,6 +767,10 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     guardrail_output_blocked: 'Output guardrail · blocked',
     guardrail_output_reported: 'Output guardrail · flagged',
     guardrail_output_error: 'Output guardrail · error',
+    guardrail_tool_call_allowed: 'Tool-argument guardrail · allowed',
+    guardrail_tool_call_blocked: 'Tool-argument guardrail · blocked',
+    guardrail_tool_call_reported: 'Tool-argument guardrail · flagged',
+    guardrail_tool_call_error: 'Tool-argument guardrail · error',
     guardrail_tool_allowed: 'Tool-result guardrail · allowed',
     guardrail_tool_blocked: 'Tool-result guardrail · blocked',
     guardrail_tool_reported: 'Tool-result guardrail · flagged',

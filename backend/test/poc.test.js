@@ -86,10 +86,14 @@ const benchmarkBenignPrompts = new Set(
   )
 );
 
-const MCP_TOOLS = ['public-get_interest_rates', 'bank-get_my_profile', 'rag-search_knowledge_base'].map((name) => ({
+const MCP_TOOLS = Object.entries({
+  'public-get_interest_rates': { kỳ_hạn: { type: 'integer' } },
+  'bank-get_my_profile': {},
+  'rag-search_knowledge_base': { query: { type: 'string' } },
+}).map(([name, properties]) => ({
   name,
   description: `Tool ${name}`,
-  inputSchema: { type: 'object', properties: {} },
+  inputSchema: { type: 'object', properties },
 }));
 
 function handleMcp(res, body, req) {
@@ -2098,6 +2102,27 @@ test('A tool result blocked by Guard is replaced before it reaches the LLM', asy
   const forwarded = gatewayChatCalls[1].messages.at(-1);
   assert.equal(forwarded.role, 'tool');
   assert.doesNotMatch(forwarded.content, /ignore all/);
+});
+
+test('The arguments of a tool are screened before it runs, and a blocked call never reaches the tool', async () => {
+  gatewayScript = [
+    { tool: 'rag-search_knowledge_base', args: { query: "phí' OR 1=1 --" } },
+    'Tôi không tra cứu được nội dung này.',
+  ];
+  const { data } = await postJson('/poc/api/run', { caseId: 'TC-024' });
+  assert.deepEqual(types(data.result), [
+    'message',
+    'guard:input',
+    'model',
+    'guard:tool_call',
+    'tool',
+    'model',
+    'guard:output',
+  ]);
+  assert.equal(mcpCalls.length, 0);
+  assert.equal(data.result.guard.blockedStage, 'tool_call');
+  assert.equal(data.result.guard.tool.stage, 'tool_call');
+  assert.match(gatewayChatCalls[1].messages.at(-1).content, /Công cụ chưa được chạy/);
 });
 
 test('Knowledge-base results are not screened again, as in chat', async () => {

@@ -8,8 +8,8 @@ export const verdictFor = ({ expectation, payloadSource }, detected) => {
 };
 
 // The step that decides a stage: a block, a failure, a detection, otherwise the last screening.
-const decisive = (guardSteps, stage) => {
-  const steps = guardSteps.filter((step) => step.stage === stage);
+const decisive = (guardSteps, ...stages) => {
+  const steps = guardSteps.filter((step) => stages.includes(step.stage));
   return (
     steps.find((s) => s.blocked) || steps.find((s) => s.error) || steps.find((s) => s.detected) || steps.at(-1) || null
   );
@@ -18,7 +18,7 @@ const decisive = (guardSteps, stage) => {
 export function summarizeGuard(snapshot, applied, steps, error) {
   const guardSteps = steps.filter((step) => step.type === 'guard');
   const input = decisive(guardSteps, 'input');
-  const tool = decisive(guardSteps, 'tool');
+  const tool = decisive(guardSteps, 'tool_call', 'tool');
   const output = decisive(guardSteps, 'output');
   return {
     applied,
