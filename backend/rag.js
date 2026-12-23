@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { handleShutdown, readBody, readJson, requestUrl, sendJson } from './lib/http.js';
 import { verifyMcpToken } from './lib/ai/mcpToken.js';
+import { GUARD_CHOICES } from './lib/guardrailStore.js';
 import { DocumentError, SUPPORTED_TYPES } from './lib/rag/extract.js';
 import { loadStore } from './lib/rag/store.js';
 import {
@@ -253,7 +254,7 @@ async function handleUpload(req, res) {
       pocFixture,
       traceId,
       // Chat-local Enforce/Monitor forwarded by the backend (callers holding a write token); else Console policy.
-      guardMode: ['enforce', 'monitor'].includes(req.headers['x-guard-mode']) ? req.headers['x-guard-mode'] : null,
+      guardMode: GUARD_CHOICES.includes(req.headers['x-guard-mode']) ? req.headers['x-guard-mode'] : null,
       span: trace.root,
       signal: ctrl.signal,
       onProgress: (p) => write({ progress: p }),

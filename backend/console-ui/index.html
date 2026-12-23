@@ -79,37 +79,73 @@
             <strong id="view-crumb" data-i18n="nav.config">Cấu hình</strong>
           </div>
           <div class="topbar-actions">
-            <div
-              id="guard-switch"
-              class="segmented guard-switch"
-              data-segmented
-              role="group"
-              aria-label="Guardrail mặc định của toàn hệ thống"
-              data-i18n-aria-label="guard.group"
-            >
-              <span class="seg-thumb" aria-hidden="true"></span>
+            <div class="guard-menu" id="guard-menu">
               <button
+                id="guard-toggle"
                 type="button"
-                class="is-on"
-                data-guard-choice="on"
+                class="icon-btn"
+                aria-label="Guardrail mặc định của toàn hệ thống"
                 aria-pressed="false"
+                aria-expanded="false"
                 disabled
-                title="Bật Lakera Guard cho toàn hệ thống. POC có thể chọn riêng."
-                data-i18n-title="guard.on"
               >
-                <i></i><span><span class="guard-word">Guard </span>ON</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="2" y="6" width="20" height="12" rx="6" />
+                  <circle cx="8" cy="12" r="2.6" />
+                </svg>
               </button>
-              <button
-                type="button"
-                class="is-off"
-                data-guard-choice="off"
-                aria-pressed="false"
-                disabled
-                title="Tắt Lakera Guard cho toàn hệ thống. POC có thể chọn riêng."
-                data-i18n-title="guard.off"
+              <div
+                class="settings-panel"
+                id="guard-panel"
+                role="group"
+                aria-label="Guardrail mặc định của toàn hệ thống"
+                data-i18n-aria-label="guard.group"
+                hidden
               >
-                <i></i><span><span class="guard-word">Guard </span>OFF</span>
-              </button>
+                <div class="guard-card" id="guard-card">
+                  <strong><i></i> Guard ON</strong>
+                  <div class="guard-modes" id="guard-modes">
+                    <div
+                      class="segmented"
+                      data-segmented
+                      role="group"
+                      aria-label="Chọn Enforce hoặc Monitor"
+                      data-i18n-aria-label="guard.modeGroup"
+                    >
+                      <span class="seg-thumb" aria-hidden="true"></span>
+                      <button type="button" data-mode-choice="enforce" aria-pressed="false">
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="12"
+                          height="12"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" />
+                          <path d="m9 12 2 2 4-4" />
+                        </svg>
+                        Enforce
+                      </button>
+                      <button type="button" data-mode-choice="monitor" aria-pressed="false">Monitor</button>
+                    </div>
+                    <small id="guard-mode-note" hidden></small>
+                  </div>
+                </div>
+              </div>
             </div>
             <button
               id="theme-toggle"
@@ -409,30 +445,6 @@
                 <div class="card-head">
                   <h2 data-i18n="policy.title">Chính sách</h2>
                   <span id="updated-at"></span>
-                </div>
-                <div class="set-row">
-                  <div class="set-copy">
-                    <span class="set-title" data-i18n="policy.mode">Khi phát hiện rủi ro</span>
-                  </div>
-                  <div
-                    class="choices"
-                    role="radiogroup"
-                    aria-label="Khi phát hiện rủi ro"
-                    data-i18n-aria-label="policy.modeAria"
-                  >
-                    <label class="choice"
-                      ><input type="radio" name="mode" value="enforce" /><span
-                        ><strong data-i18n="policy.block">Chặn</strong
-                        ><small data-i18n="policy.blockNote">Nội dung rủi ro không đi tiếp.</small></span
-                      ></label
-                    >
-                    <label class="choice"
-                      ><input type="radio" name="mode" value="monitor" /><span
-                        ><strong data-i18n="policy.monitor">Chỉ cảnh báo</strong
-                        ><small data-i18n="policy.monitorNote">Vẫn cho đi tiếp và ghi vào nhật ký.</small></span
-                      ></label
-                    >
-                  </div>
                 </div>
                 <div class="set-row">
                   <div class="set-copy is-inline">
@@ -771,6 +783,7 @@
         </div>
       </main>
     </div>
+    <div id="toast" class="toast" role="status"></div>
     <script src="./app.js"></script>
   </body>
 </html>

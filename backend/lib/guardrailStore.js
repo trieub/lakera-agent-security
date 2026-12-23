@@ -29,6 +29,8 @@ export const BASE_URL_PRESETS = [
 ];
 const DEFAULT_BASE_URL = 'https://api.lakera.ai';
 export const MODES = ['enforce', 'monitor'];
+/** What a chat may choose for one turn or upload: Guard OFF, or Guard ON in one of the modes. */
+export const GUARD_CHOICES = ['off', ...MODES];
 const FAIL_MODES = ['closed', 'open'];
 const MAX_EVENTS = 200;
 const EVENT_COMPACT_AT = MAX_EVENTS + 100;
@@ -225,6 +227,12 @@ export function isActive(config = loadConfig()) {
   return Boolean(config.enabled && isConfigured(config));
 }
 
+/** The Console settings with the choice of one chat applied. Key, fail mode, stages and detectors stay the Console's. */
+export function withGuardChoice(config, choice) {
+  if (choice === 'off') return { ...config, enabled: false };
+  return MODES.includes(choice) ? { ...config, enabled: true, mode: choice } : config;
+}
+
 export function publicConfig(config = loadConfig()) {
   const c = config;
   return {
@@ -257,6 +265,8 @@ export function statusOf(config = loadConfig()) {
     enabled: Boolean(config.enabled),
     configured: isConfigured(config),
     active: isActive(config),
+    // The server refuses chat and uploads without Lakera, so a chat cannot choose Guard OFF.
+    required: process.env.GUARDRAIL_REQUIRE_ACTIVE === 'true',
     mode: config.mode,
     failMode: config.failMode,
     screenInput: Boolean(config.screenInput),
@@ -460,7 +470,7 @@ function sanitizeEvent(e) {
     server: typeof e.server === 'string' ? e.server.slice(0, 60) : null,
     customerId: typeof e.customerId === 'string' ? e.customerId.slice(0, 40) : null,
     conversationId: typeof e.conversationId === 'string' ? e.conversationId.slice(0, 64) : null,
-    mode: pick(e.mode, [...MODES, 'off'], null),
+    mode: pick(e.mode, GUARD_CHOICES, null),
     error: typeof e.error === 'string' ? e.error.slice(0, 300) : null,
   };
 }

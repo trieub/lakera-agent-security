@@ -77,7 +77,7 @@ Test a restore regularly: start a separate stack from the backup, then check the
 |---|---|
 | Upgrade | Follow the notes in [Deployment](DEPLOYMENT.md#8-upgrade), then [check the deployment](DEPLOYMENT.md#7-check-the-deployment) |
 | Roll back | Compose: deploy the previous version. Helm: `helm rollback` |
-| Change the policy | Save it in `/console/`; it applies to the next request. Guard ON/OFF applies without saving. A chat whose user chose Enforce or Monitor keeps that choice |
+| Change the policy | Save it in `/console/`; it applies to the next request. The Guard icon in the top bar switches Guard ON or OFF for everyone with one click. Enforce and Monitor appear with Guard ON; to change the mode later, point at the icon or hold it on a touch screen. Both apply without saving. A chat whose user chose Enforce or Monitor keeps that choice |
 | Read logs | `docker compose logs`; Compose keeps at most 3 files of 10 MB per service |
 | Clean up | Nothing to do: conversations expire after 7 days, POC uploads after 30 minutes and imported datasets after 4 hours. RAG documents stay until deleted |
 
@@ -92,9 +92,9 @@ The model then appears in the chat and in `/poc`.
 
 ### Show the use cases in Chat
 
-In the assistant, open the compose icon (new conversation) and switch **Demo mode** on. The chat window then lists UC1 to UC7. Switch it off to return to the default assistant. Pick a scenario to send it; **Use Case** below the input brings the list back. The setting applies to the current browser tab.
+In the assistant, click **Demo** in the title bar. The chat window then lists UC1 to UC7. Click it again to return to the default assistant. Pick a scenario to send it; **Use Case** below the input brings the list back. The setting applies to the current browser tab.
 
-Scenarios are ordinary chat messages and uploads: they use the selected customer, model and Enforce/Monitor mode, and they count towards the Lakera quota. The answer shows the **expected** result. The guard notice above it shows what really happened, and the two can differ, because it depends on the policy of your Lakera project.
+Scenarios are ordinary chat messages and uploads: they use the selected customer, model and Guard choice, and they count towards the Lakera quota. The answer shows the **expected** result. The guard notice above it shows what really happened, and the two can differ, because it depends on the policy of your Lakera project.
 
 | Use case | Shows | Needs |
 |---|---|---|
@@ -135,10 +135,10 @@ This returns the stack to its first-start state and **cannot be undone**.
 |---|---|---|
 | Nothing is ever detected | Lakera is not configured or is switched off | Check `active` and `missing` in `/api/guardrail/status`, then configure `/console/` |
 | An attack is not flagged | The Lakera project has no detector for it, or the detector is ignored (`pii/name` by default) | Check the message with **Try a message** in the Console, then the Lakera project policy and `ignoredDetectors` |
-| Chat does not follow the Console mode | Enforce or Monitor was chosen in that chat tab | Change it in the chat settings or open a new tab; the footer shows the mode in use |
-| Chat shows **Lakera Guard is off** and the Enforce/Monitor choice is disabled | The Console is on Guard OFF | Switch Guard ON in `/console/`; an open chat follows when its window gets the focus or after the next answer |
+| Chat does not follow the Console | Guard OFF, Enforce or Monitor was chosen in that chat tab | Set the Console value with the Guard icon in the page header, or open a new tab; the chat footer shows what applies |
+| Chat shows **Lakera Guard is off** | The Console or this chat tab is on Guard OFF | Click the Guard icon in the page header, or in `/console/` for everyone; an open chat follows the Console when its window gets the focus or after the next answer |
 | A document is marked as not screened by Lakera | It was uploaded with Guard OFF, or Lakera did not answer | Switch Guard ON. Its content is then screened when the assistant reads it, or upload the file again |
-| POC does not follow Guard ON/OFF of the Console | POC has its own value; the tooltip of the switch names the Console value | Choose the Console value in POC |
+| POC does not follow Guard ON/OFF of the Console | POC has its own value; the tooltip of the Guard icon names the Console value | Click the Guard icon in POC |
 | Chat answers `503` and uploads are refused, Lakera not configured | `GUARDRAIL_REQUIRE_ACTIVE=true` without a working configuration | Configure Lakera in `/console/` |
 | Every message is blocked | Lakera does not answer and the fail mode is `closed` | Test the connection in `/console/`; look for a wrong key, network problem or timeout |
 | `429`, daily usage limit | The Lakera quota is used up | Wait for the reset. See which runs are [expensive](POC.md#8-quota) |

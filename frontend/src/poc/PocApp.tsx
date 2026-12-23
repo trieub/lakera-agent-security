@@ -6,6 +6,7 @@ import { usePocCatalog } from '../hooks/usePocCatalog';
 import { useIndicator } from '../hooks/useIndicator';
 import { usePointerGlow } from '../hooks/usePointerGlow';
 import { useTheme } from '../hooks/useTheme';
+import { useToast } from '../hooks/useToast';
 import { usePocRunner } from '../hooks/usePocRunner';
 import { usePocStorage } from '../hooks/usePocStorage';
 import { PocBrandContext, PocTextContext, usePocText } from '../hooks/usePocText';
@@ -54,6 +55,7 @@ import '../styles/poc.css';
 import '../styles/poc-guardlab.css';
 import '../styles/poc-light.css';
 import '../styles/poc-shell.css';
+import '../styles/guard-menu.css';
 import '../styles/poc-improvements.css';
 import '../styles/poc-motion.css';
 import '../styles/poc-flow.css';
@@ -62,7 +64,7 @@ import '../styles/poc-skin-green.css';
 
 type DetailTab = 'overview' | 'result' | 'dataset' | 'latency' | 'evidence';
 
-const TOAST_MS = 3200;
+const guardName = (mode: PocMode) => (mode === 'on' ? 'Guard ON' : 'Guard OFF');
 const GLOW_SURFACES = '.poc-panel, .poc-info-card, .poc-path-card, .poc-output-panel, .poc-assessment-card';
 const DETAIL_ID = 'poc-detail-workspace';
 const NO_CASES: PocCase[] = [];
@@ -83,18 +85,6 @@ function PocTabFallback() {
 }
 
 const isCompact = () => window.matchMedia('(max-width: 960px)').matches;
-
-function useToast() {
-  const [toast, setToast] = useState('');
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const notify = useCallback((message: string) => {
-    setToast(message);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setToast(''), TOAST_MS);
-  }, []);
-  return { toast, notify };
-}
 
 const LANGUAGES: { id: PocLanguage; short: string; name: string }[] = [
   { id: 'vi', short: 'VI', name: 'Tiếng Việt' },
@@ -209,7 +199,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const mode = runtime?.pocMode ?? 'on';
   const defaultMode = runtime?.defaultPocMode ?? mode;
   // POC differs from the Console: the tooltip of the active button says so.
-  const ownModeHint = mode === defaultMode ? '' : ` ${t.command.ownModeHint(modeLabel(defaultMode))}`;
+  const ownModeHint = mode === defaultMode ? '' : ` ${t.command.ownModeHint(guardName(defaultMode))}`;
   const guardInactive = Boolean(guard && !guard.active && mode === 'on');
   const model = resolvePocModel(runtime, prefs.model);
   const defaultGuardMode: PocGuardMode = guard?.mode === 'enforce' ? 'enforce' : 'monitor';
@@ -270,7 +260,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const syncExternalMode = useCallback(
     (next: PocMode) => {
       syncRuntime({ pocMode: next });
-      notify(t.toast.modeChangedElsewhere(modeLabel(next)));
+      notify(t.toast.modeChangedElsewhere(guardName(next)));
     },
     [notify, syncRuntime, t]
   );
@@ -465,12 +455,12 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   );
 
   const changeMode = async (next: PocMode) => {
-    if (next === mode) return;
+    if (next === mode || modeSaving) return;
     setModeSaving(true);
     try {
       const saved = await setPocMode(next, prefs.language);
       syncRuntime({ pocMode: saved.mode, defaultPocMode: saved.defaultMode });
-      notify(t.toast.modeChanged(modeLabel(saved.mode), saved.mode === saved.defaultMode));
+      notify(t.toast.modeChanged(guardName(saved.mode), saved.mode === saved.defaultMode));
     } catch (err) {
       notify(t.toast.modeFailed(errorMessage(err)));
     } finally {
@@ -775,6 +765,22 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     </PocMenu>
   );
 
+  // Guard ON/OFF of the workbench: one click and a message. Enforce and Monitor are chosen in each test case.
+  const guardState = guardInactive ? t.guardOff : guardName(mode);
+  const guardSwitch = (
+    <button
+      type="button"
+      className={`poc-icon-btn guard-toggle ${guardInactive ? 'is-warn' : `is-${mode}`}`}
+      aria-label={`${t.command.modeTitle}: ${guardState}`}
+      aria-pressed={mode === 'on'}
+      title={ownModeHint ? `${guardState}.${ownModeHint}` : guardState}
+      disabled={locked && !modeSaving}
+      onClick={() => void changeMode(mode === 'on' ? 'off' : 'on')}
+    >
+      <Icon name={mode === 'on' ? 'toggleOn' : 'toggleOff'} size={18} />
+    </button>
+  );
+
   const benchmarkNav: { id: string; icon: NavItem['icon']; label: string }[] = [
     { id: 'TC-025', icon: 'database', label: t.nav.dataset },
     { id: 'TC-026', icon: 'sliders', label: t.nav.tuning },
@@ -885,34 +891,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                     ⌘K
                   </kbd>
                 </button>
-                <PocSegmented label={t.command.modeTitle} activeKey={mode} className="poc-live-pills">
-                  <button
-                    type="button"
-                    className={`poc-live-pill is-on ${mode === 'on' ? 'is-active' : ''} ${guardInactive ? 'is-warn' : ''}`}
-                    aria-pressed={mode === 'on'}
-                    disabled={locked}
-                    title={(guardInactive ? t.guardOff : t.command.modeOn) + (mode === 'on' ? ownModeHint : '')}
-                    onClick={() => void changeMode('on')}
-                  >
-                    <i />
-                    <span>
-                      <span className="poc-live-word">Guard </span>ON
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`poc-live-pill is-off ${mode === 'off' ? 'is-active' : ''}`}
-                    aria-pressed={mode === 'off'}
-                    disabled={locked}
-                    title={t.command.modeOff + (mode === 'off' ? ownModeHint : '')}
-                    onClick={() => void changeMode('off')}
-                  >
-                    <i />
-                    <span>
-                      <span className="poc-live-word">Guard </span>OFF
-                    </span>
-                  </button>
-                </PocSegmented>
+                {guardSwitch}
                 <button
                   type="button"
                   className="poc-icon-btn"
@@ -1097,7 +1076,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         runDisabled={runDisabled}
                         guardMode={selectedGuardMode}
                         ownGuardMode={selectedGuardMode !== defaultGuardMode}
-                        showGuardMode={mode === 'on'}
+                        guardOn={mode === 'on'}
                         promptOverride={selectedPromptOverride}
                         docUpload={selectedDocUpload}
                         docUploadBusy={selectedDocUploading}

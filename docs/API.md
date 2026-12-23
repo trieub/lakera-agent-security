@@ -59,7 +59,7 @@ All browser-facing endpoints share one origin through the edge proxy, by default
 
 The server keeps the history, so send only the new message. Closing the connection cancels the turn, including the model call, and nothing is stored.
 
-`guardMode` applies to one turn: `enforce` blocks a detection, `monitor` records it and continues. Without it, the Console policy applies. Any other value gives `400`. It does not affect the document scanner or the fail mode, and it cannot switch Lakera on while the Console is on Guard OFF.
+`guardMode` applies to one turn and wins over Guard ON/OFF and the mode of the Console: `enforce` blocks a detection, `monitor` records it and continues, `off` runs the turn without Lakera. Without it, the Console policy applies. Any other value gives `400`. It does not affect the scope guard, the document scanner or the fail mode. With `GUARDRAIL_REQUIRE_ACTIVE=true`, a turn with `off` ends with an error.
 
 | Event | Meaning |
 |---|---|
@@ -82,7 +82,7 @@ Send the file as the raw body with these headers:
 |---|---|
 | `X-File-Name` | File name, URI-encoded |
 | `Content-Type` | MIME type |
-| `X-Guard-Mode` | `enforce` or `monitor`, optional. Without it, the Console policy applies |
+| `X-Guard-Mode` | `enforce`, `monitor` or `off`, optional. Without it, the Console policy applies |
 
 Progress lines look like `{progress: {stage, done?, total?}}` with the stages `extract`, `screen`, `embed` and `store`. The last line is `{document, duplicate, documents[], traceId}`, or `{error, code, status, traceId, requestId?}`, where `requestId` is the Lakera request that flagged the document. In Monitor a flagged document is stored with `guardrail.decision: "flagged"`. The decision is `skipped` when Lakera is off and `degraded` when it did not answer. Uploading such a file again while Guard is on screens it instead of returning the stored copy as a duplicate.
 

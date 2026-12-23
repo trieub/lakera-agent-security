@@ -12,7 +12,7 @@ import type {
   SiemStatus,
 } from '../types/observability';
 import { langfuseTraceUrl, shortTrace } from '../lib/links';
-import type { GuardMode } from '../types/chat';
+import type { AppliedGuardMode } from '../types/chat';
 import type { UiLanguage } from '../lib/language';
 
 type Props = {
@@ -25,7 +25,7 @@ type Props = {
   stats: GatewayStats | null;
   siemStats: SiemStats | null;
   loading: boolean;
-  guardMode?: GuardMode;
+  guardMode: AppliedGuardMode;
   onRefresh: () => void;
   onClose: () => void;
 };
@@ -94,8 +94,6 @@ export function GatewayPanel({
   const { language } = useUiLanguage();
   const tx = GATEWAY_TEXT[language];
   const online = Boolean(status?.online);
-  const guard = status?.guardrail;
-  const activeGuardMode = guardMode || guard?.mode;
   const s = stats || status?.stats;
   const lfOnline = Boolean(langfuse?.online);
   const siemOnline = Boolean(siem?.online);
@@ -171,9 +169,9 @@ export function GatewayPanel({
             </div>
           </div>
           <div className="gw-branches">
-            <div className={`gw-branch ${guard?.active ? 'on' : ''}`}>
+            <div className={`gw-branch ${guardMode === 'off' ? '' : 'on'}`}>
               <Icon name="shield" size={13} />
-              <span>Lakera Guard: {guard?.active ? tx.guardOn(activeGuardMode || 'enforce') : tx.guardOff}</span>
+              <span>Lakera Guard: {guardMode === 'off' ? tx.guardOff : tx.guardOn(guardMode)}</span>
             </div>
             <div className={`gw-branch ${status?.mcp?.online ? 'on' : 'off'}`}>
               <Icon name="server" size={13} />

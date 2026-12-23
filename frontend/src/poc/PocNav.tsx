@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Icon, type IconName } from '../components/Icon';
+import { useDetailsMenu } from '../hooks/useDetailsMenu';
 import { useIndicator } from '../hooks/useIndicator';
 import { usePocBrand, usePocText } from '../hooks/usePocText';
 
@@ -113,33 +114,13 @@ export function PocNav({ activeId, primary, measure, links, guardActive, gateway
   );
 }
 
+type MenuProps = { label: string; icon: IconName; children: ReactNode };
+
 /** Popover menu built on <details>: closes on outside click, Escape and focus leaving. */
-export function PocMenu({ label, icon, children }: { label: string; icon: IconName; children: React.ReactNode }) {
-  const ref = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const close = (event: Event) => {
-      const menu = ref.current;
-      if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
-    };
-    document.addEventListener('pointerdown', close);
-    document.addEventListener('focusin', close);
-    return () => {
-      document.removeEventListener('pointerdown', close);
-      document.removeEventListener('focusin', close);
-    };
-  }, []);
+export function PocMenu({ label, icon, children }: MenuProps) {
+  const { menuProps } = useDetailsMenu();
   return (
-    <details
-      className="poc-menu"
-      ref={ref}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !ref.current?.open) return;
-        event.stopPropagation();
-        event.nativeEvent.stopImmediatePropagation();
-        ref.current.open = false;
-        ref.current.querySelector('summary')?.focus();
-      }}
-    >
+    <details className="poc-menu" {...menuProps}>
       <summary className="poc-icon-btn" aria-label={label} title={label}>
         <Icon name={icon} size={16} />
       </summary>

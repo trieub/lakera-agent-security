@@ -4,7 +4,7 @@
 // Async generator yield các event NDJSON để HTTP layer chỉ việc ghi ra response.
 import { createHash, randomUUID } from 'node:crypto';
 import { TOOL_LABELS, TOOL_LABELS_EN } from '../tools.js';
-import { MODES, loadConfig, isActive, appendEvent } from '../guardrailStore.js';
+import { GUARD_CHOICES, loadConfig, isActive, appendEvent, withGuardChoice } from '../guardrailStore.js';
 import { screenConversation, withToolResult } from '../conversationScreening.js';
 import { evaluateGuardResult } from '../guardrailRuntime.js';
 import { openGatewayChat, resolveChatModel } from '../ai/gateway.js';
@@ -95,9 +95,11 @@ export async function* runChatPipeline({
     throw new ChatHttpError(language === 'en' ? 'Missing user message' : 'Thiếu tin nhắn của người dùng', 400);
   }
   const requestedGuardMode = body?.guardMode;
-  if (requestedGuardMode != null && requestedGuardMode !== '' && !MODES.includes(requestedGuardMode)) {
+  if (requestedGuardMode != null && requestedGuardMode !== '' && !GUARD_CHOICES.includes(requestedGuardMode)) {
     throw new ChatHttpError(
-      language === 'en' ? 'guardMode must be "enforce" or "monitor".' : 'guardMode phải là "enforce" hoặc "monitor".',
+      language === 'en'
+        ? 'guardMode must be "enforce", "monitor" or "off".'
+        : 'guardMode phải là "enforce", "monitor" hoặc "off".',
       400
     );
   }
@@ -202,9 +204,8 @@ export async function* runChatPipeline({
     const discovery = settle(discoverMcpTools({ token: mcpToken, traceId: ctx.traceId, signal }));
 
     // Guardrail config đọc lại mỗi request (cache theo stat file) để thay đổi từ console có hiệu lực ngay.
-    const baseGuardCfg = loadConfig();
-    // Chat có thể chọn enforce/monitor cho riêng lượt này; không ghi đè cấu hình toàn cục của Console.
-    const guardCfg = requestedGuardMode ? { ...baseGuardCfg, mode: requestedGuardMode } : baseGuardCfg;
+    // Chat có thể chọn Guard OFF hoặc Guard ON (enforce/monitor) cho riêng lượt này; cấu hình của Console giữ nguyên.
+    const guardCfg = withGuardChoice(loadConfig(), requestedGuardMode);
     const guardActive = isActive(guardCfg);
     if (guardActive) appliedGuardMode = guardCfg.mode;
     if (!guardActive && process.env.GUARDRAIL_REQUIRE_ACTIVE === 'true') {

@@ -13,7 +13,7 @@ import type {
   DemoCustomer,
   DemoSession,
   Feedback,
-  GuardMode,
+  AppliedGuardMode,
   GuardStatus,
 } from '../types/chat';
 import { STORAGE_KEYS } from './chatConfig';
@@ -134,8 +134,8 @@ export async function uploadDocument({
   conversationId: string;
   file: File;
   token?: string | null;
-  /** Chat Enforce/Monitor switch; the document is screened in this mode (omitted → Console policy). */
-  guardMode?: GuardMode;
+  /** Guard choice of the chat; the document is screened in the same way (omitted → Console policy). */
+  guardMode?: AppliedGuardMode;
   signal?: AbortSignal;
   onProgress?: (p: UploadProgress) => void;
 }): Promise<UploadResult> {

@@ -843,6 +843,8 @@ html[data-theme] body.poc-mode {
     align-items: center;
     gap: 8px;
     margin-top: 1px;
+    /* Fixed, so the Monitor mark does not move the rows below. */
+    height: 18px;
     color: var(--gl-muted);
     font-size: 12px;
   }
@@ -971,54 +973,6 @@ html[data-theme] body.poc-mode {
   }
   .poc-palette-trigger .poc-palette-kbd {
     margin-left: 14px;
-  }
-  .poc-live-pills {
-    display: inline-flex;
-    gap: 2px;
-    margin-right: 6px;
-    padding: 3px;
-    border-radius: 9px;
-    background: var(--gl-panel-3);
-  }
-  .poc-live-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 28px;
-    padding: 0 11px;
-    border: 0;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--gl-muted);
-    font-size: 12.5px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      background-color 0.18s ease,
-      color 0.18s ease,
-      transform 0.16s var(--ease-lift);
-  }
-  .poc-live-pill i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--tone-idle);
-  }
-  .poc-live-pill.is-active {
-    color: var(--gl-ink);
-  }
-  .poc-live-pill.is-on.is-active i {
-    background: var(--tone-pass);
-  }
-  .poc-live-pill.is-on.is-active.is-warn i {
-    background: var(--tone-review);
-  }
-  .poc-live-pill.is-off.is-active i {
-    background: var(--tone-fail);
-  }
-  .poc-live-pill:disabled {
-    cursor: default;
   }
   .poc-menu {
     position: relative;
@@ -1757,25 +1711,18 @@ html[data-theme] body.poc-mode {
     align-items: center;
     gap: 12px;
   }
-  .poc-guard-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-  .poc-guard-copy small {
-    color: var(--gl-muted);
-    font-size: 12px;
-  }
-  .poc-guard-copy .poc-label {
+  .poc-guard-mode .poc-label {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     color: var(--gl-muted);
     transition: color 0.25s ease;
   }
-  .poc-guard-mode.is-enforce .poc-guard-copy .poc-label {
+  .poc-guard-mode.is-enforce .poc-label {
     color: var(--poc-enforce-strong, var(--brand-primary-strong));
+  }
+  .poc-guard-mode.is-idle {
+    opacity: 0.55;
   }
   .poc-guard-mode .poc-segmented {
     position: relative;
@@ -1820,30 +1767,6 @@ html[data-theme] body.poc-mode {
   }
   .poc-guard-mode.is-monitor .poc-segmented button.is-active.is-monitor {
     color: var(--warning);
-  }
-  .poc-mode-confirm {
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + 8px);
-    z-index: 6;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 11px;
-    border: 1px solid color-mix(in srgb, var(--poc-enforce-accent, var(--brand-accent)) 55%, transparent);
-    border-radius: 999px;
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--poc-enforce-solid, var(--brand-solid)) 88%, #000),
-      var(--poc-enforce-solid, var(--brand-solid))
-    );
-    color: #fff;
-    font-size: 11.5px;
-    font-weight: 600;
-    line-height: 1.35;
-    white-space: nowrap;
-    box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--poc-enforce-solid, var(--brand-solid)) 80%, transparent);
-    pointer-events: none;
   }
   .poc-rag-fixture {
     margin-top: 2px;
@@ -2418,11 +2341,13 @@ html[data-theme] body.poc-mode {
 
   .poc-toast {
     position: fixed;
-    right: 24px;
+    right: 0;
     bottom: 24px;
-    left: auto;
+    left: 0;
     z-index: 100;
-    max-width: 380px;
+    width: fit-content;
+    max-width: min(420px, calc(100vw - 32px));
+    margin-inline: auto;
     padding: 12px 18px;
     border: 0;
     border-radius: 10px;
@@ -2477,6 +2402,10 @@ html[data-theme] body.poc-mode {
     .poc-app.is-detail-open {
       display: block;
       padding-bottom: 64px;
+    }
+    /* Above the tab bar. */
+    .poc-toast {
+      bottom: 76px;
     }
     .poc-nav {
       position: fixed;
@@ -2557,12 +2486,6 @@ html[data-theme] body.poc-mode {
     .poc-flow-lines {
       display: none;
     }
-    .poc-toast {
-      right: 16px;
-      bottom: 76px;
-      left: 16px;
-      max-width: none;
-    }
   }
   @media (max-width: 640px) {
     .poc-main {
@@ -2576,21 +2499,14 @@ html[data-theme] body.poc-mode {
     .poc-guard-mode .poc-segmented {
       margin-left: auto;
     }
-    .poc-mode-confirm {
-      right: auto;
-      left: 0;
-    }
     .poc-crumbs {
       display: none;
     }
     .poc-topbar-actions {
       flex: 1;
     }
-    .poc-live-pills {
+    .poc-palette-trigger {
       margin-right: auto;
-    }
-    .poc-live-pill {
-      padding: 0 8px;
     }
     .poc-page-head h1,
     .poc-case-heading h1 {
@@ -2660,14 +2576,6 @@ html[data-theme] body.poc-mode {
       transition-duration: 0.01ms !important;
       transition-delay: 0s !important;
       animation-delay: 0s !important;
-    }
-    .poc-guard-mode .poc-segmented::after {
-      display: none;
-    }
-    .poc-mode-confirm {
-      animation: none !important;
-      opacity: 1;
-      transform: none;
     }
   }
 }
@@ -2930,23 +2838,11 @@ html[data-theme] body.poc-mode {
     right: var(--gutter);
     width: min(296px, calc(100vw - 2 * var(--gutter)));
   }
-  /* Room for the links to Chat and Console. Screen readers still get "Guard ON". */
-  html[data-theme] body.poc-mode .poc-live-word {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 @media (max-width: 380px) {
   html[data-theme] body.poc-mode .poc-topbar,
   html[data-theme] body.poc-mode .poc-topbar-actions {
     gap: 2px;
-  }
-  html[data-theme] body.poc-mode .poc-live-pill {
-    padding: 0 6px;
   }
   html[data-theme] body.poc-mode .poc-topbar :is(.poc-icon-btn, .poc-palette-trigger) {
     width: 30px;

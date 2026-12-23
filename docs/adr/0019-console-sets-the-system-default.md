@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-23
 - **Amends:** [ADR 0010](0010-poc-dashboard-guardrails-on-off.md) and [ADR 0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md)
-- **Code:** `backend/lib/poc/mode.js`, `backend/lib/poc/request.js`, `backend/console-ui/app.js`, `frontend/src/components/ChatWidget.tsx`
+- **Code:** `withGuardChoice` in `backend/lib/guardrailStore.js`, `backend/lib/poc/mode.js`, `backend/lib/poc/request.js`, `backend/console-ui/app.js`, `frontend/src/hooks/useGuard.tsx`
 
 ## Context
 
@@ -12,25 +12,26 @@ There were three unrelated settings. The Console had a switch that took effect o
 ## Decision
 
 1. The Console holds the default for the whole system: Guard ON/OFF, and Enforce or Monitor.
-2. Guard ON/OFF in the Console looks like the switch in POC, sits in the same place and applies at once. It is still stored and audited with the guardrail settings.
+2. In the Console, Chat and POC the same icon switches Guard ON or OFF with one click, and a message confirms it. In the Console and Chat, Guard ON also shows Enforce and Monitor, and the Console form has no second setting for them. While Guard is on, they open without switching: point at the icon, hold it on a touch screen, or press the down arrow. In POC the icon only switches, because the mode belongs to a test case. The Console choice is still stored and audited with the guardrail settings.
 3. POC follows the Console. Choosing the other value in POC overrides it for POC only, for everyone who uses the server. Choosing the default again removes the override.
 4. POC with Guard ON screens even while the Console is off. It needs only the Lakera key and project ID.
 5. Enforce or Monitor on a single POC case works the same way.
-6. Chat starts with the Console mode. A choice made in the chat settings wins for that tab. Without one, Chat sends no mode and the server applies its current default.
+6. Chat starts with the Console value. The same icon in the page header sets it, not the Assistant. The choice applies to that browser tab only and may differ from the Console in both directions. As in POC, choosing the default again removes it. Without a choice, Chat sends no mode and the server applies its current default.
 7. If the Console never saved anything, the guardrail is on.
-8. With Guard OFF, Chat says so. The settings show Guard OFF instead of Enforce or Monitor, and every turn reports the mode that really applied (`off`, `enforce` or `monitor`).
+8. With Guard OFF, the chat footer and the use cases say so, and every turn reports the mode that really applied (`off`, `enforce` or `monitor`).
 9. A document that Lakera never judged, because Guard was off or Lakera did not answer, is not trusted once Guard is on. What the tools read from it is screened, and uploading the same file again screens it.
 
 ## Consequences
 
 - One place shows and sets what the system does by default, and a change in the Console reaches open chats that made no choice.
-- **Chat now starts in Monitor** unless the Console is set to Block, because Monitor is the Console default. Before, it started in Enforce. Production sets `GUARDRAIL_MODE=enforce` or saves **Block**.
+- **Chat now starts in Monitor** unless the Console is set to Enforce, because Monitor is the Console default. Before, it started in Enforce. Production sets `GUARDRAIL_MODE=enforce` or chooses **Enforce** there.
 - Guard OFF in the Console stops the Lakera screening of Chat, uploads and the A2A agent with one click. With a Lakera key in `.env`, LiteLLM's own policy still checks the agent's `ollama/*` calls, but it only records. The scope guard, the document scanner, access control and masking keep working. `GUARDRAIL_REQUIRE_ACTIVE=true` refuses chat instead.
-- Chat cannot override Guard OFF. A `guardMode` in the request has no effect then.
+- **Anyone who can chat can switch Lakera off for their own turns and uploads.** Before, they could already choose Monitor, which blocks nothing. The deterministic layers do not depend on the choice, and a document stored that way is screened later. `GUARDRAIL_REQUIRE_ACTIVE=true` refuses such turns, and the icon then does not switch off.
 - While a conversation holds an unscreened document, every document lookup in it costs one Lakera call.
 
 ## Alternatives
 
 - **Keep Enforce as the Chat default:** safer, but then the Console is not the default of the whole system.
+- **Let the chat switch write the Console setting:** one value everywhere, but a visitor of the chat would then change Guard for everyone.
 - **A third option "follow the Console":** clearer to describe, but it adds a control where choosing the default value says the same.
 - **Ask before switching off:** POC does not ask either, and the switch is just as quick to undo.

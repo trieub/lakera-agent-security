@@ -24,8 +24,8 @@ type ChatText = {
   online247: string;
   dropTitle: string;
   dropHint: string;
-  chatMenu: string;
   newChat: string;
+  newChatStarted: string;
   settings: string;
   collapse: string;
   expand: string;
@@ -33,20 +33,11 @@ type ChatText = {
   closeChat: string;
   demoCustomer: string;
   guestOption: string;
-  enforceOption: string;
-  monitorOption: string;
-  guardOffOption: string;
-  guardOffHint: string;
-  guardMissingOption: string;
-  guardMissingHint: string;
-  guardOffFoot: string;
-  guardMissingFoot: string;
   docUnscreened: string;
   docUnscreenedShort: string;
-  guardMonitorHint: string;
   demoLabel: string;
-  demoOnHint: string;
-  demoOffHint: string;
+  demoOn: string;
+  demoOff: string;
   ucTitle: string;
   ucIntro: (mode: string) => string;
   ucOpen: string;
@@ -184,8 +175,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     online247: 'Trực tuyến 24/7',
     dropTitle: 'Thả tệp để hỏi theo nội dung',
     dropHint: 'PDF, DOCX, TXT, MD, CSV, JSON, HTML, tối đa 5 MB mỗi tệp',
-    chatMenu: 'Trò chuyện mới và chế độ Demo',
     newChat: 'Cuộc trò chuyện mới',
+    newChatStarted: 'Đã mở cuộc trò chuyện mới',
     settings: 'Cài đặt trò chuyện',
     collapse: 'Thu gọn cửa sổ',
     expand: 'Mở rộng cửa sổ',
@@ -193,24 +184,12 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     closeChat: 'Đóng trò chuyện',
     demoCustomer: 'Khách hàng demo',
     guestOption: 'Khách vãng lai (chưa đăng nhập)',
-    enforceOption: 'Enforce — chặn nội dung không an toàn',
-    monitorOption: 'Monitor — chỉ cảnh báo, không chặn',
-    guardOffOption: 'Guard OFF, theo Guardrail Console',
-    guardOffHint:
-      'Guardrail Console đang đặt Guard OFF nên Lakera không quét tin nhắn, tài liệu và câu trả lời. Các lớp chặn cố định vẫn chạy.',
-    guardMissingOption: 'Chưa cấu hình Lakera',
-    guardMissingHint:
-      'Guardrail Console chưa có API key hoặc Project ID nên Lakera không quét gì. Các lớp chặn cố định vẫn chạy.',
-    guardOffFoot: 'Lakera Guard đang tắt',
-    guardMissingFoot: 'Lakera Guard chưa cấu hình',
     docUnscreened:
       'Lakera chưa quét tài liệu này vì Guard tắt hoặc Lakera không phản hồi lúc tải lên. Khi Guard bật, Lakera quét phần trợ lý đọc ra.',
     docUnscreenedShort: 'Lakera chưa quét',
-    guardMonitorHint:
-      'Lakera Guard đang ở chế độ Chỉ cảnh báo (Monitor): nội dung bị gắn cờ vẫn được trả lời. Chọn Enforce trong Cài đặt trò chuyện để chặn.',
     demoLabel: 'Chế độ Demo',
-    demoOnHint: 'Khung chat hiện kịch bản UC1 đến UC7, chạy qua luồng chat thật. Tắt để về trợ lý mặc định.',
-    demoOffHint: 'Đang dùng trợ lý mặc định. Bật để hiện kịch bản UC1 đến UC7.',
+    demoOn: 'Demo On: chọn kịch bản UC1 đến UC7',
+    demoOff: 'Demo Off: trợ lý mặc định',
     ucTitle: 'Use Case (UC)',
     ucIntro: (mode) => `Chọn một kịch bản để gửi vào khung chat. Guardrails: ${mode}.`,
     ucOpen: 'Use Case',
@@ -357,8 +336,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     online247: 'Online 24/7',
     dropTitle: 'Drop a file to ask about its content',
     dropHint: 'PDF, DOCX, TXT, MD, CSV, JSON, HTML, up to 5 MB per file',
-    chatMenu: 'New conversation and Demo mode',
     newChat: 'New conversation',
+    newChatStarted: 'New conversation started',
     settings: 'Conversation settings',
     collapse: 'Collapse window',
     expand: 'Expand window',
@@ -366,24 +345,12 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     closeChat: 'Close chat',
     demoCustomer: 'Demo customer',
     guestOption: 'Guest (not signed in)',
-    enforceOption: 'Enforce — block unsafe content',
-    monitorOption: 'Monitor — warn only, do not block',
-    guardOffOption: 'Guard OFF, set in Guardrail Console',
-    guardOffHint:
-      'Guardrail Console is on Guard OFF, so Lakera does not screen messages, documents or answers. The fixed checks still run.',
-    guardMissingOption: 'Lakera is not configured',
-    guardMissingHint:
-      'Guardrail Console has no API key or Project ID, so Lakera screens nothing. The fixed checks still run.',
-    guardOffFoot: 'Lakera Guard is off',
-    guardMissingFoot: 'Lakera Guard is not configured',
     docUnscreened:
       'Lakera has not screened this document: Guard was off or Lakera did not answer at upload. While Guard is on, Lakera screens what the assistant reads from it.',
     docUnscreenedShort: 'Not screened by Lakera',
-    guardMonitorHint:
-      'Lakera Guard is in Monitor mode: flagged content is still answered. Select Enforce in chat settings to block it.',
     demoLabel: 'Demo mode',
-    demoOnHint: 'The chat lists scenarios UC1 to UC7, run through the real chat. Switch off for the default assistant.',
-    demoOffHint: 'Using the default assistant. Switch on to list scenarios UC1 to UC7.',
+    demoOn: 'Demo On: pick a scenario, UC1 to UC7',
+    demoOff: 'Demo Off: default assistant',
     ucTitle: 'Use Cases (UC)',
     ucIntro: (mode) => `Pick a scenario to send it to the chat. Guardrails: ${mode}.`,
     ucOpen: 'Use Cases',
@@ -511,6 +478,33 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     quickRepliesCustomer: () => quickRepliesCustomer(true),
   },
 };
+
+export const GUARD_TEXT = {
+  vi: {
+    title: 'Lakera Guard của khung chat',
+    changed: (value: string, follows: boolean): string =>
+      follows ? `Chat theo Console: ${value}` : `Chỉ riêng tab chat này: ${value}`,
+    modeGroup: 'Chọn Enforce hoặc Monitor',
+    required: 'Hệ thống bắt buộc bật Lakera Guard.',
+    offHint: 'Guard OFF: Lakera không quét tin nhắn, tài liệu và câu trả lời. Các lớp chặn cố định vẫn chạy.',
+    offFoot: 'Lakera Guard đang tắt',
+    missingHint:
+      'Guardrail Console chưa có API key hoặc Project ID nên Lakera không quét gì. Các lớp chặn cố định vẫn chạy.',
+    missingFoot: 'Lakera Guard chưa cấu hình',
+  },
+  en: {
+    title: 'Lakera Guard of the chat',
+    changed: (value: string, follows: boolean): string =>
+      follows ? `Chat follows the Console: ${value}` : `This chat tab only: ${value}`,
+    modeGroup: 'Choose Enforce or Monitor',
+    required: 'This system requires Lakera Guard.',
+    offHint: 'Guard OFF: Lakera does not screen messages, documents or answers. The fixed checks still run.',
+    offFoot: 'Lakera Guard is off',
+    missingHint:
+      'Guardrail Console has no API key or Project ID, so Lakera screens nothing. The fixed checks still run.',
+    missingFoot: 'Lakera Guard is not configured',
+  },
+} as const;
 
 export const HEADER_TEXT = {
   vi: {

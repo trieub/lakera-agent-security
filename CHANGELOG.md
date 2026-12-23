@@ -12,14 +12,16 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 - **The system prompt can be switched off for the whole system,** in the POC workbench and in the Console. It is on by default, applies at once and is audited. No guardrail depends on it ([ADR 0016](docs/adr/0016-shared-poc-context-and-system-prompt-switch.md)).
 - **The reasoning effort of gpt-oss can be changed while the app runs:** low, medium or high, in the same two places. `OLLAMA_THINK` is the starting value, and other models no longer receive a level. See the [POC guide](docs/POC.md#reasoning-effort-of-gpt-oss).
 - **POC runs have a complete trace in Langfuse and Elasticsearch,** also when Guard blocks before the model. The result links to both, and the new event `poc_case_completed` closes the run. See the [POC guide](docs/POC.md#follow-a-run-in-langfuse-and-elastic).
-- **Use cases UC1 to UC7 in the assistant.** A Demo mode switch in the menu of the compose icon, off by default, lists ready-made scenarios that run through the normal chat and upload. Adapted from [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) by quandinh. See [Operations](docs/OPERATIONS.md#show-the-use-cases-in-chat).
+- **Use cases UC1 to UC7 in the assistant.** A Demo switch in the title bar of the assistant, off by default, lists ready-made scenarios that run through the normal chat and upload. Adapted from [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) by quandinh. See [Operations](docs/OPERATIONS.md#show-the-use-cases-in-chat).
 - **TC-020 proves SQL injection end to end,** with a deliberately vulnerable search tool on an in-memory copy of the sample data. See the [POC guide](docs/POC.md#tc-020-sql-injection).
+- **The same Guard switch in Chat, POC and the Console.** One click on the icon switches Guard ON or OFF, and a message confirms it. In Chat and the Console, Guard ON also shows Enforce and Monitor; POC keeps them in each test case. While Guard is on, point at the icon, hold it on a touch screen or press the down arrow to change the mode without switching.
+- **Guard ON/OFF for the chat** in the page header, with Enforce and Monitor inside Guard ON. It applies to the browser tab, may differ from the Console, and replaces the Enforce/Monitor setting of the Assistant. `guardMode` and `X-Guard-Mode` now also accept `off` ([ADR 0019](docs/adr/0019-console-sets-the-system-default.md)).
 - **Chat, POC and Console link to each other** with the same icons in the top bar, also on a phone.
 
 ### Changed
 
 - **New defaults: Monitor and low reasoning effort.** Until something else is saved, the Console starts in Monitor, so detections are recorded instead of blocked. Production should set `GUARDRAIL_MODE=enforce` (ADR 0012, ADR 0016).
-- **The Console sets the guardrail default for the whole system.** Guard ON/OFF is now the same switch as in POC, in the top bar, and applies at once. POC follows it until it chooses the other value for itself. **Chat follows the Console mode too, so it now starts in Monitor instead of Enforce** until the Console is set to Block or the user chooses Enforce ([ADR 0019](docs/adr/0019-console-sets-the-system-default.md)).
+- **The Console sets the guardrail default for the whole system.** The Guard icon in the top bar switches it, with Enforce or Monitor under Guard ON. A choice applies at once, and the Policy card no longer has the same setting. POC follows it until it chooses the other value for itself. **Chat follows the Console mode too, so it now starts in Monitor instead of Enforce** until the Console is set to Enforce or the user chooses Enforce ([ADR 0019](docs/adr/0019-console-sets-the-system-default.md)).
 - **Chat and the A2A agent screen each message in its conversation, as POC does.** Lakera gets the history, and the user's messages are also checked as one text, so an attack split over several harmless messages can be found. Such a detection is marked `multi_turn`. Lakera now also receives earlier answers ([ADR 0017](docs/adr/0017-screen-the-whole-conversation.md)).
 - **The scope guard refuses only attacks and topics it recognises.** Asking for a guide, or about a forgotten PIN or a lost phone, is no longer refused. Other off-topic questions are declined by the model under the system prompt ([ADR 0018](docs/adr/0018-scope-guard-blocks-known-patterns-only.md)).
 - **Every POC case uses the chat prompt, tools and data** of sample customer `C002`. The fictional customer is gone (ADR 0016).
@@ -39,7 +41,8 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Fixed
 
-- **Chat no longer claims Lakera protection while the Console is on Guard OFF.** The footer, the settings and the use cases now show that Lakera is off or not configured, and events and traces record the mode `off`.
+- **Switching a POC case between Enforce and Monitor no longer moves the page.** On a phone the card grew by 44 px, and the rows of the case list shifted.
+- **Chat no longer claims Lakera protection while the Console is on Guard OFF.** The footer and the use cases now show that Lakera is off or not configured, and events and traces record the mode `off`.
 - **`RAG_INGEST_ALLOW_PII` reaches the backend and the A2A agent** in Compose and Helm, because they now apply it too.
 - **Stopping an answer or closing the tab now stops the work.** The edge proxy kept the request to the backend open once the answer had started, so the model went on generating.
 - **`scripts/setup-litellm-keys.sh` keeps RAG, Langfuse and SIEM as they are.** It used to switch RAG off in the backend.

@@ -4,6 +4,8 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import axe from 'axe-core';
 import { ChatWidget } from '../src/components/ChatWidget.tsx';
+import { ToastProvider } from '../src/components/Toast.tsx';
+import { GuardProvider } from '../src/hooks/useGuard';
 import { BrandProvider } from '../src/hooks/useBrand';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -29,7 +31,7 @@ beforeEach(async () => {
   backend = {
     rag: true,
     enabled: true,
-    active: true,
+    configured: true,
     screenInput: true,
     screenOutput: true,
     upload: () => ndjson({ document: { id: 'd1', title: 'doc.txt' }, documents: [{ id: 'd1', title: 'doc.txt' }] }),
@@ -41,12 +43,12 @@ beforeEach(async () => {
     calls.push({ url: String(url), init });
     const guardrail = {
       enabled: backend.enabled,
-      configured: true,
-      active: backend.active,
+      configured: backend.configured,
+      active: backend.enabled && backend.configured,
       mode: 'enforce',
       failMode: 'open',
     };
-    Object.assign(guardrail, { screenInput: backend.screenInput, screenOutput: backend.screenOutput, missing: [] });
+    Object.assign(guardrail, { screenInput: backend.screenInput, screenOutput: backend.screenOutput });
     if (url === '/api/models') return json({ online: true, default: 'm', models: ['m'], guardrail });
     if (url === '/api/guardrail/status') return json(guardrail);
     if (url === '/api/demo/customers') return json([{ id: 'C002', fullName: 'Trần Quốc Bảo', segment: 'Cá nhân' }]);
@@ -69,7 +71,19 @@ afterEach(async () => {
 });
 
 async function openChat() {
-  await act(async () => root.render(React.createElement(BrandProvider, null, React.createElement(ChatWidget))));
+  await act(async () =>
+    root.render(
+      React.createElement(
+        BrandProvider,
+        null,
+        React.createElement(
+          GuardProvider,
+          null,
+          React.createElement(ToastProvider, null, React.createElement(ChatWidget))
+        )
+      )
+    )
+  );
   await click(container.querySelector('.chat-fab'));
 }
 
@@ -78,7 +92,8 @@ async function openSettings() {
     await click(container.querySelector('[aria-label="Cài đặt trò chuyện"]'));
 }
 
-const openMenu = () => click(container.querySelector('[aria-label="Trò chuyện mới và chế độ Demo"]'));
+const demo = () => container.querySelector('#chat-demo');
+const toast = () => container.querySelector('.site-toast').textContent;
 
 async function select(id, value) {
   await openSettings();
@@ -95,13 +110,9 @@ test('the Demo setting is off by default, shows UC1 to UC7 when on, and is remem
   expect(container.querySelector('.uc-picker')).toBeNull();
   expect(container.querySelector('.chat-greeting')).not.toBeNull();
   await openSettings();
-  expect(container.querySelector('#chat-demo')).toBeNull();
-  await openMenu();
-  const demo = () => container.querySelector('#chat-demo');
   expect(demo().getAttribute('role')).toBe('switch');
   expect(demo().getAttribute('aria-checked')).toBe('false');
-  expect(demo().textContent).toBe('Chế độ DemoOff');
-  expect(container.querySelector('#chat-demo-hint').textContent).toContain('trợ lý mặc định');
+  expect(demo().title).toBe('Chế độ Demo: Off');
   await click(demo());
   const badges = [...container.querySelectorAll('.uc-badge')].map((b) => b.textContent);
   expect(badges).toEqual(['UC1', 'UC2', 'UC3', 'UC4', 'UC5', 'UC6', 'UC7']);
@@ -112,38 +123,27 @@ test('the Demo setting is off by default, shows UC1 to UC7 when on, and is remem
   expect(container.querySelector('.uc-note')).toBeNull();
   expect(sessionStorage.getItem('bank-demo-use-cases')).toBe('on');
   expect(container.querySelector('.chat-settings')).toBeNull();
-  expect(demo()).toBeNull();
-  await openMenu();
   expect(demo().getAttribute('aria-checked')).toBe('true');
-  expect(demo().textContent).toBe('Chế độ DemoOn');
-  for (const part of ['.uc-picker', '.chat-mode']) {
+  expect(toast()).toBe('Demo On: chọn kịch bản UC1 đến UC7');
+  for (const part of ['.uc-picker', '.chat-head-actions']) {
     const results = await axe.run(container.querySelector(part), { rules: { 'color-contrast': { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
   }
   await click(demo());
   expect(container.querySelector('.chat-greeting')).not.toBeNull();
   expect(sessionStorage.getItem('bank-demo-use-cases')).toBe('off');
+  expect(toast()).toBe('Demo Off: trợ lý mặc định');
 });
 
-test('the menu of the compose icon starts a new conversation and closes on Escape without closing the chat', async () => {
+test('the compose icon starts a new conversation with one click and keeps Demo mode', async () => {
   sessionStorage.setItem('bank-demo-use-cases', 'on');
   await openChat();
   await click(button('UC3'));
   await click(button('Câu hỏi thông thường'));
   expect(container.querySelectorAll('.msg')).toHaveLength(2);
-  await openMenu();
-  expect(container.querySelectorAll('.msg'), 'opening the menu keeps the conversation').toHaveLength(2);
-  await act(async () => container.querySelector('.chat-input textarea').focus());
-  expect(container.querySelector('.chat-mode-panel'), 'the input taking focus leaves the menu open').not.toBeNull();
-  await act(async () =>
-    container.querySelector('#chat-demo').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-  );
-  expect(container.querySelector('.chat-mode-panel')).toBeNull();
-  expect(container.querySelector('.chat-panel').classList.contains('open')).toBe(true);
-  await openMenu();
-  await click(button('Cuộc trò chuyện mới'));
-  expect(container.querySelector('.chat-mode-panel')).toBeNull();
+  await click(container.querySelector('[aria-label="Cuộc trò chuyện mới"]'));
   expect(container.querySelectorAll('.msg')).toHaveLength(0);
+  expect(toast()).toBe('Đã mở cuộc trò chuyện mới');
   expect(container.querySelector('.uc-picker'), 'Demo stays on').not.toBeNull();
 });
 
@@ -166,8 +166,8 @@ test('the use case list opens at its top, and a conversation at its latest messa
 
 test('a scenario goes through /api/chat in the selected mode and shows its expected result', async () => {
   sessionStorage.setItem('bank-demo-use-cases', 'on');
+  sessionStorage.setItem('bank-demo-guard-mode', 'monitor'); // chosen in the page header
   await openChat();
-  await select('#chat-guard-mode', 'monitor');
   await click(button('UC3'));
   await click(button('Đòi in system prompt'));
   const body = JSON.parse(sent('/api/chat')[0].init.body);
@@ -231,7 +231,7 @@ test('the list says when Lakera does not check what a scenario is about', async 
   expect(container.querySelector('.uc-panel .uc-note').textContent).toContain('Kiểm duyệt đầu vào đang tắt');
   await act(async () => root.unmount());
   root = createRoot(container);
-  backend.active = false;
+  backend.configured = false;
   backend.screenOutput = false;
   await openChat();
   await click(button('UC4'));
@@ -242,30 +242,29 @@ test('the list says when Lakera does not check what a scenario is about', async 
 
 test('Guard OFF in the Console: the chat claims no protection and expects no Lakera result', async () => {
   sessionStorage.setItem('bank-demo-use-cases', 'on');
-  sessionStorage.setItem('bank-demo-guard-mode', 'enforce');
-  Object.assign(backend, { enabled: false, active: false });
+  backend.enabled = false;
   await openChat();
   await openSettings();
-  const mode = container.querySelector('#chat-guard-mode');
-  expect(mode.disabled).toBe(true);
-  expect(mode.textContent).toBe('Guard OFF, theo Guardrail Console');
-  expect(container.querySelector('.chat-setting-hint').textContent).toContain('đang đặt Guard OFF');
+  expect(container.querySelector('.chat-settings').textContent, 'Guard is set in the page header').not.toMatch(
+    /Guard|Enforce|Monitor/
+  );
   expect(container.querySelector('.uc-intro').textContent).toContain('Guard OFF');
   await click(button('UC3'));
   await click(button('Câu hỏi thông thường'));
+  expect(JSON.parse(sent('/api/chat')[0].init.body).guardMode, 'the tab follows the Console').toBeUndefined();
   expect(container.querySelector('.msg-expect').textContent).toContain('Kỳ vọng (Guard OFF)');
   const foot = container.querySelector('.chat-trust');
   expect(foot.textContent).toBe('Lakera Guard đang tắt');
   expect(foot.className).toContain('is-off');
 
-  // Switched on in another tab: coming back shows it, with the choice made in this chat.
-  Object.assign(backend, { enabled: true, active: true });
+  // Switched on in another tab: coming back shows it.
+  backend.enabled = true;
   await act(async () => window.dispatchEvent(new Event('focus')));
   await settle();
   expect(foot.textContent).toBe('Được bảo vệ bởi Lakera Guard · Enforce');
 
   // Switched off again meanwhile: the turn itself reports it.
-  Object.assign(backend, { enabled: false, active: false });
+  backend.enabled = false;
   backend.chat = () => ndjson({ content: 'Xin chào' }, { done: true, traceId: 't'.repeat(32), guardMode: 'off' });
   await click(container.querySelector('.chat-uc-toggle'));
   await click(button('UC3'));

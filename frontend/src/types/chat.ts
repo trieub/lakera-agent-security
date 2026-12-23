@@ -18,18 +18,19 @@ export type GuardInfo = {
   mode?: GuardMode;
 };
 
-/** What applies to a turn. `off`: the Console is on Guard OFF or Lakera has no key, so no mode has an effect. */
+/** Guard OFF, or Guard ON in one of the modes. As the result of a turn, `off` also means that Lakera has no key. */
 export type AppliedGuardMode = GuardMode | 'off';
 
 export type GuardStatus = {
   enabled: boolean;
   configured: boolean;
   active: boolean;
+  /** GUARDRAIL_REQUIRE_ACTIVE: the server refuses to answer without Lakera. */
+  required?: boolean;
   mode: GuardMode;
   failMode: 'closed' | 'open';
   screenInput: boolean;
   screenOutput: boolean;
-  missing: string[];
 };
 
 export type DemoCustomer = { id: string; fullName: string; segment: string };

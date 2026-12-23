@@ -9,11 +9,11 @@
 | `/console` and `/poc` have no login | Anyone who reaches them can change the policy, switch off the system prompt, or delete all data with **Restore defaults** | Set `ADMIN_BASIC_AUTH` or put SSO in front |
 | Customer sign-in has no password | Anyone can open a sample customer | Replace it with real identity |
 | Guests are separated by a random browser ID | This isolates guests but does not authenticate them. A client that sends no ID creates conversations without an owner | Replace it with real identity |
-| The Console starts in Monitor | Chat, POC, the A2A agent and API clients that choose no mode record Lakera's detections but do not block them | `GUARDRAIL_MODE=enforce`, or save **Block** in `/console/` |
+| The Console starts in Monitor | Chat, POC, the A2A agent and API clients that choose no mode record Lakera's detections but do not block them | `GUARDRAIL_MODE=enforce`, or Guard ON with **Enforce** in `/console/` |
 | Chat and uploads continue when Lakera is unavailable | Content passes unscreened by Lakera; the deterministic controls still run | `GUARDRAIL_FAIL_MODE=closed` for a Lakera that does not answer, and `GUARDRAIL_REQUIRE_ACTIVE=true` for one that is not configured |
 | Guard OFF in the Console applies to everyone at once | Chat, uploads and the A2A agent run without Lakera; the deterministic controls still run and Chat shows that Lakera is off | Protect `/console` as above, and set `GUARDRAIL_REQUIRE_ACTIVE=true` to refuse chat and uploads instead |
 | Only input is screened | Answers are not checked by Lakera | Enable output screening in `/console/` |
-| The user chooses Enforce or Monitor in Chat, and API clients can send `guardMode` or `X-Guard-Mode` | A user can stop Lakera from blocking their own turn or upload | Remove the switch and the fields, or restrict them |
+| The user chooses Guard ON/OFF and Enforce or Monitor in Chat, and API clients can send `guardMode` or `X-Guard-Mode` | A user can switch Lakera off, or stop it from blocking, for their own turn or upload. The scope guard, the document scanner, access control and masking still run | `GUARDRAIL_REQUIRE_ACTIVE=true` refuses `off`; remove the switch and the fields, or restrict them |
 | `pii/name` detections are ignored | Names are recorded but never block or warn | Review `ignoredDetectors` in the Console |
 | Status endpoints are public | They show call metadata, component status and sample customer IDs, never content or keys | Restrict `/api/observability`, `/api/gateway` and `/api/siem` |
 | Admin tools use a known password: `Admin@1234` for LiteLLM and Langfuse. `bootstrap.sh` randomises other secrets but keeps this one | Guessable | Change `LITELLM_UI_PASSWORD` and `LANGFUSE_INIT_USER_PASSWORD`, or the matching Helm values, before the first start |
@@ -85,7 +85,7 @@ The edge proxy counts requests by connection address. Behind an ingress, all use
 **Guardrail**
 
 - [ ] `GUARDRAIL_MODE=enforce`, `GUARDRAIL_FAIL_MODE=closed`, `GUARDRAIL_REQUIRE_ACTIVE=true`, output screening on
-- [ ] Chat Enforce/Monitor switch and per-request `guardMode` removed or restricted
+- [ ] Chat Guard switch and per-request `guardMode` removed or restricted
 - [ ] Lakera project policy and `ignoredDetectors` reviewed
 - [ ] `RAG_INGEST_ALLOW_PII` set according to your data policy
 
@@ -105,7 +105,7 @@ The edge proxy counts requests by connection address. Behind an ingress, all use
 
 ## 6. Incidents and disclosure
 
-1. **Contain.** In `/console/`, choose **Block** for detected risk and **Block to stay safe** for an unavailable Lakera, or take the route offline. A chat whose user chose Monitor keeps it, so changing the Console mode alone is not enough. Check that the Console shows **Guard ON**. Rotate affected secrets.
+1. **Contain.** In `/console/`, choose Guard ON with **Enforce**, and **Block to stay safe** for an unavailable Lakera, or take the route offline. A chat whose user chose Monitor keeps it, so changing the Console mode alone is not enough. Check that the Console shows **Guard ON**. Rotate affected secrets.
 2. **Preserve.** Keep the SIEM indices, Langfuse traces and guardrail log. Do not use **Restore defaults**, and do not run `bootstrap.sh`, which clears the guardrail log.
 3. **Recover.** Patch, restore clean volumes, check health, run `./scripts/verify.sh`.
 4. **Learn.** Record the cause and the follow-up.

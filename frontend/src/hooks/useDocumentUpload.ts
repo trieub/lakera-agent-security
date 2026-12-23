@@ -1,6 +1,6 @@
 // Reusable document upload lifecycle for the chat (upload queue, progress, drag-and-drop, delete, cleanup).
 import { useCallback, useEffect, useRef, useState, type DragEvent, type MutableRefObject } from 'react';
-import type { ChatDocument, DemoSession, GuardMode } from '../types/chat';
+import type { AppliedGuardMode, ChatDocument, DemoSession } from '../types/chat';
 import { api, isSessionExpired, uploadDocument } from '../lib/api';
 import { MAX_UPLOAD_BYTES, uploadProgressLabel } from '../lib/chatConfig';
 import type { UiLanguage } from '../lib/language';
@@ -10,7 +10,7 @@ type UseDocumentUploadOptions = {
   conversationIdRef: MutableRefObject<string>;
   sessionRef: MutableRefObject<DemoSession | null>;
   language: UiLanguage;
-  guardMode?: GuardMode;
+  guardMode?: AppliedGuardMode;
   disabled?: boolean;
   onStart?: () => void;
   onSessionExpired: () => void;

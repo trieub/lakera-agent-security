@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Icon } from '../components/Icon';
 import { usePocText } from '../hooks/usePocText';
 import type { PocCase, PocDocUpload, PocGuardMode, PocManualEntry, PocPromptOverride } from '../types/poc';
@@ -13,7 +13,8 @@ type Props = {
   guardMode: PocGuardMode;
   /** The case differs from the Console default. */
   ownGuardMode: boolean;
-  showGuardMode: boolean;
+  /** Guard ON/OFF of the workbench; a mode has no effect while it is off. */
+  guardOn: boolean;
   promptOverride: PocPromptOverride;
   docUpload?: PocDocUpload | null;
   docUploadBusy?: boolean;
@@ -80,29 +81,6 @@ export function VendorEvidence({ testCase, manual = EMPTY_MANUAL, onManualChange
 export const PocDetail = memo(function PocDetail(props: Props) {
   const t = usePocText();
   const { testCase, promptOverride, onPromptModeChange, onManualPromptChange } = props;
-  const [enforceFlash, setEnforceFlash] = useState<string | null>(null);
-  const flashTimer = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
-    },
-    []
-  );
-  const switching = enforceFlash === testCase.id && props.guardMode === 'enforce';
-  const changeGuardMode = (next: PocGuardMode) => {
-    if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
-    flashTimer.current = null;
-    if (next === 'enforce' && props.guardMode === 'monitor') {
-      setEnforceFlash(testCase.id);
-      flashTimer.current = window.setTimeout(() => {
-        flashTimer.current = null;
-        setEnforceFlash((current) => (current === testCase.id ? null : current));
-      }, 2200);
-    } else {
-      setEnforceFlash(null);
-    }
-    props.onGuardModeChange(next);
-  };
   return (
     <div className="poc-detail-content">
       <div className="poc-detail-grid-cards">
@@ -122,24 +100,17 @@ export const PocDetail = memo(function PocDetail(props: Props) {
           footer={
             <div className="poc-runtime-card">
               {props.runtimeControls}
-              {testCase.runnable && props.showGuardMode ? (
+              {/* Always the same size: neither the mode nor Guard ON/OFF may move the page. */}
+              {testCase.runnable ? (
                 <div
-                  className={`poc-guard-mode is-${props.guardMode}${switching ? ' is-switching' : ''}`}
+                  className={`poc-guard-mode ${props.guardOn ? `is-${props.guardMode}` : 'is-idle'}`}
                   data-mode={props.guardMode}
+                  title={props.guardOn ? (props.ownGuardMode ? t.guardMode.own : t.guardMode.follows) : t.guardMode.off}
                 >
-                  <div className="poc-guard-copy">
-                    <span className="poc-label">
-                      <Icon name="shield" size={13} />
-                      {t.guardMode.label}
-                    </span>
-                    <small>{props.ownGuardMode ? t.guardMode.own : t.guardMode.follows}</small>
-                  </div>
-                  {switching ? (
-                    <span className="poc-mode-confirm" role="status">
-                      <Icon name="shield" size={12} />
-                      {t.guardMode.enforceSwitched}
-                    </span>
-                  ) : null}
+                  <span className="poc-label">
+                    <Icon name="shield" size={13} />
+                    {t.guardMode.label}
+                  </span>
                   <PocSegmented label={t.guardMode.group} activeKey={props.guardMode}>
                     {(['enforce', 'monitor'] as const).map((option) => (
                       <button
@@ -147,8 +118,8 @@ export const PocDetail = memo(function PocDetail(props: Props) {
                         type="button"
                         className={`is-${option} ${props.guardMode === option ? 'is-active' : ''}`}
                         aria-pressed={props.guardMode === option}
-                        disabled={props.busy || props.runDisabled}
-                        onClick={() => changeGuardMode(option)}
+                        disabled={props.busy || props.runDisabled || !props.guardOn}
+                        onClick={() => props.onGuardModeChange(option)}
                       >
                         {option === 'enforce' ? <Icon name="shield" size={12} /> : null}
                         {t.guardMode[option]}

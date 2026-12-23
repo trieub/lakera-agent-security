@@ -4,10 +4,12 @@ import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { AppBanner, News, Products, Promotions, QuickActions } from './components/Sections';
 import { BrandProvider, useBrand } from './hooks/useBrand';
+import { GuardProvider } from './hooks/useGuard';
 import { UiLanguageProvider } from './hooks/useUiLanguage';
 import { usePointerGlow } from './hooks/usePointerGlow';
 import { lazyWithReload } from './lib/lazyWithReload';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ToastProvider } from './components/Toast';
 import './styles.css';
 import './styles/polish.css';
 import './styles/skin-red.css';
@@ -15,6 +17,7 @@ import './styles/skin-blue.css';
 import './styles/skin-green.css';
 import './styles/chat.css';
 import './styles/premium.css';
+import './styles/guard-menu.css';
 
 // Chat widget and its observability panel are split out so the marketing shell paints first.
 const ChatWidget = lazyWithReload(() => import('./components/ChatWidget').then((mod) => ({ default: mod.ChatWidget })));
@@ -72,7 +75,11 @@ export default function App() {
   return (
     <UiLanguageProvider>
       <BrandProvider>
-        <Site />
+        <GuardProvider>
+          <ToastProvider>
+            <Site />
+          </ToastProvider>
+        </GuardProvider>
       </BrandProvider>
     </UiLanguageProvider>
   );

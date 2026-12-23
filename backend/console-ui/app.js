@@ -39,8 +39,6 @@
       'actions.refresh': 'Làm mới',
       'actions.clearEvents': 'Xóa nhật ký',
       'flow.aria': 'Đường đi của tin nhắn theo cấu hình đang hiển thị',
-      'flow.monitor': 'Chỉ cảnh báo',
-      'flow.enforce': 'Chặn',
       'flow.skip': 'Bỏ qua',
       'flow.inactive': 'Chưa hoạt động',
       'flow.node.message': 'Tin nhắn',
@@ -61,11 +59,9 @@
         'Chat, POC và agent A2A đang gọi model mà không kèm chỉ dẫn nào. Các lớp bảo vệ khác không thay đổi.',
       'form.connection': 'Kết nối Lakera',
       'guard.group': 'Guardrail mặc định của toàn hệ thống',
-      'guard.on': 'Bật Lakera Guard cho toàn hệ thống. POC có thể chọn riêng.',
-      'guard.off': 'Tắt Lakera Guard cho toàn hệ thống. POC có thể chọn riêng.',
-      'guard.savedOn': 'Guard ON là mặc định của toàn hệ thống.',
-      'guard.savedOff':
-        'Guard OFF là mặc định của toàn hệ thống. Lakera không còn bảo vệ Chat, tài liệu tải lên và agent A2A.',
+      'guard.modeGroup': 'Chọn Enforce hoặc Monitor',
+      'guard.missingNote': 'Lakera chưa quét gì vì thiếu API key hoặc Project ID.',
+      'guard.saved': 'Mặc định của toàn hệ thống: {value}',
       'form.apiKeyPlaceholder': 'Nhập API key',
       'form.apiKeyNewPlaceholder': 'Nhập key mới (đang dùng {masked})',
       'form.platformApiKey': 'Platform API key',
@@ -78,12 +74,6 @@
       'form.timeoutAria': 'Thời gian chờ Lakera, mili giây',
       'form.lastSaved': 'Lưu lần cuối {time}',
       'policy.title': 'Chính sách',
-      'policy.mode': 'Khi phát hiện rủi ro',
-      'policy.modeAria': 'Khi phát hiện rủi ro',
-      'policy.block': 'Chặn',
-      'policy.blockNote': 'Nội dung rủi ro không đi tiếp.',
-      'policy.monitor': 'Chỉ cảnh báo',
-      'policy.monitorNote': 'Vẫn cho đi tiếp và ghi vào nhật ký.',
       'policy.fail': 'Khi Lakera không phản hồi trong',
       'policy.failAria': 'Khi Lakera không phản hồi',
       'policy.failClosed': 'Chặn để an toàn',
@@ -172,8 +162,6 @@
       'status.active': 'Đang bật, {mode}',
       'status.missing': 'Thiếu cấu hình',
       'status.off': 'Đang tắt',
-      'mode.block': 'Chặn',
-      'mode.monitor': 'Chỉ cảnh báo',
       'readiness.notTested': 'Chưa kiểm tra',
       'connection.ok': 'Đã kết nối, {ms} ms',
       'connection.error': 'Lỗi kết nối',
@@ -229,8 +217,6 @@
       'actions.refresh': 'Refresh',
       'actions.clearEvents': 'Clear log',
       'flow.aria': 'Message path under the configuration shown',
-      'flow.monitor': 'Monitor only',
-      'flow.enforce': 'Block',
       'flow.skip': 'Skipped',
       'flow.inactive': 'Not active',
       'flow.node.message': 'Message',
@@ -251,11 +237,9 @@
         'Chat, POC and the A2A agent call the model without any instructions. The other protection layers are unchanged.',
       'form.connection': 'Lakera connection',
       'guard.group': 'Default guardrail for the whole system',
-      'guard.on': 'Turn Lakera Guard on for the whole system. POC can choose its own.',
-      'guard.off': 'Turn Lakera Guard off for the whole system. POC can choose its own.',
-      'guard.savedOn': 'Guard ON is the default for the whole system.',
-      'guard.savedOff':
-        'Guard OFF is the default for the whole system. Lakera no longer protects Chat, uploads or the A2A agent.',
+      'guard.modeGroup': 'Choose Enforce or Monitor',
+      'guard.missingNote': 'Lakera screens nothing: the API key or Project ID is missing.',
+      'guard.saved': 'Default for the whole system: {value}',
       'form.apiKeyPlaceholder': 'Enter API key',
       'form.apiKeyNewPlaceholder': 'Enter a new key (currently using {masked})',
       'form.platformApiKey': 'Platform API key',
@@ -268,12 +252,6 @@
       'form.timeoutAria': 'Lakera timeout in milliseconds',
       'form.lastSaved': 'Last saved {time}',
       'policy.title': 'Policy',
-      'policy.mode': 'When risk is detected',
-      'policy.modeAria': 'When risk is detected',
-      'policy.block': 'Block',
-      'policy.blockNote': 'Risky content goes no further.',
-      'policy.monitor': 'Monitor only',
-      'policy.monitorNote': 'It goes through and is recorded in the log.',
       'policy.fail': 'When Lakera does not respond within',
       'policy.failAria': 'When Lakera does not respond',
       'policy.failClosed': 'Block to stay safe',
@@ -362,8 +340,6 @@
       'status.active': 'Active, {mode}',
       'status.missing': 'Missing configuration',
       'status.off': 'Off',
-      'mode.block': 'Block',
-      'mode.monitor': 'Monitor only',
       'readiness.notTested': 'Not tested',
       'connection.ok': 'Connected, {ms} ms',
       'connection.error': 'Connection error',
@@ -823,23 +799,23 @@
   window.addEventListener('resize', positionSegmentedThumbs);
   document.fonts?.ready?.then(positionSegmentedThumbs).catch(() => undefined);
 
-  function initSettingsMenu() {
-    const menu = $('settings-menu');
-    if (!menu) return;
-    const close = (event) => {
-      if (menu.open && !menu.contains(event.target)) menu.open = false;
-    };
-    document.addEventListener('pointerdown', close);
-    document.addEventListener('focusin', close);
-    menu.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || !menu.open) return;
-      event.stopPropagation();
-      menu.open = false;
-      menu.querySelector('summary')?.focus();
-    });
-    menu.addEventListener('toggle', () => {
-      if (menu.open) window.requestAnimationFrame(positionSegmentedThumbs);
-    });
+  function initSettingsMenus() {
+    for (const menu of document.querySelectorAll('.settings-menu')) {
+      const close = (event) => {
+        if (menu.open && !menu.contains(event.target)) menu.open = false;
+      };
+      document.addEventListener('pointerdown', close);
+      document.addEventListener('focusin', close);
+      menu.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !menu.open) return;
+        event.stopPropagation();
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      });
+      menu.addEventListener('toggle', () => {
+        if (menu.open) window.requestAnimationFrame(positionSegmentedThumbs);
+      });
+    }
   }
 
   // One delegated pointer listener feeds --mx/--my for the card spotlight; coalesced per frame.
@@ -965,7 +941,6 @@
       $('custom-url-field').hidden = false;
     }
 
-    setRadio('mode', c.mode);
     setRadio('failMode', c.failMode);
     $('f-timeout').value = c.timeoutMs;
     $('f-screenInput').checked = c.screenInput;
@@ -1017,41 +992,124 @@
     }
   });
 
-  // The system default. It applies at once, like the same switch in POC, so it is not part of the form and its Save
-  // button: edits that are still unsaved stay as they are.
-  const guardButtons = [...document.querySelectorAll('[data-guard-choice]')];
-  function renderGuardSwitch() {
-    if (!state.config) return;
-    const choice = state.config.enabled ? 'on' : 'off';
-    for (const button of guardButtons) {
-      const active = button.dataset.guardChoice === choice;
+  // The system default. The icon is the switch: Guard ON also shows Enforce and Monitor, Guard OFF only a message. It
+  // applies at once, like the same control in Chat (frontend/src/components/GuardMenu.tsx), so it is not part of the form
+  // and its Save button: edits that are still unsaved stay as they are.
+  const guardMenu = $('guard-menu');
+  const guardToggle = $('guard-toggle');
+  const modeButtons = [...document.querySelectorAll('[data-mode-choice]')];
+  const modeLabel = (mode) => (mode === 'monitor' ? 'Monitor' : 'Enforce');
+  const guardLabel = (config) => (config.enabled ? `Guard ON · ${modeLabel(config.mode)}` : 'Guard OFF');
+  const guardOn = () => Boolean(state.config?.enabled);
+  let guardSaving = false;
+  let guardTimer = 0;
+  function renderGuardMenu() {
+    const config = state.config;
+    if (!config) return;
+    const warn = config.enabled && !state.status?.active;
+    const label = warn ? t('status.missing') : guardLabel(config);
+    if (!config.enabled) $('guard-panel').hidden = true;
+    const open = !$('guard-panel').hidden;
+    guardToggle.disabled = false;
+    guardToggle.className = `icon-btn ${warn ? 'is-warn' : config.enabled ? 'is-on' : 'is-off'}`;
+    guardToggle.title = open ? '' : label;
+    guardToggle.setAttribute('aria-label', `${t('guard.group')}: ${label}`);
+    guardToggle.setAttribute('aria-pressed', String(config.enabled));
+    guardToggle.setAttribute('aria-expanded', String(open));
+    guardMenu.dataset.guard = config.enabled ? 'on' : 'off';
+    guardMenu.classList.toggle('is-open', open);
+    $('guard-card').classList.toggle('is-warn', warn);
+    for (const button of modeButtons) {
+      const active = button.dataset.modeChoice === config.mode;
       button.classList.toggle('is-active', active);
-      button.classList.toggle('is-warn', active && choice === 'on' && !state.status?.active);
       button.setAttribute('aria-pressed', String(active));
-      button.disabled = false;
     }
+    $('guard-modes').className = `guard-modes is-${config.mode}`;
+    $('guard-mode-note').hidden = !warn;
+    $('guard-mode-note').textContent = warn ? t('guard.missingNote') : '';
     positionSegmentedThumbs();
   }
-  async function changeGuard(enabled) {
-    if (!state.config || state.config.enabled === enabled) return;
+  function showGuardPanel(next, delay = 0) {
+    window.clearTimeout(guardTimer);
+    const apply = () => {
+      $('guard-panel').hidden = !(next && guardOn());
+      renderGuardMenu();
+    };
+    if (delay) guardTimer = window.setTimeout(apply, delay);
+    else apply();
+  }
+  async function changeGuard(patch) {
+    const changed = Object.entries(patch).some(([key, value]) => state.config && state.config[key] !== value);
+    if (!changed || guardSaving) return;
     hideBanner();
-    for (const button of guardButtons) button.disabled = true;
+    guardSaving = true;
     try {
-      const data = await api('/config', { method: 'PUT', body: JSON.stringify({ enabled }) });
+      const data = await api('/config', { method: 'PUT', body: JSON.stringify(patch) });
       state.config = data.config;
       state.status = data.status;
+      if ('enabled' in patch) showGuardPanel(state.config.enabled);
       renderOverview();
       renderFlow();
       renderDirty();
-      showBanner('success', t(enabled ? 'guard.savedOn' : 'guard.savedOff'));
+      showToast(t('guard.saved', { value: guardLabel(state.config) }));
     } catch (err) {
       showBanner('error', err.message);
     } finally {
-      renderGuardSwitch();
+      guardSaving = false;
     }
   }
-  for (const button of guardButtons) {
-    button.addEventListener('click', () => void changeGuard(button.dataset.guardChoice === 'on'));
+  for (const button of modeButtons) {
+    button.addEventListener('click', () => void changeGuard({ mode: button.dataset.modeChoice }));
+  }
+  function initGuardMenu() {
+    let held = false;
+    guardToggle.addEventListener('click', () => {
+      if (held) {
+        held = false;
+        return;
+      }
+      if (!state.config || guardSaving) return;
+      showGuardPanel(false);
+      void changeGuard({ enabled: !guardOn() });
+    });
+    // While Guard is on, the panel also opens without switching: point at the icon, hold it on a touch screen, or press
+    // the down arrow.
+    guardMenu.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse' && guardOn()) showGuardPanel(true, 180);
+    });
+    guardMenu.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse') showGuardPanel(false, 320);
+    });
+    guardToggle.addEventListener('pointerdown', (event) => {
+      held = false;
+      if (event.pointerType !== 'touch' || !guardOn()) return;
+      window.clearTimeout(guardTimer);
+      guardTimer = window.setTimeout(() => {
+        held = true;
+        showGuardPanel(true);
+      }, 450);
+    });
+    for (const type of ['pointerup', 'pointercancel']) {
+      guardToggle.addEventListener(type, (event) => {
+        if (event.pointerType === 'touch') window.clearTimeout(guardTimer);
+      });
+    }
+    guardMenu.addEventListener('keydown', (event) => {
+      const open = !$('guard-panel').hidden;
+      if (event.key === 'ArrowDown' && guardOn() && !open) {
+        event.preventDefault();
+        showGuardPanel(true);
+      } else if (event.key === 'Escape' && open) {
+        event.stopPropagation();
+        showGuardPanel(false);
+        guardToggle.focus();
+      }
+    });
+    const close = (event) => {
+      if (!$('guard-panel').hidden && !guardMenu.contains(event.target)) showGuardPanel(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('focusin', close);
   }
 
   // The path a message takes under the values on screen, so a change is understood before it is saved.
@@ -1060,13 +1118,13 @@
     // Without a key and project Lakera is never called, whatever the switches say.
     const configured =
       Boolean(state.config?.hasApiKey || $('f-apiKey').value.trim()) && Boolean($('f-projectId').value.trim());
-    const enforce = radio('mode') !== 'monitor';
+    const enforce = state.config?.mode !== 'monitor';
     const stage = (id, field) => {
       const node = $(id);
       const active = on && configured && $(field).checked;
       node.className = `flow-node ${active ? (enforce ? 'is-enforce' : 'is-monitor') : 'is-off'}`;
       node.querySelector('small').textContent = active
-        ? t(enforce ? 'flow.enforce' : 'flow.monitor')
+        ? modeLabel(state.config.mode)
         : t(on && !configured ? 'flow.inactive' : 'flow.skip');
       $(field).disabled = !on;
       return active;
@@ -1082,7 +1140,6 @@
     platformApiKey: 'form.platformApiKey',
     projectId: 'readiness.project',
     baseUrl: 'form.region',
-    mode: 'policy.modeAria',
     failMode: 'policy.failAria',
     timeoutMs: 'form.timeout',
     screenInput: 'policy.screenInput',
@@ -1123,7 +1180,6 @@
     const patch = {
       projectId: $('f-projectId').value.trim(),
       baseUrl: selectedBaseUrl(),
-      mode: radio('mode'),
       failMode: radio('failMode'),
       timeoutMs: Number($('f-timeout').value),
       screenInput: $('f-screenInput').checked,
@@ -1146,6 +1202,16 @@
   function hideBanner() {
     window.clearTimeout(bannerTimer);
     $('form-msg').hidden = true;
+  }
+  let toastTimer = 0;
+  function showToast(message) {
+    window.clearTimeout(toastTimer);
+    $('toast').textContent = message;
+    $('toast').classList.add('is-visible');
+    toastTimer = window.setTimeout(() => {
+      $('toast').classList.remove('is-visible');
+      $('toast').textContent = '';
+    }, 3200);
   }
   function showBanner(type, message) {
     hideBanner();
@@ -1247,7 +1313,6 @@
   }
 
   // ---------- Overview ----------
-  const modeLabel = (m) => t(m === 'monitor' ? 'mode.monitor' : 'mode.block');
   function renderOverview() {
     const c = state.config;
     const s = state.status;
@@ -1256,7 +1321,7 @@
     if (top) {
       if (s.active) {
         top.className = `rail-status ${c.screenInput || c.screenOutput ? 'is-ok' : 'is-warn'}`;
-        top.textContent = t('status.active', { mode: modeLabel(c.mode).toLowerCase() });
+        top.textContent = t('status.active', { mode: modeLabel(c.mode) });
       } else if (c.enabled) {
         top.className = 'rail-status is-warn';
         top.textContent = t('status.missing');
@@ -1266,7 +1331,7 @@
       }
     }
     renderReadiness(c, s);
-    renderGuardSwitch();
+    renderGuardMenu();
   }
 
   function focusField(id) {
@@ -1848,7 +1913,8 @@
   applyLanguage();
   initSpotlight();
   initTopbar();
-  initSettingsMenu();
+  initSettingsMenus();
+  initGuardMenu();
   (async () => {
     try {
       await showApp();

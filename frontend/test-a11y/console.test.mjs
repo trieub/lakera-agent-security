@@ -147,26 +147,65 @@ test('the page warns when the guardrail is on but both screening steps are off',
 });
 
 test('Guard ON/OFF applies at once, locks the screening switches and keeps unsaved edits', async () => {
-  const { $, document, type, click, calls } = await open();
-  const pill = (choice) => document.querySelector(`[data-guard-choice="${choice}"]`);
-  expect(pill('on').getAttribute('aria-pressed')).toBe('true');
+  const { $, type, click, calls } = await open();
+  const icon = $('guard-toggle');
+  expect(icon.getAttribute('aria-pressed')).toBe('true');
+  expect(icon.title).toBe('Guard ON · Enforce');
   type('f-timeout', '8000');
 
-  await click(pill('off'));
+  await click(icon);
   expect(calls.filter((c) => c.method === 'PUT')).toEqual([
     { method: 'PUT', path: '/config', body: { enabled: false } },
   ]);
-  expect(pill('off').getAttribute('aria-pressed')).toBe('true');
+  expect(icon.getAttribute('aria-pressed')).toBe('false');
+  expect(icon.title).toBe('Guard OFF');
+  expect($('guard-panel').hidden, 'Guard OFF shows a message only').toBe(true);
+  expect($('toast').textContent).toBe('Mặc định của toàn hệ thống: Guard OFF');
   expect($('readiness-title').textContent).toBe('Guardrail đang tắt');
   expect($('f-screenInput').disabled).toBe(true);
   expect($('flow-input').className).toContain('is-off');
   expect($('f-timeout').value).toBe('8000');
   expect($('dirty-badge').textContent).toBe('1 thay đổi chưa lưu');
 
-  await click(pill('off'));
-  expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(1);
-  await click(pill('on'));
+  await click(icon);
+  expect(calls.filter((c) => c.method === 'PUT').at(-1).body).toEqual({ enabled: true });
+  expect($('guard-panel').hidden, 'Guard ON shows Enforce and Monitor').toBe(false);
   expect($('f-screenInput').disabled).toBe(false);
+  expect($('toast').textContent).toBe('Mặc định của toàn hệ thống: Guard ON · Enforce');
+});
+
+test('Enforce and Monitor sit in Guard ON, apply at once and exist only there', async () => {
+  const { $, document, type, click, calls } = await open();
+  const mode = (name) => document.querySelector(`[data-mode-choice="${name}"]`);
+  expect($('guard-panel').contains(mode('monitor'))).toBe(true);
+  expect(document.querySelector('#config-form').textContent).not.toMatch(/Khi phát hiện rủi ro|Enforce|Monitor/);
+  type('f-timeout', '8000');
+  await click(mode('monitor'));
+  expect(calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toEqual([{ mode: 'monitor' }]);
+  expect(mode('monitor').getAttribute('aria-pressed')).toBe('true');
+  expect($('guard-modes').className, 'coloured by mode, as in POC').toContain('is-monitor');
+  expect($('guard-mode-note').hidden, 'only a warning is shown').toBe(true);
+  expect($('flow-input').className).toContain('is-monitor');
+  expect($('toast').textContent).toContain('Guard ON · Monitor');
+  expect($('dirty-list').textContent, 'the unsaved edit stays').toBe('Thời gian chờ');
+});
+
+test('the down arrow opens the mode without switching Guard off, and Escape closes it', async () => {
+  const { $, window, calls } = await open();
+  const press = (key) => $('guard-toggle').dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true }));
+  press('ArrowDown');
+  expect($('guard-panel').hidden).toBe(false);
+  expect($('guard-toggle').getAttribute('aria-expanded')).toBe('true');
+  press('Escape');
+  expect($('guard-panel').hidden).toBe(true);
+  expect(calls.filter((c) => c.method === 'PUT')).toEqual([]);
+});
+
+test('Guard ON without a Lakera key warns in the menu', async () => {
+  const { $ } = await open({ config: { hasApiKey: false }, status: { active: false, missing: ['apiKey'] } });
+  expect($('guard-toggle').className).toContain('is-warn');
+  expect($('guard-mode-note').hidden).toBe(false);
+  expect($('guard-mode-note').textContent).toContain('thiếu API key');
 });
 
 test('a failed connection test is shown at the connection and at the top', async () => {

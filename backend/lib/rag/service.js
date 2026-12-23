@@ -20,7 +20,7 @@ import {
   searchChunks,
   storeStats,
 } from './store.js';
-import { appendEvent, isActive, loadConfig } from '../guardrailStore.js';
+import { appendEvent, isActive, loadConfig, withGuardChoice } from '../guardrailStore.js';
 import { evaluateDetection, screenWithLakera } from '../guardrail.js';
 import { isUnscreenedDocument } from '../ai/mcpServers.js';
 import { scanUntrustedText, stripInvisibleControls } from './security.js';
@@ -79,10 +79,9 @@ const publicMeta = (m) => ({
 
 // ---------- Guardrail khi nạp ----------
 async function screenDocument(text, { owner, conversationId, traceId, filename, guardMode, signal, onProgress }) {
-  // A chat upload is screened with the chat's own Enforce/Monitor switch, like a chat message. The deterministic
-  // scan below still blocks indirect prompt injection in either mode.
-  const base = loadConfig();
-  const cfg = guardMode === 'enforce' || guardMode === 'monitor' ? { ...base, mode: guardMode } : base;
+  // A chat upload follows the chat's own Guard choice, like a chat message. The deterministic scan below still blocks
+  // indirect prompt injection, whatever that choice is.
+  const cfg = withGuardChoice(loadConfig(), guardMode);
   const local = scanUntrustedText(text);
   if (!isActive(cfg)) {
     // Kết quả truy hồi không được Lakera quét lại, nên khi bắt buộc có Guard thì không lưu tài liệu chưa kiểm duyệt.
@@ -249,7 +248,8 @@ export async function ingestDocument(opts) {
     : storeList((m) => m.sha256 === sha256 && m.scope === scope && (scope === 'public' || canRead(m, principal)));
   const same = readableSameContent.filter((m) => m.embeddingModel === model);
   // A copy that Lakera never judged is screened now if the guardrail is on, instead of being returned as it is.
-  const known = same.find((m) => !isUnscreenedDocument(m)) || (isActive(loadConfig()) && !trusted ? null : same[0]);
+  const guardOn = isActive(withGuardChoice(loadConfig(), guardMode));
+  const known = same.find((m) => !isUnscreenedDocument(m)) || (guardOn && !trusted ? null : same[0]);
   if (known) return { document: publicMeta(known), duplicate: true };
   if (scope === 'conversation') {
     const count = storeList((m) => m.scope === 'conversation' && canRead(m, principal)).length;

@@ -1,6 +1,6 @@
 // Client stream NDJSON của backend chat + kiểu event tương ứng.
 import type { GatewayCallInfo } from '../types/observability';
-import type { AppliedGuardMode, ChatCitation, GuardInfo, GuardMode } from '../types/chat';
+import type { AppliedGuardMode, ChatCitation, GuardInfo } from '../types/chat';
 import { getGuestId, toApiError } from './api';
 import type { UiLanguage } from './language';
 import { readNdjson } from './ndjson';
@@ -29,7 +29,7 @@ type ChatStreamRequest = {
   language?: UiLanguage;
   messages: { role: 'user' | 'assistant'; content: string }[];
   token?: string | null;
-  guardMode?: GuardMode;
+  guardMode?: AppliedGuardMode;
   signal?: AbortSignal;
   onEvent: (event: ChatStreamEvent) => void;
 };

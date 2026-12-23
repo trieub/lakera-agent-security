@@ -176,7 +176,7 @@ test('console UI hỗ trợ VI/EN, dùng chung khóa ngôn ngữ với POC và A
   const html = await (await fetch(`${consoleUrl}/console/`)).text();
   assert.match(html, /id="lang-toggle"/);
   assert.match(html, /data-i18n="actions\.save"/);
-  assert.match(html, /data-i18n-aria-label="policy\.modeAria"/);
+  assert.match(html, /data-i18n-aria-label="guard\.modeGroup"/);
   const jsText = await (await fetch(`${consoleUrl}/console/app.js`)).text();
   assert.match(jsText, /guardlab-language/);
   assert.match(jsText, /data-lang-choice/);

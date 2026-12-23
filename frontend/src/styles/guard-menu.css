@@ -1,0 +1,175 @@
+/* Guard ON/OFF: the icon in the page header of Chat and in the top bar of POC, and the Enforce/Monitor panel of Chat.
+   The Console has the same rules in its own style sheet. */
+.guard-toggle {
+  --guard-on: #1f9d63;
+  --guard-off: #c8372d;
+  --guard-warn: #c77700;
+}
+.poc-app .guard-toggle {
+  --guard-on: var(--tone-pass);
+  --guard-off: var(--tone-fail);
+  --guard-warn: var(--tone-review);
+}
+.guard-toggle {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.guard-toggle.is-on svg {
+  color: var(--guard-on);
+}
+.guard-toggle.is-off svg {
+  color: var(--guard-off);
+}
+.guard-toggle.is-warn svg {
+  color: var(--guard-warn);
+}
+.guard-menu {
+  --guard-ink: var(--pr-ink);
+  --guard-muted: var(--pr-muted);
+  --guard-tone: #1f9d63;
+  --guard-enforce: #0b5cad;
+  --guard-monitor: #b54708;
+}
+.site[data-brand='red'] .guard-menu {
+  --guard-enforce: #067647;
+}
+.site[data-brand='green'] .guard-menu {
+  --guard-enforce: #006b3f;
+}
+.guard-card {
+  border: 1px solid color-mix(in srgb, var(--guard-ink) 8%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--guard-ink) 3%, transparent);
+}
+.guard-card.is-warn {
+  --guard-tone: #c77700;
+}
+.guard-card strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 12px;
+  color: var(--guard-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.guard-card i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--guard-tone);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--guard-tone) 18%, transparent);
+}
+.guard-modes {
+  display: grid;
+  gap: 8px;
+  padding: 2px 12px 12px 30px;
+}
+.guard-modes small {
+  color: var(--guard-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+/* Enforce and Monitor look and move as in a POC test case (.poc-guard-mode in poc-shell.css). */
+.guard-modes .site-segmented {
+  border: 1px solid transparent;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+.guard-modes .site-segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.guard-modes.is-enforce .site-segmented {
+  border-color: color-mix(in srgb, var(--guard-enforce) 42%, transparent);
+}
+.guard-modes.is-monitor .site-segmented {
+  border-color: color-mix(in srgb, var(--guard-monitor) 28%, transparent);
+  box-shadow:
+    inset 0 1px 2px rgba(12, 28, 58, 0.08),
+    0 0 0 1px color-mix(in srgb, var(--guard-monitor) 10%, transparent);
+}
+.guard-modes.is-enforce .site-seg-thumb {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--guard-enforce) 88%, #000), var(--guard-enforce));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 3px 8px -4px var(--guard-enforce);
+}
+.guard-modes.is-monitor .site-seg-thumb {
+  background: color-mix(in srgb, var(--guard-monitor) 20%, #fff);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--guard-monitor) 42%, transparent),
+    0 3px 10px -4px color-mix(in srgb, var(--guard-monitor) 60%, transparent);
+}
+.guard-modes.is-enforce .site-segmented button.is-active {
+  color: #fff;
+}
+.guard-modes.is-monitor .site-segmented button.is-active {
+  color: var(--guard-monitor);
+}
+.guard-modes .site-seg-thumb {
+  transition:
+    transform 0.5s var(--ease-spring),
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .guard-modes .site-seg-thumb {
+    transition: none;
+  }
+}
+
+/* The message after a switch of Guard or Demo mode, as the POC toast: bottom centre of the window. */
+.site-toast {
+  position: fixed;
+  right: 0;
+  bottom: 24px;
+  left: 0;
+  z-index: 120;
+  width: fit-content;
+  max-width: min(420px, calc(100vw - 32px));
+  margin-inline: auto;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: #14315c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 18px 44px -18px rgba(8, 20, 44, 0.55);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(18px) scale(0.96);
+  transition:
+    opacity 0.25s ease,
+    transform 0.45s var(--ease-spring);
+}
+body:has(.site[data-brand='red']) .site-toast {
+  background: #2a1a1c;
+}
+body:has(.site[data-brand='green']) .site-toast {
+  background: #0b3b28;
+}
+.site-toast:empty {
+  background: transparent;
+  box-shadow: none;
+}
+.site-toast.is-visible {
+  opacity: 1;
+  transform: none;
+}
+/* On a phone the assistant button is in the way at the very bottom. */
+@media (max-width: 640px) {
+  .site-toast {
+    bottom: 92px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-toast {
+    transition: none;
+  }
+}

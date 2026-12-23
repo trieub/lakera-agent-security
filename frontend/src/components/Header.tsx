@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useBrand } from '../hooks/useBrand';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { HEADER_TEXT } from '../lib/chatText';
+import { GuardMenu } from './GuardMenu';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { RestoreDefaultsButton } from './RestoreDefaultsButton';
@@ -77,6 +78,7 @@ export function Header() {
             ))}
           </nav>
           <div className="mainbar-actions">
+            <GuardMenu />
             <a className="icon-btn tool-link" href="/poc" aria-label={tx.pocLink} title={tx.pocLink}>
               <Icon name="flask" size={18} />
             </a>

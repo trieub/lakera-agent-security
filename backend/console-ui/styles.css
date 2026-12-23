@@ -58,6 +58,7 @@
 }
 :root,
 [data-theme='light'] {
+  --toast: #14315c;
   --nav-bg: #0a2347;
   --nav-ink: #b9c7dc;
   --nav-faint: #8799b5;
@@ -92,6 +93,7 @@
   --shadow: 0 1px 2px rgba(12, 28, 58, 0.05), 0 14px 34px -18px rgba(12, 28, 58, 0.22);
 }
 [data-theme='dark'] {
+  --toast: #2b3c57;
   --nav-bg: #081528;
   --nav-ink: #aebdd2;
   --nav-faint: #7d8fab;
@@ -1138,6 +1140,43 @@ textarea {
   pointer-events: auto;
   animation: dock-in 0.4s var(--glide);
 }
+/* A short confirmation, as the POC toast: bottom centre of the window, above the save bar and the phone tab bar. */
+.toast {
+  position: fixed;
+  right: 0;
+  bottom: 24px;
+  left: 0;
+  z-index: 60;
+  width: fit-content;
+  max-width: min(420px, calc(100vw - 32px));
+  margin-inline: auto;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: var(--toast);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    var(--shadow);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(18px) scale(0.96);
+  transition:
+    opacity 0.25s ease,
+    transform 0.45s var(--lift-ease);
+}
+body:has(#save-bar:not([hidden])) .toast {
+  bottom: 92px;
+}
+.toast:empty {
+  background: transparent;
+  box-shadow: none;
+}
+.toast.is-visible {
+  opacity: 1;
+  transform: none;
+}
 .dock .banner {
   display: flex;
   align-items: center;
@@ -1511,7 +1550,8 @@ tbody tr:last-child td {
 .settings-menu summary::-webkit-details-marker {
   display: none;
 }
-.settings-menu[open] > summary {
+.settings-menu[open] > summary,
+.guard-menu.is-open > .icon-btn {
   background: var(--soft);
   color: var(--ink);
 }
@@ -1589,38 +1629,72 @@ tbody tr:last-child td {
   opacity: 0.65;
   cursor: default;
 }
-/* Guard ON/OFF: the same switch, size and colours as in the POC top bar. */
-.guard-switch {
-  flex: none;
-  margin-right: 6px;
+/* Guard ON/OFF: the same switch and panel as in Chat (frontend/src/styles/guard-menu.css). */
+.guard-menu .settings-panel {
+  gap: 6px;
+  width: 244px;
+  padding: 8px;
 }
-.guard-switch button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 11px;
+.guard-menu {
+  --guard-enforce: var(--brand);
+  position: relative;
 }
-.guard-switch i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--idle);
-  transition:
-    background-color 0.3s ease,
-    box-shadow 0.3s ease;
+.guard-menu > .icon-btn {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
-.guard-switch .is-active i {
-  background: var(--tone);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 22%, transparent);
+.guard-menu circle {
+  transition: transform 0.28s var(--glide);
 }
-.guard-switch .is-on {
+.guard-menu[data-guard='on'] circle {
+  fill: currentColor;
+  transform: translateX(8px);
+}
+.guard-menu > .is-on svg {
+  color: var(--ok);
+}
+.guard-menu > .is-off svg {
+  color: var(--bad);
+}
+.guard-menu > .is-warn svg {
+  color: var(--warn);
+}
+.guard-card {
   --tone: var(--ok);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
 }
-.guard-switch .is-on.is-warn {
+.guard-card.is-warn {
   --tone: var(--warn);
 }
-.guard-switch .is-off {
-  --tone: var(--bad);
+.guard-card strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 12px;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.guard-card i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 20%, transparent);
+}
+.guard-modes {
+  display: grid;
+  gap: 8px;
+  padding: 2px 12px 12px 30px;
+}
+.guard-modes small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
 }
 .seg-thumb {
   position: absolute;
@@ -1643,6 +1717,51 @@ html[data-theme='dark'] .seg-thumb {
   transition:
     transform 0.5s var(--lift-ease),
     width 0.32s var(--glide);
+}
+/* Enforce and Monitor look and move as in a POC test case (.poc-guard-mode in frontend/src/styles/poc-shell.css). */
+.guard-modes .segmented {
+  border: 1px solid transparent;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+.guard-modes .segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.guard-modes.is-enforce .segmented {
+  border-color: color-mix(in srgb, var(--guard-enforce) 42%, transparent);
+}
+.guard-modes.is-monitor .segmented {
+  border-color: color-mix(in srgb, var(--warn-ink) 28%, transparent);
+  box-shadow:
+    inset 0 1px 2px rgba(12, 28, 58, 0.08),
+    0 0 0 1px color-mix(in srgb, var(--warn-ink) 10%, transparent);
+}
+.guard-modes.is-enforce .seg-thumb {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--guard-enforce) 88%, #000), var(--guard-enforce));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 3px 8px -4px var(--guard-enforce);
+}
+.guard-modes.is-monitor .seg-thumb {
+  background: color-mix(in srgb, var(--warn-ink) 20%, var(--seg-raised));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--warn-ink) 42%, transparent),
+    0 3px 10px -4px color-mix(in srgb, var(--warn-ink) 60%, transparent);
+}
+.guard-modes.is-enforce .segmented button.is-active {
+  color: #fff;
+}
+.guard-modes.is-monitor .segmented button.is-active {
+  color: var(--warn-ink);
+}
+html[data-brand='red'] .guard-menu {
+  --guard-enforce: #067647;
+}
+html[data-theme='dark'][data-brand='red'] .guard-menu {
+  --guard-enforce: #16875a;
 }
 
 /* ── Motion ── */
@@ -1797,27 +1916,25 @@ html.route-arriving .console-view > * {
   .dock {
     bottom: 72px;
   }
+  .toast {
+    bottom: 76px;
+  }
+  body:has(#save-bar:not([hidden])) .toast {
+    bottom: 174px;
+  }
 }
 @media (max-width: 768px) {
   .side {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Room for the icons. Screen readers still get "Guard ON", and the bottom bar names the open view. */
+/* Room for the icons; the bottom bar names the open view. */
 @media (max-width: 480px) {
   .topbar-crumbs {
     display: none;
   }
   .topbar-actions {
     margin-left: auto;
-  }
-  .guard-word {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }
 @media (max-width: 640px) {
@@ -1828,7 +1945,8 @@ html.route-arriving .console-view > * {
   .topbar-actions {
     position: relative;
   }
-  .settings-menu {
+  .settings-menu,
+  .guard-menu {
     position: static;
   }
   .settings-panel {
@@ -1936,13 +2054,6 @@ html.route-arriving .console-view > * {
   .topbar-actions {
     gap: 2px;
   }
-  .guard-switch {
-    margin-right: 0;
-  }
-  .guard-switch button {
-    gap: 5px;
-    padding: 0 6px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1974,6 +2085,7 @@ html[data-brand='red'] {
   --line: #f4dfdc;
   --line-strong: #ecc4bf;
   --brand: #d71920;
+  --toast: #2a1a1c;
   --brand-ink: #b0131a;
   --brand-soft: #fff0ed;
   --accent: #ff6b35;
@@ -2008,6 +2120,7 @@ html[data-theme='dark'][data-brand='red'] {
   --line: #3a2427;
   --line-strong: #57363a;
   --brand: #e0241a;
+  --toast: #3a2427;
   --brand-ink: #ffa9a2;
   --brand-soft: rgba(255, 92, 82, 0.16);
   --accent: #ff8a5c;
@@ -2090,6 +2203,7 @@ html[data-brand='green'] {
   --line: #dfe8e0;
   --line-strong: #c5d5c8;
   --brand: #006b3f;
+  --toast: #0b3b28;
   --brand-ink: #00522f;
   --brand-soft: #e6f2e9;
   --accent: #7fb23a;
@@ -2124,6 +2238,7 @@ html[data-theme='dark'][data-brand='green'] {
   --line: #263d30;
   --line-strong: #385947;
   --brand: #168a55;
+  --toast: #17402d;
   --brand-ink: #a9e8bf;
   --brand-soft: #163326;
   --accent: #a1c038;

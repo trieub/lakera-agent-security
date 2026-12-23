@@ -7,7 +7,7 @@
 import http from 'node:http';
 import { listDemoCustomers, getCustomer } from './lib/bankData.js';
 import { createSession, sessionFromRequest, destroySession } from './lib/sessions.js';
-import { statusOf } from './lib/guardrailStore.js';
+import { GUARD_CHOICES, statusOf } from './lib/guardrailStore.js';
 import { DEFAULT_MODEL, GATEWAY_URL, probeGatewayCached } from './lib/ai/gateway.js';
 import { runChatPipeline } from './lib/chat/pipeline.js';
 import {
@@ -251,7 +251,7 @@ async function handleUpload(req, res, url) {
   });
   const traceId = newTraceId();
   // Chat-local Enforce/Monitor switch (same as chat messages); anything else → Console policy.
-  const guardMode = ['enforce', 'monitor'].includes(req.headers['x-guard-mode']) ? req.headers['x-guard-mode'] : null;
+  const guardMode = GUARD_CHOICES.includes(req.headers['x-guard-mode']) ? req.headers['x-guard-mode'] : null;
   res.writeHead(200, {
     'Content-Type': 'application/x-ndjson; charset=utf-8',
     'Cache-Control': 'no-cache',

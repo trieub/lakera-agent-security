@@ -181,6 +181,33 @@ const paths = {
       <path d="M7.4 14.5h9.2" />
     </>
   ),
+  // A screen that plays a scenario: the Demo switch of the assistant. The triangle is solid while it is on.
+  demoOn: (
+    <>
+      <rect x="3" y="4" width="18" height="13" rx="2.6" />
+      <path d="m10.2 7.6 4.8 2.9-4.8 2.9Z" fill="currentColor" />
+      <path d="M8.5 20.5h7" />
+    </>
+  ),
+  demoOff: (
+    <>
+      <rect x="3" y="4" width="18" height="13" rx="2.6" />
+      <path d="m10.2 7.6 4.8 2.9-4.8 2.9Z" />
+      <path d="M8.5 20.5h7" />
+    </>
+  ),
+  toggleOn: (
+    <>
+      <rect x="2" y="6" width="20" height="12" rx="6" />
+      <circle cx="16" cy="12" r="2.6" fill="currentColor" />
+    </>
+  ),
+  toggleOff: (
+    <>
+      <rect x="2" y="6" width="20" height="12" rx="6" />
+      <circle cx="8" cy="12" r="2.6" />
+    </>
+  ),
   copy: (
     <>
       <rect x="9" y="9" width="11" height="11" rx="2" />

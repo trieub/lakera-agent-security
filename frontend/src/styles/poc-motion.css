@@ -153,8 +153,7 @@ html[data-theme] body.poc-mode {
     transform: translateX(100%);
     transition: transform 0.75s var(--ease-glide);
   }
-  .poc-segmented,
-  .poc-live-pills {
+  .poc-segmented {
     position: relative;
     isolation: isolate;
     box-shadow: inset 0 1px 2px rgba(12, 28, 58, 0.08);
@@ -173,39 +172,6 @@ html[data-theme] body.poc-mode {
     transition:
       transform 0.5s var(--ease-lift),
       width 0.32s var(--ease-glide);
-  }
-  .poc-guard-mode .poc-segmented::after {
-    content: '';
-    position: absolute;
-    inset: -3px;
-    z-index: 2;
-    border: 1px solid color-mix(in srgb, var(--poc-enforce-accent, var(--brand-primary)) 70%, transparent);
-    border-radius: 12px;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .poc-guard-mode.is-switching .poc-segmented::after {
-    animation: poc-enforce-ring 0.9s var(--ease-glide) forwards;
-  }
-  .poc-guard-mode.is-switching .poc-mode-confirm {
-    animation: poc-mode-confirm 2.2s var(--ease-glide) both;
-  }
-  .poc-guard-mode.is-switching .poc-guard-copy .poc-label {
-    animation: poc-enforce-copy 0.9s ease-out;
-  }
-  .poc-live-pill i {
-    transition:
-      background-color 0.3s ease,
-      box-shadow 0.3s ease;
-  }
-  .poc-live-pill.is-on.is-active i {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone-pass) 22%, transparent);
-  }
-  .poc-live-pill.is-on.is-active.is-warn i {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone-review) 22%, transparent);
-  }
-  .poc-live-pill.is-off.is-active i {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone-fail) 22%, transparent);
   }
 
   /* ── Case list ── */
@@ -616,41 +582,6 @@ html[data-theme='dark'] body.poc-mode {
     transform: scaleX(0);
   }
 }
-@keyframes poc-enforce-ring {
-  0% {
-    opacity: 0.9;
-    transform: scale(0.94);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.14);
-  }
-}
-@keyframes poc-mode-confirm {
-  0% {
-    opacity: 0;
-    transform: translateY(6px) scale(0.94);
-  }
-  12%,
-  78% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-}
-@keyframes poc-enforce-copy {
-  0% {
-    color: var(--poc-enforce-strong, var(--brand-primary-strong));
-    text-shadow: 0 0 14px color-mix(in srgb, var(--poc-enforce-accent, var(--brand-primary)) 60%, transparent);
-  }
-  100% {
-    text-shadow: none;
-  }
-}
-
 /* Overview <-> case: the navigation folds, the list slides out from behind it, the page glides across. */
 :is(.vt-open, .vt-close)::view-transition-group(*) {
   animation-duration: 0.38s;
@@ -710,7 +641,6 @@ html[data-theme='dark'] body.poc-mode {
 /* Consistent press feedback across POC controls. */
 .poc-icon-btn:active:not(:disabled),
 .poc-segmented button:active:not(:disabled),
-.poc-live-pill:active:not(:disabled),
 .poc-nav-item:active {
   transform: scale(0.97);
 }

@@ -85,8 +85,6 @@ const vi = {
 
   command: {
     modeTitle: 'Chế độ Guardrails',
-    modeOn: 'Bật Lakera Guard cho test case.',
-    modeOff: 'Bỏ qua Lakera Guard.',
     ownModeHint: (mode: string) => `Mặc định trong Console là ${mode}. Chọn lại ${mode} để POC theo Console.`,
     runAll: 'Chạy tất cả',
     runAllHint: 'Không gồm TC-025 và TC-027. Hai ca này dùng nhiều hạn mức Lakera, hãy chạy riêng',
@@ -112,9 +110,9 @@ const vi = {
     group: 'Chế độ Guard',
     enforce: 'Enforce',
     monitor: 'Monitor',
-    enforceSwitched: 'Đã chuyển sang Enforce',
     follows: 'Theo mặc định của Console',
     own: 'Riêng cho case này',
+    off: 'Guard OFF: Enforce và Monitor không có tác dụng.',
   },
 
   dataset: {
@@ -795,8 +793,6 @@ const en: PocText = {
 
   command: {
     modeTitle: 'Guardrails mode',
-    modeOn: 'Enable Lakera Guard for test cases.',
-    modeOff: 'Bypass Lakera Guard.',
     ownModeHint: (mode) => `The Console default is ${mode}. Choose ${mode} again to follow the Console.`,
     runAll: 'Run all',
     runAllHint: 'Without TC-025 and TC-027. They use a lot of Lakera quota, so run them on their own',
@@ -822,9 +818,9 @@ const en: PocText = {
     group: 'Guard mode',
     enforce: 'Enforce',
     monitor: 'Monitor',
-    enforceSwitched: 'Switched to Enforce',
     follows: 'Console default',
     own: 'This case only',
+    off: 'Guard OFF: Enforce and Monitor have no effect.',
   },
 
   dataset: {

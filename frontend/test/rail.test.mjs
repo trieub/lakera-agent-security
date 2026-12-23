@@ -18,7 +18,9 @@ const pocHtml = read('../index.html');
 const boot = read('../public/boot.js');
 const pocApp = read('../src/poc/PocApp.tsx');
 const header = read('../src/components/Header.tsx');
-const siteMenu = read('../src/components/SiteSettingsMenu.tsx');
+const siteMenu = ['components/SiteSettingsMenu.tsx', 'components/Segmented.tsx', 'hooks/useDetailsMenu.ts']
+  .map((file) => read(`../src/${file}`))
+  .join('\n');
 const premiumCss = read('../src/styles/premium.css');
 const chatText = read('../src/lib/chatText.ts');
 const heroTsx = read('../src/components/Hero.tsx');
@@ -234,7 +236,7 @@ test('console settings popover and icon buttons match the POC settings pattern',
 test('Console and POC link to the other two surfaces with icons beside the display options, not in the rail', () => {
   const bar = consoleHtml.slice(
     consoleHtml.indexOf('class="topbar-actions"'),
-    consoleHtml.indexOf('class="settings-panel"')
+    consoleHtml.lastIndexOf('class="settings-panel"')
   );
   assert.match(
     bar,
@@ -311,7 +313,9 @@ test('changing language only saves the language preference, never the brand', ()
 test('chat display options sit above an open chat panel and skin changes keep the chat mounted', () => {
   const chatPanelZ = Number(/\.site\[data-brand\] \.chat-panel\s*\{[^}]*z-index:\s*(\d+)/.exec(premiumCss)?.[1]);
   const openHeaderZ = Number(
-    /\.site\[data-brand\]:has\(\.site-settings\[open\]\) \.site-header\s*\{[^}]*z-index:\s*(\d+)/.exec(premiumCss)?.[1]
+    /\.site\[data-brand\]:has\(\.site-settings\[open\], \.guard-menu\.is-open\) \.site-header\s*\{[^}]*z-index:\s*(\d+)/.exec(
+      premiumCss
+    )?.[1]
   );
   assert.ok(chatPanelZ >= 90, 'chat panel keeps its elevated layer');
   assert.ok(openHeaderZ > chatPanelZ, 'open display options render above the chat panel');
@@ -397,16 +401,33 @@ test('customer chat never surfaces raw gateway errors in its outage banner', () 
   assert.doesNotMatch(widget, /setStatusMsg\([^;]*d\.error/);
 });
 
-test('chat guard mode offers Enforce/Monitor and starts from the Console default', () => {
+test('the Guard icon is the switch in POC and the Console; POC leaves Enforce and Monitor to each test case', () => {
+  const guardSwitch = pocApp.match(/const guardSwitch = \([\s\S]*?<\/button>/)[0];
+  assert.match(guardSwitch, /onClick=\{\(\) => void changeMode\(mode === 'on' \? 'off' : 'on'\)\}/);
+  assert.doesNotMatch(guardSwitch, /enforce|monitor/i);
+  assert.match(pocApp, /\{guardSwitch\}\s*<button[^<]*className="poc-icon-btn"[^<]*toggleTheme/);
+  assert.match(consoleHtml, /id="guard-menu"[\s\S]*?data-mode-choice="enforce"[\s\S]*?data-mode-choice="monitor"/);
+  assert.doesNotMatch(consoleHtml, /name="mode"/, 'one place for the mode');
+});
+
+test('changing the mode of a POC case moves nothing', () => {
+  const detail = read('../src/poc/PocDetail.tsx');
+  const block = detail.match(/className=\{`poc-guard-mode[\s\S]*?<\/PocSegmented>/)[0];
+  // Texts of different length belong in the tooltip, and Guard OFF disables the choice instead of removing it.
+  assert.doesNotMatch(block, />\s*\{[^}]*t\.guardMode\.(own|follows)/);
+  assert.match(block, /disabled=\{[^}]*!props\.guardOn\}/);
+  assert.match(detail, /\{testCase\.runnable \? \(/);
+  assert.match(pocShell, /\.poc-row-sub\s*\{[^}]*height:\s*18px/);
+});
+
+test('Guard ON/OFF of the chat sits first among the header icons, and the Assistant has no switch of its own', () => {
+  assert.match(
+    header,
+    /className="mainbar-actions">\s*<GuardMenu \/>\s*<a className="icon-btn tool-link" href="\/poc"/
+  );
   const widget = read('../src/components/ChatWidget.tsx');
-  assert.match(widget, /const guardMode = ownGuardMode \?\? guardStatus\?\.mode \?\? 'enforce'/);
-  assert.match(widget, /guardMode: ownGuardMode \?\? undefined,\s*\n\s*signal: ctrl\.signal/);
-  assert.match(widget, /id="chat-guard-mode"[\s\S]*?value=\{guardMode\}/);
-  assert.match(widget, /<option value="enforce">\{tx\.enforceOption\}<\/option>/);
-  assert.match(widget, /<option value="monitor">\{tx\.monitorOption\}<\/option>/);
-  assert.doesNotMatch(widget, /guardModeOverride|effectiveGuardMode|consoleOption/);
-  assert.doesNotMatch(chatText, /consoleOption|Follow Guardrail Console|Theo cấu hình Guardrail Console/);
-  assert.doesNotMatch(read('../src/lib/chatContent.ts'), /effectiveGuardMode/);
+  assert.doesNotMatch(widget, /chat-guard-mode|value="enforce"|value="monitor"/);
+  assert.equal((widget.match(/guardMode: guard\.requested,/g) || []).length, 2, 'messages and uploads send the choice');
   assert.match(read('../src/lib/chatConfig.ts'), /guardMode: 'bank-demo-guard-mode'/);
 });
 

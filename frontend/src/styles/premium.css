@@ -77,7 +77,7 @@
 }
 /* The open chat panel sits above the header (z-index 95); raise the header while Display options is open so the
    brand/language popover renders and clicks land above the chat panel instead of underneath it. */
-.site[data-brand]:has(.site-settings[open]) .site-header {
+.site[data-brand]:has(.site-settings[open], .guard-menu.is-open) .site-header {
   z-index: 96;
 }
 .site[data-brand] .demo-note {
@@ -1619,6 +1619,12 @@
   background: rgba(255, 255, 255, 0.16);
   transform: translateY(-1px);
 }
+/* Demo on: a light chip, unlike the green switch of Guard. */
+.site[data-brand] .chat-demo.is-on,
+.site[data-brand] .chat-demo.is-on:hover {
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--chat-brand);
+}
 .site[data-brand] .chat-settings {
   background: #fff;
   border-bottom: 1px solid var(--chat-line);
@@ -2164,7 +2170,7 @@
 .site-settings summary::-webkit-details-marker {
   display: none;
 }
-.site[data-brand] .site-settings[open] > summary {
+.site[data-brand] :is(.site-settings[open] > summary, .guard-menu.is-open > .icon-btn) {
   background: #fff;
   border-color: color-mix(in srgb, var(--pr-bright) 28%, transparent);
   color: var(--pr-bright);
@@ -2181,7 +2187,7 @@
   padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--pr-ink) 9%, transparent);
   border-radius: 14px;
-  background: color-mix(in srgb, #ffffff 96%, transparent);
+  background: #fff;
   box-shadow:
     var(--pr-shadow),
     0 18px 44px -24px rgba(4, 18, 46, 0.35);
@@ -2257,6 +2263,17 @@
     transform 0.32s cubic-bezier(0.34, 1.4, 0.5, 1),
     width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.site[data-brand] .guard-menu {
+  position: relative;
+}
+.site[data-brand] .guard-menu .site-settings-panel {
+  right: auto;
+  left: 0;
+  gap: 6px;
+  width: 244px;
+  padding: 8px;
+  transform-origin: 0 0;
+}
 @keyframes site-settings-in {
   from {
     opacity: 0;
@@ -2264,6 +2281,15 @@
   }
 }
 @media (max-width: 520px) {
+  /* The icon sits near the left edge on a phone: anchor the panel to the row of icons instead. */
+  .site[data-brand] .guard-menu {
+    position: static;
+  }
+  .site[data-brand] .guard-menu .site-settings-panel {
+    right: 0;
+    left: auto;
+    transform-origin: 100% 0;
+  }
   .site-settings-panel {
     width: min(296px, calc(100vw - 32px));
   }
@@ -2459,7 +2485,11 @@
     padding-left: 15px;
   }
   .site[data-brand] .mainbar-actions {
-    gap: 6px;
+    gap: 5px;
+  }
+  .site[data-brand] .mainbar-actions .icon-btn {
+    width: 40px;
+    height: 40px;
   }
   .site[data-brand] .site-header .logo-word {
     font-size: 22px;
@@ -2496,9 +2526,14 @@
     height: 34px;
   }
 }
-@media (max-width: 374px) {
+@media (max-width: 420px) {
   .site[data-brand] .mainbar-actions {
     gap: 4px;
+  }
+  .site[data-brand] .mainbar-actions .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
   }
 }
 @media (max-width: 340px) {

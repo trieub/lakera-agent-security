@@ -1,20 +1,13 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBrand } from '../hooks/useBrand';
+import { useGuard } from '../hooks/useGuard';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { Icon } from './Icon';
+import { useNotify } from './Toast';
 import { GatewayPanel } from './GatewayPanel';
-import { ChatModeMenu } from './ChatModeMenu';
 import { UseCasePicker } from './UseCasePicker';
 import { BotGreeting, DaySeparator, FollowUps, MessageRow } from './ChatParts';
-import type {
-  AppliedGuardMode,
-  ChatMessage,
-  DemoCustomer,
-  DemoSession,
-  Feedback,
-  GuardMode,
-  GuardStatus,
-} from '../types/chat';
+import type { ChatMessage, DemoCustomer, DemoSession, Feedback } from '../types/chat';
 import type { GatewayCallInfo } from '../types/observability';
 import { ApiError, api, isConversationAccessError, isSessionExpired } from '../lib/api';
 import { streamChat } from '../lib/chatStream';
@@ -29,16 +22,8 @@ import {
   progressStep,
 } from '../lib/chatConfig';
 import { langfuseTraceUrl } from '../lib/links';
-import {
-  followUpsFor,
-  guardModeLabel,
-  isGuardMode,
-  sameDay,
-  segmentLabel,
-  shortName,
-  toolSourceLabel,
-} from '../lib/chatContent';
-import { CHAT_TEXT } from '../lib/chatText';
+import { followUpsFor, guardModeLabel, sameDay, segmentLabel, shortName, toolSourceLabel } from '../lib/chatContent';
+import { CHAT_TEXT, GUARD_TEXT } from '../lib/chatText';
 import type { UseCaseScenario } from '../lib/chatUseCases';
 import { lakeraRequestUrl } from '../lib/lakera';
 import { withViewTransition } from '../lib/viewTransition';
@@ -52,16 +37,6 @@ function storeSession(next: DemoSession | null) {
   }
 }
 
-// Stored sessions can be stale/corrupt after a schema change or manual edit: validate before trusting them.
-function readStoredGuardMode(): GuardMode | null {
-  try {
-    const stored = sessionStorage.getItem(STORAGE_KEYS.guardMode);
-    return isGuardMode(stored) ? stored : null;
-  } catch {
-    return null;
-  }
-}
-
 function readStoredUseCases(): boolean {
   try {
     return sessionStorage.getItem(STORAGE_KEYS.useCases) === 'on';
@@ -70,6 +45,7 @@ function readStoredUseCases(): boolean {
   }
 }
 
+// Stored sessions can be stale/corrupt after a schema change or manual edit: validate before trusting them.
 function readStoredSession(): DemoSession | null {
   try {
     const raw = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.session) || 'null') as Partial<DemoSession> | null;
@@ -120,16 +96,13 @@ export function ChatWidget() {
   const [status, setStatus] = useState<'checking' | 'online' | 'offline'>('checking');
   const [statusMsg, setStatusMsg] = useState('');
   const [notice, setNotice] = useState('');
-  const [guardStatus, setGuardStatus] = useState<GuardStatus | null>(null);
-  // The Console mode is the default. A choice made in this chat wins and is the only thing sent: without one the
-  // server applies its current default, also when the Console changed a moment ago.
-  const [ownGuardMode, setOwnGuardMode] = useState<GuardMode | null>(readStoredGuardMode);
-  const guardMode = ownGuardMode ?? guardStatus?.mode ?? 'enforce';
-  // Enforce or Monitor means nothing while Lakera screens nothing, so the chat shows "off" and its reason instead.
-  const guardOff = guardStatus !== null && !guardStatus.active;
-  const appliedGuardMode: AppliedGuardMode = guardOff ? 'off' : guardMode;
-  const guardMissing = guardOff && guardStatus.enabled;
-  const guardOffHint = !guardOff ? '' : guardMissing ? tx.guardMissingHint : tx.guardOffHint;
+  // Guard ON/OFF and the mode are chosen in the page header; the chat sends the choice and shows what applies.
+  const guard = useGuard();
+  const notify = useNotify();
+  const { reload: reloadGuard, update: updateGuard } = guard;
+  const guardTx = GUARD_TEXT[language];
+  const guardOff = guard.applied === 'off';
+  const guardOffHint = !guardOff ? '' : guard.missing ? guardTx.missingHint : guardTx.offHint;
   // Demo setting: the chat offers the use cases UC1..UC7. `ucOpen` shows the list over a running conversation.
   const [useCases, setUseCases] = useState(readStoredUseCases);
   const [ucOpen, setUcOpen] = useState(false);
@@ -187,8 +160,8 @@ export function ChatWidget() {
     conversationIdRef,
     sessionRef,
     language,
-    // Uploads are screened with the same Enforce/Monitor choice as chat messages.
-    guardMode: ownGuardMode ?? undefined,
+    // Uploads follow the same Guard choice as chat messages.
+    guardMode: guard.requested,
     disabled: gatewayOpen,
     onStart: () => setNotice(''),
     onSessionExpired: () => expireSessionRef.current(),
@@ -228,7 +201,7 @@ export function ChatWidget() {
       setStatus(d.online ? 'online' : 'offline');
       // Infrastructure details (gateway URL, key names) stay in the system status panel, never in customer copy.
       setStatusMsg(d.online && d.models?.length ? '' : tx.serviceUnavailable(brand.hotline));
-      if (d.guardrail) setGuardStatus(d.guardrail);
+      if (d.guardrail) updateGuard(d.guardrail);
       if (d.gateway) applyGateway(d.gateway, d.guardrail);
     } catch {
       setStatus('offline');
@@ -299,7 +272,10 @@ export function ChatWidget() {
   const changeUseCases = (next: boolean) => {
     setUseCases(next);
     setUcOpen(next);
-    if (next) setSettingsOpen(false);
+    if (next) {
+      setSettingsOpen(false);
+      setGatewayOpen(false);
+    }
     try {
       sessionStorage.setItem(STORAGE_KEYS.useCases, next ? 'on' : 'off');
     } catch {
@@ -307,27 +283,10 @@ export function ChatWidget() {
     }
   };
 
-  const changeGuardMode = (next: GuardMode) => {
-    setOwnGuardMode(next);
-    try {
-      sessionStorage.setItem(STORAGE_KEYS.guardMode, next);
-    } catch {
-      /* storage blocked: keep the selection in memory */
-    }
-  };
-
-  const loadGuardStatus = async () => {
-    try {
-      setGuardStatus(await api.fetchGuardrailStatus());
-    } catch {
-      /* keep the last known status; the server applies its own default anyway */
-    }
-  };
-
   useEffect(() => {
     if (!open) return;
     // Refresh the guardrail status and the default mode from the Console.
-    void loadGuardStatus();
+    void reloadGuard();
     if (!customers.length) void loadCustomers();
     // Mở lại chat sau khi gateway từng offline → thử tải lại model thay vì giữ trạng thái cũ.
     if (status !== 'online' || !models.length) void loadModels();
@@ -348,43 +307,12 @@ export function ChatWidget() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Back from another tab, often the Console: its Guard ON/OFF or mode may have changed.
-  useEffect(() => {
-    if (!open) return;
-    const refresh = () => void loadGuardStatus();
-    window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
-  }, [open]);
-
   // The observability poll carries the live guardrail status and the default mode.
   const liveGuard = gatewayStatus?.guardrail;
   useEffect(() => {
     if (!open || !liveGuard) return;
-    setGuardStatus((prev) => {
-      const next: GuardStatus = {
-        enabled: liveGuard.enabled ?? prev?.enabled ?? true,
-        configured: liveGuard.configured ?? prev?.configured ?? true,
-        active: liveGuard.active,
-        mode: isGuardMode(liveGuard.mode) ? liveGuard.mode : (prev?.mode ?? 'enforce'),
-        failMode: liveGuard.failMode === 'closed' ? 'closed' : 'open',
-        screenInput: liveGuard.screenInput ?? prev?.screenInput ?? true,
-        screenOutput: liveGuard.screenOutput ?? prev?.screenOutput ?? false,
-        missing: prev?.missing ?? [],
-      };
-      if (
-        prev &&
-        prev.enabled === next.enabled &&
-        prev.configured === next.configured &&
-        prev.active === next.active &&
-        prev.mode === next.mode &&
-        prev.failMode === next.failMode &&
-        prev.screenInput === next.screenInput &&
-        prev.screenOutput === next.screenOutput
-      )
-        return prev;
-      return next;
-    });
-  }, [open, liveGuard]);
+    updateGuard(liveGuard);
+  }, [open, liveGuard, updateGuard]);
 
   useEffect(() => {
     if (!open) return;
@@ -462,7 +390,7 @@ export function ChatWidget() {
     stickToBottomRef.current = true;
     setAtBottom(true);
     const now = new Date().toISOString();
-    const scenario = scenarioId ? { id: scenarioId, mode: appliedGuardMode } : undefined;
+    const scenario = scenarioId ? { id: scenarioId, mode: guard.applied } : undefined;
     setSettingsOpen(false);
     setUcOpen(false);
     setNotice('');
@@ -477,7 +405,7 @@ export function ChatWidget() {
         scenario,
         tools: [],
         steps:
-          guardStatus?.active && guardStatus.screenInput
+          !guardOff && guard.status?.screenInput
             ? [{ key: 'safety', label: tx.stepSafety, state: 'active' }]
             : [{ key: 'analyze', label: tx.stepAnalyze, state: 'active' }],
       },
@@ -518,7 +446,7 @@ export function ChatWidget() {
         // Backend lưu lịch sử phía server; client chỉ gửi tin nhắn user mới nhất.
         messages: [{ role: 'user', content }],
         token: session?.token,
-        guardMode: ownGuardMode ?? undefined,
+        guardMode: guard.requested,
         signal: ctrl.signal,
         onEvent: (evt) => {
           onFirstEvent();
@@ -580,7 +508,7 @@ export function ChatWidget() {
           if (evt.done) {
             updateLast((m) => ({ ...m, traceId: m.traceId ?? evt.traceId, status: undefined }));
             // The Console changed while this chat was open: show what the server applied to the turn.
-            if (evt.guardMode && evt.guardMode !== appliedGuardMode) void loadGuardStatus();
+            if (evt.guardMode && evt.guardMode !== guard.applied) void reloadGuard();
           }
         },
       });
@@ -781,7 +709,35 @@ export function ChatWidget() {
             </small>
           </div>
           <div className="chat-head-actions">
-            <ChatModeMenu tx={tx} demo={useCases} disabled={loading} onNewChat={reset} onDemoChange={changeUseCases} />
+            <button
+              type="button"
+              id="chat-demo"
+              className={`chat-hbtn chat-demo ${useCases ? 'is-on' : ''}`}
+              role="switch"
+              aria-checked={useCases}
+              aria-label={tx.demoLabel}
+              title={`${tx.demoLabel}: ${useCases ? 'On' : 'Off'}`}
+              onClick={() => {
+                changeUseCases(!useCases);
+                notify(useCases ? tx.demoOff : tx.demoOn);
+              }}
+              disabled={loading}
+            >
+              <Icon name={useCases ? 'demoOn' : 'demoOff'} size={18} />
+              <span aria-hidden="true">Demo</span>
+            </button>
+            <button
+              type="button"
+              className="chat-hbtn"
+              onClick={() => {
+                reset();
+                notify(tx.newChatStarted);
+              }}
+              title={tx.newChat}
+              aria-label={tx.newChat}
+            >
+              <Icon name="compose" size={18} />
+            </button>
             <button
               type="button"
               className={`chat-hbtn ${settingsOpen && !gatewayOpen ? 'active' : ''}`}
@@ -850,34 +806,6 @@ export function ChatWidget() {
                 ))}
               </select>
             </div>
-            <div className="chat-setting-row">
-              <label className="chat-setting-label" htmlFor="chat-guard-mode">
-                Guardrails
-              </label>
-              <select
-                id="chat-guard-mode"
-                value={guardMode}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  if (isGuardMode(next)) changeGuardMode(next);
-                }}
-                disabled={loading || guardOff}
-              >
-                {guardOff ? (
-                  <option value={guardMode}>{guardMissing ? tx.guardMissingOption : tx.guardOffOption}</option>
-                ) : (
-                  <>
-                    <option value="enforce">{tx.enforceOption}</option>
-                    <option value="monitor">{tx.monitorOption}</option>
-                  </>
-                )}
-              </select>
-              {guardOff ? (
-                <small className="chat-setting-hint">{guardOffHint}</small>
-              ) : guardMode === 'monitor' ? (
-                <small className="chat-setting-hint">{tx.guardMonitorHint}</small>
-              ) : null}
-            </div>
             <div className="chat-setting-actions">
               <small>{tx.switchCustomerHint}</small>
               <button type="button" onClick={() => void loadModels()} title={tx.refreshModels}>
@@ -898,7 +826,7 @@ export function ChatWidget() {
             stats={gatewayStats}
             siemStats={siemStats}
             loading={gatewayLoading}
-            guardMode={guardMode}
+            guardMode={guard.applied}
             onRefresh={() => void refreshObservability({ events: true })}
             onClose={() => setGatewayOpen(false)}
           />
@@ -937,12 +865,12 @@ export function ChatWidget() {
               >
                 {showUseCases ? (
                   <UseCasePicker
-                    guardMode={appliedGuardMode}
+                    guardMode={guard.applied}
                     signedIn={Boolean(session)}
                     ragEnabled={ragStatus?.enabled !== false}
                     guardNote={guardOffHint}
-                    inputScreened={guardStatus?.screenInput !== false}
-                    outputScreened={guardStatus?.screenOutput !== false}
+                    inputScreened={guard.status?.screenInput !== false}
+                    outputScreened={guard.status?.screenOutput !== false}
                     disabled={loading || uploading || status !== 'online' || !model}
                     onRun={(scenario) => void runScenario(scenario)}
                   />
@@ -1169,13 +1097,13 @@ export function ChatWidget() {
                   }}
                 >
                   <Icon name="shield" size={14} />
-                  {guardStatus === null
+                  {guard.status === null
                     ? tx.systemStatus
                     : guardOff
-                      ? guardMissing
-                        ? tx.guardMissingFoot
-                        : tx.guardOffFoot
-                      : tx.protectedBy(guardModeLabel(guardMode))}
+                      ? guard.missing
+                        ? guardTx.missingFoot
+                        : guardTx.offFoot
+                      : tx.protectedBy(guardModeLabel(guard.applied))}
                   <Icon name="chevronRight" size={13} />
                 </button>
                 {useCases && messages.length > 0 && (
