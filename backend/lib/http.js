@@ -91,6 +91,8 @@ export function withTimeout(signal, timeoutMs = 0, timeoutReason) {
 
 // Dừng server nhanh khi container nhận SIGTERM: đóng kết nối keep-alive đang rảnh ngay,
 // chờ request đang chạy tối đa `graceMs` rồi thoát (tránh bị Docker SIGKILL sau 10s).
+// `onClose` delivers the last audit events and traces, so a request that is still running is cut off CLOSE_MS before that.
+const CLOSE_MS = 3000;
 export function handleShutdown(server, { name = 'server', graceMs = 8000, onClose } = {}) {
   let closing = false;
   const shutdown = (sig) => {
@@ -99,6 +101,7 @@ export function handleShutdown(server, { name = 'server', graceMs = 8000, onClos
     console.log(`[${name}] nhận ${sig}, đang dừng…`);
     const force = setTimeout(() => process.exit(0), graceMs);
     force.unref();
+    setTimeout(() => server.closeAllConnections?.(), graceMs - CLOSE_MS).unref();
     server.close(async () => {
       try {
         await onClose?.();

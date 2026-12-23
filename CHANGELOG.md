@@ -81,6 +81,10 @@ These change what an existing installation does if nothing was saved in the Cons
 - **Monitoring**
   - When Elasticsearch rejects one event of a batch, the others count as sent, and busy errors are retried. The whole batch was reported as lost.
   - After a failed delivery to Elasticsearch the first retry waits its full second. A timer left from the event could retry at once.
+  - Events survive a restart of Elasticsearch. They were dropped after four attempts, about 7 seconds; now retries go on for about 7 minutes.
+  - An event is stored once, in the index of its own day. A delivery that timed out after it was written, or a retry after midnight UTC, made a copy.
+  - Stopping a service delivers the last events. Events that arrived during a running delivery were lost, and so was everything still queued when a request ran for more than 8 seconds; such a request now ends after 5.
+  - "Restore defaults" keeps the event list empty when Elasticsearch is still answering an earlier read.
   - A gateway call without an HTTP status is no longer recorded with status 0.
   - The status panel names every audit event, instead of showing codes such as `poc_case_completed`.
   - The Console log counts a blocked message once and also shows errors.

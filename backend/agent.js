@@ -15,7 +15,7 @@ import { runChatPipeline } from './lib/chat/pipeline.js';
 import { uploadToRag } from './lib/rag/client.js';
 import { addConversationDocument, ensureConversation, resetConversationStore } from './lib/chat/conversationStore.js';
 import { flushLangfuseTraces } from './lib/observability/langfuseTracer.js';
-import { flushSiemQueue } from './lib/observability/siem.js';
+import { drainSiemQueue } from './lib/observability/siem.js';
 
 const PORT = Number(process.env.AGENT_PORT || 8201);
 const MAX_BODY_BYTES = Number(process.env.AGENT_MAX_BODY_BYTES) || 8 * 1024 * 1024; // đủ cho tệp đính kèm base64
@@ -465,5 +465,5 @@ server.listen(PORT, () => {
 });
 handleShutdown(server, {
   name: 'bank-agent',
-  onClose: () => Promise.allSettled([flushLangfuseTraces(), flushSiemQueue()]),
+  onClose: () => Promise.allSettled([flushLangfuseTraces(), drainSiemQueue()]),
 });

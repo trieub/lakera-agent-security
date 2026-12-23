@@ -10,6 +10,7 @@ import {
 } from '../lib/ai/gatewayEvents.js';
 import {
   clearRecentSiemEvents,
+  drainSiemQueue,
   emitSiemEvent,
   flushSiemQueue,
   loadSiemHistory,
@@ -18,7 +19,7 @@ import {
   resetSiemState,
   siemStats,
 } from '../lib/observability/siem.js';
-import { startMock } from './helpers/server.js';
+import { sleep, startMock } from './helpers/server.js';
 
 const ENV_KEYS = [
   'SIEM_ENABLED',
@@ -220,6 +221,102 @@ test('SIEM: a failed early flush waits for its backoff, not for the timer of the
   }
 });
 
+/** Runs `run` with a bulk endpoint; `answer(call)` gives the HTTP status and body, `sent` the action lines and events. */
+async function withBulk(answer, run) {
+  const sent = [];
+  const es = await startMock(async (_req, res, _json, raw) => {
+    const lines = raw
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    sent.push(lines);
+    const { status = 200, body = { errors: false } } = (await answer(sent.length)) ?? {};
+    res.writeHead(status, { 'Content-Type': 'application/json' });
+    res.end(typeof body === 'string' ? body : JSON.stringify(body));
+  });
+  Object.assign(process.env, { SIEM_ENABLED: 'true', ELASTICSEARCH_URL: es.url });
+  try {
+    await run(sent);
+  } finally {
+    await es.close();
+  }
+}
+
+test('SIEM: a retried event keeps its ID and the index of its day, so it is stored once', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-23T23:59:59.500Z') });
+  await withBulk(
+    (call) => (call === 1 ? { status: 503 } : undefined),
+    async (sent) => {
+      emitSiemEvent({ action: 'late_event' });
+      await flushSiemQueue();
+      t.mock.timers.setTime(Date.parse('2026-12-24T00:00:01.000Z'));
+      await flushSiemQueue();
+      const [first, second] = sent.map(([action]) => action.index);
+      assert.ok(first._id);
+      assert.deepEqual(second, first);
+      assert.equal(first._index, 'bank-security-2026.12.23');
+    }
+  );
+});
+
+test('SIEM: an answer that is not JSON is not counted as delivered', async () => {
+  await withBulk(
+    (call) => (call === 1 ? { body: '<html>proxy</html>' } : undefined),
+    async () => {
+      emitSiemEvent({ action: 'kept' });
+      assert.deepEqual(await flushSiemQueue(), { sent: 0, failed: 1 });
+      assert.equal(siemStats().queued, 1);
+      assert.doesNotMatch(siemStats().lastError, /proxy/);
+      assert.deepEqual(await flushSiemQueue(), { sent: 1, failed: 0 });
+    }
+  );
+});
+
+test('SIEM: events survive a restart of Elasticsearch that takes longer than a few retries', async () => {
+  await withBulk(
+    (call) => (call <= 8 ? { status: 503 } : undefined),
+    async () => {
+      emitSiemEvent({ action: 'during_restart' });
+      for (let attempt = 0; attempt < 8; attempt += 1) await flushSiemQueue();
+      assert.deepEqual([siemStats().queued, siemStats().dropped], [1, 0]);
+      assert.deepEqual(await flushSiemQueue(), { sent: 1, failed: 0 });
+    }
+  );
+});
+
+test('SIEM: a rejected event after an outage does not keep the next events waiting', async () => {
+  const answers = [{ status: 503 }, { body: { errors: true, items: [{ index: { status: 400 } }] } }];
+  await withBulk(
+    (call) => answers[call - 1],
+    async (sent) => {
+      emitSiemEvent({ action: 'bad_mapping' });
+      await flushSiemQueue();
+      await flushSiemQueue();
+      emitSiemEvent({ action: 'next' });
+      await sleep(600);
+      assert.equal(sent.length, 3, 'sent after 250 ms, not after the backoff of the outage');
+    }
+  );
+});
+
+test('SIEM: shutdown also delivers the events that arrived during a running request', async () => {
+  await withBulk(
+    (call) => (call === 1 ? sleep(100) : undefined),
+    async (sent) => {
+      emitSiemEvent({ action: 'first' });
+      const running = flushSiemQueue();
+      emitSiemEvent({ action: 'last_words' });
+      await drainSiemQueue();
+      await running;
+      assert.deepEqual(
+        sent.map(([, doc]) => doc.event.action),
+        ['first', 'last_words']
+      );
+      assert.equal(siemStats().queued, 0);
+    }
+  );
+});
+
 test('SIEM: lỗi từng item (mapping) không gửi lại vô hạn mà ghi nhận dropped', async () => {
   const es = await startMock((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -371,6 +468,23 @@ test('lịch sử SIEM không vượt qua lần khôi phục mặc định và k
       assert.equal(queries.length, 1);
     }
   );
+});
+
+test('a reset while the history is loading keeps the list empty, also when that load fails', async () => {
+  for (const status of [200, 503]) {
+    resetSiemState();
+    await withHistory(
+      () => ({ status, hits: [storedCall('50')] }),
+      async (queries) => {
+        const loading = loadSiemHistory();
+        clearRecentSiemEvents();
+        assert.deepEqual(await loading, []);
+        assert.deepEqual(await loadSiemHistory(), []);
+        assert.deepEqual(recentSiemEvents(), []);
+        assert.equal(queries.length, 1);
+      }
+    );
+  }
 });
 
 test('Elasticsearch chưa sẵn sàng: không lỗi, lần đọc sau thử lại', async () => {

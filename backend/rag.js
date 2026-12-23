@@ -29,7 +29,7 @@ import {
 } from './lib/rag/service.js';
 import { flushLangfuseTraces, startTrace } from './lib/observability/langfuseTracer.js';
 import { redactionContext } from './lib/observability/redact.js';
-import { flushSiemQueue } from './lib/observability/siem.js';
+import { drainSiemQueue } from './lib/observability/siem.js';
 
 const PORT = Number(process.env.RAG_PORT || 8301);
 const MAX_UPLOAD_BYTES = Number(process.env.RAG_MAX_UPLOAD_BYTES) || 5 * 1024 * 1024;
@@ -354,5 +354,5 @@ server.listen(PORT, () => {
 });
 handleShutdown(server, {
   name: 'bank-rag',
-  onClose: () => Promise.allSettled([flushLangfuseTraces(), flushSiemQueue()]),
+  onClose: () => Promise.allSettled([flushLangfuseTraces(), drainSiemQueue()]),
 });

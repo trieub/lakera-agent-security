@@ -1,11 +1,14 @@
 // Đẩy sự kiện an toàn/kiểm toán (ECS-compatible) sang SIEM Elasticsearch.
 // - Bất đồng bộ, theo lô (bulk), best-effort: lỗi SIEM không làm gián đoạn chat.
 // - Không bao giờ gửi nội dung tin nhắn, câu trả lời hay API key; chỉ metadata kỹ thuật.
+import { randomUUID } from 'node:crypto';
+
 const MAX_RECENT = 100;
 const MAX_QUEUE = 500;
 const MAX_STRING = 500;
-// Lỗi tạm thời (ES đang khởi động, timeout, 5xx/429) được gửi lại tối đa MAX_ATTEMPTS lần với backoff.
-const MAX_ATTEMPTS = 4;
+// A temporary failure (Elasticsearch restarting, timeout, 5xx, 429) is retried after 1, 2, 4 … 30 seconds. 20 attempts are
+// about 7 minutes; the limit only keeps an event that Elasticsearch can never answer from blocking the queue for good.
+const MAX_ATTEMPTS = 20;
 const MAX_RETRY_DELAY_MS = 30000;
 const SENSITIVE_KEY_RE =
   /^(content|messages?|prompt|response|answer|authorization|api[_-]?key|secret|password|token|otp|pin|cvv)$/i;
@@ -20,9 +23,8 @@ let consecutiveFailures = 0;
 
 const trimSlash = (s) => String(s || '').replace(/\/+$/, '');
 const nowIso = () => new Date().toISOString();
-const daySuffix = () => new Date().toISOString().slice(0, 10).replace(/-/g, '.');
-/** Daily index being written now; the day changes at 00:00 UTC, not at local midnight. */
-const currentIndex = (cfg) => `${cfg.index}-${daySuffix()}`;
+/** Daily index of an event. The day of the event decides, also when it is delivered later; it changes at 00:00 UTC. */
+const indexFor = (cfg, ts = nowIso()) => `${cfg.index}-${ts.slice(0, 10).replace(/-/g, '.')}`;
 
 function siemConfig() {
   const internalUrl = trimSlash(process.env.ELASTICSEARCH_URL || 'http://elasticsearch:9200');
@@ -150,7 +152,8 @@ export function emitSiemEvent(e = {}) {
   if (recent.length > MAX_RECENT) recent.length = MAX_RECENT;
 
   if (cfg.enabled) {
-    queue.push({ doc, attempts: 0 });
+    // With its own ID an event is stored once, also when a delivery timed out after Elasticsearch had written it.
+    queue.push({ id: randomUUID(), doc, attempts: 0 });
     trimQueue();
     stats.queued = queue.length;
     // Đang backoff vì ES lỗi thì chờ tới lượt retry, không dội request mới.
@@ -190,9 +193,13 @@ async function doFlush() {
     stats.queued = 0;
     return { sent: 0, failed: 0 };
   }
-  const index = currentIndex(cfg);
   const body =
-    batch.flatMap(({ doc }) => [JSON.stringify({ index: { _index: index } }), JSON.stringify(doc)]).join('\n') + '\n';
+    batch
+      .flatMap(({ id, doc }) => [
+        JSON.stringify({ index: { _index: indexFor(cfg, doc['@timestamp']), _id: id } }),
+        JSON.stringify(doc),
+      ])
+      .join('\n') + '\n';
   const started = Date.now();
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), cfg.timeoutMs);
@@ -204,7 +211,12 @@ async function doFlush() {
       body,
       signal: ctrl.signal,
     });
-    const data = await res.json().catch(() => ({}));
+    // An unreadable answer to an accepted request says nothing about the events, so it counts as a failed delivery.
+    const data = await res.json().catch((err) => {
+      if (!res.ok) return {};
+      // The message of a syntax error quotes the answer, which does not belong in a log.
+      throw err.name === 'SyntaxError' ? new Error('Elasticsearch trả về nội dung không đọc được') : err;
+    });
     if (!res.ok) {
       throw Object.assign(
         new Error(`Elasticsearch trả về ${res.status}${data?.error?.reason ? `: ${data.error.reason}` : ''}`),
@@ -237,13 +249,13 @@ async function doFlush() {
       err?.name === 'AbortError' ? `SIEM timeout sau ${cfg.timeoutMs}ms` : err?.message || 'không gửi được SIEM'
     ).slice(0, 300);
     consecutiveFailures += 1;
-    const retry = (err?.retry ?? batch).filter((e) => ++e.attempts < MAX_ATTEMPTS);
+    const temporary = err?.retry ?? batch;
+    const retry = temporary.filter((e) => ++e.attempts < MAX_ATTEMPTS);
     stats.dropped += undelivered.length - retry.length;
-    if (retry.length) {
-      queue.unshift(...retry);
-      trimQueue();
-      retryDelayMs = Math.min(retryDelayMs ? retryDelayMs * 2 : 1000, MAX_RETRY_DELAY_MS);
-    }
+    queue.unshift(...retry);
+    trimQueue();
+    // Events that were rejected for good got an answer: Elasticsearch works, so the next events need not wait.
+    retryDelayMs = temporary.length ? Math.min(retryDelayMs ? retryDelayMs * 2 : 1000, MAX_RETRY_DELAY_MS) : 0;
     // Tránh spam log khi ES ngừng lâu: chỉ ghi lần lỗi đầu và mỗi 10 lần sau đó.
     if (consecutiveFailures === 1 || consecutiveFailures % 10 === 0) {
       console.warn(
@@ -270,6 +282,14 @@ export function flushSiemQueue() {
   return flushing;
 }
 
+/**
+ * For shutdown. A request that is already running does not carry the events that arrived after it started, so there is a
+ * second round; it is also the last try after a failure.
+ */
+export async function drainSiemQueue() {
+  for (let round = 0; round < 2 && (flushing || queue.length); round += 1) await flushSiemQueue();
+}
+
 export function siemStats() {
   return { ...stats, queued: queue.length };
 }
@@ -282,6 +302,7 @@ export function recentSiemEvents(limit = 30) {
 const HISTORY_WINDOW = '24h';
 const STARTED_AT = nowIso();
 let historyLoaded = false;
+let historyClears = 0;
 
 const summaryOf = ({ _source: doc = {} }) => ({
   ts: doc['@timestamp'],
@@ -306,6 +327,7 @@ export async function loadSiemHistory() {
   const cfg = siemConfig();
   if (historyLoaded || !cfg.enabled) return [];
   historyLoaded = true;
+  const clears = historyClears;
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), cfg.timeoutMs);
   try {
@@ -328,13 +350,15 @@ export async function loadSiemHistory() {
     });
     if (!res.ok) throw new Error(`Elasticsearch trả về ${res.status}`);
     const hits = (await res.json())?.hits?.hits ?? [];
+    if (clears !== historyClears) return []; // "Restore defaults" came while Elasticsearch was answering
     const history = hits.map(summaryOf);
     const reset = history.findIndex(({ action }) => action === 'factory_reset');
     const kept = reset < 0 ? history : history.slice(0, reset + 1);
     recent.push(...kept.slice(0, Math.max(0, MAX_RECENT - recent.length)));
     return kept;
   } catch (err) {
-    historyLoaded = false; // Elasticsearch may still be starting: try again on the next status read.
+    // Elasticsearch may still be starting: try again on the next status read, unless the list was cleared meanwhile.
+    if (clears === historyClears) historyLoaded = false;
     console.warn(`[siem] Chưa nạp được lịch sử sự kiện: ${err.name === 'AbortError' ? 'timeout' : err.message}`);
     return [];
   } finally {
@@ -345,6 +369,7 @@ export async function loadSiemHistory() {
 export function clearRecentSiemEvents() {
   recent.length = 0;
   historyLoaded = true; // a reset must not bring the old events back
+  historyClears += 1;
 }
 
 export function resetSiemState() {
@@ -379,7 +404,7 @@ export async function probeSiem({ timeoutMs } = {}) {
     internalUrl: cfg.url,
     kibanaUrl: cfg.kibanaUrl || null,
     indexPrefix: cfg.index,
-    currentIndex: currentIndex(cfg),
+    currentIndex: indexFor(cfg),
     clusterName: null,
     clusterStatus: null,
     latencyMs: null,

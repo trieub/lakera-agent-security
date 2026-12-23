@@ -1,6 +1,8 @@
 // Kiểm thử helper HTTP dùng chung: timeout gộp signal huỷ, IP client sau reverse proxy.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { clientIp, requestUrl, withTimeout } from '../lib/http.js';
 
@@ -47,4 +49,23 @@ test('clientIp: chỉ tin X-Real-IP khi TRUST_PROXY=true', () => {
     if (saved === undefined) delete process.env.TRUST_PROXY;
     else process.env.TRUST_PROXY = saved;
   }
+});
+
+test('handleShutdown: a request that never ends does not stop the last delivery', async () => {
+  const script = `
+    import http from 'node:http';
+    import { handleShutdown } from ${JSON.stringify(new URL('../lib/http.js', import.meta.url).href)};
+    const server = http.createServer((req, res) => res.write('open'));
+    handleShutdown(server, { graceMs: 3300, onClose: () => console.log('delivered') });
+    server.listen(0, '127.0.0.1', () => console.log('port=' + server.address().port));`;
+  const child = spawn(process.execPath, ['--input-type=module', '-e', script], {
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  let output = '';
+  child.stdout.on('data', (chunk) => (output += chunk));
+  while (!output.includes('port=')) await once(child.stdout, 'data');
+  const response = await fetch(`http://127.0.0.1:${/port=(\d+)/.exec(output)[1]}`);
+  child.kill('SIGTERM');
+  await Promise.all([once(child, 'close'), assert.rejects(response.text())]);
+  assert.match(output, /delivered/);
 });

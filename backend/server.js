@@ -24,7 +24,7 @@ import { newTraceId } from './lib/observability/context.js';
 import { CONVERSATION_RE } from './lib/chat/messages.js';
 import { sendJson, readJson, readBody, clientIp, handleShutdown, requestUrl } from './lib/http.js';
 import { getObservabilityStatus, getGatewayEvents, getSiemEvents } from './lib/observability/status.js';
-import { flushSiemQueue, probeSiem, siemStats } from './lib/observability/siem.js';
+import { drainSiemQueue, probeSiem, siemStats } from './lib/observability/siem.js';
 import { auditAuth, auditChatFeedback, auditDocument } from './lib/observability/audit.js';
 import { flushLangfuseTraces, sendLangfuseScore } from './lib/observability/langfuseTracer.js';
 import { Redactor, redactionContext } from './lib/observability/redact.js';
@@ -450,5 +450,5 @@ setInterval(prune, 60 * 60 * 1000).unref();
 
 handleShutdown(server, {
   name: 'bank-chat-backend',
-  onClose: () => Promise.allSettled([flushSiemQueue(), flushLangfuseTraces()]),
+  onClose: () => Promise.allSettled([drainSiemQueue(), flushLangfuseTraces()]),
 });
