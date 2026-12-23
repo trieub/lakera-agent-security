@@ -454,10 +454,12 @@ test('restore defaults: the boot script wipes app storage only, and only when as
   assert.equal(flagged['guardlab-reset'], '1');
 });
 
-test('restore defaults: an icon beside the display options in Chat and Console, the last menu entry in POC', () => {
-  const pocMenu = pocApp.match(/<PocMenu [\s\S]*?<\/PocMenu>/)[0];
-  assert.match(pocMenu, /onBrandChange[\s\S]*<LanguageSwitch[\s\S]*factoryReset\(\)/);
-
+test('restore defaults: an icon beside the display options in Chat, POC and Console', () => {
+  assert.match(
+    pocApp,
+    /\{settingsMenu\}\s*<button[^<]*className="poc-icon-btn is-danger"[^<]*factoryReset\(\)[^<]*<Icon name="trash"/
+  );
+  assert.doesNotMatch(pocApp.match(/<PocMenu [\s\S]*?<\/PocMenu>/)[0], /factoryReset/);
   assert.match(header, /<SiteSettingsMenu \/>\s*<RestoreDefaultsButton \/>/);
   assert.match(consoleHtml, /<\/details>\s*<button\s+id="reset-btn"[^>]*data-i18n-title="reset\.action"/);
   assert.doesNotMatch(consoleHtml.match(/id="settings-menu"[\s\S]*?<\/details>/)[0], /reset/);

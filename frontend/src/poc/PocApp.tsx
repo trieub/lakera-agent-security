@@ -769,14 +769,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
           onChange={(language) => updatePrefs({ language })}
         />
       </div>
-      <button
-        type="button"
-        className="poc-menu-reset"
-        disabled={settingsLocked || resetting}
-        onClick={() => void factoryReset()}
-      >
-        {RESET_TEXT[prefs.language].action}
-      </button>
     </PocMenu>
   );
 
@@ -935,6 +927,17 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                   <Icon name="shield" size={16} />
                 </a>
                 {settingsMenu}
+                <button
+                  type="button"
+                  className="poc-icon-btn is-danger"
+                  aria-label={RESET_TEXT[prefs.language].action}
+                  title={RESET_TEXT[prefs.language].action}
+                  aria-busy={resetting}
+                  disabled={settingsLocked || resetting}
+                  onClick={() => void factoryReset()}
+                >
+                  <Icon name="trash" size={16} />
+                </button>
               </div>
             </header>
 

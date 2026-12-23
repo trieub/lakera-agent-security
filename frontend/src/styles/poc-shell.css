@@ -151,6 +151,10 @@ html[data-theme] body.poc-mode {
     background: var(--gl-panel-3);
     color: var(--gl-ink);
   }
+  .poc-icon-btn.is-danger:hover:not(:disabled) {
+    background: var(--danger-bg);
+    color: var(--danger);
+  }
   .poc-icon-btn:disabled {
     opacity: 0.45;
     cursor: default;
@@ -1046,26 +1050,6 @@ html[data-theme] body.poc-mode {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
-  }
-
-  .poc-menu-reset {
-    min-height: 36px;
-    padding: 0 12px;
-    border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
-    border-radius: 8px;
-    background: transparent;
-    color: var(--danger);
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.16s ease;
-  }
-  .poc-menu-reset:hover:not(:disabled) {
-    background: var(--danger-bg);
-  }
-  .poc-menu-reset:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
   }
 
   /* ── Overview ── */
@@ -2958,5 +2942,10 @@ html[data-theme] body.poc-mode {
     width: 30px;
     padding: 0;
     justify-content: center;
+  }
+}
+@media (max-width: 340px) {
+  html[data-theme] body.poc-mode .poc-topbar :is(.poc-icon-btn, .poc-palette-trigger) {
+    width: 28px;
   }
 }
