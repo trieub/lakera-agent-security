@@ -19,7 +19,7 @@ export function Footer() {
     <footer className="footer">
       <div className="container footer-top">
         <div className="footer-brand">
-          <Logo light />
+          <Logo />
           <p className="footer-name">{data.legalName}</p>
           <p>{data.address}</p>
           <div className="footer-hotline">

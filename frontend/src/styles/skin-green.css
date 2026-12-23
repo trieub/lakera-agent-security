@@ -1,5 +1,7 @@
 /* Green skin: deep green / lime / white over the shared demo clone and chat widget. */
 .site[data-brand='green'] {
+  --logo-tile: linear-gradient(145deg, #7cc242, #006b3f);
+  --logo-vein: #006b3f;
   --bank-green: #006b3f;
   --bank-green-deep: #004d2d;
   --bank-green-dark: #063322;
@@ -55,23 +57,6 @@
 }
 .site[data-brand='green'] .icon-btn {
   color: #16382a;
-}
-
-/* Logo */
-.site[data-brand='green'] .logo-green {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  flex: none;
-}
-.site[data-brand='green'] .logo-green-mark {
-  flex: none;
-  box-shadow: 0 8px 20px -10px rgba(0, 107, 63, 0.65);
-}
-.site[data-brand='green'] .logo-green-word {
-  font-weight: 800;
-  letter-spacing: -0.55px;
-  line-height: 1;
 }
 
 /* Hero */

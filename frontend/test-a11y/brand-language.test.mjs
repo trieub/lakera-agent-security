@@ -80,8 +80,6 @@ test('language switch keeps the selected brand and only writes the language key'
   expect(storage.getItem('bank-demo-brand')).toBe('green');
   expect(storage.getItem('guardlab-language')).toBe('en');
   expect(storage.writes).toEqual(['guardlab-language=en']);
-  expect(container.querySelector('.site-settings-row.is-brand button[aria-pressed="true"]').textContent).toBe(
-    'Green'
-  );
+  expect(container.querySelector('.site-settings-row.is-brand button[aria-pressed="true"]').textContent).toBe('Green');
   expect(document.title).toBe('Green – Demo interface & Virtual Assistant');
 });

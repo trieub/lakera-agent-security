@@ -12,7 +12,7 @@ import type {
 
 const vi = {
   language: 'Ngôn ngữ giao diện và prompt',
-  brandGroup: 'Chọn giao diện POC: Blue, Pink hoặc Green',
+  brandGroup: 'Chọn thương hiệu',
   navigation: 'Điều hướng',
   guardOff: 'Guard chưa bật',
   retry: 'Thử lại',
@@ -327,7 +327,7 @@ const vi = {
       levelLabel: 'Mức ngưỡng',
       levelOption: (level: number, threshold: string) => `L${level} · ${threshold}`,
       nameLabel: 'Tên policy mới (trống = tự tạo)',
-      namePlaceholder: 'VD: Blue POC L3 · 2026-12',
+      namePlaceholder: 'VD: POC L3 · 2026-12',
       applyLabel: 'Tạo xong áp dụng ngay vào project hiện tại',
       creating: 'Đang tạo policy…',
       createApply: 'Tạo & áp dụng policy',
@@ -730,7 +730,7 @@ export type PocText = typeof vi;
 
 const en: PocText = {
   language: 'Interface and prompt language',
-  brandGroup: 'Choose POC interface: Blue, Pink or Green',
+  brandGroup: 'Choose a brand',
   navigation: 'Navigation',
   guardOff: 'Guard is off',
   retry: 'Retry',
@@ -1045,7 +1045,7 @@ const en: PocText = {
       levelLabel: 'Threshold level',
       levelOption: (level: number, threshold: string) => `L${level} · ${threshold}`,
       nameLabel: 'New policy name (blank = generated)',
-      namePlaceholder: 'E.g. Blue POC L3 · 2026-12',
+      namePlaceholder: 'E.g. POC L3 · 2026-12',
       applyLabel: 'Apply to the current project immediately after creation',
       creating: 'Creating policy…',
       createApply: 'Create & apply policy',

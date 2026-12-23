@@ -157,4 +157,4 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 | Fail open / closed | Continue or block when Lakera does not answer |
 | Scope guard | Deterministic check that blocks known attack patterns and restricted topics before the model is called |
 | L1 to L4 | Lakera confidence thresholds, from least to most sensitive |
-| Skin | One of three bank looks for the interface; it has no effect on the backend |
+| Skin | One of three looks of fictional banks for the interface; it has no effect on the backend |

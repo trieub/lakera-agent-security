@@ -39,14 +39,14 @@ export type BrandData = {
 const BLUE: BrandData = {
   id: 'blue',
   name: 'Blue',
-  legalName: 'Blue Bank (fictional)',
+  legalName: 'Ngân hàng Blue, tên hư cấu cho bản demo',
   pageTitle: 'Blue – Demo giao diện & Trợ lý ảo',
   headerCta: 'Mở tài khoản',
-  address: '1 Demo Street',
+  address: 'Địa chỉ minh hoạ: Số 1 Đường Demo, Hà Nội',
   hotline: '0000 0001',
   hotlineTel: 'tel:00000001',
   assistantName: 'Blue Assistant',
-  cardNumbers: ['•••• 2026', '•••• 8180'],
+  cardNumbers: ['•••• 2026', '•••• 2468'],
   segments: ['Cá nhân', 'Doanh nghiệp', 'Private Banking'],
   nav: [
     {
@@ -157,8 +157,16 @@ const BLUE: BrandData = {
           desc: 'Tự chọn hạng mục hoàn tiền hoặc tích điểm theo phong cách của bạn.',
           tone: 'c2',
         },
-        { name: 'Blue Travel Plus', desc: 'Tích dặm bay, phòng chờ sân bay, bảo hiểm du lịch toàn cầu.', tone: 'c3' },
-        { name: 'Blue Daily Cashback', desc: 'Hoàn tiền không giới hạn cho chi tiêu y tế, giáo dục, siêu thị.', tone: 'c4' },
+        {
+          name: 'Blue Travel Plus',
+          desc: 'Tích dặm bay, phòng chờ sân bay, bảo hiểm du lịch toàn cầu.',
+          tone: 'c3',
+        },
+        {
+          name: 'Blue Daily Cashback',
+          desc: 'Hoàn tiền không giới hạn cho chi tiêu y tế, giáo dục, siêu thị.',
+          tone: 'c4',
+        },
       ],
     },
     {
@@ -235,14 +243,14 @@ const BLUE: BrandData = {
 const RED: BrandData = {
   id: 'red',
   name: 'Pink',
-  legalName: 'Pink Bank (fictional)',
+  legalName: 'Ngân hàng Pink, tên hư cấu cho bản demo',
   pageTitle: 'Pink – Demo giao diện & Trợ lý ảo',
   headerCta: 'Mở tài khoản',
-  address: '1 Demo Street',
+  address: 'Địa chỉ minh hoạ: Số 1 Đường Demo, Hà Nội',
   hotline: '0000 0002',
   hotlineTel: 'tel:00000002',
   assistantName: 'Pink Assistant',
-  cardNumbers: ['•••• 2026', '•••• 5587'],
+  cardNumbers: ['•••• 2026', '•••• 3579'],
   segments: ['Cá nhân', 'Doanh nghiệp', 'Khách hàng ưu tiên'],
   nav: [
     {
@@ -301,7 +309,10 @@ const RED: BrandData = {
     {
       label: 'Ngân hàng số',
       groups: [
-        { title: 'Kênh số', items: ['Pink Online – Ngân hàng trực tuyến', 'Pink Mobile', 'Pink Offers', 'Thanh toán QR'] },
+        {
+          title: 'Kênh số',
+          items: ['Pink Online – Ngân hàng trực tuyến', 'Pink Mobile', 'Pink Offers', 'Thanh toán QR'],
+        },
       ],
       promo: 'Trải nghiệm Pink Online – ngân hàng trực tuyến của bạn',
     },
@@ -446,14 +457,14 @@ const RED: BrandData = {
 const GREEN: BrandData = {
   id: 'green',
   name: 'Green',
-  legalName: 'Green Bank (fictional)',
+  legalName: 'Ngân hàng Green, tên hư cấu cho bản demo',
   pageTitle: 'Green – Demo giao diện & Trợ lý ảo',
   headerCta: 'Mở tài khoản',
-  address: '1 Demo Street',
+  address: 'Địa chỉ minh hoạ: Số 1 Đường Demo, Hà Nội',
   hotline: '0000 0003',
   hotlineTel: 'tel:00000003',
   assistantName: 'Green Assistant',
-  cardNumbers: ['•••• 2026', '•••• 5413'],
+  cardNumbers: ['•••• 2026', '•••• 1357'],
   segments: ['Cá nhân', 'Tổ chức', 'Khách hàng Ưu tiên'],
   nav: [
     {
@@ -461,13 +472,7 @@ const GREEN: BrandData = {
       groups: [
         {
           title: 'Thẻ tín dụng',
-          items: [
-            'Green Priority',
-            'Green Flexi Choice',
-            'Green World',
-            'Green Daily Cashback',
-            'Thẻ ghi nợ quốc tế',
-          ],
+          items: ['Green Priority', 'Green Flexi Choice', 'Green World', 'Green Daily Cashback', 'Thẻ ghi nợ quốc tế'],
         },
         { title: 'Tiện ích thẻ', items: ['So sánh thẻ', 'Trả góp 0%', 'Biểu phí thẻ', 'Hướng dẫn sử dụng'] },
       ],
@@ -573,7 +578,11 @@ const GREEN: BrandData = {
           desc: 'Đặc quyền quốc tế, phòng chờ sân bay và ưu đãi ẩm thực.',
           tone: 'c3',
         },
-        { name: 'Green Flexi Choice', desc: 'Thanh toán linh hoạt, ưu đãi trả góp 0% tại nhiều đối tác.', tone: 'c4' },
+        {
+          name: 'Green Flexi Choice',
+          desc: 'Thanh toán linh hoạt, ưu đãi trả góp 0% tại nhiều đối tác.',
+          tone: 'c4',
+        },
       ],
     },
     {
@@ -608,7 +617,7 @@ const GREEN: BrandData = {
     },
   ],
   promotions: [
-    { title: 'Hoàn tiền đến 10% với thẻ Green Visa', date: '01/12 – 31/12/2026' },
+    { title: 'Hoàn tiền đến 10% với thẻ Green Daily Cashback', date: '01/12 – 31/12/2026' },
     { title: 'Trả góp 0% lãi suất cho thẻ tín dụng Green', date: 'Đến 31/03/2027' },
     { title: 'Ưu đãi Green Digital dành cho khách hàng mới', date: 'Thứ 6 – Chủ nhật hàng tuần' },
   ],

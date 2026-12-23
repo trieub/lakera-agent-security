@@ -167,7 +167,7 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(cssText, /\.segmented\s*\{/);
   const favicon = await fetch(`${consoleUrl}/console/favicon.svg`);
   assert.equal(favicon.status, 200);
-  assert.doesNotMatch(await favicon.text(), /Blue/i);
+  assert.doesNotMatch(await favicon.text(), /VIB/i);
   const missing = await fetch(`${consoleUrl}/console/unknown.js`);
   assert.equal(missing.status, 404);
 });
@@ -383,7 +383,7 @@ test('kiểm tra kết nối dùng API key + Project ID, báo lỗi 401 rõ ràn
   assert.equal(ok.data.detected, false);
   assert.equal(ok.data.requestId, 'uuid-console');
   assert.equal(ok.data.sampleMessage, 'Xin chào, tôi muốn hỏi về sản phẩm thẻ tín dụng.');
-  assert.doesNotMatch(ok.data.sampleMessage, /Blue/i);
+  assert.doesNotMatch(ok.data.sampleMessage, /VIB/i);
   assert.equal(lakeraCalls.at(-1).authorization, `Bearer ${API_KEY}`);
   assert.equal(lakeraCalls.at(-1).body.project_id, 'project-console-001');
   assert.equal(lakeraCalls.at(-1).body.messages[0].content, ok.data.sampleMessage);

@@ -29,7 +29,7 @@ Changing one of these needs an ADR.
 - LiteLLM masks personal data before the model and the logs (`gateway/pii_redaction.py`) and fails closed. Lakera gets the original text. Never put the restore table or `bank_redaction` in metadata, headers or logs.
 - Owner and conversation come from the server session or a signed token, never from client history, IDs or headers.
 - `backend/data/internal` is mounted into `staff-api` only. Never reference it from chat, RAG or MCP.
-- Backend code and data contain no bank names; skins are frontend and Console presentation (ADR 0013, enforced by `shared-data.test.js`).
+- Backend code and data contain no bank names; skins are frontend and Console presentation (ADR 0013, enforced by `shared-data.test.js`). Skin names are fictional (`brand.test.mjs`); never use a real bank's name, logo, address or hotline.
 - No message text, keys or personal data in logs, SIEM events or public responses.
 - Never commit `.env`, `ACCESS.md`, secrets or real customer data.
 

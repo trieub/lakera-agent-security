@@ -2,6 +2,7 @@
 // loaded through Node's built-in type stripping (Node >= 22.18); older runtimes skip instead of failing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const skip = process.features.typescript ? false : 'cần Node >= 22.18 (type stripping)';
 const { BRANDS } = skip ? {} : await import('../src/data.ts');
@@ -74,4 +75,26 @@ test('each skin provides complete, distinct interface content', { skip }, () => 
   assert.equal(BRANDS_EN.green.id, 'green');
   assert.equal(BRANDS_EN.green.name, 'Green');
   assert.match(BRANDS_EN.green.guestQuickReplies.map((reply) => reply.prompt).join(' '), /Green/);
+});
+
+test('the skins use fictional names, and the site, POC and Console agree on them', { skip }, () => {
+  const consoleApp = readFileSync(new URL('../../backend/console-ui/app.js', import.meta.url), 'utf8');
+  const consoleHtml = readFileSync(new URL('../../backend/console-ui/index.html', import.meta.url), 'utf8');
+  for (const { id, label } of BRAND_OPTIONS) {
+    assert.equal(BRANDS[id].name, label);
+    assert.equal(BRANDS_EN[id].name, label);
+    assert.match(BRANDS[id].legalName, /hư cấu/);
+    assert.match(BRANDS_EN[id].legalName, /fictional/);
+    assert.ok(consoleApp.includes(`${id}: '${label}'`), `Console label of ${id}`);
+    assert.match(consoleHtml, new RegExp(`data-brand-choice="${id}"[^>]*>\\s*${label}\\s*</button>`));
+  }
+  // Names, channels, hotlines and the head office address of the real banks the skins were first modelled on.
+  const real =
+    /\bvib\b|myvib|seabank|sea(?:net|offers|lady|travel)\b|vietcombank|\bvcb\b|digibot|online plus|super card|travel [ée]lite|rewards unlimited|family link|flexcard|1800 ?8180|1900 ?555 ?587|1900 ?545 ?413|Trần Quang Khải|Tran Quang Khai|Pasteur/i;
+  const src = new URL('../src/', import.meta.url);
+  const files = readdirSync(src, { recursive: true }).filter((name) => /\.(tsx?|css)$/.test(name));
+  assert.ok(files.length > 50);
+  for (const name of files) assert.doesNotMatch(readFileSync(new URL(name, src), 'utf8'), real, name);
+  for (const text of [consoleApp, consoleHtml, readFileSync(new URL('../index.html', import.meta.url), 'utf8')])
+    assert.doesNotMatch(text, real);
 });

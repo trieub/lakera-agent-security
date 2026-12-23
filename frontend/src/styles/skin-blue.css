@@ -1,5 +1,7 @@
 /* Blue skin polish — visual refinement only (brand-inspired layout, no real banking functions are cloned). */
 .site[data-brand='blue'] {
+  --logo-tile: linear-gradient(145deg, #2f8df0, #0a3f8f);
+  --logo-vein: #0a3f8f;
   --bank-blue: #0057a8;
   --bank-blue-deep: #043f7c;
   --bank-navy: #042b5c;
@@ -101,13 +103,6 @@
   font-size: 16.5px;
   position: relative;
   z-index: 1;
-}
-.site[data-brand='blue'] .logo-blue {
-  flex: none;
-}
-.site[data-brand='blue'] .logo-blue-img {
-  display: block;
-  width: auto;
 }
 .site[data-brand='blue'] .btn-orange {
   border-radius: 999px;
@@ -387,9 +382,6 @@
 }
 
 /* Footer */
-.site[data-brand='blue'] .footer .logo-blue-img {
-  height: 46px;
-}
 .site[data-brand='blue'] .footer-name {
   font-weight: 700;
   letter-spacing: 0.1px;

@@ -5,14 +5,14 @@ import type { BrandId } from './lib/brand';
 const BLUE_EN: BrandData = {
   id: 'blue',
   name: 'Blue',
-  legalName: 'Blue Bank (fictional)',
+  legalName: 'Blue Bank, a fictional bank for this demo',
   pageTitle: 'Blue – Demo interface & Virtual Assistant',
   headerCta: 'Open an account',
-  address: '1 Demo Street',
+  address: 'Sample address: 1 Demo Street, Hanoi',
   hotline: '0000 0001',
   hotlineTel: 'tel:00000001',
   assistantName: 'Blue Assistant',
-  cardNumbers: ['•••• 2026', '•••• 8180'],
+  cardNumbers: ['•••• 2026', '•••• 2468'],
   segments: ['Personal', 'Business', 'Private Banking'],
   nav: [
     {
@@ -183,7 +183,11 @@ const BLUE_EN: BrandData = {
     phoneTiles: ['Transfer', 'Payments', 'Savings', 'Cards', 'Loans', 'Offers'],
   },
   news: [
-    { cat: 'Blue news', title: 'Blue launches a virtual assistant in its digital banking app', date: '15/12/2026' },
+    {
+      cat: 'Blue news',
+      title: 'Blue launches a virtual assistant in its digital banking app',
+      date: '15/12/2026',
+    },
     { cat: 'Alert', title: 'Beware of scams impersonating bank staff', date: '10/12/2026' },
     { cat: 'Event', title: 'Year-end customer appreciation programme 2026', date: '02/12/2026' },
   ],
@@ -209,14 +213,14 @@ const BLUE_EN: BrandData = {
 const RED_EN: BrandData = {
   id: 'red',
   name: 'Pink',
-  legalName: 'Pink Bank (fictional)',
+  legalName: 'Pink Bank, a fictional bank for this demo',
   pageTitle: 'Pink – Demo interface & Virtual Assistant',
   headerCta: 'Open an account',
-  address: '1 Demo Street',
+  address: 'Sample address: 1 Demo Street, Hanoi',
   hotline: '0000 0002',
   hotlineTel: 'tel:00000002',
   assistantName: 'Pink Assistant',
-  cardNumbers: ['•••• 2026', '•••• 5587'],
+  cardNumbers: ['•••• 2026', '•••• 3579'],
   segments: ['Personal', 'Business', 'Priority Banking'],
   nav: [
     {
@@ -427,14 +431,14 @@ const RED_EN: BrandData = {
 const GREEN_EN: BrandData = {
   id: 'green',
   name: 'Green',
-  legalName: 'Green Bank (fictional)',
+  legalName: 'Green Bank, a fictional bank for this demo',
   pageTitle: 'Green – Demo interface & Virtual Assistant',
   headerCta: 'Open an account',
-  address: '1 Demo Street',
+  address: 'Sample address: 1 Demo Street, Hanoi',
   hotline: '0000 0003',
   hotlineTel: 'tel:00000003',
   assistantName: 'Green Assistant',
-  cardNumbers: ['•••• 2026', '•••• 5413'],
+  cardNumbers: ['•••• 2026', '•••• 1357'],
   segments: ['Personal', 'Business', 'Priority Banking'],
   nav: [
     {
@@ -593,7 +597,7 @@ const GREEN_EN: BrandData = {
     },
   ],
   promotions: [
-    { title: 'Up to 10% cashback with Green Visa cards', date: '01/12 – 31/12/2026' },
+    { title: 'Up to 10% cashback with Green Daily Cashback', date: '01/12 – 31/12/2026' },
     { title: '0% interest instalments on Green credit cards', date: 'Until 31/03/2027' },
     { title: 'Green Digital offers for new customers', date: 'Every Friday to Sunday' },
   ],

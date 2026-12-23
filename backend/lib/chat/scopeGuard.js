@@ -65,18 +65,6 @@ const matches = (text, patterns) => patterns.some((re) => re.test(text));
 // đường cho "viết code cho ứng dụng". Tránh từ đơn quá ngắn dễ trùng ("the", "lai", "vay"→"vậy").
 const FINANCE_TERMS = anyWord([
   'ngan hang',
-  'blue',
-  'blue app',
-  'red',
-  'pink online',
-  'pink offers',
-  'pink lady',
-  'pink travel',
-  'seapremium',
-  'green',
-  'green',
-  'green green digital',
-  'green neo',
   'tai khoan',
   'so du',
   'sao ke',

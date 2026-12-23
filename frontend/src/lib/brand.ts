@@ -1,4 +1,4 @@
-// Bank interface skin selection for the demo site. Pure helpers (no runtime imports), unit-tested directly.
+// Bank interface skin selection for the demo site. The bank names are fictional; the Console keeps the same list. Pure helpers (no runtime imports), unit-tested directly.
 export type BrandId = 'blue' | 'red' | 'green';
 
 export const BRAND_OPTIONS: { id: BrandId; label: string }[] = [

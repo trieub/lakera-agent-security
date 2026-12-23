@@ -155,36 +155,31 @@
   height: 80px;
   gap: 20px;
 }
-.site[data-brand] .logo-blue-img {
-  height: 42px;
-  filter: drop-shadow(0 6px 14px rgba(4, 30, 80, 0.16));
-  transition: transform 0.3s var(--ease-spring);
+.site[data-brand] .logo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
 }
-.site[data-brand] .logo:hover .logo-blue-img {
-  transform: scale(1.03);
-}
-.site[data-brand] .logo-sb-mark {
+.site[data-brand] .logo-mark {
+  flex: none;
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  box-shadow: 0 8px 20px -8px rgba(215, 25, 32, 0.55);
-}
-.site[data-brand] .logo-sb-word {
-  color: var(--pr-ink);
-  font-size: 25px;
-}
-.site[data-brand] .logo-green-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  background: var(--logo-tile);
+  box-shadow: 0 8px 20px -10px var(--logo-vein);
   transition: transform 0.3s var(--ease-spring);
 }
-.site[data-brand] .logo:hover .logo-green-mark {
+.site[data-brand] .logo:hover .logo-mark {
   transform: scale(1.04);
 }
-.site[data-brand] .logo-green-word {
+.site[data-brand] .logo-word {
   color: var(--pr-ink);
-  font-size: 25px;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.55px;
+  white-space: nowrap;
 }
 .site[data-brand] .nav-link {
   position: relative;
@@ -1461,10 +1456,7 @@
   font-size: 15px;
   color: #fff;
 }
-.site[data-brand] .footer .logo-sb-word {
-  color: #fff;
-}
-.site[data-brand] .footer .logo-green-word {
+.site[data-brand] .footer .logo-word {
   color: #fff;
 }
 .site[data-brand] .footer-hotline {
@@ -2431,7 +2423,7 @@
   }
 }
 
-/* The red and green skins have wider logos or more nav groups: tighten them so the header stays on one line. */
+/* Logo, menu and actions share one line. The red and green skins have more menu entries, so theirs are tighter. */
 @media (min-width: 1081px) {
   .site[data-brand] .nav-link {
     white-space: nowrap;
@@ -2450,15 +2442,15 @@
     padding-right: 3px;
     padding-left: 3px;
   }
-  .site:is([data-brand='red'], [data-brand='green']) .mainbar-actions .btn-orange {
+  .site[data-brand] .mainbar-actions .btn-orange {
     min-width: 0;
     padding-right: 15px;
     padding-left: 15px;
   }
-  .site:is([data-brand='red'], [data-brand='green']) .mainbar-actions {
+  .site[data-brand] .mainbar-actions {
     gap: 6px;
   }
-  .site[data-brand] .site-header :is(.logo-sb-word, .logo-green-word) {
+  .site[data-brand] .site-header .logo-word {
     font-size: 22px;
   }
 }
@@ -2472,7 +2464,7 @@
   }
 }
 
-/* On a phone the search button (no function in the demo) makes room for POC and Console, and long bank names get smaller. */
+/* On a phone the search button (no function in the demo) makes room for POC and Console, and the bank name gets smaller. */
 @media (max-width: 520px) {
   .site[data-brand] .mainbar-actions > .icon-btn:not(.tool-link, .burger) {
     display: none;
@@ -2485,21 +2477,16 @@
     height: 38px;
     border-radius: 12px;
   }
-  .site[data-brand] .site-header :is(.logo-sb-word, .logo-green-word) {
+  .site[data-brand] .site-header .logo-word {
     font-size: 18px;
   }
-  .site[data-brand] .site-header :is(.logo-sb-mark, .logo-green-mark) {
+  .site[data-brand] .site-header .logo-mark {
     width: 34px;
     height: 34px;
   }
 }
-@media (max-width: 379px) {
-  .site[data-brand] .site-header .logo-green-word {
-    display: none;
-  }
-}
 @media (max-width: 340px) {
-  .site[data-brand] .site-header .logo-sb-word {
+  .site[data-brand] .site-header .logo-word {
     display: none;
   }
 }

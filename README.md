@@ -39,7 +39,7 @@ The three surfaces link to each other with icons in the top bar, next to the dis
 
 Two settings apply to the whole system and can be changed in `/poc` or `/console/` while it runs: whether the model gets its **system prompt**, and the **reasoning effort** of gpt-oss (low is faster, high is more careful).
 
-The interface has three bank skins (`blue`, `red`, `green`) and two languages (Vietnamese, English). Skins change the look only: the backend, data and prompts are shared.
+The interface has three skins of fictional banks, Blue, Pink (skin id `red`) and Green, and two languages (Vietnamese, English). Skins change the look only: the backend, data and prompts are shared.
 
 ## How it works
 

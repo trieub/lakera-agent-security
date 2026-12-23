@@ -1,59 +1,59 @@
+import type { ReactNode } from 'react';
 import { useBrand } from '../hooks/useBrand';
 import { useUiLanguage } from '../hooks/useUiLanguage';
+import type { BrandId } from '../lib/brand';
 import { SITE_TEXT } from '../lib/chatText';
 
-export function Logo({ light = false }: { light?: boolean }) {
+/** One drawing per fictional bank name: blue star, pink lotus, green leaf. The tile colour comes from the skin. */
+const MARKS: Record<BrandId, ReactNode> = {
+  blue: (
+    <>
+      <path
+        d="m22.5 12 4.1 8.8 9.6 1.2-7.1 6.6 1.9 9.5-8.5-4.7-8.5 4.7 1.9-9.5-7.1-6.6 9.6-1.2Z"
+        fill="#fff"
+        stroke="#fff"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+      />
+      <path d="M37 7.5c.6 3 1.9 4.4 5 5-3.1.6-4.4 1.9-5 5-.6-3.1-1.9-4.4-5-5 3.1-.6 4.4-2 5-5Z" fill="#ffc145" />
+    </>
+  ),
+  red: (
+    <>
+      <g fill="#fff" opacity="0.62">
+        <path d="M6.5 23.5c8-.8 14.5 3.2 17.5 12-8.5 2.5-15.5-2.5-17.5-12Z" />
+        <path d="M41.5 23.5c-8-.8-14.5 3.2-17.5 12 8.5 2.5 15.5-2.5 17.5-12Z" />
+      </g>
+      <g fill="#fff" opacity="0.84">
+        <path d="M13.5 14.5c7 3.5 10.5 10.5 10.5 21-8.5-3.5-12.5-11-10.5-21Z" />
+        <path d="M34.5 14.5c-7 3.5-10.5 10.5-10.5 21 8.5-3.5 12.5-11 10.5-21Z" />
+      </g>
+      <path d="M24 9.5c6.5 8 6.5 17.5 0 26-6.5-8.5-6.5-18 0-26Z" fill="#fff" />
+    </>
+  ),
+  green: (
+    <>
+      <path d="M38.5 9.5c1 17-5.5 27.5-17.5 27.5-7.5 0-11.5-5-10.5-11.5C12 15.5 22.5 9.5 38.5 9.5Z" fill="#fff" />
+      <path
+        d="M9.5 40c4-9.5 10.5-16.5 19.5-21.5"
+        fill="none"
+        stroke="var(--logo-vein)"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+};
+
+export function Logo() {
   const { brand, data } = useBrand();
   const { language } = useUiLanguage();
-  const homeLabel = `${SITE_TEXT[language].homeAria} ${data.name}`;
-  if (brand === 'red') {
-    return (
-      <a href="#" className="logo logo-sb" aria-label={homeLabel}>
-        <svg className="logo-sb-mark" viewBox="0 0 48 48" aria-hidden="true">
-          <rect width="48" height="48" rx="10" fill="#d71920" />
-          <circle cx="24" cy="24" r="17" fill="none" stroke="#fff" strokeWidth="2.4" />
-          <path
-            d="M12 24h24M24 12v24"
-            fill="none"
-            stroke="#fff"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <span className="logo-sb-word">Pink</span>
-      </a>
-    );
-  }
-  if (brand === 'green') {
-    return (
-      <a href="#" className={`logo logo-green${light ? ' is-light' : ''}`} aria-label={homeLabel}>
-        <svg className="logo-green-mark" viewBox="0 0 48 48" aria-hidden="true">
-          <defs>
-            <linearGradient id="green-logo-gradient" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#8cc63f" />
-              <stop offset="0.55" stopColor="#0a8a52" />
-              <stop offset="1" stopColor="#005030" />
-            </linearGradient>
-          </defs>
-          <path
-            fillRule="evenodd"
-            fill="url(#green-logo-gradient)"
-            d="M12 12h24v24H12Z"
-          />
-        </svg>
-        <span className="logo-green-word">Green</span>
-      </a>
-    );
-  }
   return (
-    <a href="#" className={`logo logo-blue${light ? ' is-light' : ''}`} aria-label={homeLabel}>
-      <img
-        className="logo-blue-img"
-        src={light ? '/logo-blue-white.png' : '/logo-blue.png'}
-        alt="Blue"
-        width="356"
-        height="168"
-      />
+    <a href="#" className="logo" aria-label={`${SITE_TEXT[language].homeAria} ${data.name}`}>
+      <svg className="logo-mark" viewBox="0 0 48 48" aria-hidden="true">
+        {MARKS[brand]}
+      </svg>
+      <span className="logo-word">{data.name}</span>
     </a>
   );
 }

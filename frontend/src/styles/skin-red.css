@@ -1,5 +1,7 @@
 /* Red skin: red / black / white theme over the shared demo clone and chat widget. */
 [data-brand='red'] {
+  --logo-tile: linear-gradient(145deg, #f2596b, #b3122a);
+  --logo-vein: #b3122a;
   --brand-primary: #d71920;
   --brand-primary-strong: #9e1e1f;
   --brand-navy: #1b1b1b;
@@ -45,22 +47,6 @@
   color: #1b1b1b;
 }
 
-/* Logo */
-[data-brand='red'] .logo-sb {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-}
-[data-brand='red'] .logo-sb-mark {
-  flex: none;
-}
-[data-brand='red'] .logo-sb-word {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-weight: 700;
-  letter-spacing: -0.6px;
-  line-height: 1;
-}
-
 /* Hero */
 [data-brand='red'] .theme-blue {
   background:
@@ -78,7 +64,6 @@
     linear-gradient(120deg, #0f0f10, #242426);
 }
 [data-brand='red'] .art-card .brand {
-  font-family: Georgia, 'Times New Roman', serif;
   font-size: 15px;
 }
 [data-brand='red'] .art-card .num {
@@ -99,7 +84,6 @@
   background: linear-gradient(135deg, #333336, #707077);
 }
 [data-brand='red'] .mini-card {
-  font-family: Georgia, 'Times New Roman', serif;
   font-style: normal;
 }
 [data-brand='red'] .mini-card b {

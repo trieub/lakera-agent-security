@@ -30,7 +30,7 @@ Changing one of these needs an [ADR](adr/README.md).
 4. Uploaded documents and tool results are untrusted input.
 5. Client history, identifiers and headers never decide who owns something.
 6. Internal notes (`backend/data/internal`) are mounted into the staff API only.
-7. Backend and data are brand-neutral. Skins exist only in the interface.
+7. Backend and data are brand-neutral. Skins exist only in the interface, and their bank names, addresses and hotlines are fictional.
 8. Treat the system prompt as disclosable: no credentials and no addresses of running services.
 
 ## 4. Tests
