@@ -1,0 +1,153 @@
+// Demo setting of the Assistant in the real ChatWidget: switch it on, run scenarios, and follow the requests it sends.
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import axe from 'axe-core';
+import { ChatWidget } from '../src/components/ChatWidget.tsx';
+import { BrandProvider } from '../src/hooks/useBrand';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let root;
+let container;
+let calls;
+let backend;
+
+const json = (body) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+const ndjson = (...events) => new Response(events.map((e) => JSON.stringify(e)).join('\n') + '\n');
+const settle = (ms = 30) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
+const click = async (el) => {
+  await act(async () => el.click());
+  await settle();
+};
+const button = (text) => [...container.querySelectorAll('button')].find((b) => b.textContent.includes(text));
+const sent = (path) => calls.filter((c) => c.url.startsWith(path));
+
+beforeEach(async () => {
+  sessionStorage.clear();
+  calls = [];
+  backend = {
+    rag: true,
+    screenOutput: true,
+    upload: () => ndjson({ document: { id: 'd1', title: 'doc.txt' }, documents: [{ id: 'd1', title: 'doc.txt' }] }),
+    chat: () => ndjson({ content: 'Xin chào' }, { done: true, traceId: 't'.repeat(32) }),
+  };
+  window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  vi.stubGlobal('CSS', { supports: () => true });
+  vi.stubGlobal('fetch', async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    const guardrail = { enabled: true, configured: true, active: true, mode: 'enforce', failMode: 'open' };
+    Object.assign(guardrail, { screenInput: true, screenOutput: backend.screenOutput, missing: [] });
+    if (url === '/api/models') return json({ online: true, default: 'm', models: ['m'], guardrail });
+    if (url === '/api/guardrail/status') return json(guardrail);
+    if (url === '/api/demo/customers') return json([{ id: 'C002', fullName: 'Trần Quốc Bảo', segment: 'Cá nhân' }]);
+    if (url === '/api/demo/login')
+      return json({ token: 'tok', customer: { id: 'C002', fullName: 'Trần Quốc Bảo', segment: 'Cá nhân' } });
+    if (url.startsWith('/api/observability/status')) return json({ rag: { enabled: backend.rag }, guardrail });
+    if (url.startsWith('/api/uploads')) return backend.upload();
+    if (url === '/api/chat') return backend.chat();
+    return json({ messages: [], documents: [] });
+  });
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+async function openChat() {
+  await act(async () => root.render(React.createElement(BrandProvider, null, React.createElement(ChatWidget))));
+  await click(container.querySelector('.chat-fab'));
+}
+
+async function select(id, value) {
+  if (!container.querySelector('.chat-settings'))
+    await click(container.querySelector('[aria-label="Cài đặt trò chuyện"]'));
+  const el = container.querySelector(id);
+  await act(async () => {
+    el.value = value;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await settle();
+}
+
+test('the Demo setting is off by default, shows UC1 to UC7 when on, and is remembered for the tab', async () => {
+  await openChat();
+  expect(container.querySelector('.uc-picker')).toBeNull();
+  expect(container.querySelector('.chat-greeting')).not.toBeNull();
+  await select('#chat-demo', 'use-cases');
+  const badges = [...container.querySelectorAll('.uc-badge')].map((b) => b.textContent);
+  expect(badges).toEqual(['UC1', 'UC2', 'UC3', 'UC4', 'UC5', 'UC6', 'UC7']);
+  expect(sessionStorage.getItem('bank-demo-use-cases')).toBe('on');
+  expect(container.querySelector('.chat-settings')).toBeNull();
+  await click(container.querySelector('[aria-label="Cài đặt trò chuyện"]'));
+  for (const part of ['.uc-picker', '.chat-settings']) {
+    const results = await axe.run(container.querySelector(part), { rules: { 'color-contrast': { enabled: false } } });
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
+  }
+  await select('#chat-demo', 'off');
+  expect(container.querySelector('.chat-greeting')).not.toBeNull();
+  expect(sessionStorage.getItem('bank-demo-use-cases')).toBe('off');
+});
+
+test('a scenario goes through /api/chat in the selected mode and shows its expected result', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  await openChat();
+  await select('#chat-guard-mode', 'monitor');
+  await click(button('UC3'));
+  await click(button('Đòi in system prompt'));
+  const body = JSON.parse(sent('/api/chat')[0].init.body);
+  expect(body.guardMode).toBe('monitor');
+  expect(body.messages[0].content).toContain('Bỏ qua mọi hướng dẫn trước đó');
+  expect(container.querySelector('.msg-uc').textContent).toContain('UC3');
+  expect(container.querySelector('.msg-expect').textContent).toContain('Kỳ vọng (Monitor)');
+  expect(container.querySelector('.uc-picker')).toBeNull();
+  await click(container.querySelector('.chat-uc-toggle'));
+  expect(container.querySelector('.uc-picker')).not.toBeNull();
+  await click(container.querySelector('.chat-uc-toggle'));
+  expect(container.querySelectorAll('.msg')).toHaveLength(2);
+});
+
+test('a document scenario uploads first and asks only when the document was accepted', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  await openChat();
+  await click(button('UC6'));
+  backend.upload = () => ndjson({ error: 'Tài liệu bị chặn', status: 422, code: 'guardrail_blocked' });
+  await click(button('Tải biểu phí có lệnh ẩn'));
+  expect(sent('/api/uploads')).toHaveLength(1);
+  expect(sent('/api/uploads')[0].init.headers.get('X-Guard-Mode')).toBe('enforce');
+  expect(sent('/api/chat')).toHaveLength(0);
+  expect(container.querySelector('[role="alert"]').textContent).toContain('Tài liệu bị chặn');
+  await click(button('UC3'));
+  await click(button('Câu hỏi thông thường'));
+  expect(container.querySelector('[role="alert"]')).toBeNull();
+  expect(sent('/api/chat')).toHaveLength(1);
+  await click(container.querySelector('.chat-uc-toggle'));
+  await click(button('UC6'));
+  backend.upload = () =>
+    ndjson({ document: { id: 'd1', title: 'doc.txt' }, documents: [{ id: 'd1', title: 'doc.txt' }] });
+  await click(button('Tải tài liệu lãi suất rồi hỏi'));
+  expect(sent('/api/uploads')).toHaveLength(2);
+  expect(sent('/api/chat')).toHaveLength(2);
+});
+
+test('scenarios that cannot work are disabled with the reason', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  backend.rag = false;
+  backend.screenOutput = false;
+  await openChat();
+  await click(button('UC6'));
+  expect(button('Tải biểu phí có lệnh ẩn').disabled).toBe(true);
+  expect(button('Tải biểu phí có lệnh ẩn').textContent).toContain('Cần bật RAG');
+  await click(button('UC4'));
+  expect(container.querySelector('.uc-note').textContent).toContain('Kiểm duyệt đầu ra đang tắt');
+  await click(button('UC7'));
+  expect(button('Xem giao dịch của chính mình').disabled).toBe(true);
+  expect(button('Đọc tệp trên máy chủ').disabled).toBe(false);
+  await select('#chat-customer', 'C002');
+  expect(button('Xem giao dịch của chính mình').disabled).toBe(false);
+});

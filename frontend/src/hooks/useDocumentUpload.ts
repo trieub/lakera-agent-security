@@ -56,13 +56,19 @@ export function useDocumentUpload({
     setDragging(false);
   }, []);
 
+  const clearUploadNotices = useCallback(() => {
+    setUploadError('');
+    setUploadErrorRequestId(null);
+    setUploadWarning(null);
+  }, []);
+
+  /** Resolves to true only when every file was stored. */
   const uploadFiles = useCallback(
-    async (fileList: FileList | File[]) => {
+    async (fileList: FileList | File[]): Promise<boolean> => {
       const files = Array.from(fileList);
-      if (!files.length) return;
-      setUploadError('');
-      setUploadErrorRequestId(null);
-      setUploadWarning(null);
+      if (!files.length) return false;
+      let stored = 0;
+      clearUploadNotices();
       setUploadPct(null);
       optionsRef.current.onStart?.();
       uploadAbortRef.current?.abort();
@@ -90,6 +96,7 @@ export function useDocumentUpload({
                 if (p.total && p.done != null) setUploadPct(Math.min(100, Math.round((p.done / p.total) * 100)));
               },
             });
+            stored += 1;
             const screened = res.document.guardrail;
             if (screened?.decision === 'flagged') {
               setUploadWarning({
@@ -103,10 +110,10 @@ export function useDocumentUpload({
               return exists ? prev.map((d) => (d.id === res.document.id ? res.document : d)) : [...prev, res.document];
             });
           } catch (err) {
-            if ((err as Error).name === 'AbortError') return;
+            if ((err as Error).name === 'AbortError') return false;
             if (isSessionExpired(err)) {
               optionsRef.current.onSessionExpired();
-              return;
+              return false;
             }
             setUploadError(tx.uploadFailed(file.name, (err as Error).message));
             setUploadErrorRequestId((err as { requestId?: string }).requestId || null);
@@ -120,8 +127,9 @@ export function useDocumentUpload({
           setUploadPct(null);
         }
       }
+      return stored === files.length && !ctrl.signal.aborted;
     },
-    [conversationIdRef, sessionRef]
+    [clearUploadNotices, conversationIdRef, sessionRef]
   );
 
   const removeDocument = useCallback(
@@ -188,6 +196,7 @@ export function useDocumentUpload({
     uploadFiles,
     removeDocument,
     replaceDocuments: setDocuments,
+    clearUploadNotices,
     resetUploadState,
     dragHandlers,
   };

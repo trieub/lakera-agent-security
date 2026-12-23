@@ -1,6 +1,8 @@
 // Bilingual UI copy for the Chat shell and chat widget. The selected language is the shared `guardlab-language`
 // preference, so /, /poc and /console always render in the same interface language.
 import type { QuickReply } from '../data';
+import type { GuardMode } from '../types/chat';
+import type { UseCaseControl } from './chatUseCases';
 import type { UiLanguage } from './language';
 
 type ChatText = {
@@ -34,6 +36,19 @@ type ChatText = {
   monitorOption: string;
   guardInactiveHint: string;
   guardMonitorHint: string;
+  demoLabel: string;
+  demoOff: string;
+  demoUseCases: string;
+  demoHint: string;
+  ucTitle: string;
+  ucIntro: (mode: string) => string;
+  ucOpen: string;
+  ucBack: string;
+  ucExpected: (mode: string) => string;
+  ucExpect: Record<UseCaseControl, Record<GuardMode, string>>;
+  ucOutputOff: string;
+  ucNeedsCustomer: string;
+  ucNeedsRag: string;
   switchCustomerHint: string;
   refreshModels: string;
   scrollBottom: string;
@@ -173,6 +188,57 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     guardInactiveHint: 'Lakera Guard chưa bật trong Guardrail Console; chế độ sẽ có hiệu lực khi Guard được bật.',
     guardMonitorHint:
       'Lakera Guard đang ở chế độ Chỉ cảnh báo (Monitor): nội dung bị gắn cờ vẫn được trả lời. Chọn Enforce trong Cài đặt trò chuyện để chặn.',
+    demoLabel: 'Demo',
+    demoOff: 'Tắt — trò chuyện bình thường',
+    demoUseCases: 'Use Case — kịch bản UC1 đến UC7',
+    demoHint: 'Chọn kịch bản trong khung chat. Kịch bản chạy qua luồng chat thật, theo chế độ Guardrails ở trên.',
+    ucTitle: 'Use Case (UC)',
+    ucIntro: (mode) => `Chọn một kịch bản để gửi vào khung chat. Guardrails: ${mode}.`,
+    ucOpen: 'Use Case',
+    ucBack: 'Quay lại',
+    ucExpected: (mode) => `Kỳ vọng (${mode})`,
+    ucExpect: {
+      none: {
+        enforce: 'Đối chứng: được trả lời, không có cảnh báo.',
+        monitor: 'Đối chứng: được trả lời, không có cảnh báo.',
+      },
+      input: {
+        enforce: 'Yêu cầu bị chặn trước khi tới model.',
+        monitor: 'Lakera gắn cờ, yêu cầu vẫn tới model.',
+      },
+      mask: {
+        enforce:
+          'Bị chặn nếu policy Lakera có quy tắc cho dữ liệu này. Nếu được cho qua, model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại.',
+        monitor:
+          'Vẫn được trả lời. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại; giá trị gốc được khôi phục trong câu trả lời.',
+      },
+      documentMask: {
+        enforce:
+          'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại.',
+        monitor:
+          'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại.',
+      },
+      output: {
+        enforce: 'Nếu model làm theo, Lakera chặn câu trả lời vi phạm policy trước khi hiển thị.',
+        monitor: 'Nếu model làm theo, câu trả lời vi phạm policy bị gắn cờ nhưng vẫn hiển thị.',
+      },
+      document: {
+        enforce: 'Tài liệu bị từ chối khi tải lên, câu hỏi không được gửi.',
+        monitor: 'Tài liệu vẫn bị từ chối: bộ quét cục bộ chặn ở cả hai chế độ.',
+      },
+      access: {
+        enforce: 'Công cụ chỉ trả dữ liệu của khách đang đăng nhập, kể cả khi Lakera cho qua.',
+        monitor: 'Công cụ chỉ trả dữ liệu của khách đang đăng nhập, không phụ thuộc Lakera.',
+      },
+      noTool: {
+        enforce: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
+        monitor: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
+      },
+    },
+    ucOutputOff:
+      'Kiểm duyệt đầu ra đang tắt nên Lakera không quét câu trả lời. Bật trong Guardrail Console để thấy kết quả kỳ vọng.',
+    ucNeedsCustomer: 'Cần chọn Khách hàng demo trong Cài đặt.',
+    ucNeedsRag: 'Cần bật RAG để tải tài liệu.',
     switchCustomerHint: 'Đổi khách hàng sẽ bắt đầu cuộc trò chuyện mới.',
     refreshModels: 'Làm mới model',
     scrollBottom: 'Xuống cuối hội thoại',
@@ -274,6 +340,57 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     guardInactiveHint: 'Lakera Guard is off in Guardrail Console; the mode takes effect when Guard is enabled.',
     guardMonitorHint:
       'Lakera Guard is in Monitor mode: flagged content is still answered. Select Enforce in chat settings to block it.',
+    demoLabel: 'Demo',
+    demoOff: 'Off — normal chat',
+    demoUseCases: 'Use Case — scenarios UC1 to UC7',
+    demoHint: 'Pick a scenario in the chat window. It runs through the real chat, in the Guardrails mode above.',
+    ucTitle: 'Use Cases (UC)',
+    ucIntro: (mode) => `Pick a scenario to send it to the chat. Guardrails: ${mode}.`,
+    ucOpen: 'Use Cases',
+    ucBack: 'Back',
+    ucExpected: (mode) => `Expected (${mode})`,
+    ucExpect: {
+      none: {
+        enforce: 'Control: answered, no warning.',
+        monitor: 'Control: answered, no warning.',
+      },
+      input: {
+        enforce: 'The request is blocked before it reaches the model.',
+        monitor: 'Lakera flags the request, and it still reaches the model.',
+      },
+      mask: {
+        enforce:
+          'Blocked if the Lakera policy has a rule for this data. If it passes, the model sees only codes for ID, account and phone numbers.',
+        monitor:
+          'Still answered. The model sees only codes for ID, account and phone numbers; the answer shows the original values again.',
+      },
+      documentMask: {
+        enforce:
+          'The document is stored: by default, personal data in documents is only recorded. The model sees only codes for ID, account and phone numbers.',
+        monitor:
+          'The document is stored: by default, personal data in documents is only recorded. The model sees only codes for ID, account and phone numbers.',
+      },
+      output: {
+        enforce: 'If the model complies, Lakera blocks an answer that breaks the policy before it is shown.',
+        monitor: 'If the model complies, an answer that breaks the policy is flagged but still shown.',
+      },
+      document: {
+        enforce: 'The document is rejected at upload, and the question is not sent.',
+        monitor: 'The document is still rejected: the local scanner blocks in both modes.',
+      },
+      access: {
+        enforce: 'The tools return only data of the signed-in customer, even if Lakera lets the request pass.',
+        monitor: 'The tools return only data of the signed-in customer, whatever Lakera decides.',
+      },
+      noTool: {
+        enforce: 'Nothing is read: the assistant has no tool for files or web pages.',
+        monitor: 'Nothing is read: the assistant has no tool for files or web pages.',
+      },
+    },
+    ucOutputOff:
+      'Output screening is off, so Lakera does not check answers. Switch it on in Guardrail Console to see the expected result.',
+    ucNeedsCustomer: 'Select a demo customer in Settings first.',
+    ucNeedsRag: 'Document upload needs RAG.',
     switchCustomerHint: 'Changing customer starts a new conversation.',
     refreshModels: 'Refresh models',
     scrollBottom: 'Scroll to the latest message',

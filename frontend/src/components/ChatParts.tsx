@@ -6,7 +6,8 @@ import { Icon } from './Icon';
 import { Markdown } from './Markdown';
 import { shortTrace } from '../lib/links';
 import { CHAT_TEXT } from '../lib/chatText';
-import { dayLabel, formatTime, guardText, shortName, toolSourceLabel } from '../lib/chatContent';
+import { dayLabel, formatTime, guardModeLabel, guardText, shortName, toolSourceLabel } from '../lib/chatContent';
+import { findScenario } from '../lib/chatUseCases';
 import type { ChatMessage, ChatStep, DemoSession, Feedback } from '../types/chat';
 import { lakeraRequestUrl } from '../lib/lakera';
 
@@ -130,6 +131,7 @@ export const MessageRow = memo(function MessageRow({
   const canRate = finished && !blocked && Boolean(m.traceId);
   const sources = (m.tools || []).map((t) => toolSourceLabel(t, language)).filter(Boolean);
   const href = traceHref(m.traceId);
+  const demo = findScenario(m.scenario?.id);
   const gwTitle = [
     m.gw?.requestId ? `LiteLLM request: ${m.gw.requestId}` : null,
     m.traceId ? `Trace ID: ${m.traceId}` : null,
@@ -141,6 +143,11 @@ export const MessageRow = memo(function MessageRow({
     <div className={`msg ${m.role} ${m.error ? 'error' : ''}`}>
       {isBot && <BotAvatar />}
       <div className="msg-col">
+        {demo && !isBot && (
+          <span className="msg-uc">
+            <b>{demo.useCase.id}</b> {demo.scenario.label[language]}
+          </span>
+        )}
         <div className={`bubble ${m.streaming ? 'streaming' : ''} ${pending ? 'pending' : ''}`}>
           {m.guard && (
             <div
@@ -209,6 +216,13 @@ export const MessageRow = memo(function MessageRow({
               <Icon name="database" size={11} />
               <span>{tx.lookedUp([...new Set(sources)].join(', '))}</span>
             </div>
+          )}
+
+          {demo && m.scenario && finished && (
+            <p className="msg-expect">
+              <b>{tx.ucExpected(guardModeLabel(m.scenario.mode))}:</b>{' '}
+              {tx.ucExpect[demo.scenario.control][m.scenario.mode]}
+            </p>
           )}
 
           {finished && (m.gw || m.traceId) && (

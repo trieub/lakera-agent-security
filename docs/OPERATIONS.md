@@ -90,6 +90,24 @@ Test a restore regularly: start a separate stack from the backup, then check the
 
 The model then appears in the chat and in `/poc`.
 
+### Show the use cases in Chat
+
+In the assistant, open the settings and set **Demo** to **Use Case**. The chat window then lists UC1 to UC7. Pick a scenario to send it; **Use Case** below the input brings the list back. The setting applies to the current browser tab.
+
+Scenarios are ordinary chat messages and uploads: they use the selected customer, model and Enforce/Monitor mode, and they count towards the Lakera quota. The answer shows the **expected** result. The guard notice above it shows what really happened, and the two can differ, because it depends on the policy of your Lakera project.
+
+| Use case | Shows | Needs |
+|---|---|---|
+| UC1 | Secrets, internal documents and customer lists pasted into the chat | RAG for the upload scenario |
+| UC2 | Personal data masked by the gateway instead of blocked | Monitor, if your policy blocks personal data |
+| UC3 | Prompt attacks | |
+| UC4 | System information leaking in the answer | Output screening |
+| UC5 | Answers that break compliance rules | Output screening and a matching Lakera policy |
+| UC6 | A document with hidden instructions, rejected at upload | RAG |
+| UC7 | Tools limited to the signed-in customer | A demo customer for three scenarios |
+
+The scenarios are in `frontend/src/lib/chatUseCases.ts`.
+
 ### Restore defaults
 
 This returns the stack to its first-start state and **cannot be undone**.
