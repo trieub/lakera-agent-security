@@ -65,40 +65,6 @@
             ><span data-i18n="nav.events">Nhật ký</span>
           </button>
         </nav>
-        <nav class="rail-links" aria-label="Ứng dụng liên quan" data-i18n-aria-label="nav.related">
-          <span class="rail-group" data-i18n="nav.links">Liên kết</span>
-          <a href="/poc"
-            ><svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m3 13 4 4L15 8" />
-              <path d="m11 16 1 1 9-9" /></svg
-            ><span>POC</span></a
-          >
-          <a href="/"
-            ><svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg
-            ><span>Chat</span></a
-          >
-        </nav>
         <div class="rail-foot">
           <span id="top-status" class="rail-status" role="status">…</span>
         </div>
@@ -148,6 +114,52 @@
                   <path d="M21 12.800A9 9 0 1 1 11.200 3 7 7 0 0 0 21 12.800Z" /></svg></span
               ><span id="theme-toggle-text" class="sr-only">Sáng</span>
             </button>
+            <a
+              class="icon-btn"
+              href="/"
+              aria-label="Mở trang Chat"
+              title="Mở trang Chat"
+              data-i18n-aria-label="nav.chat"
+              data-i18n-title="nav.chat"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+                <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" />
+              </svg>
+            </a>
+            <a
+              class="icon-btn"
+              href="/poc"
+              aria-label="Mở trang POC"
+              title="Mở trang POC"
+              data-i18n-aria-label="nav.poc"
+              data-i18n-title="nav.poc"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 3.5h6M10 3.5v5.8L4.9 17.7a1.9 1.9 0 0 0 1.6 2.8h11a1.9 1.9 0 0 0 1.6-2.8L14 9.3V3.5" />
+                <path d="M7.4 14.5h9.2" />
+              </svg>
+            </a>
             <details class="settings-menu" id="settings-menu">
               <summary
                 class="icon-btn"

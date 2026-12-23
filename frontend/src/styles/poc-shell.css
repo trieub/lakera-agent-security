@@ -2935,6 +2935,15 @@ html[data-theme] body.poc-mode {
     right: var(--gutter);
     width: min(296px, calc(100vw - 2 * var(--gutter)));
   }
+  /* Room for the links to Chat and Console. Screen readers still get "Guard ON". */
+  html[data-theme] body.poc-mode .poc-live-word {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 @media (max-width: 380px) {
   html[data-theme] body.poc-mode .poc-topbar,
@@ -2943,5 +2952,10 @@ html[data-theme] body.poc-mode {
   }
   html[data-theme] body.poc-mode .poc-live-pill {
     padding: 0 6px;
+  }
+  html[data-theme] body.poc-mode .poc-topbar :is(.poc-icon-btn, .poc-palette-trigger) {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
   }
 }

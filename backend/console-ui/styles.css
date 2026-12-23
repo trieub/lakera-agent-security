@@ -330,8 +330,7 @@ code {
   display: grid;
   gap: 2px;
 }
-.view-tab,
-.rail-links a {
+.view-tab {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -350,18 +349,17 @@ code {
     background-color 0.2s ease,
     transform 0.16s var(--lift-ease);
 }
-:is(.view-tab, .rail-links a) svg {
+.view-tab svg {
   flex: none;
   transition: transform 0.35s var(--lift-ease);
 }
-:is(.view-tab, .rail-links a):hover {
+.view-tab:hover {
   color: #fff;
 }
-.view-tab:hover:not(.is-active),
-.rail-links a:hover {
+.view-tab:hover:not(.is-active) {
   background: var(--nav-hover);
 }
-:is(.view-tab, .rail-links a):hover svg {
+.view-tab:hover svg {
   transform: scale(1.14);
 }
 .view-tab.is-active {
@@ -380,22 +378,6 @@ code {
 }
 .view-thumb.is-ready {
   transition: transform 0.5s var(--lift-ease);
-}
-.rail-links {
-  display: grid;
-  gap: 2px;
-  margin-top: 2px;
-}
-.rail-group {
-  display: flex;
-  align-items: center;
-  height: 32px;
-  margin-top: 12px;
-  padding: 0 11px;
-  color: var(--nav-faint);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
 }
 .rail-foot {
   display: grid;
@@ -1563,7 +1545,6 @@ tbody tr:hover {
     border-top: 1px solid var(--nav-line);
   }
   .brand,
-  .rail-group,
   .rail-status {
     display: none;
   }
@@ -1571,16 +1552,11 @@ tbody tr:hover {
     flex: 2;
     grid-template-columns: 1fr 1fr;
   }
-  .rail-links {
-    flex: 2;
-    grid-template-columns: 1fr 1fr;
-  }
   .rail-foot {
     flex: 1;
     margin: 0;
   }
-  .view-tab,
-  .rail-links a {
+  .view-tab {
     flex-direction: column;
     justify-content: center;
     gap: 3px;
@@ -1759,7 +1735,7 @@ html[data-theme='light'][data-brand='red'] .brand-copy strong {
 html[data-theme='light'][data-brand='red'] .rail-status {
   color: #241a1c;
 }
-html[data-theme='light'][data-brand='red'] .rail :is(.view-tab, .rail-links a):hover:not(.is-active) {
+html[data-theme='light'][data-brand='red'] .rail .view-tab:hover:not(.is-active) {
   background: var(--nav-hover);
   color: var(--brand-ink);
 }
@@ -2234,7 +2210,7 @@ html[data-brand='green'] .view-thumb {
 .segmented button:active:not(:disabled) {
   transform: scale(0.97);
 }
-:is(.view-tab, .rail-links a):active {
+.view-tab:active {
   transform: scale(0.97);
 }
 .topbar-actions {
@@ -2426,7 +2402,7 @@ html[data-theme] select {
     top: 18px;
   }
 }
-/* The status pill is hidden on phones; drop its empty cell so the four tabs fill the bar. */
+/* The status pill is hidden on phones; drop its empty cell so the tabs fill the bar. */
 @media (max-width: 960px) {
   .rail-foot {
     display: none;

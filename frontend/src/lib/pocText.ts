@@ -27,8 +27,8 @@ const vi = {
     tuning: 'Tinh chỉnh',
     latency: 'Độ trễ',
     links: 'Liên kết',
-    console: 'Console',
-    chat: 'Chat',
+    console: 'Mở Guardrail Console',
+    chat: 'Mở trang Chat',
     docs: 'Tài liệu Lakera',
     settings: 'Tuỳ chọn hiển thị',
     brand: 'Thương hiệu',
@@ -63,11 +63,6 @@ const vi = {
     light: 'Sáng',
     toLight: 'Chuyển sang giao diện sáng',
     toDark: 'Chuyển sang giao diện tối',
-  },
-
-  topbar: {
-    guardOn: 'Guard ON',
-    guardOff: 'Guard OFF',
   },
 
   palette: {
@@ -752,8 +747,8 @@ const en: PocText = {
     tuning: 'Tuning',
     latency: 'Latency',
     links: 'Links',
-    console: 'Console',
-    chat: 'Chat',
+    console: 'Open Guardrail Console',
+    chat: 'Open Chat',
     docs: 'Lakera docs',
     settings: 'Display options',
     brand: 'Brand',
@@ -788,11 +783,6 @@ const en: PocText = {
     light: 'Light',
     toLight: 'Switch to light theme',
     toDark: 'Switch to dark theme',
-  },
-
-  topbar: {
-    guardOn: 'Guard ON',
-    guardOff: 'Guard OFF',
   },
 
   palette: {

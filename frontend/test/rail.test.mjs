@@ -228,6 +228,27 @@ test('console settings popover and icon buttons match the POC settings pattern',
   assert.match(consoleHtml, /class="seg-thumb"/);
 });
 
+test('Console and POC link to the other two surfaces with icons beside the display options, not in the rail', () => {
+  const bar = consoleHtml.slice(
+    consoleHtml.indexOf('class="topbar-actions"'),
+    consoleHtml.indexOf('class="settings-panel"')
+  );
+  assert.match(
+    bar,
+    /href="\/"[\s\S]*?data-i18n-title="nav\.chat"[\s\S]*?href="\/poc"[\s\S]*?data-i18n-title="nav\.poc"/
+  );
+  assert.ok(bar.indexOf('href="/poc"') < bar.indexOf('id="settings-menu"'));
+  const rail = consoleHtml.slice(consoleHtml.indexOf('<header class="rail">'), consoleHtml.indexOf('<main'));
+  assert.doesNotMatch(rail, /href="\/(?:poc)?"/);
+  assert.match(
+    pocApp,
+    /href="\/" aria-label=\{t\.nav\.chat\}[^>]*>\s*<Icon name="chat"[^>]*>\s*<\/a>\s*<a[^>]*href="\/console\/" aria-label=\{t\.nav\.console\}[^>]*>\s*<Icon name="shield"[^>]*>\s*<\/a>\s*\{settingsMenu\}/
+  );
+  assert.doesNotMatch(pocApp, /desktopOnly: true[^\n]*\/console|id: 'console'/);
+  // The same tab, so the shared page transition runs (boot.js skips links with a target).
+  assert.doesNotMatch(bar, /target=/);
+});
+
 test('chat display options reuse the POC/Console brand and language popover pattern', () => {
   assert.match(
     header,

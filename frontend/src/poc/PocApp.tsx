@@ -837,8 +837,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     },
   ];
   const linkNav: NavItem[] = [
-    { id: 'console', icon: 'server', label: t.nav.console, href: '/console/', desktopOnly: true },
-    { id: 'chat', icon: 'chat', label: t.nav.chat, href: '/', desktopOnly: true },
     { id: 'docs', icon: 'file', label: t.nav.docs, href: GUARD_DOCS_URL, external: true, desktopOnly: true },
   ];
   const activeNav = selectedCase
@@ -931,7 +929,9 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                     onClick={() => void changeMode('on')}
                   >
                     <i />
-                    {t.topbar.guardOn}
+                    <span>
+                      <span className="poc-live-word">Guard </span>ON
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -942,7 +942,9 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                     onClick={() => void changeMode('off')}
                   >
                     <i />
-                    {t.topbar.guardOff}
+                    <span>
+                      <span className="poc-live-word">Guard </span>OFF
+                    </span>
                   </button>
                 </PocSegmented>
                 {refreshMenu}
@@ -955,6 +957,12 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                 >
                   <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
                 </button>
+                <a className="poc-icon-btn" href="/" aria-label={t.nav.chat} title={t.nav.chat}>
+                  <Icon name="chat" size={16} />
+                </a>
+                <a className="poc-icon-btn" href="/console/" aria-label={t.nav.console} title={t.nav.console}>
+                  <Icon name="shield" size={16} />
+                </a>
                 {settingsMenu}
               </div>
             </header>
