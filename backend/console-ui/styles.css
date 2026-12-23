@@ -760,6 +760,7 @@ code {
   min-width: 0;
 }
 #config-form,
+.settings,
 .side {
   display: grid;
   gap: 18px;
@@ -988,6 +989,55 @@ textarea {
   color: var(--muted);
   font-size: 12.5px;
   line-height: 1.45;
+}
+.ollama-form {
+  display: grid;
+  gap: 12px;
+  padding: 0 20px 16px;
+}
+.ollama-form .field {
+  max-width: 420px;
+}
+.ollama-form .btn {
+  justify-self: start;
+}
+.field-error {
+  color: var(--bad-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ollama-models {
+  display: grid;
+  gap: 8px;
+  padding: 14px 20px 18px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+}
+.ollama-models ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ollama-models li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.ollama-models code {
+  color: var(--ink);
+}
+.ollama-models .is-installed span {
+  color: var(--ok-ink);
+}
+.ollama-models .is-missing span {
+  color: var(--warn-ink);
+}
+#ollama-missing {
+  overflow-wrap: anywhere;
 }
 .prompt-card.is-off #prompt-note,
 .flow-node.is-model small.is-off {

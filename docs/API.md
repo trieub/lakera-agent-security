@@ -140,6 +140,10 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 | `PUT /console/api/config` | Validate and save settings. Send only the fields to change; the others keep their value, and so does an empty key. Switching the guardrail on needs an API key and a project ID, otherwise `400` |
 | `PUT /console/api/system-prompt` | `{systemPrompt: true or false}`; whether Chat, POC and the A2A agent load the system prompt. Applies at once |
 | `PUT /console/api/think-level` | `{thinkLevel: "low", "medium" or "high"}`; reasoning effort of gpt-oss for the whole system. Applies at once |
+| `GET /console/api/model` | `{ollama: {url, local, ok, error, models: [{name, installed}]}, defaultModel, chatModels}`. Asks Ollama through LiteLLM. `models` is empty or its `installed` is `null` when Ollama does not answer |
+| `PUT /console/api/model` | `{url}`, for example `192.168.1.50:11434`; where LiteLLM finds Ollama. Saved only if an Ollama answers there, otherwise `400` and the current one stays. `502` when LiteLLM does not answer |
+| `POST /console/api/model/test` | `{url}`; the same check without saving |
+| `PUT /console/api/default-model` | `{defaultModel}`, one of `chatModels`; used by Chat, POC and the A2A agent when a request names no model |
 | `POST /console/api/test` | Test the Lakera connection, optionally with unsaved settings |
 | `POST /console/api/screen` | Screen one message of up to 4,000 characters with the saved settings |
 | `GET /console/api/events` | Recent screening events (`?limit=50`, at most 200) |

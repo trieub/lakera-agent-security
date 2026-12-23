@@ -17,6 +17,7 @@ else
 fi
 # LiteLLM tìm module của callback cạnh file config. Thiếu file thì dừng tại đây: không chạy gateway khi chưa có bộ che.
 cp "$CONFIG_DIR/pii_redaction.py" "$(dirname "$OUT")/"
+cp "$CONFIG_DIR/ollama_target.py" "$(dirname "$OUT")/"
 if [ "${LANGFUSE_TRACING:-true}" = "false" ]; then
   # Langfuse không chạy → bỏ callback, nếu không LiteLLM thử gửi trace và báo lỗi sau mỗi lượt gọi model.
   sed -i '/^ *\(success\|failure\)_callback: \["langfuse"\]/d' "$OUT"

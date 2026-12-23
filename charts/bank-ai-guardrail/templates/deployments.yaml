@@ -699,6 +699,11 @@ spec:
               value: {{ .Values.public.ollamaBaseUrl | quote }}
             - name: OLLAMA_API_KEY
               value: {{ .Values.public.ollamaApiKey | quote }}
+            - name: OLLAMA_ALLOWED_HOSTS
+              value: {{ .Values.public.ollamaAllowedHosts | quote }}
+            - name: BANK_BACKEND_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: LITELLM_BACKEND_KEY }
             - name: LITELLM_LOG
               value: ERROR
             - name: LITELLM_TELEMETRY

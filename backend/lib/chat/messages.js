@@ -1,6 +1,6 @@
 // Chuẩn hoá & validate input chat (tách khỏi HTTP layer và pipeline).
 import { randomUUID } from 'node:crypto';
-import { DEFAULT_MODEL } from '../ai/gateway.js';
+import { defaultModel } from './defaultModelSetting.js';
 
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 4000;
@@ -32,7 +32,7 @@ export function extractUserMessage(body) {
 
 // Chỉ validate cú pháp; tên model thực tế được phân giải theo danh mục LiteLLM (resolveChatModel).
 export function resolveModel(input) {
-  return typeof input === 'string' && MODEL_RE.test(input) ? input : DEFAULT_MODEL;
+  return typeof input === 'string' && MODEL_RE.test(input) ? input : defaultModel();
 }
 
 export function resolveConversationId(input) {

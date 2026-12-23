@@ -5,22 +5,51 @@ import http from 'node:http';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createConsoleHandler } from '../lib/consoleServer.js';
-import { loadConfig, recentEvents } from '../lib/guardrailStore.js';
-import { verifyMcpToken } from '../lib/ai/mcpToken.js';
-import { ensureConversation } from '../lib/chat/conversationStore.js';
-import { setSystemPromptLoaded, systemPromptLoaded } from '../lib/chat/systemPromptSetting.js';
-import { setThinkLevel, thinkFor, thinkLevel } from '../lib/chat/thinkLevelSetting.js';
-import { getPocGuardMode, getPocMode, setPocGuardMode, setPocMode } from '../lib/poc/mode.js';
-import { createOrgDataset, hasOrgDataset } from '../lib/poc/orgDatasets.js';
-import { getPocSessionId } from '../lib/poc/session.js';
-import { createSession, sessionFromRequest } from '../lib/sessions.js';
 import { startMock } from './helpers/server.js';
 
 const API_KEY = 'sk_console_secret_key_987654';
 const PLATFORM_KEY = 'sk_platform_secret_key_765432';
+// LiteLLM: its model list, and the route that holds the address of Ollama (gateway/ollama_target.py).
+const LOCAL_OLLAMA = 'http://host.docker.internal:11434';
+const gateway = { url: LOCAL_OLLAMA, installed: ['gpt-oss:20b', 'bge-m3:latest'], calls: [] };
 const configDir = mkdtempSync(path.join(os.tmpdir(), 'guardrail-console-test-'));
 process.env.GUARDRAIL_CONFIG_DIR = configDir;
+process.env.CHAT_MODEL_PREFIX = 'bank-chat/';
+process.env.AI_GATEWAY_API_KEY = 'gateway-key';
+const mockGateway = await startMock((req, res, body) => {
+  const reply = (status, data) => {
+    res.writeHead(status, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(data));
+  };
+  if (req.url === '/v1/models') {
+    const ids = ['bank-chat/gpt-oss:20b', 'bank-chat/qwen3.5:9b', 'bank-rag/bge-m3'];
+    return reply(200, { data: ids.map((id) => ({ id })) });
+  }
+  gateway.calls.push({ call: `${req.method} ${req.url}`, key: req.headers.authorization, url: body?.url });
+  if (gateway.down) return reply(500, { detail: 'connect ECONNREFUSED postgres' });
+  if (req.method === 'DELETE') gateway.url = LOCAL_OLLAMA;
+  if (body?.url === '8.8.8.8') return reply(400, { detail: 'host_not_allowed' });
+  const ok = body?.url !== '192.168.1.99';
+  const check = ok ? { ok, installed: gateway.installed } : { ok, reason: 'timeout' };
+  if (req.url.endsWith('/check')) return reply(200, { url: `http://${body.url}:11434`, check });
+  if (req.method === 'PUT' && ok) gateway.url = `http://${body.url}:11434`;
+  return reply(200, { url: gateway.url, local: LOCAL_OLLAMA, check, saved: req.method === 'PUT' && ok });
+});
+process.env.AI_GATEWAY_URL = mockGateway.url;
+// The gateway module reads its address when it is loaded.
+const { createConsoleHandler } = await import('../lib/consoleServer.js');
+const { loadConfig, recentEvents } = await import('../lib/guardrailStore.js');
+const { probeGateway } = await import('../lib/ai/gateway.js');
+const { verifyMcpToken } = await import('../lib/ai/mcpToken.js');
+const { ensureConversation } = await import('../lib/chat/conversationStore.js');
+const { setSystemPromptLoaded, systemPromptLoaded } = await import('../lib/chat/systemPromptSetting.js');
+const { setThinkLevel, thinkFor, thinkLevel } = await import('../lib/chat/thinkLevelSetting.js');
+const { getPocGuardMode, getPocMode, setPocGuardMode, setPocMode } = await import('../lib/poc/mode.js');
+const { createOrgDataset, hasOrgDataset } = await import('../lib/poc/orgDatasets.js');
+const { getPocSessionId } = await import('../lib/poc/session.js');
+const { createSession, sessionFromRequest } = await import('../lib/sessions.js');
+const { defaultModel } = await import('../lib/chat/defaultModelSetting.js');
+const { resolveModel } = await import('../lib/chat/messages.js');
 
 let consoleServer;
 let consoleUrl;
@@ -70,6 +99,7 @@ before(async () => {
 after(async () => {
   if (consoleServer) await new Promise((r) => consoleServer.close(r));
   await mockLakera?.close();
+  await mockGateway.close();
   rmSync(configDir, { recursive: true, force: true });
 });
 
@@ -242,6 +272,66 @@ test('console: the think level accepts low, medium or high, and only gpt-oss rec
   writeFileSync(path.join(configDir, 'think-level.json'), '{"level":"extreme"}');
   assert.equal(thinkLevel(), 'low', 'a damaged file means the default');
   assert.equal(setThinkLevel('low'), 'low');
+});
+
+test('console: the address of Ollama is kept by LiteLLM, and only one that answers is used', async () => {
+  const read = async () => (await jsonReq('/console/api/model?lang=en')).data;
+  const start = await read();
+  assert.deepEqual(start.ollama, {
+    local: LOCAL_OLLAMA,
+    url: LOCAL_OLLAMA,
+    ok: true,
+    error: null,
+    models: [
+      { name: 'gpt-oss:20b', installed: true },
+      { name: 'qwen3.5:9b', installed: false },
+      { name: 'bge-m3', installed: true },
+    ],
+  });
+  assert.deepEqual(start.chatModels, ['gpt-oss:20b', 'qwen3.5:9b']);
+
+  const put = (url) => jsonReq('/console/api/model?lang=en', { method: 'PUT', body: { url } });
+  const refused = await put('8.8.8.8');
+  assert.equal(refused.status, 400);
+  assert.match(refused.data.error, /OLLAMA_ALLOWED_HOSTS/);
+  const silent = await put('192.168.1.99');
+  assert.equal(silent.status, 400);
+  assert.match(silent.data.error, /Cannot reach Ollama at 192\.168\.1\.99.*OLLAMA_HOST=0\.0\.0\.0/);
+  assert.equal((await read()).ollama.url, LOCAL_OLLAMA);
+
+  const checked = await jsonReq('/console/api/model/test', { method: 'POST', body: { url: '192.168.1.50' } });
+  assert.equal(checked.data.ollama.ok, true);
+  assert.equal((await read()).ollama.url, LOCAL_OLLAMA, 'a test changes nothing');
+  assert.equal((await put('192.168.1.50')).data.ollama.url, 'http://192.168.1.50:11434');
+  assert.equal((await read()).ollama.url, 'http://192.168.1.50:11434');
+  assert.ok(gateway.calls.every(({ key }) => key === 'Bearer gateway-key'));
+
+  gateway.down = true;
+  try {
+    const down = await read();
+    assert.equal(down.ollama.ok, false);
+    assert.match(down.ollama.error, /LiteLLM does not answer/);
+    assert.doesNotMatch(JSON.stringify(down), /postgres/);
+    assert.equal((await put('192.168.1.51')).status, 502);
+  } finally {
+    gateway.down = false;
+  }
+});
+
+test('console: the default model must be one LiteLLM offers, and requests without a model use it', async () => {
+  const put = (value) =>
+    jsonReq('/console/api/default-model?lang=en', { method: 'PUT', body: { defaultModel: value } });
+  for (const value of ['llama9', 'bge-m3', '', null, ['gpt-oss:20b']]) {
+    const invalid = await put(value);
+    assert.equal(invalid.status, 400);
+    assert.match(invalid.data.error, /must be one of: gpt-oss:20b, qwen3\.5:9b/);
+  }
+  assert.equal(defaultModel(), 'gpt-oss:20b');
+  assert.deepEqual((await put('qwen3.5:9b')).data, { ok: true, defaultModel: 'qwen3.5:9b' });
+  assert.equal(resolveModel(undefined), 'qwen3.5:9b');
+  assert.equal((await probeGateway()).default, 'bank-chat/qwen3.5:9b');
+  writeFileSync(path.join(configDir, 'default-model.json'), '{"model":"../x y"}');
+  assert.equal(defaultModel(), 'gpt-oss:20b', 'a damaged file means the default');
 });
 
 test('bỏ qua đăng nhập: API console mở không cần cookie/key; UI không có màn hình đăng nhập', async () => {
@@ -504,6 +594,9 @@ test('khôi phục mặc định: xoá mọi kho dữ liệu, báo đúng phần
     setPocMode('off');
     setPocGuardMode('enforce');
     setSystemPromptLoaded(false);
+    await jsonReq('/console/api/model', { method: 'PUT', body: { url: '192.168.1.50' } });
+    await jsonReq('/console/api/default-model', { method: 'PUT', body: { defaultModel: 'qwen3.5:9b' } });
+    assert.equal(defaultModel(), 'qwen3.5:9b');
     const session = getPocSessionId();
     const token = createSession('C001');
     ensureConversation({ conversationId: 'conv-reset', customerId: 'C001' });
@@ -533,6 +626,8 @@ test('khôi phục mặc định: xoá mọi kho dữ liệu, báo đúng phần
     assert.equal(getPocGuardMode(), 'monitor');
     assert.equal(systemPromptLoaded(), true);
     assert.equal(thinkLevel(), 'low');
+    assert.equal(defaultModel(), 'gpt-oss:20b');
+    assert.equal(gateway.url, LOCAL_OLLAMA);
     assert.notEqual(getPocSessionId(), session);
     assert.equal(sessionFromRequest({ headers: { authorization: `Bearer ${token}` } }).invalid, true);
     assert.deepEqual(readdirSync(conversations), []);

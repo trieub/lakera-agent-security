@@ -1,6 +1,7 @@
 // Client gọi AI Gateway (LiteLLM) qua API OpenAI-compatible.
 // Đây là đường DUY NHẤT backend gọi model. Gateway chạy cùng docker-compose, nằm trong mạng nội bộ
 // `ai_gateway`; trình duyệt không kết nối trực tiếp và không bao giờ nhận master key.
+import { defaultModel } from '../chat/defaultModelSetting.js';
 import { withTimeout } from '../http.js';
 
 const trimSlash = (s) => String(s || '').replace(/\/+$/, '');
@@ -8,7 +9,6 @@ const trimSlash = (s) => String(s || '').replace(/\/+$/, '');
 export const GATEWAY_URL = trimSlash(process.env.AI_GATEWAY_URL || 'http://ai-gateway:4000');
 // Đọc key theo thời điểm gọi để test/đổi env runtime dễ dàng; production key cố định trong compose.
 export const gatewayKey = () => process.env.AI_GATEWAY_API_KEY || process.env.LITELLM_MASTER_KEY || '';
-export const DEFAULT_MODEL = process.env.OLLAMA_MODEL || 'gpt-oss:20b';
 const GATEWAY_PROVIDER = 'LiteLLM';
 const GATEWAY_TIMEOUT_MS = Number(process.env.AI_GATEWAY_TIMEOUT_MS) || 5000;
 
@@ -76,7 +76,7 @@ export async function gatewayFetch(
 }
 
 // Fetch và đọc body dùng chung một timeout.
-const gatewayFetchJson = (path, options) =>
+export const gatewayFetchJson = (path, options) =>
   gatewayFetch(path, options, async (res) => ({ res, data: await readJsonSafe(res) }));
 
 export async function readJsonSafe(res) {
@@ -112,16 +112,15 @@ export async function listGatewayModels({ signal, timeoutMs = GATEWAY_TIMEOUT_MS
     throw Object.assign(new Error(gatewayHttpError(res.status, data)), { status: 502, httpStatus: res.status });
   }
   const raw = Array.isArray(data?.data) ? data.data : [];
-  const chatModels = raw
-    .map((m) => (typeof m === 'string' ? m : m?.id))
-    .filter((id) => typeof id === 'string' && id && !NON_CHAT_MODEL_RE.test(id));
+  const ids = raw.map((m) => (typeof m === 'string' ? m : m?.id)).filter((id) => typeof id === 'string' && id);
+  const chatModels = ids.filter((id) => !NON_CHAT_MODEL_RE.test(id));
   // Chatbot chỉ dùng nhóm model nội bộ (vd `bank-chat/*`) nếu gateway có cấu hình — nhóm này nằm ngoài
   // policy guardrail LiteLLM vì backend đã tự kiểm duyệt Lakera (tránh gửi prompt lên Lakera 2 lần).
   const prefix = chatModelPrefix();
   const scoped = prefix ? chatModels.filter((id) => id.startsWith(prefix)) : [];
   const models = scoped.length ? scoped : chatModels;
   modelsCache = { at: Date.now(), models };
-  return { models, latencyMs: Date.now() - started };
+  return { models, embeddings: ids.filter((id) => NON_CHAT_MODEL_RE.test(id)), latencyMs: Date.now() - started };
 }
 
 // Danh mục model gần nhất (cập nhật mỗi lần probe/list) để phân giải model cho chat mà không tốn request.
@@ -138,7 +137,7 @@ async function knownModels() {
 }
 
 // Tên model không kèm nhóm: `ollama/gpt-oss:20b` → `gpt-oss:20b`.
-const baseModelName = (m) => String(m || '').replace(/^[^/]+\//, '');
+export const baseModelName = (m) => String(m || '').replace(/^[^/]+\//, '');
 const findByBase = (models, name) => {
   const base = baseModelName(name);
   return models.find((m) => m === base || baseModelName(m) === base) || null;
@@ -151,7 +150,7 @@ const findByBase = (models, name) => {
 // Không biết danh mục (gateway lỗi) → giữ yêu cầu để gateway tự trả lỗi rõ ràng.
 export async function resolveChatModel(requested) {
   const models = await knownModels();
-  const want = requested || DEFAULT_MODEL;
+  const want = requested || defaultModel();
   if (!models?.length) return want;
   if (models.includes(want)) return want;
   return findByBase(models, want) || pickDefault(models);
@@ -198,7 +197,7 @@ async function probeAgents({ signal, timeoutMs = 3000 } = {}) {
 }
 
 function pickDefault(models) {
-  const wanted = String(DEFAULT_MODEL || '').trim();
+  const wanted = defaultModel();
   if (!wanted) return models[0] || wanted;
   if (models.includes(wanted)) return wanted;
   return findByBase(models, wanted) || models[0] || wanted;
@@ -213,7 +212,7 @@ export async function probeGateway({ signal, timeoutMs = GATEWAY_TIMEOUT_MS, inc
     url: GATEWAY_URL,
     latencyMs: null,
     models: [],
-    default: DEFAULT_MODEL,
+    default: defaultModel(),
     mcp: null,
     agents: null,
     error: null,

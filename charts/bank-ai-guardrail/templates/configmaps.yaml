@@ -100,7 +100,7 @@ data:
       stream_timeout: 300
       num_retries: 0
       set_verbose: false
-      callbacks: ["pii_redaction.handler"]
+      callbacks: ["pii_redaction.handler", "ollama_target.handler"]
       success_callback: ["langfuse"]
       failure_callback: ["langfuse"]
     general_settings:
@@ -152,6 +152,8 @@ data:
 {{ .Files.Get "files/entrypoint.sh" | indent 4 }}
   pii_redaction.py: |
 {{ .Files.Get "files/pii_redaction.py" | indent 4 }}
+  ollama_target.py: |
+{{ .Files.Get "files/ollama_target.py" | indent 4 }}
 ---
 apiVersion: v1
 kind: ConfigMap

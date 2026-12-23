@@ -26,6 +26,7 @@ import {
   testLakeraConnection,
   withOverrides,
 } from './guardrail.js';
+import { readModelSettings, saveOllama, setDefaultModel, testOllama } from './ai/modelSettings.js';
 import { setSystemPromptLoaded, systemPromptLoaded } from './chat/systemPromptSetting.js';
 import { setThinkLevel, thinkLevel } from './chat/thinkLevelSetting.js';
 import { restoreDefaults } from './factoryReset.js';
@@ -134,6 +135,22 @@ export function createConsoleHandler() {
       const body = await readJson(req);
       const options = { language, updatedBy: 'console', sourceIp: clientIp(req) || null };
       return sendJson(res, 200, { ok: true, thinkLevel: setThinkLevel(body?.thinkLevel, options) });
+    }
+    if (apiPath === '/model') {
+      if (req.method === 'GET') return sendJson(res, 200, await readModelSettings(language));
+      if (req.method === 'PUT') {
+        const body = await readJson(req);
+        const options = { language, updatedBy: 'console', sourceIp: clientIp(req) || null };
+        return sendJson(res, 200, { ok: true, ollama: await saveOllama(body?.url, options) });
+      }
+    }
+    if (req.method === 'POST' && apiPath === '/model/test') {
+      return sendJson(res, 200, { ollama: await testOllama((await readJson(req))?.url, language) });
+    }
+    if (req.method === 'PUT' && apiPath === '/default-model') {
+      const body = await readJson(req);
+      const options = { language, updatedBy: 'console', sourceIp: clientIp(req) || null };
+      return sendJson(res, 200, { ok: true, defaultModel: await setDefaultModel(body?.defaultModel, options) });
     }
     if (req.method === 'POST' && apiPath === '/test') {
       const body = await readJson(req);

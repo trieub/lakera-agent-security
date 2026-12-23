@@ -143,7 +143,8 @@ litellm_settings:
   set_verbose: false
   # Che dữ liệu cá nhân trước khi gọi model và ghi log, khôi phục trong câu trả lời (gateway/pii_redaction.py, ADR 0015).
   # Đăng ký bằng `callbacks` để luôn chạy, kể cả khi không có Lakera, và đứng trước guardrail Lakera.
-  callbacks: ["pii_redaction.handler"]
+  # `ollama_target` thay địa chỉ Ollama theo cài đặt trong Console (gateway/ollama_target.py, ADR 0020).
+  callbacks: ["pii_redaction.handler", "ollama_target.handler"]
   # LLM observability: mọi lượt gọi thành công/thất bại được LiteLLM gửi trace sang Langfuse.
   # Backend truyền metadata.trace_id (32 hex) / existing_trace_id để trace_id Langfuse trùng
   # với trace.id trong SIEM Elastic và internal_request_id gửi sang Lakera Guard.

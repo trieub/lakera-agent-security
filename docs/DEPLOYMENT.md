@@ -7,7 +7,7 @@ Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/b
 | Need | Detail |
 |---|---|
 | Docker Engine 25+ with Compose v2.20+ | Or Kubernetes 1.27+ with Helm 3.14+ |
-| Ollama | Reachable from the containers. The default is `http://host.docker.internal:11434` |
+| Ollama | On the Docker host (default, `http://host.docker.internal:11434`) or on [another machine](#ollama-on-another-machine) |
 | A chat model | `gpt-oss:20b` (default), `qwen3.8:27b` or `qwen3.5:9b` (the lightest, 7.6 GB). The model selector lists all three, so pull each one you want to use |
 | `bge-m3` | Only with RAG |
 | Lakera Guard API key and project ID | Enter them in `/console/` after the start, or set them in `.env`. Configure the detectors in the Lakera project |
@@ -21,7 +21,7 @@ Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/b
 |---|---|
 | Address | `APP_PORT` (8080), `APP_BIND` (`127.0.0.1`; `0.0.0.0` publishes the site on every network interface), `PUBLIC_SCHEME`, `PUBLIC_HOST` |
 | Admin access | `ADMIN_BASIC_AUTH=user:password` protects `/console` and `/poc` |
-| Models | `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `AGENT_MODEL`, `OLLAMA_THINK` (gpt-oss: `low`, `medium` or `high`; other models: `true` or `false`), `POC_MODEL_TIMEOUT_MS` (90 s per model call) |
+| Models | `OLLAMA_BASE_URL`, `OLLAMA_ALLOWED_HOSTS`, `OLLAMA_MODEL`, `AGENT_MODEL`, `OLLAMA_THINK` (gpt-oss: `low`, `medium` or `high`; other models: `true` or `false`), `POC_MODEL_TIMEOUT_MS` (90 s per model call) |
 | Links to Langfuse and Kibana | `LANGFUSE_PUBLIC_URL`, `KIBANA_PUBLIC_URL`, used in POC results. Optional: by default they are built from `PUBLIC_SCHEME`, `PUBLIC_HOST` and the ports |
 | Lakera | `LAKERA_API_KEY`, `LAKERA_PROJECT_ID`, `LAKERA_BASE_URL` |
 | Lakera Platform (optional) | `LAKERA_PLATFORM_API_KEY` for the TC-026 policy panel and Lakera's own latency figures |
@@ -32,10 +32,18 @@ Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/b
 
 Four things to know:
 
-- **The Console wins over `.env`.** Lakera and `GUARDRAIL_*` values are used until you save settings in `/console/`. After that the saved settings apply. In the same way, `OLLAMA_THINK` is only the starting value for the reasoning effort of gpt-oss. Without any of them the app starts in Monitor and at the low level.
+- **The Console wins over `.env`.** Lakera and `GUARDRAIL_*` values are used until you save settings in `/console/`. After that the saved settings apply. In the same way, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` and `OLLAMA_THINK` are only the starting values for the Ollama address, the default model and the reasoning effort of gpt-oss. Without any of them the app starts in Monitor and at the low level.
 - **`GUARDRAIL_REQUIRE_ACTIVE=true` is the exception.** It always comes from the environment. While Lakera is not configured or is switched off, chat answers `503` and uploads are refused.
 - **Two Lakera addresses.** `LAKERA_BASE_URL` is for the backend, RAG service and agent. `LAKERA_API_BASE` is for LiteLLM. Set both when you use another region.
 - **Self-hosted Lakera** needs its host in `LAKERA_ALLOWED_HOSTS`, and `LAKERA_ALLOW_HTTP_BASE_URL=true` if it has no TLS. The production images refuse other addresses.
+
+### Ollama on another machine
+
+1. On that machine, make Ollama listen on the network: set `OLLAMA_HOST=0.0.0.0` for the Ollama service and restart it. Allow TCP port 11434 in its firewall, **only from the Docker host**, because Ollama has no login.
+2. Pull the models there: `ollama pull gpt-oss:20b`, and `ollama pull bge-m3` if you use RAG.
+3. In `/console/`, under **Ollama connection**, choose **Another machine in the network**, enter its IP address, for example `192.168.1.50:11434`, and press **Check and apply**. No restart is needed. For a fixed value from the first start, set `OLLAMA_BASE_URL` in `.env` instead.
+
+The Console accepts private IP addresses. List host names or public addresses in `OLLAMA_ALLOWED_HOSTS`, and use `https` for them: a plain connection carries the conversations unencrypted. `OLLAMA_API_KEY` is sent only to `OLLAMA_BASE_URL`, so a server that needs a key has to be set there. Use the same embedding model on both machines, or upload the RAG documents again.
 
 ### Advanced limits
 
@@ -150,7 +158,7 @@ Back up the volumes first ([how](OPERATIONS.md#3-back-up-and-restore)). Deploy a
 ### After 1.6.0
 
 - Rebuild with `./scripts/bootstrap.sh` and the option you normally use. The backend image is now shared, so the old images `<project>-rag-service`, `<project>-bank-agent`, `<project>-staff-api` and `<project>-setup` are no longer used and can be removed.
-- Run `docker compose restart ai-gateway` to load the new gateway entrypoint and the personal data masker.
+- If you do not use `bootstrap.sh`, run `docker compose up -d ai-gateway backend` once. The gateway has new settings, and a restart alone does not pass them on.
 - LiteLLM now refuses `/v1/responses`, `/v1/messages` and `/v1/completions`. Move other clients to `/v1/chat/completions`.
 - Restart ClickHouse once to switch off its diagnostic logs, which could make Langfuse drop traces: `docker compose --profile observability restart langfuse-clickhouse`, or restart the matching pod on Kubernetes. The old `system.*_log` tables stay on disk and can be dropped.
 - `OLLAMA_THINK=low`, `medium` or `high` now applies to gpt-oss only. Other models no longer receive a level.

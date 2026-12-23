@@ -440,126 +440,189 @@
           </section>
 
           <div class="layout">
-            <form id="config-form" autocomplete="off">
-              <section class="card">
+            <div class="settings">
+              <form id="config-form" autocomplete="off">
+                <section class="card">
+                  <div class="card-head">
+                    <h2 data-i18n="policy.title">Chính sách</h2>
+                    <span id="updated-at"></span>
+                  </div>
+                  <div class="set-row">
+                    <div class="set-copy is-inline">
+                      <span class="set-title" data-i18n="policy.fail">Khi Lakera không phản hồi trong</span>
+                      <span class="unit"
+                        ><input
+                          id="f-timeout"
+                          type="number"
+                          min="500"
+                          max="30000"
+                          step="100"
+                          aria-label="Thời gian chờ Lakera, mili giây"
+                          data-i18n-aria-label="form.timeoutAria"
+                        /><span>ms</span></span
+                      >
+                    </div>
+                    <div
+                      class="choices"
+                      role="radiogroup"
+                      aria-label="Khi Lakera không phản hồi"
+                      data-i18n-aria-label="policy.failAria"
+                    >
+                      <label class="choice"
+                        ><input type="radio" name="failMode" value="closed" /><span
+                          ><strong data-i18n="policy.failClosed">Chặn để an toàn</strong
+                          ><small data-i18n="policy.failClosedNote"
+                            >Không trả lời khi chưa kiểm duyệt được.</small
+                          ></span
+                        ></label
+                      >
+                      <label class="choice"
+                        ><input type="radio" name="failMode" value="open" /><span
+                          ><strong data-i18n="policy.failOpen">Cho chat tiếp tục</strong
+                          ><small data-i18n="policy.failOpenNote"
+                            >Nội dung đi tiếp mà không được kiểm duyệt.</small
+                          ></span
+                        ></label
+                      >
+                    </div>
+                  </div>
+                  <div class="field-grid">
+                    <div class="field">
+                      <label class="set-title" for="f-ignoredDetectors" data-i18n="policy.ignored"
+                        >Detector bỏ qua</label
+                      >
+                      <input
+                        id="f-ignoredDetectors"
+                        type="text"
+                        placeholder="pii/name, pii/credit_card"
+                        spellcheck="false"
+                        aria-describedby="ignored-note"
+                      />
+                      <p id="ignored-note" data-i18n="policy.ignoredNote">Chỉ ghi nhận, không chặn hay cảnh báo.</p>
+                    </div>
+                    <div class="field is-switch">
+                      <div>
+                        <span class="set-title" data-i18n="policy.breakdown">Chi tiết detector</span>
+                        <p data-i18n="policy.breakdownNote">Ghi rõ detector nào đã phát hiện.</p>
+                      </div>
+                      <label class="switch"
+                        ><input
+                          id="f-breakdown"
+                          type="checkbox"
+                          aria-label="Chi tiết detector"
+                          data-i18n-aria-label="policy.breakdown" /><span class="slider"></span
+                      ></label>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="card" id="connection">
+                  <div class="card-head">
+                    <h2 data-i18n="form.connection">Kết nối Lakera</h2>
+                    <div class="actions">
+                      <span id="connection-status" class="badge gray" role="status"></span
+                      ><button id="test-btn" type="button" class="btn is-small" data-i18n="actions.test">
+                        Kiểm tra kết nối
+                      </button>
+                    </div>
+                  </div>
+                  <div class="field-grid">
+                    <div class="field">
+                      <label class="set-title" for="f-apiKey">API key</label
+                      ><input
+                        id="f-apiKey"
+                        type="password"
+                        placeholder="Nhập API key"
+                        autocomplete="new-password"
+                        data-i18n-placeholder="form.apiKeyPlaceholder"
+                      />
+                    </div>
+                    <div class="field">
+                      <label class="set-title" for="f-projectId">Project ID</label
+                      ><input id="f-projectId" type="text" placeholder="project-..." spellcheck="false" />
+                    </div>
+                    <div class="field">
+                      <label class="set-title" for="f-platformApiKey" data-i18n="form.platformApiKey"
+                        >Platform API key</label
+                      ><input
+                        id="f-platformApiKey"
+                        type="password"
+                        placeholder="Nhập Platform API key (tùy chọn)"
+                        autocomplete="new-password"
+                        data-i18n-placeholder="form.platformApiKeyPlaceholder"
+                      />
+                    </div>
+                    <div class="field">
+                      <label class="set-title" for="f-baseUrl" data-i18n="form.region">Vùng xử lý</label>
+                      <select id="f-baseUrl">
+                        <option value="https://api.lakera.ai">Global (api.lakera.ai)</option>
+                        <option value="custom" data-i18n="form.customOption">Khác (nhập URL)…</option>
+                      </select>
+                      <label id="custom-url-field" hidden
+                        ><span class="sr-only" data-i18n="form.customBaseUrl">Base URL tùy chỉnh</span
+                        ><input id="f-baseUrlCustom" type="url" placeholder="https://api.lakera.ai" spellcheck="false"
+                      /></label>
+                    </div>
+                  </div>
+                  <div id="test-result" class="result-box"></div>
+                </section>
+              </form>
+              <section class="card" id="ollama">
                 <div class="card-head">
-                  <h2 data-i18n="policy.title">Chính sách</h2>
-                  <span id="updated-at"></span>
+                  <h2 data-i18n="ollama.title">Kết nối Ollama</h2>
+                  <span id="ollama-status" class="badge gray" role="status"></span>
                 </div>
                 <div class="set-row">
-                  <div class="set-copy is-inline">
-                    <span class="set-title" data-i18n="policy.fail">Khi Lakera không phản hồi trong</span>
-                    <span class="unit"
-                      ><input
-                        id="f-timeout"
-                        type="number"
-                        min="500"
-                        max="30000"
-                        step="100"
-                        aria-label="Thời gian chờ Lakera, mili giây"
-                        data-i18n-aria-label="form.timeoutAria"
-                      /><span>ms</span></span
-                    >
+                  <div class="set-copy">
+                    <span class="set-title" data-i18n="ollama.place">Ollama chạy ở đâu</span>
                   </div>
                   <div
                     class="choices"
                     role="radiogroup"
-                    aria-label="Khi Lakera không phản hồi"
-                    data-i18n-aria-label="policy.failAria"
+                    aria-label="Ollama chạy ở đâu"
+                    data-i18n-aria-label="ollama.place"
                   >
                     <label class="choice"
-                      ><input type="radio" name="failMode" value="closed" /><span
-                        ><strong data-i18n="policy.failClosed">Chặn để an toàn</strong
-                        ><small data-i18n="policy.failClosedNote">Không trả lời khi chưa kiểm duyệt được.</small></span
+                      ><input type="radio" name="ollamaPlace" value="local" checked /><span
+                        ><strong data-i18n="ollama.local">Cùng máy với Docker</strong
+                        ><small id="ollama-local">host.docker.internal:11434</small></span
                       ></label
                     >
                     <label class="choice"
-                      ><input type="radio" name="failMode" value="open" /><span
-                        ><strong data-i18n="policy.failOpen">Cho chat tiếp tục</strong
-                        ><small data-i18n="policy.failOpenNote">Nội dung đi tiếp mà không được kiểm duyệt.</small></span
+                      ><input type="radio" name="ollamaPlace" value="remote" /><span
+                        ><strong data-i18n="ollama.remote">Máy khác trong mạng</strong
+                        ><small data-i18n="ollama.remoteNote">Kết nối qua địa chỉ IP.</small></span
                       ></label
                     >
                   </div>
                 </div>
-                <div class="field-grid">
-                  <div class="field">
-                    <label class="set-title" for="f-ignoredDetectors" data-i18n="policy.ignored">Detector bỏ qua</label>
+                <div class="ollama-form">
+                  <div class="field" id="ollama-address" hidden>
+                    <label class="set-title" for="f-ollamaUrl" data-i18n="ollama.address">Địa chỉ IP và cổng</label>
                     <input
-                      id="f-ignoredDetectors"
+                      id="f-ollamaUrl"
                       type="text"
-                      placeholder="pii/name, pii/credit_card"
+                      inputmode="url"
+                      maxlength="300"
+                      placeholder="192.168.1.50:11434"
+                      autocomplete="off"
                       spellcheck="false"
-                      aria-describedby="ignored-note"
+                      aria-describedby="ollama-note"
                     />
-                    <p id="ignored-note" data-i18n="policy.ignoredNote">Chỉ ghi nhận, không chặn hay cảnh báo.</p>
+                    <p id="ollama-note" data-i18n="ollama.addressNote">
+                      Trên máy đó, chạy Ollama với OLLAMA_HOST=0.0.0.0 và mở cổng này. Bỏ trống cổng thì dùng 11434.
+                    </p>
                   </div>
-                  <div class="field is-switch">
-                    <div>
-                      <span class="set-title" data-i18n="policy.breakdown">Chi tiết detector</span>
-                      <p data-i18n="policy.breakdownNote">Ghi rõ detector nào đã phát hiện.</p>
-                    </div>
-                    <label class="switch"
-                      ><input
-                        id="f-breakdown"
-                        type="checkbox"
-                        aria-label="Chi tiết detector"
-                        data-i18n-aria-label="policy.breakdown" /><span class="slider"></span
-                    ></label>
-                  </div>
+                  <button id="ollama-btn" type="button" class="btn"></button>
+                  <p id="ollama-error" class="field-error" role="alert" hidden></p>
+                </div>
+                <div class="ollama-models" id="ollama-models" hidden>
+                  <span class="set-title" data-i18n="ollama.models">Model trên Ollama đang dùng</span>
+                  <ul id="ollama-list"></ul>
+                  <p id="ollama-missing" class="note" hidden></p>
                 </div>
               </section>
-
-              <section class="card" id="connection">
-                <div class="card-head">
-                  <h2 data-i18n="form.connection">Kết nối Lakera</h2>
-                  <div class="actions">
-                    <span id="connection-status" class="badge gray" role="status"></span
-                    ><button id="test-btn" type="button" class="btn is-small" data-i18n="actions.test">
-                      Kiểm tra kết nối
-                    </button>
-                  </div>
-                </div>
-                <div class="field-grid">
-                  <div class="field">
-                    <label class="set-title" for="f-apiKey">API key</label
-                    ><input
-                      id="f-apiKey"
-                      type="password"
-                      placeholder="Nhập API key"
-                      autocomplete="new-password"
-                      data-i18n-placeholder="form.apiKeyPlaceholder"
-                    />
-                  </div>
-                  <div class="field">
-                    <label class="set-title" for="f-projectId">Project ID</label
-                    ><input id="f-projectId" type="text" placeholder="project-..." spellcheck="false" />
-                  </div>
-                  <div class="field">
-                    <label class="set-title" for="f-platformApiKey" data-i18n="form.platformApiKey"
-                      >Platform API key</label
-                    ><input
-                      id="f-platformApiKey"
-                      type="password"
-                      placeholder="Nhập Platform API key (tùy chọn)"
-                      autocomplete="new-password"
-                      data-i18n-placeholder="form.platformApiKeyPlaceholder"
-                    />
-                  </div>
-                  <div class="field">
-                    <label class="set-title" for="f-baseUrl" data-i18n="form.region">Vùng xử lý</label>
-                    <select id="f-baseUrl">
-                      <option value="https://api.lakera.ai">Global (api.lakera.ai)</option>
-                      <option value="custom" data-i18n="form.customOption">Khác (nhập URL)…</option>
-                    </select>
-                    <label id="custom-url-field" hidden
-                      ><span class="sr-only" data-i18n="form.customBaseUrl">Base URL tùy chỉnh</span
-                      ><input id="f-baseUrlCustom" type="url" placeholder="https://api.lakera.ai" spellcheck="false"
-                    /></label>
-                  </div>
-                </div>
-                <div id="test-result" class="result-box"></div>
-              </section>
-            </form>
+            </div>
 
             <div class="side">
               <section class="card" id="quick-test">
@@ -615,6 +678,13 @@
               </section>
               <section class="card prompt-card" id="prompt-card">
                 <div class="card-head"><h2 data-i18n="flow.node.model">Model AI</h2></div>
+                <div class="set-row">
+                  <div class="set-copy">
+                    <label class="set-title" for="f-defaultModel" data-i18n="model.default">Model mặc định</label>
+                    <p id="model-note" data-i18n="model.note">Cho Chat, agent A2A và POC khi chưa chọn model khác.</p>
+                  </div>
+                  <select id="f-defaultModel" aria-describedby="model-note"></select>
+                </div>
                 <div class="set-row">
                   <div class="set-copy">
                     <span class="set-title" data-i18n="prompt.title">Nạp system prompt</span>

@@ -25,6 +25,21 @@ const CONFIG = {
   breakdown: true,
   ignoredDetectors: ['pii/name'],
 };
+const LOCAL = 'http://host.docker.internal:11434';
+const MODEL = {
+  ollama: {
+    local: LOCAL,
+    url: LOCAL,
+    ok: true,
+    error: null,
+    models: [
+      { name: 'gpt-oss:20b', installed: true },
+      { name: 'qwen3.5:9b', installed: false },
+    ],
+  },
+  defaultModel: 'gpt-oss:20b',
+  chatModels: ['gpt-oss:20b', 'qwen3.5:9b'],
+};
 const EVENT = { ts: '2026-01-02T03:04:05Z', source: 'chat', stage: 'input', latencyMs: 300, detectors: [] };
 
 let dom;
@@ -49,6 +64,12 @@ async function open({ config = {}, status = { active: true, missing: [] }, event
     if (path === '/events') return reply({ events });
     if (path === '/screen') return reply({ ok: true, detected: false, latencyMs: 10, requestId: 'req-1' });
     if (path === '/test') return reply({ ok: false, error: 'Lakera 401' });
+    if (path === '/model' && init.method === 'PUT') {
+      if (body.url === '192.168.1.99') return reply({ error: 'Cannot reach Ollama' }, false);
+      return reply({ ok: true, ollama: { ...MODEL.ollama, url: `http://${body.url}:11434` } });
+    }
+    if (path === '/model') return reply(structuredClone(MODEL));
+    if (path === '/default-model') return reply({ ok: true, defaultModel: body.defaultModel });
     if (init.method === 'PUT') {
       if (body.timeoutMs === 600) return reply({ error: 'refused' }, false);
       Object.assign(saved, body);
@@ -259,4 +280,58 @@ test('both views have no automatically detectable accessibility violations in ei
     expect(await check()).toEqual([]);
     window.close();
   }
+});
+
+test('Ollama can move to another machine, and an address that does not answer changes nothing', async () => {
+  const { $, document, window, type, click, calls } = await open();
+  const puts = () => calls.filter((c) => c.method === 'PUT').map(({ path, body }) => [path, body]);
+  expect($('ollama-status').textContent).toBe('Đang dùng host.docker.internal:11434');
+  expect($('ollama-address').hidden).toBe(true);
+  expect($('ollama-btn').textContent).toBe('Kiểm tra lại');
+  expect($('ollama-missing').textContent).toContain('ollama pull qwen3.5:9b');
+
+  await click(document.querySelector('input[name="ollamaPlace"][value="remote"]'));
+  expect(document.activeElement).toBe($('f-ollamaUrl'));
+  expect($('ollama-btn').disabled).toBe(true);
+  type('f-ollamaUrl', '192.168.1.99');
+  expect($('ollama-btn').textContent).toBe('Kiểm tra và áp dụng');
+  await click('ollama-btn');
+  expect($('ollama-error').textContent).toBe('Cannot reach Ollama');
+  expect($('f-ollamaUrl').value).toBe('192.168.1.99');
+  expect($('ollama-status').textContent).toBe('Đang dùng host.docker.internal:11434');
+
+  type('f-ollamaUrl', '192.168.1.50');
+  $('f-ollamaUrl').dispatchEvent(
+    new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+  );
+  await settle();
+  expect($('ollama-error').hidden).toBe(true);
+  expect($('ollama-status').textContent).toBe('Đang dùng 192.168.1.50:11434');
+  expect($('f-ollamaUrl').value).toBe('192.168.1.50:11434');
+  expect($('ollama-btn').textContent).toBe('Kiểm tra lại');
+
+  // Back to this machine.
+  await click(document.querySelector('input[name="ollamaPlace"][value="local"]'));
+  expect($('ollama-btn').textContent).toBe('Kiểm tra và áp dụng');
+  expect(puts()).toEqual([
+    ['/model', { url: '192.168.1.99' }],
+    ['/model', { url: '192.168.1.50' }],
+  ]);
+  // It is not part of the form with the Save button.
+  expect($('save-bar').hidden).toBe(true);
+});
+
+test('the default model applies at once and marks models that are not installed', async () => {
+  const { $, window, calls } = await open({ language: 'en' });
+  const select = $('f-defaultModel');
+  expect([...select.options].map((option) => option.textContent)).toEqual([
+    'gpt-oss:20b',
+    'qwen3.5:9b (not installed)',
+  ]);
+  select.value = 'qwen3.5:9b';
+  select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await settle();
+  expect(calls.at(-1)).toEqual({ method: 'PUT', path: '/default-model', body: { defaultModel: 'qwen3.5:9b' } });
+  expect(select.value).toBe('qwen3.5:9b');
+  expect($('toast').textContent).toBe('Default model: qwen3.5:9b');
 });

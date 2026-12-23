@@ -23,10 +23,11 @@ Each record explains one decision that is expensive to reverse: the problem, the
 | [0017](0017-screen-the-whole-conversation.md) | Chat, the agent and POC screen each message in its conversation | Accepted |
 | [0018](0018-scope-guard-blocks-known-patterns-only.md) | The scope guard blocks only attacks and topics it recognises | Accepted |
 | [0019](0019-console-sets-the-system-default.md) | The Console sets the guardrail default, POC and Chat may differ | Accepted |
+| [0020](0020-ollama-address-at-the-gateway.md) | LiteLLM keeps the address of Ollama, and the Console changes it | Accepted |
 
 ## Add a decision
 
-1. Create `docs/adr/0020-short-name.md` with the sections Context, Decision, Consequences and Alternatives.
+1. Create `docs/adr/0021-short-name.md` with the sections Context, Decision, Consequences and Alternatives.
 2. Add it to the table above.
 3. Update the documents that describe the affected behaviour.
 

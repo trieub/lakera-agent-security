@@ -2,6 +2,7 @@
 // one unreachable service never stops the rest, and the caller learns exactly what is still left.
 import { clearGatewayEvents } from './ai/gatewayEvents.js';
 import { clearGatewayCaches } from './ai/gateway.js';
+import { resetModelSettings } from './ai/modelSettings.js';
 import { invalidateMcpToolsCache } from './ai/mcpClient.js';
 import { signMcpToken } from './ai/mcpToken.js';
 import { resetConversationStore } from './chat/conversationStore.js';
@@ -47,6 +48,7 @@ const STEPS = {
     resetSystemPromptSetting();
     resetThinkLevelSetting();
   },
+  model: resetModelSettings,
   events: () => {
     clearEvents({ strict: true });
     clearGatewayEvents();

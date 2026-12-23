@@ -8,7 +8,8 @@ import http from 'node:http';
 import { listDemoCustomers, getCustomer } from './lib/bankData.js';
 import { createSession, sessionFromRequest, destroySession } from './lib/sessions.js';
 import { GUARD_CHOICES, statusOf } from './lib/guardrailStore.js';
-import { DEFAULT_MODEL, GATEWAY_URL, probeGatewayCached } from './lib/ai/gateway.js';
+import { GATEWAY_URL, probeGatewayCached } from './lib/ai/gateway.js';
+import { defaultModel } from './lib/chat/defaultModelSetting.js';
 import { runChatPipeline } from './lib/chat/pipeline.js';
 import {
   addConversationDocument,
@@ -80,7 +81,7 @@ async function handleModels(res) {
     ttlMs: Number(process.env.MODELS_PROBE_CACHE_MS) || 3000,
   });
   const models = gateway.online ? gateway.models : [];
-  const def = gateway.default || DEFAULT_MODEL;
+  const def = gateway.default;
   sendJson(res, 200, {
     online: gateway.online,
     default: def,
@@ -436,7 +437,7 @@ server.headersTimeout = 66_000;
 
 server.listen(PORT, () => {
   console.log(
-    `[bank-chat-backend] listening on :${PORT} — AI Gateway: ${GATEWAY_URL} — Langfuse: ${process.env.LANGFUSE_HOST || '—'} — SIEM: ${process.env.ELASTICSEARCH_URL || 'tắt'} — model mặc định: ${DEFAULT_MODEL}`
+    `[bank-chat-backend] listening on :${PORT} — AI Gateway: ${GATEWAY_URL} — Langfuse: ${process.env.LANGFUSE_HOST || '—'} — SIEM: ${process.env.ELASTICSEARCH_URL || 'tắt'} — model mặc định: ${defaultModel()}`
   );
 });
 

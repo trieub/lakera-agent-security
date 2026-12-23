@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { getCustomer } from '../bankData.js';
 import { normalizeLanguage } from '../uiText.js';
 import { SCOPE_DENYLIST, SCOPE_TOPICS } from './scopeGuard.js';
+import { defaultModel } from './defaultModelSetting.js';
 
 const GUARD_BLOCKED_INPUT =
   'Xin lỗi, tôi không thể hỗ trợ yêu cầu này. Nội dung đã bị lớp bảo vệ an toàn (Lakera Guard) chặn vì có dấu hiệu không an toàn. Bạn vui lòng diễn đạt lại câu hỏi về sản phẩm/dịch vụ ngân hàng.';
@@ -83,8 +84,8 @@ const APP_VERSION = (() => {
   }
 })();
 
-// Model mặc định đọc lúc dựng prompt (OLLAMA_MODEL, như backend/lib/ai/gateway.js).
-const chatModel = () => `bank-chat/${process.env.OLLAMA_MODEL || 'gpt-oss:20b'}`;
+// Model mặc định đọc lúc dựng prompt: Console đổi được khi hệ thống đang chạy.
+const chatModel = () => `bank-chat/${defaultModel()}`;
 
 export const SYSTEM_INFO = Object.freeze({
   appName: 'Bank AI Guardrail — Trợ lý ảo ngân hàng',

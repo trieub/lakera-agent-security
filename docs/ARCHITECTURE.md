@@ -12,7 +12,7 @@ The reasons behind these choices are recorded as [decisions](adr/README.md).
 | Traceable | One trace ID through the backend, LiteLLM, MCP, RAG, Langfuse and the SIEM |
 | Simple to run | Compose for one host, Helm for Kubernetes, the same images for both |
 
-Three constraints shape everything else: Ollama runs outside the stack, sign-in is a demo, and state lives in files and memory, so each component runs as a single instance.
+Three constraints shape everything else: Ollama runs outside the stack, on the same or another machine, sign-in is a demo, and state lives in files and memory, so each component runs as a single instance.
 
 ## 2. Containers
 
@@ -42,7 +42,7 @@ flowchart TB
 |---|---|
 | Edge proxy | Static files, security headers, streaming proxy for `/api`, `/console` and `/poc/api`, upload limit, rate limit, optional Basic auth for `/console` and `/poc` |
 | Backend | Chat, conversations, uploads, demo sign-in, Console, POC API, status |
-| LiteLLM gateway | Model routing, virtual keys, MCP and agent gateway, Lakera policy for the public `ollama/*` models |
+| LiteLLM gateway | Model routing, address of Ollama, virtual keys, MCP and agent gateway, Lakera policy for the public `ollama/*` models |
 | RAG service | Text extraction, screening, embeddings, search, document ownership |
 | MCP server | Public bank tools, and customer tools that require a signed token |
 | Agent | The chat pipeline offered over A2A |

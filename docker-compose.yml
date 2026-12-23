@@ -73,6 +73,10 @@ services:
       UI_PASSWORD: ${LITELLM_UI_PASSWORD:-Admin@1234}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_API_KEY: ${OLLAMA_API_KEY:-ollama}
+      # Console đổi địa chỉ Ollama khi đang chạy (ollama_target.py): ngoài IP mạng nội bộ chỉ nhận các host này.
+      OLLAMA_ALLOWED_HOSTS: ${OLLAMA_ALLOWED_HOSTS:-}
+      # Chỉ key của backend được đọc/đổi địa chỉ đó.
+      BANK_BACKEND_KEY: ${LITELLM_BACKEND_KEY:-${LITELLM_MASTER_KEY}}
       LITELLM_LOG: ${LITELLM_LOG:-ERROR}
       LITELLM_TELEMETRY: 'False'
       PYTHONUNBUFFERED: '1'

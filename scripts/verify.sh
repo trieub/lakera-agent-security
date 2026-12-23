@@ -24,7 +24,7 @@ required=(
   backend/lib/pocServer.js backend/lib/poc/cases.js backend/lib/poc/language.js backend/lib/poc/model.js backend/lib/poc/mode.js backend/lib/chat/systemPromptSetting.js backend/lib/chat/thinkLevelSetting.js backend/lib/poc/runner.js backend/lib/poc/screening.js backend/lib/poc/tools.js backend/lib/poc/workflow.js backend/lib/guardrailRuntime.js backend/data/poc/poc-cases.json backend/data/poc/derived-probes.json
   frontend/src/poc/PocApp.tsx frontend/src/poc/PocTranscript.tsx frontend/src/hooks/usePocCatalog.ts frontend/src/hooks/usePocRunner.ts frontend/src/hooks/usePocStorage.ts frontend/src/lib/pocApi.ts frontend/src/lib/pocBatch.ts frontend/src/lib/pocFormat.ts frontend/src/lib/pocStorage.ts frontend/src/lib/pocText.ts frontend/src/types/poc.ts frontend/src/styles/poc.css
   frontend/Dockerfile frontend/server.mjs frontend/src/components/ChatWidget.tsx
-  gateway/config.yaml gateway/guardrails.yaml gateway/entrypoint.sh gateway/pii_redaction.py
+  gateway/config.yaml gateway/guardrails.yaml gateway/entrypoint.sh gateway/pii_redaction.py gateway/ollama_target.py
   mcp/Dockerfile
   charts/bank-ai-guardrail/Chart.yaml charts/bank-ai-guardrail/values.yaml
   scripts/bootstrap.sh scripts/setup-litellm-keys.sh scripts/build-images.sh
@@ -110,7 +110,7 @@ if [ "${1:-}" = "--docker" ]; then
   step "Build image ứng dụng"
   ./scripts/build-images.sh "${2:-bank-ai-guardrail}" "${3:-verify}"
 
-  step "Che dữ liệu cá nhân trong image LiteLLM thật (không có mạng)"
+  step "Che dữ liệu cá nhân và đổi địa chỉ Ollama trong image LiteLLM thật (không có mạng)"
   docker run --rm --network none -v "$ROOT_DIR:/repo:ro" --entrypoint python3 ghcr.io/berriai/litellm:main-stable \
     /repo/backend/test/gateway/litellm_check.py
 fi

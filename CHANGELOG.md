@@ -27,6 +27,7 @@ These change what an existing installation does if nothing was saved in the Cons
 - **The POC menu shows whether the selected model answers,** with its name and LLM Online or Offline, instead of the Guard and gateway state. It asks the model itself through LiteLLM, so a stopped Ollama is noticed.
 - **TC-025 can follow Lakera's evaluation guide:** a baseline with the Default Policy beside the evaluation with your own policy, a table by detector and confidence level, and two benign datasets (320 Vietnamese banking questions, 500 questions from SQuAD 2.0) for the false-positive rate. An interrupted run can be continued. See the [POC guide](docs/POC.md#5-tc-025-benchmark-datasets).
 - **TC-026 closes the tuning loop.** After a policy change it checks the wrong samples and a control group again, shows what got better or worse, and can restore the previous policy. See the [POC guide](docs/POC.md#6-tc-026-tuning).
+- **The Console chooses where Ollama runs and which model is the default.** Ollama may run on the Docker host or on another machine in the network, reached by its IP address. The Console checks the address before it is used, lists which models are installed there, and the change applies at once, also to RAG and the agent. `OLLAMA_BASE_URL` and `OLLAMA_MODEL` are now starting values. Only private IP addresses are accepted unless `OLLAMA_ALLOWED_HOSTS` names more ([ADR 0020](docs/adr/0020-ollama-address-at-the-gateway.md)).
 - **Chat, POC and Console link to each other** with the same icons in the top bar, also on a phone.
 
 ### Changed

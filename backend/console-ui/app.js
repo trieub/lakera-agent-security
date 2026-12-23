@@ -48,6 +48,28 @@
       'flow.node.reply': 'Câu trả lời',
       'flow.promptOn': 'Có system prompt',
       'flow.promptOff': 'Không system prompt',
+      'model.default': 'Model mặc định',
+      'model.note': 'Cho Chat, agent A2A và POC khi chưa chọn model khác.',
+      'model.saved': 'Model mặc định: {name}',
+      'model.missing': '{name} (chưa cài)',
+      'ollama.title': 'Kết nối Ollama',
+      'ollama.place': 'Ollama chạy ở đâu',
+      'ollama.local': 'Cùng máy với Docker',
+      'ollama.remote': 'Máy khác trong mạng',
+      'ollama.remoteNote': 'Kết nối qua địa chỉ IP.',
+      'ollama.address': 'Địa chỉ IP và cổng',
+      'ollama.addressNote':
+        'Trên máy đó, chạy Ollama với OLLAMA_HOST=0.0.0.0 và mở cổng này. Bỏ trống cổng thì dùng 11434.',
+      'ollama.check': 'Kiểm tra lại',
+      'ollama.apply': 'Kiểm tra và áp dụng',
+      'ollama.checking': 'Đang kiểm tra…',
+      'ollama.online': 'Đang dùng {host}',
+      'ollama.offline': 'Không kết nối được',
+      'ollama.saved': 'Đã chuyển sang Ollama tại {host}',
+      'ollama.models': 'Model trên Ollama đang dùng',
+      'ollama.installed': 'đã cài',
+      'ollama.notInstalled': 'chưa cài',
+      'ollama.missingNote': 'Để cài model còn thiếu, chạy trên máy đó: {command}',
       'think.title': 'Mức suy luận',
       'think.note': 'Cho gpt-oss, toàn hệ thống. Thấp trả lời nhanh hơn nhưng dễ tính sai hơn.',
       'think.low': 'Thấp',
@@ -124,9 +146,10 @@
       'events.emptyFiltered': 'Không có sự kiện khớp bộ lọc.',
       'reset.action': 'Xóa dữ liệu và khôi phục mặc định',
       'reset.confirm':
-        'Xóa toàn bộ và đưa hệ thống về trạng thái ban đầu?\n\n• Cấu hình Lakera đã lưu, gồm cả API key nhập tại đây\n• Nhật ký, lịch sử chat, phiên đăng nhập, tài liệu đã tải lên\n• Kết quả POC, bộ dữ liệu đã nhập, cài đặt POC và ngôn ngữ\n\nGiữ nguyên thương hiệu và giao diện sáng/tối đang chọn. Không thể hoàn tác.',
+        'Xóa toàn bộ và đưa hệ thống về trạng thái ban đầu?\n\n• Cấu hình Lakera và model đã lưu, gồm cả API key nhập tại đây\n• Nhật ký, lịch sử chat, phiên đăng nhập, tài liệu đã tải lên\n• Kết quả POC, bộ dữ liệu đã nhập, cài đặt POC và ngôn ngữ\n\nGiữ nguyên thương hiệu và giao diện sáng/tối đang chọn. Không thể hoàn tác.',
       'reset.partial': 'Chưa xóa được: {parts}. Các phần còn lại đã sạch; hãy kiểm tra dịch vụ rồi thử lại.',
       'reset.part.settings': 'cài đặt',
+      'reset.part.model': 'địa chỉ Ollama',
       'reset.part.events': 'nhật ký',
       'reset.part.conversations': 'lịch sử chat',
       'reset.part.poc': 'dữ liệu POC',
@@ -226,6 +249,28 @@
       'flow.node.reply': 'Reply',
       'flow.promptOn': 'With system prompt',
       'flow.promptOff': 'No system prompt',
+      'model.default': 'Default model',
+      'model.note': 'For Chat, the A2A agent and POC until another model is chosen.',
+      'model.saved': 'Default model: {name}',
+      'model.missing': '{name} (not installed)',
+      'ollama.title': 'Ollama connection',
+      'ollama.place': 'Where Ollama runs',
+      'ollama.local': 'Same machine as Docker',
+      'ollama.remote': 'Another machine in the network',
+      'ollama.remoteNote': 'Connected by IP address.',
+      'ollama.address': 'IP address and port',
+      'ollama.addressNote':
+        'On that machine, run Ollama with OLLAMA_HOST=0.0.0.0 and open this port. Without a port, 11434 is used.',
+      'ollama.check': 'Check again',
+      'ollama.apply': 'Check and apply',
+      'ollama.checking': 'Checking…',
+      'ollama.online': 'Using {host}',
+      'ollama.offline': 'Cannot connect',
+      'ollama.saved': 'Now using Ollama at {host}',
+      'ollama.models': 'Models on the Ollama in use',
+      'ollama.installed': 'installed',
+      'ollama.notInstalled': 'not installed',
+      'ollama.missingNote': 'To install what is missing, run on that machine: {command}',
       'think.title': 'Reasoning effort',
       'think.note': 'For gpt-oss, system-wide. Low answers faster but makes more calculation errors.',
       'think.low': 'Low',
@@ -302,9 +347,10 @@
       'events.emptyFiltered': 'No events match the current filter.',
       'reset.action': 'Delete data and restore defaults',
       'reset.confirm':
-        'Delete everything and return the system to its initial state?\n\n• Saved Lakera settings, including API keys entered here\n• Logs, chat history, sign-in sessions and uploaded documents\n• POC results, imported datasets, POC settings and language\n\nThe selected brand and light/dark theme are kept. This cannot be undone.',
+        'Delete everything and return the system to its initial state?\n\n• Saved Lakera and model settings, including API keys entered here\n• Logs, chat history, sign-in sessions and uploaded documents\n• POC results, imported datasets, POC settings and language\n\nThe selected brand and light/dark theme are kept. This cannot be undone.',
       'reset.partial': 'Could not clear: {parts}. Everything else is clean; check the service and try again.',
       'reset.part.settings': 'settings',
+      'reset.part.model': 'Ollama address',
       'reset.part.events': 'logs',
       'reset.part.conversations': 'chat history',
       'reset.part.poc': 'POC data',
@@ -378,6 +424,8 @@
     status: null,
     systemPrompt: true,
     thinkLevel: 'low',
+    model: null,
+    ollamaBusy: false,
     lastTest: null,
     lastTestFingerprint: null,
     lastScreen: null,
@@ -725,6 +773,7 @@
     updateFormCopy();
     renderFlow();
     renderSystemPrompt();
+    renderModel();
     renderOverview();
     renderTestResult(state.lastTest);
     renderScreenResult(state.lastScreen);
@@ -886,6 +935,7 @@
     $('app-view').hidden = false;
     try {
       await loadConfig();
+      void loadModel(); // waits for Ollama, so the page does not wait for it
       setView(location.hash === '#events' ? 'events' : 'config');
     } finally {
       window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.__guardlabRevealPage?.()));
@@ -989,6 +1039,134 @@
     } finally {
       input.disabled = false;
       input.value = state.thinkLevel;
+    }
+  });
+
+  // ---------- Model: where Ollama runs, and the default model. Both apply at once, outside the form above. ----------
+  function hostOf(url) {
+    return String(url || '').replace(/^https?:\/\//, '');
+  }
+  function ollamaChoice() {
+    return radio('ollamaPlace') === 'local' ? state.model?.ollama.local || '' : $('f-ollamaUrl').value.trim();
+  }
+  function ollamaChanged() {
+    const choice = ollamaChoice();
+    return (choice.includes('://') ? choice : `http://${choice}`) !== state.model?.ollama.url;
+  }
+
+  function renderOllamaForm() {
+    $('ollama-address').hidden = radio('ollamaPlace') === 'local';
+    const button = $('ollama-btn');
+    const changed = ollamaChanged();
+    button.textContent = t(state.ollamaBusy ? 'ollama.checking' : changed ? 'ollama.apply' : 'ollama.check');
+    button.classList.toggle('primary', changed);
+    button.disabled = state.ollamaBusy || !state.model || (changed && !ollamaChoice());
+  }
+  function showOllamaError(message) {
+    $('ollama-error').textContent = message || '';
+    $('ollama-error').hidden = !message;
+  }
+  function renderModel() {
+    const { ollama, defaultModel, chatModels } = state.model || {};
+    if (!ollama) return renderOllamaForm();
+    if (ollama.local) $('ollama-local').textContent = hostOf(ollama.local);
+    const status = $('ollama-status');
+    status.className = `badge ${ollama.ok ? 'green' : 'red'}`;
+    status.textContent = ollama.ok ? t('ollama.online', { host: hostOf(ollama.url) }) : t('ollama.offline');
+
+    const known = ollama.models.filter((model) => model.installed !== null);
+    const missing = known.filter((model) => !model.installed).map((model) => model.name);
+    $('ollama-models').hidden = !known.length;
+    $('ollama-list').replaceChildren(
+      ...known.map(({ name, installed }) =>
+        el(
+          'li',
+          { class: installed ? 'is-installed' : 'is-missing' },
+          el('code', { text: name }),
+          el('span', { text: t(installed ? 'ollama.installed' : 'ollama.notInstalled') })
+        )
+      )
+    );
+    $('ollama-missing').hidden = !missing.length;
+    $('ollama-missing').textContent = missing.length
+      ? t('ollama.missingNote', { command: missing.map((name) => `ollama pull ${name}`).join(' && ') })
+      : '';
+
+    const select = $('f-defaultModel');
+    const names = chatModels.includes(defaultModel) ? chatModels : [defaultModel, ...chatModels];
+    select.replaceChildren(
+      ...names.map((name) =>
+        el('option', { value: name, text: missing.includes(name) ? t('model.missing', { name }) : name })
+      )
+    );
+    select.value = defaultModel;
+    select.disabled = !chatModels.length;
+    renderOllamaForm();
+  }
+  function fillOllamaForm() {
+    const { url, local } = state.model.ollama;
+    const isLocal = !url || url === local;
+    setRadio('ollamaPlace', isLocal ? 'local' : 'remote');
+    $('f-ollamaUrl').value = isLocal ? '' : url.startsWith('https:') ? url : hostOf(url);
+  }
+  async function loadModel() {
+    state.ollamaBusy = true;
+    renderOllamaForm();
+    try {
+      state.model = await api('/model');
+      showOllamaError(state.model.ollama.error);
+      fillOllamaForm();
+    } catch (err) {
+      showOllamaError(err.message);
+    } finally {
+      state.ollamaBusy = false;
+      renderModel();
+    }
+  }
+  async function applyOllama() {
+    if ($('ollama-btn').disabled) return;
+    if (!ollamaChanged()) return loadModel();
+    state.ollamaBusy = true;
+    showOllamaError('');
+    renderOllamaForm();
+    try {
+      const data = await api('/model', { method: 'PUT', body: JSON.stringify({ url: ollamaChoice() }) });
+      state.model.ollama = data.ollama;
+      fillOllamaForm();
+      showToast(t('ollama.saved', { host: hostOf(data.ollama.url) }));
+    } catch (err) {
+      showOllamaError(err.message); // the address in use has not changed, and the entry stays for a correction
+    } finally {
+      state.ollamaBusy = false;
+      renderModel();
+    }
+  }
+  for (const input of document.querySelectorAll('input[name="ollamaPlace"]')) {
+    input.addEventListener('change', () => {
+      showOllamaError('');
+      renderOllamaForm();
+      if (input.value === 'remote') $('f-ollamaUrl').focus();
+    });
+  }
+  $('f-ollamaUrl').addEventListener('input', renderOllamaForm);
+  $('f-ollamaUrl').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    void applyOllama();
+  });
+  $('ollama-btn').addEventListener('click', () => void applyOllama());
+  $('f-defaultModel').addEventListener('change', async (event) => {
+    const input = event.currentTarget;
+    hideBanner();
+    input.disabled = true;
+    try {
+      const body = JSON.stringify({ defaultModel: input.value });
+      state.model.defaultModel = (await api('/default-model', { method: 'PUT', body })).defaultModel;
+      showToast(t('model.saved', { name: state.model.defaultModel }));
+    } catch (err) {
+      showBanner('error', err.message);
+    } finally {
+      renderModel();
     }
   });
 
@@ -1895,6 +2073,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || state.view !== 'config' || !state.config || isDirty()) return;
     loadConfig().catch(() => undefined);
+    if (state.model && !state.ollamaBusy && !ollamaChanged()) void loadModel();
   });
 
   // Ctrl/Cmd+S saves the config form without leaving the page (only on the config view).

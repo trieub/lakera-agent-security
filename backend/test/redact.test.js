@@ -79,12 +79,12 @@ test('redactionContext: stable in a conversation, unrelated between conversation
 test('gateway: redaction is always loaded, before Lakera, and the chart ships the same file', () => {
   const config = read('gateway/config.yaml');
   const entrypoint = read('gateway/entrypoint.sh');
-  assert.match(config, /^ {2}callbacks: \["pii_redaction\.handler"\]$/m);
+  assert.match(config, /^ {2}callbacks: \["pii_redaction\.handler", /m);
   assert.match(entrypoint, /^cp "\$CONFIG_DIR\/pii_redaction\.py" "\$\(dirname "\$OUT"\)\/"$/m);
   // Lakera must keep reading what the user wrote, not the codes.
   assert.match(read('gateway/guardrails.yaml'), /scan_raw_request: true/);
   const chart = read('charts/bank-ai-guardrail/templates/configmaps.yaml');
-  assert.match(chart, /callbacks: \["pii_redaction\.handler"\]/);
+  assert.match(chart, /callbacks: \["pii_redaction\.handler", /);
   assert.match(chart, /scan_raw_request: true/);
   assert.match(chart, /Files\.Get "files\/pii_redaction\.py"/);
   assert.equal(read('charts/bank-ai-guardrail/files/pii_redaction.py'), read('gateway/pii_redaction.py'));

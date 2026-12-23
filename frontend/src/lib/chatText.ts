@@ -680,6 +680,7 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     poc_case_completed: 'Chạy test case POC',
     system_prompt_updated: 'Bật/tắt system prompt',
     think_level_updated: 'Đổi mức suy luận',
+    model_settings_updated: 'Đổi model hoặc địa chỉ Ollama',
     lakera_policy_updated: 'Đổi policy của project Lakera',
   },
   en: {
@@ -719,6 +720,7 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     poc_case_completed: 'POC case run',
     system_prompt_updated: 'System prompt switched',
     think_level_updated: 'Reasoning effort changed',
+    model_settings_updated: 'Model or Ollama address changed',
     lakera_policy_updated: 'Lakera project policy changed',
   },
 };

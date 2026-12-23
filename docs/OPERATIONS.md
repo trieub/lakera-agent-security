@@ -38,7 +38,7 @@ Every chat answer and every POC result has a trace ID. In Langfuse it opens the 
 | `llm_gateway_call`, `tool_invoked`, `mcp_gateway_error` | A model or tool was called, or the tools could not be reached |
 | `poc_case_completed` | A POC run ended, with its outcome and verdict |
 | `document_uploaded`, `document_rejected`, `document_deleted` | A document changed |
-| `guardrail_config_updated`, `system_prompt_updated`, `think_level_updated`, `factory_reset` | Someone changed a setting or restored defaults |
+| `guardrail_config_updated`, `system_prompt_updated`, `think_level_updated`, `model_settings_updated`, `factory_reset` | Someone changed a setting or restored defaults |
 | `lakera_policy_updated` | TC-026 created a Lakera policy, applied one, or failed to |
 | `demo_login`, `demo_logout`, `chat_feedback` | Demo sign-in, or a rating |
 | `staff_api_access`, `staff_api_auth_failed`, `staff_note_created` | The staff API was used |
@@ -84,12 +84,12 @@ Test a restore regularly: start a separate stack from the backup, then check the
 
 ### Add a chat model
 
-1. `ollama pull <model>`.
+1. `ollama pull <model>` on the machine that runs Ollama.
 2. Add `ollama/<model>` and `bank-chat/<model>` to `gateway/config.yaml`, `ollama/<model>` to the policy in `gateway/guardrails.yaml`, and `ollama/<model>` to Helm `gateway.models`.
 3. `docker compose restart ai-gateway`.
 4. Run the setup job so that the keys may use the model: `docker compose --profile tools run --rm --no-deps -e SETUP_ONLY=litellm setup`.
 
-The model then appears in the chat and in `/poc`.
+The model then appears in the chat, in `/poc` and in the Console, where it can become the default.
 
 ### Show the use cases in Chat
 
@@ -152,7 +152,8 @@ This returns the stack to its first-start state and **cannot be undone**.
 
 | Symptom | Cause | Action |
 |---|---|---|
-| No model available, or timeouts | Ollama is down, still loading, or the model was not pulled | Check Ollama, `/api/models` and `docker compose logs ai-gateway` |
+| No model available, or timeouts | Ollama is down, still loading, or the model was not pulled | **Ollama connection** in `/console/` shows whether Ollama answers and which models are missing. Then check `docker compose logs ai-gateway` |
+| The Console cannot reach Ollama on another machine | Ollama listens on `127.0.0.1` only, or a firewall blocks the port | See [Ollama on another machine](DEPLOYMENT.md#ollama-on-another-machine). Test from the Docker host with `curl http://<ip>:11434/api/tags` |
 | The attach button is disabled, RAG shows **Disabled** | The stack was started without RAG, or rebuilt with `docker compose up` without `RAG_ENABLED=true` | `./scripts/bootstrap.sh --rag`, or `--full` if you use Langfuse and Elastic too |
 | An upload is refused | Too large, unsupported type, encrypted, no text, or blocked content | See the [limits](API.md#3-rag-service-internal). Scanned PDFs are not supported |
 | The gateway answers `503`, "PII redaction failed" | The masker could not read the request, so nothing was sent to the model | Note the error type in the message and check `docker compose logs ai-gateway`; the text itself is never logged |

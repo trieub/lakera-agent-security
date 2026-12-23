@@ -6,7 +6,7 @@ A reference banking assistant that shows how to protect a local LLM with **Laker
 
 ## Quick start
 
-You need Docker with Compose v2, and [Ollama](https://ollama.com) running on the host.
+You need Docker with Compose v2, and [Ollama](https://ollama.com) running on the host or on [another machine](docs/DEPLOYMENT.md#ollama-on-another-machine).
 
 ```bash
 ollama pull gpt-oss:20b     # default chat model

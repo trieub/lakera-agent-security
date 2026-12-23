@@ -304,6 +304,19 @@ export function auditThinkLevelChange({ level, updatedBy = null, sourceIp = null
   });
 }
 
+/** Where Ollama runs, or the default model: what answers every chat from now on. */
+export function auditModelSettingsChange({ ollamaUrl, defaultModel, updatedBy = null, sourceIp = null }) {
+  return emitSiemEvent({
+    action: 'model_settings_updated',
+    category: ['configuration'],
+    outcome: 'success',
+    severity: 2,
+    message: ollamaUrl ? `Địa chỉ Ollama: ${ollamaUrl}` : `Model mặc định: ${defaultModel}`,
+    sourceIp,
+    fields: { configuration: { ollama_url: ollamaUrl, default_model: defaultModel, updated_by: updatedBy } },
+  });
+}
+
 /** TC-026 changed the policy of the Lakera project, which every surface is screened with. */
 export function auditLakeraPolicyChange({ policyId, level = null, applied, error = null }) {
   return emitSiemEvent({

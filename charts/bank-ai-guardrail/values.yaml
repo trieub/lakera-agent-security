@@ -59,6 +59,8 @@ public:
   frontendUrl: http://localhost
   ollamaBaseUrl: http://host.docker.internal:11434
   ollamaApiKey: ollama
+  # Host names or public addresses that /console may choose besides private IP addresses, comma separated.
+  ollamaAllowedHosts: ''
   ollamaModel: gpt-oss:20b
   # gpt-oss: low|medium|high until changed in /console or /poc (empty = low). Other models: true|false.
   ollamaThink: ''

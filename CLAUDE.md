@@ -47,6 +47,8 @@ Changing one of these needs an ADR.
 
 - **The system prompt switch** is one setting for Chat, the agent and POC (`backend/lib/chat/systemPromptSetting.js`), written by the Console and `/poc`. When it is off there is no system message, so never assume `messages[0]` is one. No guardrail may depend on it.
 - **The gpt-oss reasoning effort** works the same way (`thinkLevelSetting.js`). `OLLAMA_THINK` is only its starting value, `low` if empty. Never send a level to another model.
+- **The address of Ollama belongs to LiteLLM** (`gateway/ollama_target.py`, ADR 0020). Every model keeps `api_base: os.environ/OLLAMA_BASE_URL`; the hook replaces exactly that value. The backend only asks and changes it through `/bank/ollama`. Do not loosen the address rules: the Console has no login.
+- **The default model** is `defaultModel()` (`backend/lib/chat/defaultModelSetting.js`), read per request. `OLLAMA_MODEL` is only its starting value.
 - **Cancelling must reach the model.** A closed browser connection aborts the proxy, the backend and the gateway call. Keep the abort signal when you add a step. The pipeline ends without an error when it is aborted, so its caller has to check the signal.
 - **A turn can stream text before a tool call.** Store and trace everything that was shown, not only the text of the last round.
 
@@ -72,7 +74,7 @@ Changing one of these needs an ADR.
 
 - **Setting:** update `.env.example`, `docker-compose.yml` and the Helm chart together, on the service that reads it.
 - **Chat model:** update `gateway/config.yaml`, `gateway/guardrails.yaml` and Helm `gateway.models`. A test compares them.
-- **`gateway/*`:** it is mounted, so run `docker compose restart ai-gateway`. The chart keeps its own copy of the entrypoint and `pii_redaction.py` in `charts/bank-ai-guardrail/files/`, along with copies of the internal notes, SIEM template and ClickHouse limits.
+- **`gateway/*`:** it is mounted, so run `docker compose restart ai-gateway`. The chart keeps its own copy of the entrypoint, `pii_redaction.py` and `ollama_target.py` in `charts/bank-ai-guardrail/files/`, along with copies of the internal notes, SIEM template and ClickHouse limits.
 - **PII patterns:** change `gateway/pii_redaction.py` and `backend/lib/observability/redact.js` together, and add a case to `backend/test/fixtures/redaction-cases.json`; both run it.
 - **Audit event:** add its name in both languages to `SIEM_ACTION_LABELS` (`frontend/src/lib/chatText.ts`) and to the table in `docs/OPERATIONS.md`. A test checks the names.
 - **`frontend/server.mjs`:** Node built-ins only.
