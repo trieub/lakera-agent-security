@@ -219,7 +219,7 @@ test('Console and POC link to the other two surfaces with icons beside the displ
   assert.doesNotMatch(rail, /href="\/(?:poc)?"/);
   assert.match(
     pocApp,
-    /href="\/" aria-label=\{t\.nav\.chat\}[^>]*>\s*<Icon name="chat"[^>]*>\s*<\/a>\s*<a[^>]*href="\/console\/" aria-label=\{t\.nav\.console\}[^>]*>\s*<Icon name="shield"[^>]*>\s*<\/a>\s*\{settingsMenu\}/
+    /href="\/" aria-label=\{t\.nav\.chat\}[^>]*>\s*<Icon name="chat"[^>]*>\s*<\/a>\s*<a[^>]*href="\/console\/" aria-label=\{t\.nav\.console\}[^>]*>\s*<Icon name="gear"[^>]*>\s*<\/a>\s*\{settingsMenu\}/
   );
   assert.doesNotMatch(pocApp, /desktopOnly: true[^\n]*\/console|id: 'console'/);
   // The same tab, so the shared page transition runs (boot.js skips links with a target).
@@ -229,7 +229,7 @@ test('Console and POC link to the other two surfaces with icons beside the displ
 test('chat display options reuse the POC/Console brand and language popover pattern', () => {
   assert.match(
     header,
-    /href="\/poc"\s+aria-label=\{tx\.pocLink\}[^>]*>\s*<Icon name="flask" size=\{16\} \/>\s*<\/a>\s*<a[^>]*href="\/console\/"\s+aria-label=\{tx\.consoleLink\}[^>]*>\s*<Icon name="shield" size=\{16\} \/>\s*<\/a>\s*<SiteSettingsMenu \/>/
+    /href="\/poc"\s+aria-label=\{tx\.pocLink\}[^>]*>\s*<Icon name="flask" size=\{16\} \/>\s*<\/a>\s*<a[^>]*href="\/console\/"\s+aria-label=\{tx\.consoleLink\}[^>]*>\s*<Icon name="gear" size=\{16\} \/>\s*<\/a>\s*<SiteSettingsMenu \/>/
   );
   assert.doesNotMatch(header, /brand-switch/);
   assert.doesNotMatch(header, /className="lang"/);

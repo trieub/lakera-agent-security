@@ -94,7 +94,7 @@ export function Header() {
                   <Icon name="flask" size={16} />
                 </a>
                 <a className="icon-btn" href="/console/" aria-label={tx.consoleLink} title={tx.consoleLink}>
-                  <Icon name="shield" size={16} />
+                  <Icon name="gear" size={16} />
                 </a>
                 <SiteSettingsMenu />
                 <RestoreDefaultsButton />

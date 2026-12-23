@@ -968,7 +968,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                   <Icon name="chat" size={16} />
                 </a>
                 <a className="poc-icon-btn" href="/console/" aria-label={t.nav.console} title={t.nav.console}>
-                  <Icon name="shield" size={16} />
+                  <Icon name="gear" size={16} />
                 </a>
                 {settingsMenu}
                 <button
