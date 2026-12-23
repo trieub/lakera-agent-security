@@ -6,8 +6,9 @@
     <meta name="theme-color" content="#0b1018" />
     <title>Guardrail Console</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <script src="/boot.js"></script>
+    <!-- Before the script, so nothing below is styled without it: Chrome drops the page transition otherwise. -->
     <link rel="stylesheet" href="./styles.css" />
+    <script src="/boot.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skip">Bỏ qua tới nội dung chính</a>

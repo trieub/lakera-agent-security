@@ -354,11 +354,11 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     applyTheme(theme);
   }, [brand, theme]);
 
-  // Reveal the workbench under the full-screen route veil once the catalog has settled and the shell has painted.
+  // Reveal the workbench to the page transition (boot.js) once the catalog has settled and the shell has painted.
   useEffect(() => {
     if (loading) return;
     const reveal = () => {
-      const fn = (window as typeof window & { __guardlabRevealVeil?: () => void }).__guardlabRevealVeil;
+      const fn = (window as typeof window & { __guardlabRevealPage?: () => void }).__guardlabRevealPage;
       fn?.();
     };
     let inner = 0;

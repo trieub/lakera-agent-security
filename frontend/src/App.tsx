@@ -32,18 +32,16 @@ function Site() {
 
   useEffect(() => {
     const reveal = () => {
-      const fn = (window as typeof window & { __guardlabRevealVeil?: () => void }).__guardlabRevealVeil;
+      const fn = (window as typeof window & { __guardlabRevealPage?: () => void }).__guardlabRevealPage;
       fn?.();
     };
     let inner = 0;
     const outer = window.requestAnimationFrame(() => {
       inner = window.requestAnimationFrame(reveal);
     });
-    const settle = window.setTimeout(() => document.documentElement.classList.remove('route-arriving'), 700);
     return () => {
       window.cancelAnimationFrame(outer);
       window.cancelAnimationFrame(inner);
-      window.clearTimeout(settle);
     };
   }, []);
 

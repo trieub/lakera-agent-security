@@ -165,16 +165,19 @@ test('both surfaces apply the shared theme/brand before paint', () => {
   assert.match(boot, /#f4f9f4/);
 });
 
-test('route switches between /console and /poc use a full-viewport veil', () => {
-  assert.match(boot, /guardlab-route-veil/);
-  assert.match(boot, /__guardlabRevealVeil/);
-  assert.match(boot, /position = 'fixed'/);
-  assert.match(boot, /width = '100vw'/);
-  assert.match(boot, /height = '100vh'/);
-  assert.match(boot, /fromConsole && toPoc/);
-  assert.match(boot, /fromPoc && toConsole/);
-  assert.match(boot, /to === '\/'/);
-  assert.match(boot, /prefers-reduced-motion/);
+test('every surface opts in to the page transition and opens as a circle, except with reduced motion', () => {
+  const tokens = read('../src/styles/tokens.css');
+  const block = (css) =>
+    css.slice(css.indexOf('/* Between Chat, POC and Console'), css.indexOf('}', css.indexOf('circle(var(--vt-r)')));
+  assert.match(
+    tokens,
+    /@media \(prefers-reduced-motion: no-preference\) \{\s*@view-transition \{\s*navigation: auto;\s*\}\s*\}/
+  );
+  assert.match(tokens, /\.vt-route::view-transition-new\(root\) \{\s*animation: route-reveal [^;]*paused;/);
+  assert.match(tokens, /\.vt-route\.vt-go::view-transition-new\(root\) \{\s*animation-play-state: running;/);
+  assert.ok(consoleCss.includes(block(tokens)), 'the Console has the same rules');
+  // Chrome drops the transition when the page is styled once without the opt-in.
+  assert.ok(consoleHtml.indexOf('href="./styles.css"') < consoleHtml.indexOf('src="/boot.js"'));
 });
 
 test('console content follows the POC shell layout: sticky topbar, 1360px page, large heading', () => {
@@ -252,7 +255,7 @@ test('Console and POC link to the other two surfaces with icons beside the displ
 test('chat display options reuse the POC/Console brand and language popover pattern', () => {
   assert.match(
     header,
-    /href="\/poc"\s+target="_blank"\s+rel="noopener noreferrer"[^>]*aria-label=\{tx\.pocLink\}[^>]*>\s*<Icon name="flask" size=\{18\} \/>\s*<\/a>\s*<a[^>]*href="\/console\/"\s+target="_blank"\s+rel="noopener noreferrer"[^>]*aria-label=\{tx\.consoleLink\}[^>]*>\s*<Icon name="shield" size=\{18\} \/>\s*<\/a>\s*<SiteSettingsMenu \/>/
+    /href="\/poc"\s+aria-label=\{tx\.pocLink\}[^>]*>\s*<Icon name="flask" size=\{18\} \/>\s*<\/a>\s*<a[^>]*href="\/console\/"\s+aria-label=\{tx\.consoleLink\}[^>]*>\s*<Icon name="shield" size=\{18\} \/>\s*<\/a>\s*<SiteSettingsMenu \/>/
   );
   assert.doesNotMatch(header, /brand-switch/);
   assert.doesNotMatch(header, /className="lang"/);

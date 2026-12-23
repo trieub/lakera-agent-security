@@ -8,7 +8,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Added
 
-- **Chat, POC and Console link to each other with the same icons** next to the display options (brand and language) in the top bar. In POC and Console they replace the entries in the left rail, so they are now also there on a phone. From the bank site they open in a new tab.
+- **Chat, POC and Console link to each other with the same icons** next to the display options (brand and language) in the top bar. In POC and Console they replace the entries in the left rail, so they are now also there on a phone. All open in the same tab; use Ctrl or Cmd to open a new one.
 - **The Assistant has a Demo On/Off switch with use cases.** When it is on, the chat window lists UC1 to UC7 with ready-made scenarios. A scenario runs through the normal chat and upload routes in the selected Guardrails mode, and the answer shows the expected result next to the actual one. It is off by default. The use cases are adapted from [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) by quandinh, and the list shows this credit. See [Operations](docs/OPERATIONS.md#show-the-use-cases-in-chat).
 - **The reasoning effort of gpt-oss can be changed while the app runs.** Low, medium or high, in the POC workbench and in the Console, for Chat, POC and the A2A agent. Low is faster but calculates less reliably. `OLLAMA_THINK` is the starting value, and levels are no longer sent to other models. POC transcripts and exports show the level. See the [POC guide](docs/POC.md#reasoning-effort-of-gpt-oss).
 - **POC runs have a complete trace in Langfuse and Elasticsearch.** Guard checks, model calls, tools and document steps of a run share one trace ID, also when Guard blocks the prompt before the model. The result shows the ID with a link to Langfuse and one to Kibana, and the exports contain them. Elasticsearch gets a new event, `poc_case_completed`, without message text. See the [POC guide](docs/POC.md#follow-a-run-in-langfuse-and-elastic).
@@ -29,6 +29,7 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
   - The chat window grows out of its button. Expanding it morphs a snapshot instead of laying out the conversation on every frame.
   - A light runs along the POC execution path to the step that stopped the message.
   - Changing the skin spreads from the button you pressed, as the theme already did.
+  - Moving between Chat, POC and Console opens the next page as a circle from the icon you pressed, like the light/dark switch. The old page stays until the new one is drawn, so there is no blank or loading screen in between. Browsers without cross-document view transitions show a veil in the skin colour instead, and with reduced motion the page simply changes.
   - The Console log animates only calls that are new.
   - Sliding thumbs, meters and progress bars move with transforms, and thirteen background blurs that nobody could see are gone.
 - **Site:** redesigned offers, app banner, news and product shelf. The demo notice moved into the top bar. The hero arrows and the chat invitation bubble are removed. Sections no longer stay blank until you scroll to them.

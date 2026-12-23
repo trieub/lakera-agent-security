@@ -519,7 +519,7 @@ html.vt-theme[data-theme] body.poc-mode .poc-app.is-detail-open .poc-sidebar {
   view-transition-name: none;
 }
 
-/* Route arrival from /console: the full-screen veil carries the entrance, so reveal the composed
+/* Arrival from Chat or Console: the page transition carries the entrance, so reveal the composed
    overview instead of replaying the staggered launch choreography under the fade. */
 html.route-arriving[data-theme] body.poc-mode .poc-page-head,
 html.route-arriving[data-theme] body.poc-mode .poc-overview > .poc-panel,

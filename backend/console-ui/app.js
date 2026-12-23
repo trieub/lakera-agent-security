@@ -906,7 +906,7 @@
       await loadConfig();
       setView(location.hash === '#events' ? 'events' : 'config');
     } finally {
-      window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.__guardlabRevealVeil?.()));
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.__guardlabRevealPage?.()));
     }
   }
 
@@ -1781,7 +1781,10 @@
 
   // Top-level view switch (Cấu hình / Nhật ký) .
   for (const tab of document.querySelectorAll('.view-tab')) {
-    tab.addEventListener('click', () => setView(tab.getAttribute('data-view')));
+    tab.addEventListener('click', () => {
+      document.documentElement.classList.remove('route-arriving');
+      setView(tab.getAttribute('data-view'));
+    });
   }
   // Back from another tab: show what is saved now, unless there is something here to lose.
   document.addEventListener('visibilitychange', () => {
