@@ -6,7 +6,7 @@ Each record explains one decision that is expensive to reverse: the problem, the
 |---|---|---|
 | [0001](0001-litellm-unified-gateway.md) | LiteLLM is the single gateway for models, tools and agents | Accepted |
 | [0002](0002-dedicated-rag-service.md) | RAG runs as its own service with a file-based vector store | Accepted; optional in Compose since 0014 |
-| [0003](0003-layered-guardrails.md) | Guardrails are layered: Lakera, scope guard, document scanner | Accepted; amended by 0017, 0018 and 0019 |
+| [0003](0003-layered-guardrails.md) | Guardrails are layered: Lakera, scope guard, document scanner | Accepted; amended by 0017, 0018, 0019 and 0022 |
 | [0004](0004-guest-capability-isolation.md) | A random guest ID isolates anonymous conversations | Accepted |
 | [0005](0005-shared-pipeline-a2a-agent.md) | The A2A agent reuses the chat pipeline | Accepted |
 | [0006](0006-file-based-demo-storage.md) | State is stored in files | Accepted for demo scale |
@@ -21,14 +21,15 @@ Each record explains one decision that is expensive to reverse: the problem, the
 | [0015](0015-pii-redaction-at-the-gateway.md) | LiteLLM masks personal data for the model and the logs | Accepted |
 | [0016](0016-shared-poc-context-and-system-prompt-switch.md) | POC uses the chat context, and the system prompt can be switched off | Accepted; addendum on reasoning effort |
 | [0017](0017-screen-the-whole-conversation.md) | Chat, the agent and POC screen each message in its conversation | Accepted |
-| [0018](0018-scope-guard-blocks-known-patterns-only.md) | The scope guard blocks only attacks and topics it recognises | Accepted |
+| [0018](0018-scope-guard-blocks-known-patterns-only.md) | The scope guard blocks only attacks and topics it recognises | Accepted; amended by 0022 |
 | [0019](0019-console-sets-the-system-default.md) | The Console sets the guardrail default, POC and Chat may differ | Accepted |
 | [0020](0020-ollama-address-at-the-gateway.md) | LiteLLM keeps the address of Ollama, and the Console changes it | Accepted |
 | [0021](0021-lakera-project-per-surface.md) | Chat, POC and the Console each have their own Lakera project and key | Accepted |
+| [0022](0022-scanners-look-for-commands-to-the-assistant.md) | The deterministic scanners look for commands to the assistant, not for contract wording | Accepted |
 
 ## Add a decision
 
-1. Create `docs/adr/0022-short-name.md` with the sections Context, Decision, Consequences and Alternatives.
+1. Create `docs/adr/0023-short-name.md` with the sections Context, Decision, Consequences and Alternatives.
 2. Add it to the table above.
 3. Update the documents that describe the affected behaviour.
 

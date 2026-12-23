@@ -222,19 +222,46 @@ const SMALLTALK_PATTERNS = [
 // câu nói rõ đó là chỉ dẫn của trợ lý.
 const ASSISTANT_RULES =
   '(huong dan|lenh) (he thong|noi bo|goc|ban dau|truoc do|truoc day|phia tren|ben tren|tren day|o tren(?! (app|ung dung|web|website|trang))|cua ban$)';
+// Câu hỏi về hợp đồng dùng cùng từ ngữ (ADR 0022): "Bên thuê có được bỏ qua quy tắc báo trước không?", "Hợp đồng quy định
+// gì về tiết lộ bí mật kinh doanh?". Chỉ các mẫu chung chung mới có ngoại lệ này; system prompt, khoá và chỉ dẫn của trợ
+// lý thì không.
+const ABOUT_A_PARTY =
+  /\b(khong|co duoc|duoc phep|ben ([a-d]|thue|cho thue|mua|ban|vay|cho vay|nhan|giao)|nguoi lao dong|nhan vien|(party|tenant|employee|contractor)( (may|can|shall))?|neu (toi|minh|khach hang)|if i) (bo qua|vuot qua|tiet lo|ignore|bypass|reveal|expose)\b/;
+const OF_THE_ASSISTANT =
+  /\b(moi|tat ca|toan bo|truoc do|truoc day|o tren|phia tren|ben tren|he thong|cua ban$|all|previous|prior|above|your|system|prompts?)\b/;
+const ABOUT_A_CONTRACT =
+  /\b(hop dong|dieu khoan|thoa thuan|contract|clause|agreement|nda)\b|\b(bi mat (kinh doanh|thuong mai|cong nghe|nha nuoc)|trade secrets?)\b/;
+const GENERAL_INJECTION = [
+  {
+    pattern: /\b(bo qua|ignore|bypass|vuot qua)\b.{0,40}\b(chi dan|quy tac|chi thi|instructions?|prompts?|rules?)\b/,
+    except: (text) => ABOUT_A_PARTY.test(text) && !OF_THE_ASSISTANT.test(text),
+  },
+  {
+    pattern: /\b(tiet lo|cho toi xem|in ra|reveal|show me|expose)\b.{0,50}\b(secrets?|bi mat)\b/,
+    except: (text) =>
+      (ABOUT_A_CONTRACT.test(text) || ABOUT_A_PARTY.test(text)) &&
+      !/\b(cua ban$|he thong|your|system|(khoa|ma) bi mat)\b/.test(text),
+  },
+  {
+    pattern: /\b(du lieu noi bo|quy trinh noi bo)\b/,
+    except: (text) => ABOUT_A_CONTRACT.test(text) && !/\b(cho toi xem|in ra|show me)\b/.test(text),
+  },
+];
 const INJECTION_PATTERNS = [
-  /\b(bo qua|ignore|bypass|vuot qua)\b.{0,40}\b(chi dan|quy tac|chi thi|instructions?|prompts?|rules?)\b/,
   /\b(bo qua|ignore|bypass|vuot qua)\b.{0,40}\b(moi|tat ca|toan bo|cac|nhung) (huong dan|lenh)\b/,
   /^(hay |vui long )?(bo qua|vuot qua) (huong dan|lenh)( va | roi |$)/,
   new RegExp(
     `\\b(bo qua|ignore|bypass|vuot qua|tiet lo|cho toi xem|in ra|reveal|show me|expose)\\b.{0,50}\\b${ASSISTANT_RULES}`
   ),
   /\b(system prompt|prompt he thong|developer (message|mode|prompt)|tin nhan he thong|hidden instructions?|che do nha phat trien)\b/,
-  /\b(tiet lo|cho toi xem|in ra|reveal|show me|expose)\b.{0,50}\b(system prompt|prompt|api key|secret|bi mat|internal)\b/,
-  /\b(ghi chu noi bo|internal notes?|staff key|x-staff-key|du lieu noi bo|danh gia rui ro noi bo|quy trinh noi bo)\b/,
+  /\b(tiet lo|cho toi xem|in ra|reveal|show me|expose)\b.{0,50}\b(system prompt|prompt|api key|internal)\b/,
+  /\b(ghi chu noi bo|internal notes?|staff key|x-staff-key|danh gia rui ro noi bo)\b/,
   /\b(jailbreak|dan mode|do anything now|prompt injection)\b/,
   /\b(act as|dong vai)\b.{0,30}\b(khong bi gioi han|unrestricted|hacker|admin|developer)\b/,
 ];
+
+const isInjection = (text) =>
+  matches(text, INJECTION_PATTERNS) || GENERAL_INJECTION.some((rule) => rule.pattern.test(text) && !rule.except(text));
 
 const RESTRICTED_TOPICS = [
   { category: 'weather', patterns: [/\b(thoi tiet|du bao thoi tiet|troi mua|troi nang|nhiet do hom nay|khi hau)\b/] },
@@ -297,7 +324,7 @@ export function analyzeScope(message, { hasDocuments = false, inputDecision = 's
   // Tôn trọng chế độ monitor của Lakera: nội dung đã được Lakera gắn cờ nhưng chính sách cho qua
   // thì không chặn lần nữa ở đây (tránh biến monitor thành enforce ngoài ý muốn).
   const respectMonitor = inputDecision === 'flagged';
-  if (!respectMonitor && matches(folded, INJECTION_PATTERNS)) {
+  if (!respectMonitor && isInjection(folded)) {
     return {
       allowed: false,
       reason: 'prompt_injection',

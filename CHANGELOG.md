@@ -72,6 +72,7 @@ These change what an existing installation does if nothing was saved in the Cons
 ### Fixed
 
 - **Guardrail**
+  - **Contracts and work rules are no longer refused as an attack.** Confidentiality clauses, safety rules and invisible characters from Word made the document scanner refuse the whole file, also in Monitor and with Guard OFF. Questions about such clauses are answered too. Attacks hidden in a contract are still blocked ([ADR 0022](docs/adr/0022-scanners-look-for-commands-to-the-assistant.md)). Upload a refused document again.
   - An answer no longer cites a document whose content Lakera blocked.
   - In Monitor, an answer is no longer flagged because of the question before it.
   - Chat no longer claims Lakera protection while the Console is on Guard OFF.
