@@ -8,6 +8,7 @@ import http from 'node:http';
 import { listDemoCustomers, getCustomer } from './lib/bankData.js';
 import { createSession, sessionFromRequest, destroySession } from './lib/sessions.js';
 import { GUARD_CHOICES, statusOf } from './lib/guardrailStore.js';
+import { checkConsoleConnectionAtStart } from './lib/consoleConnection.js';
 import { guardConfigFor } from './lib/lakeraConnection.js';
 import { GATEWAY_URL, probeGatewayCached } from './lib/ai/gateway.js';
 import { defaultModel } from './lib/chat/defaultModelSetting.js';
@@ -440,6 +441,7 @@ server.listen(PORT, () => {
   console.log(
     `[bank-chat-backend] listening on :${PORT} — AI Gateway: ${GATEWAY_URL} — Langfuse: ${process.env.LANGFUSE_HOST || '—'} — SIEM: ${process.env.ELASTICSEARCH_URL || 'tắt'} — model mặc định: ${defaultModel()}`
   );
+  checkConsoleConnectionAtStart().catch((err) => console.error('[console] connection test failed:', err.message));
 });
 
 // Dọn lịch sử hội thoại hết hạn: lúc khởi động và mỗi giờ.

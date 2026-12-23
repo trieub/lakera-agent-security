@@ -99,6 +99,9 @@ async function render() {
   );
   await settle();
   await click(container.querySelector('.chat-fab'));
+  // The chat focuses its input a moment after it opens, which closes an open Guard panel: wait for that first.
+  for (let i = 0; i < 100 && document.activeElement?.tagName !== 'TEXTAREA'; i += 1) await settle();
+  expect(document.activeElement.tagName).toBe('TEXTAREA');
   await press('ArrowDown');
 }
 

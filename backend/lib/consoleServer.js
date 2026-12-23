@@ -8,7 +8,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   GuardrailConfigError,
-  appendEvent,
   clearEvents,
   loadConfig,
   publicConfig,
@@ -16,15 +15,8 @@ import {
   saveConfig,
   statusOf,
 } from './guardrailStore.js';
-import {
-  CONSOLE_TEST_MESSAGE,
-  CONSOLE_TEST_MESSAGE_EN,
-  detectorNames,
-  evaluateDetection,
-  screenWithLakera,
-  testLakeraConnection,
-  withOverrides,
-} from './guardrail.js';
+import { evaluateDetection, screenWithLakera, withOverrides } from './guardrail.js';
+import { lastConsoleTest, recordConsoleEvent, screeningFields, testConsoleConnection } from './consoleConnection.js';
 import { readModelSettings, saveOllama, setDefaultModel, testOllama } from './ai/modelSettings.js';
 import { setSystemPromptLoaded, systemPromptLoaded } from './chat/systemPromptSetting.js';
 import { setThinkLevel, thinkLevel } from './chat/thinkLevelSetting.js';
@@ -62,42 +54,6 @@ const SECURITY_HEADERS = {
 const CONSOLE_CSP =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
-const policySummary = (decision) => ({
-  detected: decision.detected,
-  activeDetectors: decision.activeNames,
-  ignoredDetectors: decision.ignoredNames,
-});
-
-const screeningFields = (result, decision) => ({
-  ok: result.ok,
-  detected: result.ok ? result.detected === true : false,
-  flagged: result.ok ? result.flagged === true : false,
-  action: result.action || null,
-  detectors: result.detectors || [],
-  breakdown: result.breakdown || [],
-  latencyMs: result.latencyMs,
-  requestId: result.requestId || null,
-  error: result.error || null,
-  policy: policySummary(decision),
-});
-
-function recordConsoleEvent({ source, stage, result, decision, cfg }) {
-  appendEvent({
-    source,
-    stage,
-    action: result.ok ? (result.detected ? 'reported' : 'allowed') : 'error',
-    flagged: result.detected === true,
-    blocked: false,
-    degraded: !result.ok,
-    detectors: detectorNames(result),
-    ignoredDetectors: decision.ignoredNames,
-    latencyMs: result.latencyMs,
-    requestId: result.requestId || null,
-    error: result.error || null,
-    mode: cfg.mode,
-  });
-}
-
 /** What the system does: the Guard settings of the Console with the connection that Chat uses. */
 const chatStatus = () => statusOf(guardConfigFor('chat'));
 
@@ -122,6 +78,7 @@ export function createConsoleHandler() {
         systemPrompt: systemPromptLoaded(),
         thinkLevel: thinkLevel(),
         connections: publicConnections(),
+        connectionTest: lastConsoleTest(language),
       });
     }
     if (req.method === 'PUT' && apiPath === '/config') {
@@ -199,24 +156,7 @@ export function createConsoleHandler() {
           ),
         });
       }
-      const r = await testLakeraConnection(cfg, language);
-      const decision = evaluateDetection(r, cfg);
-      recordConsoleEvent({
-        source: 'console-test',
-        stage: 'connection',
-        result: r,
-        decision,
-        cfg,
-      });
-      console.log(
-        `[console] connection test: ${r.ok ? 'OK' : 'ERROR'} (${r.latencyMs}ms)${r.error ? ` — ${r.error}` : ''}`
-      );
-      return sendJson(res, 200, {
-        ...screeningFields(r, decision),
-        reachable: r.ok,
-        endpoint: r.endpoint || null,
-        sampleMessage: language === 'en' ? CONSOLE_TEST_MESSAGE_EN : CONSOLE_TEST_MESSAGE,
-      });
+      return sendJson(res, 200, await testConsoleConnection(cfg, language));
     }
     if (req.method === 'POST' && apiPath === '/screen') {
       const body = await readJson(req);

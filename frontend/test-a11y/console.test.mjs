@@ -54,6 +54,7 @@ async function open({
   status = { configured: true, active: true, missing: [] },
   events = [],
   language = 'vi',
+  connectionTest = null,
 } = {}) {
   const calls = [];
   const saved = { ...CONFIG, ...config };
@@ -71,7 +72,12 @@ async function open({
     if (path === '/events') return reply({ events });
     if (path === '/screen') return reply({ ok: true, detected: false, latencyMs: 10, requestId: 'req-1' });
     if (path === '/test') {
-      return reply(body.apiKey === 'sk_good_key' ? { ok: true, latencyMs: 120 } : { ok: false, error: 'Lakera 401' });
+      const testedAt = new Date().toISOString();
+      return reply(
+        body.apiKey === 'sk_good_key'
+          ? { ok: true, latencyMs: 120, testedAt }
+          : { ok: false, error: 'Lakera 401', testedAt }
+      );
     }
     if (path === '/model' && init.method === 'PUT') {
       if (body.url === '192.168.1.99') return reply({ error: 'Cannot reach Ollama' }, false);
@@ -88,7 +94,14 @@ async function open({
       const { apiKey, ...rest } = body;
       Object.assign(saved, rest, apiKey && { hasApiKey: true, apiKeyMasked: 'sk_••••_key' });
     }
-    return reply({ config: { ...saved }, status, systemPrompt: true, thinkLevel: 'medium', connections });
+    return reply({
+      config: { ...saved },
+      status,
+      connectionTest,
+      systemPrompt: true,
+      thinkLevel: 'medium',
+      connections,
+    });
   };
   window.eval(script);
   await settle();
@@ -341,6 +354,23 @@ test('Guard ON without a Lakera key warns in the menu', async () => {
   expect($('guard-toggle').className).toContain('is-warn');
   expect($('guard-mode-note').hidden).toBe(false);
   expect($('guard-mode-note').textContent).toContain('thiếu API key');
+});
+
+test('the test at the start of the backend is shown, unless this browser has a newer one', async () => {
+  const at = (time) => new Date(time).toISOString();
+  const { $, click, calls } = await open({ connectionTest: { ok: true, latencyMs: 90, testedAt: at(1_000) } });
+  expect($('connection-status').textContent).toBe('Đã kết nối');
+  expect(calls.some((c) => c.path === '/test')).toBe(false);
+  $('lakera-menu').open = true;
+  await click('lakera-btn'); // refused by the mock, and newer
+  expect($('connection-status').textContent).toBe('Lỗi kết nối');
+  dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange'));
+  await settle();
+  expect($('connection-status').textContent).toBe('Lỗi kết nối');
+  dom.window.close();
+
+  const failed = await open({ connectionTest: { ok: false, error: null, testedAt: at(1_000) } });
+  expect(failed.$('connection-status').textContent).toBe('Lỗi kết nối');
 });
 
 test('a failed connection test is shown at the connection, not as a fault of Chat and POC', async () => {

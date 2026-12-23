@@ -136,7 +136,7 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 
 | Method and path | Purpose |
 |---|---|
-| `GET /console/api/config` | Settings with masked keys, status, `systemPrompt`, `thinkLevel` and the Lakera `connections` |
+| `GET /console/api/config` | Settings with masked keys, status, `systemPrompt`, `thinkLevel`, the Lakera `connections`, and `connectionTest`, the last test of the Console's connection or `null`. The backend runs it at every start |
 | `PUT /console/api/config` | Validate and save settings. Send only the fields to change; the others keep their value, and so does an empty key. The project ID and key are the Console's own; `status` reports the connection of Chat |
 | `PUT /console/api/system-prompt` | `{systemPrompt: true or false}`; whether Chat, POC and the A2A agent load the system prompt. Applies at once |
 | `PUT /console/api/think-level` | `{thinkLevel: "low", "medium" or "high"}`; reasoning effort of gpt-oss for the whole system. Applies at once |

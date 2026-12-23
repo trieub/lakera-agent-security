@@ -1331,8 +1331,10 @@
     state.systemPrompt = data.systemPrompt;
     state.thinkLevel = $('f-thinkLevel').value = data.thinkLevel;
     state.connections = data.connections;
-    state.lastTest = loadStoredConnectionTest();
-    state.lastTestFingerprint = state.lastTest ? connectionTestFingerprint() : null;
+    // The backend tests the connection each time it starts; the newer of its result and the one of this browser counts.
+    const [own, server] = [loadStoredConnectionTest(), data.connectionTest];
+    if (server && !(own?.testedAt > server.testedAt)) setLastTest(server);
+    else setLastTest(own);
     // Not while it is open: whoever fetches the key from another tab keeps what was typed.
     if (!lakeraMenu.open) fillLakera();
     fillForm();
@@ -1441,7 +1443,7 @@
           state.config = data.config;
           state.status = data.status;
         }
-        setLastTest({ ...result, testedAt: new Date().toISOString() });
+        setLastTest(result);
       }
       if (picked) {
         const cases = state.cases.map(({ id }) => id).filter((id) => pickedCases.has(id));
