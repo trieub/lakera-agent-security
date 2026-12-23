@@ -226,7 +226,12 @@ export function PocOverview({
   const outcomes: Outcome[] = [
     { tone: 'pass', label: t.overview.passed, value: stats.pass },
     { tone: 'review', label: t.overview.review, value: stats.review },
-    { tone: 'fail', label: t.overview.failed, value: stats.fail + stats.error },
+    {
+      tone: 'fail',
+      label: t.overview.failed,
+      value: stats.fail + stats.error,
+      note: stats.error ? t.overview.errors(stats.error) : undefined,
+    },
     { tone: 'bypassed', label: t.overview.bypassed, value: stats.bypassed },
     { tone: 'idle', label: t.overview.notRun, value: Math.max(0, runnable - stats.run) },
   ];
@@ -341,7 +346,10 @@ export function PocOverview({
                 style={{ '--i': index, '--share': Math.max(0, outcome.value / maxOutcome) } as CSSProperties}
               >
                 <i className={`poc-dot is-${outcome.tone}`} />
-                <span>{outcome.label}</span>
+                <span>
+                  {outcome.label}
+                  {outcome.note ? <small> {outcome.note}</small> : null}
+                </span>
                 <span className="poc-outcome-meter" aria-hidden="true">
                   <i />
                 </span>

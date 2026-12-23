@@ -145,7 +145,6 @@ export const PocSidebar = memo(function PocSidebar({
     () => ({
       '': cases.length,
       auto: cases.filter((testCase) => testCase.runnable).length,
-      review: cases.filter((testCase) => testCase.expectation === 'review').length,
       evidence: cases.filter((testCase) => testCase.evidence).length,
     }),
     [cases]
@@ -245,7 +244,7 @@ export const PocSidebar = memo(function PocSidebar({
         </div>
 
         <div className="poc-quick-filters" role="group" aria-label={t.list.type}>
-          {(['', 'auto', 'review', 'evidence'] as const).map((type) => (
+          {(['', 'auto', 'evidence'] as const).map((type) => (
             <button
               key={type || 'all'}
               type="button"

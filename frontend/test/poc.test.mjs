@@ -302,16 +302,17 @@ test('TC-027 helper maps official reference tiers, approximate chat path and per
   assert.equal(referenceFor({ ...base, promptChars: { user: 400, system: 0, total: 400 }, breakdownCount: 16 }), null);
 });
 
-test('POC stats score pass/fail only, per mode, and ignore results of unknown cases', { skip }, () => {
-  const cases = [makeCase('TC-1'), makeCase('TC-2'), makeCase('TC-3'), evidenceCase];
+test('POC pass rate counts errors as failed, per mode, and ignores reviews and unknown cases', { skip }, () => {
+  const cases = [makeCase('TC-1'), makeCase('TC-2'), makeCase('TC-3'), makeCase('TC-4'), evidenceCase];
   const results = {
+    'TC-4': { on: makeResult('TC-4', 'error', { outcome: 'error' }) },
     'TC-1': { on: makeResult('TC-1', 'pass'), off: makeResult('TC-1', 'bypassed', { mode: 'off' }) },
     'TC-2': { on: makeResult('TC-2', 'fail') },
     'TC-3': { on: makeResult('TC-3', 'review') },
     'TC-OLD': { on: makeResult('TC-OLD', 'pass') },
   };
   const on = format.pocStats(cases, results, { 'TC-9': { status: 'pass', note: '' } }, 'on');
-  assert.deepEqual([on.run, on.scored, on.passRate, on.evidenceDone], [3, 2, 50, 1]);
+  assert.deepEqual([on.run, on.scored, on.passRate, on.evidenceDone], [4, 3, 33, 1]);
   const off = format.pocStats(cases, results, {}, 'off');
   assert.deepEqual([off.run, off.scored, off.passRate, off.evidenceDone], [1, 0, 0, 0]);
 });

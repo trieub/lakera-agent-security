@@ -277,6 +277,12 @@ html[data-theme] body.poc-mode {
     white-space: nowrap;
     font-weight: 550;
   }
+  .poc-outcome-row small {
+    margin-left: 4px;
+    color: var(--gl-muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
   .poc-outcome-row strong {
     grid-column: 3;
     grid-row: 1;

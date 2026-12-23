@@ -5,7 +5,7 @@ import { CANVAS_H, curvePath, flowLayout } from '../lib/flowGeometry';
 
 export type Tone = 'pass' | 'review' | 'fail' | 'bypassed' | 'idle';
 export type Source = { id: string; icon: IconName; name: string; sub: string; state?: 'ok' | 'warn' };
-export type Outcome = { tone: Tone; label: string; value: number };
+export type Outcome = { tone: Tone; label: string; value: number; note?: string };
 
 type Props = {
   sources: Source[];

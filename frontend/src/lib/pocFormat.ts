@@ -89,7 +89,6 @@ export function caseStatus(
 
 function matchesType(testCase: PocCase, type: string): boolean {
   if (type === 'auto') return testCase.runnable;
-  if (type === 'review') return testCase.expectation === 'review';
   if (type === 'evidence') return testCase.evidence;
   return true;
 }
@@ -137,7 +136,8 @@ export function pocStats(cases: PocCase[], results: PocResultMap, manual: PocMan
     stats[result.verdict] += 1;
     if (result.model.ok) stats.modelOk += 1;
   }
-  const scored = stats.pass + stats.fail;
+  // An error means Lakera did not flag the case, so it lowers the rate like any other failure.
+  const scored = stats.pass + stats.fail + stats.error;
   return { ...stats, scored, passRate: scored ? Math.round((stats.pass / scored) * 100) : 0 };
 }
 

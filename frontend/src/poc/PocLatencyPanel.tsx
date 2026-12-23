@@ -788,7 +788,6 @@ function exportPayload(dataset: PocLatencyDataset, report: PocLatencyReport) {
   return {
     caseId: 'TC-027',
     probeType: 'latency',
-    verdict: 'review',
     method: report.method,
     warmup: report.warmup,
     samplesPerVariant: report.samplesPerVariant,

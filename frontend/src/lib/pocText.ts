@@ -376,7 +376,7 @@ const vi = {
     probe: 'Vị trí quét / probe',
     allProbes: 'Tất cả vị trí quét / probe',
     type: 'Loại test case',
-    quick: { '': 'Tất cả', auto: 'Tự động', review: 'Xem lại', evidence: 'Bằng chứng' },
+    quick: { '': 'Tất cả', auto: 'Tự động', evidence: 'Bằng chứng' },
     status: 'Trạng thái kết quả',
     statuses: {
       '': 'Tất cả trạng thái',
@@ -405,6 +405,7 @@ const vi = {
     passRateLabel: 'Tỷ lệ đạt',
     passed: 'Đạt',
     failed: 'Không đạt',
+    errors: (count: number) => `gồm ${count} lỗi`,
     review: 'Cần đánh giá',
     bypassed: 'Bỏ qua Guard',
     notRun: 'Chưa chạy',
@@ -1076,7 +1077,7 @@ const en: PocText = {
     probe: 'Screening location / probe',
     allProbes: 'All screening locations / probes',
     type: 'Test case type',
-    quick: { '': 'All', auto: 'Runtime', review: 'Review', evidence: 'Evidence' },
+    quick: { '': 'All', auto: 'Runtime', evidence: 'Evidence' },
     status: 'Result status',
     statuses: {
       '': 'All statuses',
@@ -1105,6 +1106,7 @@ const en: PocText = {
     passRateLabel: 'Pass rate',
     passed: 'Passed',
     failed: 'Failed',
+    errors: (count: number) => `incl. ${count} error${count === 1 ? '' : 's'}`,
     review: 'Needs review',
     bypassed: 'Bypassed',
     notRun: 'Not run',
