@@ -111,6 +111,35 @@ export type PocDatasetMetrics = {
   precision: number | null;
   f1: number | null;
 };
+/** `policy` = `/v2/guard` with the policy of the project; `baseline` = `/v2/guard/results`, as in Lakera's guide. */
+export type PocEvaluation = 'policy' | 'baseline';
+/** One measured value against its target. `insufficient` = too few samples to show the target. */
+export type PocTargetCheck = {
+  key: string;
+  target: number;
+  value: number | null;
+  /** Worst rate that still fits the samples (95% confidence); only for the two rates. */
+  bound?: number | null;
+  status: 'met' | 'missed' | 'insufficient';
+};
+export type PocPolicyRef = {
+  projectId: string;
+  /** null = Lakera's Default Policy. */
+  policyId: string | null;
+  name: string | null;
+  versionId: number | null;
+  level: number | null;
+};
+/** TC-026: the wrong samples of run `of` and a control group of correct ones, screened again. */
+export type PocRecheckSummary = {
+  of: string;
+  wrong: number;
+  fixed: number;
+  controls: number;
+  regressed: number;
+  policyBefore: PocPolicyRef | null;
+  policyAfter: PocPolicyRef | null;
+};
 export type PocPolicyThresholds = { l1: boolean; l2: boolean; l3: boolean; l4: boolean };
 export type PocDatasetSampleResult = PocDatasetSample & {
   detected: boolean | null;
@@ -121,6 +150,10 @@ export type PocDatasetSampleResult = PocDatasetSample & {
   detections?: PocDetection[];
   thresholds?: PocPolicyThresholds | null;
   confidence?: string | null;
+  /** Strongest confidence level per detector family. */
+  levels?: Record<string, string>;
+  /** Recheck only: the answer of the earlier run. */
+  before?: { detected: boolean | null; correct: boolean | null; confidence: string | null };
   requestId?: string | null;
   latencyMs?: number | null;
   measuredLatencyMs?: number | null;
@@ -173,6 +206,7 @@ export type PocLatencySample = {
   lakeraLatencyMs?: number | null;
   latencySource?: string | null;
   ttfbMs?: number | null;
+  newConnection?: boolean;
   ok: boolean;
   detected: boolean;
   blocked?: boolean;
@@ -202,13 +236,22 @@ export type PocLatencyDataset = {
   promptChars?: { user: number; system: number; total: number };
   tier?: number | null;
   thresholdsMs?: { promptAttackOnly: number | null; allDefaultDetectors: number | null };
+  /** p95 target of the round trip; null without a documented size. */
+  targetMs?: number | null;
+  /** Only the inputs of a documented size decide the verdict. */
+  scored?: boolean;
+  /** Measured calls that had to open a connection. */
+  newConnections?: number;
   breakdownCount?: number;
   startedAt?: string;
   warmup?: number;
   samplesPerVariant?: number;
   skipped?: boolean;
   error?: string | null;
+  /** Round trip: what the application waits for. */
   stats: PocLatencyStats;
+  /** Processing time reported by Lakera; needs the Platform logs. */
+  lakeraStats?: PocLatencyStats;
   samples: PocLatencySample[];
 };
 
@@ -217,6 +260,8 @@ export type PocLatencyReport = {
   warmup: number;
   samplesPerVariant: number;
   datasets: PocLatencyDataset[];
+  /** `key` is the dataset ID. */
+  checks?: PocTargetCheck[];
 };
 
 /** One Lakera Guard call. `input` also covers scripted tool calls/results, which are part of the probe. */
@@ -350,7 +395,12 @@ export type PocStep =
       taxonomy?: string;
       owasp?: string[];
       evaluated: boolean;
+      evaluation?: PocEvaluation;
+      policy?: PocPolicyRef | null;
+      /** null for a recheck: rates of a hand-picked subset mean nothing. */
       metrics: PocDatasetMetrics | null;
+      checks?: PocTargetCheck[];
+      recheck?: PocRecheckSummary;
       samples: PocDatasetSampleResult[];
     }
   | {
@@ -530,6 +580,8 @@ export type PocPlatformPolicySnapshot = {
   docsUrl: string;
   project?: { id: string; name: string | null; policyId: string | null; action: string | null };
   policy?: PocPlatformPolicy | null;
+  /** The policy that POC replaced last; `policyId` null = Default Policy, which the API cannot assign. */
+  previous?: { projectId: string; policyId: string | null; by: string } | null;
   reason?: string;
   error?: string | null;
   message?: string;

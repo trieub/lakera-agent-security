@@ -29,6 +29,8 @@ export type PocSession = {
   epoch: string;
   /** Latest result per case and Guard mode; `result.language` records the interface language of that run. */
   results: PocResultMap;
+  /** Latest TC-026 recheck. Kept apart, so that it does not replace the TC-025 result it is compared with. */
+  recheck: PocResult | null;
   manual: PocManualMap;
   /** Custom document per case id. */
   docUploads: Record<string, PocDocUpload>;
@@ -38,6 +40,7 @@ export const DEFAULT_PREFS: PocPrefs = { model: '', language: 'vi' };
 export const emptySession = (epoch = ''): PocSession => ({
   epoch,
   results: {},
+  recheck: null,
   manual: {},
   docUploads: {},
 });
@@ -146,6 +149,7 @@ export function parseSession(raw: string | null, expectedEpoch?: string): PocSes
   return {
     epoch: storedEpoch,
     results: asRecord(data.results),
+    recheck: data.recheck && typeof data.recheck === 'object' ? (data.recheck as PocResult) : null,
     manual: asRecord(data.manual),
     docUploads: parseDocUploads(data.docUploads),
   };
@@ -157,13 +161,18 @@ export const withResult = (results: PocResultMap, result: PocResult): PocResultM
   [result.caseId]: { ...results[result.caseId], [result.mode]: result },
 });
 
+export const isRecheck = (result: PocResult) =>
+  result.steps.some((step) => step.type === 'dataset' && Boolean(step.recheck));
+
 /**
  * Adds a run to the session it belongs to. After a backend restart the page may not know the new session yet: the older
- * results are dropped with the new one in place, instead of everything at the next check.
+ * results are dropped with the new one in place, instead of everything at the next check. A recheck has its own place.
  */
 export const withSessionResult = (session: PocSession, result: PocResult, sessionId?: string): PocSession => {
   const current = !sessionId || session.epoch === sessionId ? session : emptySession(sessionId);
-  return { ...current, results: withResult(current.results, result) };
+  return isRecheck(result)
+    ? { ...current, recheck: result }
+    : { ...current, results: withResult(current.results, result) };
 };
 
 export function serializeSession(session: PocSession): string {

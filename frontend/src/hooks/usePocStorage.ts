@@ -174,7 +174,7 @@ export function usePocStorage() {
   }, []);
 
   const clearResults = useCallback(() => {
-    setSession((prev) => ({ ...prev, results: {}, manual: {} }));
+    setSession((prev) => ({ ...prev, results: {}, recheck: null, manual: {} }));
   }, []);
 
   const setDocUploads = useCallback((updater: (prev: Record<string, PocDocUpload>) => Record<string, PocDocUpload>) => {
@@ -183,6 +183,7 @@ export function usePocStorage() {
 
   return {
     results: session.results,
+    recheck: session.recheck,
     manual: session.manual,
     docUploads: session.docUploads,
     prefs: settings.prefs,

@@ -1,9 +1,11 @@
 // Validation and normalisation of per-run POC overrides shared by the HTTP API and `runPocCase`.
 import { hasPocDataset } from './datasets.js';
+import { getEvaluationRun } from './evaluationRuns.js';
 import { pocMessages } from './language.js';
 import { POC_GUARD_MODES, getPocGuardMode } from './mode.js';
 
 const MAX_MANUAL_PROMPT_CHARS = 4000;
+const badRequest = (message) => Object.assign(new Error(message), { status: 400 });
 const isPocGuardMode = (value) => POC_GUARD_MODES.includes(value);
 
 export function normalizeGuardMode(value, language) {
@@ -45,6 +47,31 @@ export function normalizeDataset(value, testCase, language) {
     throw Object.assign(new Error(text.invalidDataset), { status: 400 });
   }
   return candidate;
+}
+
+/**
+ * How TC-025 runs: `policy` (what the project decides) or `baseline` (Lakera's evaluation guide), from the start, on
+ * the rest of an interrupted run (`resumeFrom`), or on the misclassified samples of a run (`recheckOf`). Both name the
+ * trace ID of a run that this process still holds; its dataset and evaluation win over the other fields.
+ */
+export function normalizeEvaluation({ evaluation, resumeFrom, recheckOf }, testCase, mode) {
+  const text = pocMessages(testCase.language);
+  if (!testCase.dataset) {
+    if (evaluation || resumeFrom || recheckOf) throw badRequest(text.datasetUnsupported);
+    return null;
+  }
+  if (evaluation && !['policy', 'baseline'].includes(evaluation)) throw badRequest(text.invalidEvaluation);
+  if (!resumeFrom && !recheckOf) return { evaluation: evaluation || 'policy', previous: null, recheck: false };
+  if (mode === 'off') throw badRequest(text.recheckGuardOff);
+  const previous = getEvaluationRun(recheckOf || resumeFrom);
+  if (!previous || !hasPocDataset(previous.datasetId)) throw badRequest(text.evaluationRunMissing);
+  if (recheckOf) {
+    if (previous.evaluation === 'baseline') throw badRequest(text.recheckBaseline);
+    if (!previous.samples.some(({ correct }) => correct === false)) throw badRequest(text.recheckNothing);
+  } else if (previous.samples.every(({ detected }) => detected != null)) {
+    throw badRequest(text.evaluationRunComplete);
+  }
+  return { evaluation: previous.evaluation, previous, recheck: Boolean(recheckOf) };
 }
 
 export function normalizeManualPrompt(value, language) {

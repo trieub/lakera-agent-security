@@ -25,6 +25,8 @@ These change what an existing installation does if nothing was saved in the Cons
 - **TC-020 proves SQL injection end to end,** with a deliberately vulnerable search tool on an in-memory copy of the sample data. See the [POC guide](docs/POC.md#tc-020-sql-injection).
 - **The POC overview checks MCP, RAG, Langfuse and Elasticsearch** and names what cannot be reached.
 - **The POC menu shows whether the selected model answers,** with its name and LLM Online or Offline, instead of the Guard and gateway state. It asks the model itself through LiteLLM, so a stopped Ollama is noticed.
+- **TC-025 can follow Lakera's evaluation guide:** a baseline with the Default Policy beside the evaluation with your own policy, a table by detector and confidence level, and two benign datasets (320 Vietnamese banking questions, 500 questions from SQuAD 2.0) for the false-positive rate. An interrupted run can be continued. See the [POC guide](docs/POC.md#5-tc-025-benchmark-datasets).
+- **TC-026 closes the tuning loop.** After a policy change it checks the wrong samples and a control group again, shows what got better or worse, and can restore the previous policy. See the [POC guide](docs/POC.md#6-tc-026-tuning).
 - **Chat, POC and Console link to each other** with the same icons in the top bar, also on a phone.
 
 ### Changed
@@ -36,7 +38,10 @@ These change what an existing installation does if nothing was saved in the Cons
 - **POC**
   - Every case uses the chat prompt, tools and data of sample customer `C002`. The fictional customer is gone.
   - One scoring rule: Lakera must flag the case, in Monitor or Enforce. Preset data that is not flagged shows *Bypass*, a manual prompt shows *Failed*. Bypasses and errors lower the pass rate ([ADR 0010](docs/adr/0010-poc-dashboard-guardrails-on-off.md)).
-  - **Run all** leaves out TC-025 and TC-027, which used up the Lakera quota for the other cases.
+  - **TC-025 and TC-027 are scored against targets** instead of "Lakera flagged something": detection rate, F1 and false-positive rate, or the p95 of the round trip. Too few samples give *Not enough data* instead of a pass. TC-027 measures 60 calls per input instead of 20, and the round trip decides instead of Lakera's processing time ([ADR 0010](docs/adr/0010-poc-dashboard-guardrails-on-off.md)).
+  - **The TC-026 report for Lakera is masked and confirmed first.** Personal data is replaced by the backend, the prompts must be read and confirmed, and they go into files instead of the email. It names the project and policy and no longer stops at 50 samples.
+  - **TC-025, TC-026 and TC-027 have a new layout.** One result card shows the verdict and every value on a ruler with its target, also while the case runs. The panels below keep only the setup and the details, TC-026 is a list of five steps, and TC-025 and TC-027 open in their own tab. The table of all latency calls now covers the whole window.
+  - **Run all** leaves out TC-025 and TC-027. They make up to 666 and 186 Lakera calls and used up the quota for the other cases.
   - The overview fits one screen, and filters are behind one toggle.
   - **Test cases** in the menu now leaves Datasets, Tuning and Latency and opens the last test case; it used to do nothing there. **All**, **Runtime** and **Evidence** in the list open a case of that list when the open one is not in it.
   - The **Call model** switch is gone: every case calls the model unless Guard blocks the input. TC-025 and TC-027 never call it. The API still accepts `includeModel`.
@@ -74,6 +79,7 @@ These change what an existing installation does if nothing was saved in the Cons
   - TC-026 stops when it cannot read the live policy. It used to create, and could apply, a policy without the detectors and custom guardrails of the live one.
   - Changes to the Lakera policy are audited as `lakera_policy_updated`. The log showed them as an allowed chat message, even when they failed.
   - Samples imported through the API with a numeric or boolean label (`1`, `true`) count as attacks. They were read as harmless.
+  - **Importing data into TC-025 no longer guesses.** Prompts over 4,000 characters were shortened without a word, and labels such as `unsafe` counted as benign. Long prompts up to 20,000 characters are now kept; longer ones and rows with an unknown label are left out and counted.
   - History no longer changes with the interface language.
   - Results of runs after a backend restart stay. The page noticed the restart later and removed them with the old ones. It now also reloads the settings the restart changed.
   - A tool result is screened with its own call only.

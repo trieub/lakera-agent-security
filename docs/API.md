@@ -19,7 +19,7 @@ All browser-facing endpoints share one origin through the edge proxy, by default
 | Document upload | 5 MB (`RAG_MAX_UPLOAD_BYTES`) |
 | Feedback | 4 KB |
 | Console | 32 KB |
-| POC run · dataset import · document | 16 KB · 4 MB · 5 MB |
+| POC run · dataset import or masking · document | 16 KB · 4 MB · 5 MB |
 
 **Language.** Pass `language` in the chat body, `?language=` for POC and `?lang=` for the Console. Values are `vi` (default) and `en`.
 
@@ -169,11 +169,12 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 | `GET /poc/api/cases/:id/document` | `?variant=manual` for the clean sample | Sample file (TC-004) |
 | `POST /poc/api/cases/:id/document` | Raw file, `X-File-Name` | Upload with an ID for `uploadId`, valid for 30 minutes |
 | `GET /poc/api/datasets` · `/datasets/:id` | | Dataset list · one dataset with its samples |
-| `POST /poc/api/datasets/import` | `{name?, filename?, samples: [{prompt, label?}]}` | `{dataset}`; at most 2,000 samples, and no label means benign. `attack`, `malicious`, `1` and `true` are among the accepted labels for attacks |
+| `POST /poc/api/datasets/import` | `{name?, filename?, samples: [{prompt, label?}]}` | `{dataset}`; at most 2,000 samples. No label means benign; `attack`, `malicious`, `1` and `true` are among the accepted labels for attacks. Samples with an unknown label or more than 20,000 characters are left out |
 | `DELETE /poc/api/datasets/:id` | | Removes an imported dataset |
-| `GET /poc/api/platform/policy` | | Current Lakera project policy, or the reason it is not available |
+| `GET /poc/api/platform/policy` | | Current Lakera project policy, or the reason it is not available. `previous` is the policy that POC replaced last, `{policyId}`, or `null` |
 | `POST /poc/api/platform/policy` | `{level: 1..4, name?, apply?}` | Copies the live policy to a new one at that level, and applies it if asked. Fails without a change if the live policy cannot be read |
-| `POST /poc/api/platform/apply` | `{policyId}` | Applies an existing policy |
+| `POST /poc/api/platform/apply` | `{policyId}` | Applies an existing policy; with `previous.policyId` it undoes the last change |
+| `POST /poc/api/redact` | `{texts: [...]}` | `{texts, changed}`: the texts with recognised personal data masked, and how many had any. Used for the TC-026 report |
 
 ### Run a case
 
@@ -186,6 +187,9 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 | `manualPrompt` | Your own prompt, up to 4,000 characters. Not accepted for TC-025 |
 | `uploadId` | A document uploaded for TC-004 |
 | `dataset` | Dataset ID for TC-025 |
+| `evaluation` | TC-025: `policy` (default) or `baseline` |
+| `resumeFrom` | TC-025: `traceId` of an interrupted run to finish. Its dataset and evaluation are used |
+| `recheckOf` | TC-025: `traceId` of a run whose wrong samples and a control group are screened again |
 
 Guard ON/OFF is taken from the server, never from the request. Closing the connection cancels the running Guard and model calls.
 
@@ -217,9 +221,9 @@ With `Accept: application/x-ndjson` the run is streamed as lines with these type
 
 Three details matter when you process results:
 
-- **Latency.** `latencySource` says whether `latencyMs` was reported by Lakera or measured by the backend. `measuredLatencyMs` is always the round trip.
-- **TC-025.** The `dataset` step holds the metrics and one entry per sample. The run stops at the first Guard error. Errors are not part of the metrics, and later samples have `detected: null`.
-- **TC-027.** `guard.input.latency` holds mean, p50, p95 and p99 per input. After an error, the remaining inputs are marked `skipped`.
+- **Latency.** `latencySource` says whether `latencyMs` was reported by Lakera or measured by the backend. `measuredLatencyMs` is always the round trip. In TC-027 `latencyMs` is the round trip too, with Lakera's value in `lakeraLatencyMs`.
+- **TC-025.** The `dataset` step holds the metrics and one entry per sample. `checks` compares each rate with its target and `policy` names the policy used. A short rate limit is retried; any other Guard error stops the run. Errors are not part of the metrics, and later samples have `detected: null`. With `recheckOf`, `metrics` is `null`, `recheck` counts the fixed and the broken samples, and each sample has its earlier answer in `before`.
+- **TC-027.** `guard.input.latency` holds mean, p50, p95 and p99 of the round trip per input, the same of Lakera's processing time in `lakeraStats` if known, and `checks` with the targets. After an error, the remaining inputs are marked `skipped`.
 
 ## 8. Staff API (internal)
 

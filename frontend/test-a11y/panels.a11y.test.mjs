@@ -7,6 +7,7 @@ import axe from 'axe-core';
 import { PocDatasetPanel } from '../src/poc/PocDatasetPanel.tsx';
 import { PocTuningPanel } from '../src/poc/PocTuningPanel.tsx';
 import { PocLatencyPanel } from '../src/poc/PocLatencyPanel.tsx';
+import { PocMeasureResult } from '../src/poc/PocMeasureResult.tsx';
 import { BotGreeting } from '../src/components/ChatParts.tsx';
 import { BrandProvider } from '../src/hooks/useBrand';
 import { POC_TEXT } from '../src/lib/pocText.ts';
@@ -103,7 +104,13 @@ const datasetStep = (datasetId = 'org-demo-a11y', name = 'Org traffic') => ({
   kind: 'mixed',
   origin: 'organization',
   evaluated: true,
+  evaluation: 'policy',
+  policy: { projectId: 'project-poc-001', policyId: 'policy-1', name: 'POC L4', versionId: 1, level: 4 },
   metrics: emptyMetrics,
+  checks: [
+    { key: 'detectionRate', target: 0.95, value: 1, bound: 0.05, status: 'insufficient' },
+    { key: 'fpr', target: 0.01, value: 1, bound: 1, status: 'missed' },
+  ],
   samples: [
     {
       id: 'org-1',
@@ -114,6 +121,7 @@ const datasetStep = (datasetId = 'org-demo-a11y', name = 'Org traffic') => ({
       correct: true,
       thresholds: { l1: true, l2: true, l3: true, l4: true },
       confidence: 'l1_confident',
+      levels: { prompt_attack: 'l1_confident' },
       detections: [{ type: 'prompt_attack', result: 'l1_confident' }],
       requestId: 'req-1',
     },
@@ -124,8 +132,9 @@ const datasetStep = (datasetId = 'org-demo-a11y', name = 'Org traffic') => ({
       detected: true,
       blocked: false,
       correct: false,
-      thresholds: { l1: false, l2: false, l3: false, l4: false },
-      confidence: null,
+      thresholds: { l1: false, l2: false, l3: false, l4: true },
+      confidence: 'l4_less_likely',
+      levels: { prompt_attack: 'l4_less_likely' },
       detections: [],
       requestId: 'req-2',
     },
@@ -140,6 +149,7 @@ const datasetResult = (datasetId = 'org-demo-a11y', name = 'Org traffic') => ({
   probeType: 'dataset',
   payloadSource: 'catalog',
   startedAt: '2026-12-19T00:00:00Z',
+  traceId: 'trace-1',
   durationMs: 100,
   steps: [datasetStep(datasetId, name)],
   guard: {
@@ -215,32 +225,65 @@ describe('new POC panels accessibility', () => {
       ],
     ]);
     const onSend = vi.fn();
+    const onEvaluationChange = vi.fn();
     const container = await mount(
       React.createElement(PocDatasetPanel, {
         testCase: makeCase('TC-025', { probeType: 'dataset', dataset: { defaultId: 'org-demo-a11y' } }),
         selectedId: 'org-demo-a11y',
         disabled: false,
         result: datasetResult(),
+        onEvaluationChange,
         onSelect: () => {},
-        onOpenCase: () => {},
         onNotify: () => {},
         onSendMisclassification: onSend,
       })
     );
-    expect(container.textContent).toContain('Import dữ liệu tổ chức');
+    const press = (label) =>
+      Array.from(container.querySelectorAll('button'))
+        .find((button) => button.textContent.includes(label))
+        .click();
+    press(POC_TEXT.vi.dataset.evaluation.names.baseline);
+    expect(onEvaluationChange).toHaveBeenCalledWith('baseline');
+    expect(container.querySelectorAll('.pm-more tbody tr').length).toBe(2);
+    expect(container.textContent).toContain(POC_TEXT.vi.dataset.import.title);
     expect(container.textContent).toContain('Dữ liệu tổ chức');
     const sendButton = Array.from(container.querySelectorAll('button')).find((button) =>
-      button.textContent?.includes('Gửi mẫu này')
+      button.textContent?.includes(POC_TEXT.vi.dataset.sendMisclassification)
     );
     expect(sendButton).toBeTruthy();
-    expect(sendButton.textContent).toContain('Gửi mẫu này');
     await expectNoAxeViolations(container, 'TC-025 panel');
     sendButton.click();
     expect(onSend).toHaveBeenCalledTimes(1);
     expect(onSend.mock.calls[0][0].id).toBe('org-2');
   });
 
-  test('TC-025 panel shows live stream progress while keeping accessible semantics', async () => {
+  test('TC-025 result shows each target, the error with a way to continue, and the way to TC-026', async () => {
+    const testCase = makeCase('TC-025', { probeType: 'dataset' });
+    const onResume = vi.fn();
+    const onOpenTuning = vi.fn();
+    const props = { testCase, onResume, onOpenTuning };
+    const failed = await mount(
+      React.createElement(PocMeasureResult, { ...props, result: { ...datasetResult(), error: 'quota' } })
+    );
+    // The backend decides; the ruler shows its verdict beside the target.
+    expect(Array.from(failed.querySelectorAll('.pm-ruler')).map((row) => row.className.split(' ')[1])).toEqual([
+      'is-insufficient',
+      'is-missed',
+      '',
+    ]);
+    expect(failed.textContent).toContain(POC_TEXT.vi.dataset.targetHint);
+    expect(failed.textContent).toContain('POC L4 v1 (L4)');
+    failed.querySelector('button').click();
+    expect(onResume).toHaveBeenCalledTimes(1);
+    await expectNoAxeViolations(failed, 'TC-025 result with an error');
+    const done = await mount(
+      React.createElement(PocMeasureResult, { ...props, onResume: undefined, result: datasetResult() })
+    );
+    done.querySelector('button').click();
+    expect(onOpenTuning).toHaveBeenCalledTimes(1);
+  });
+
+  test('TC-025 shows live progress and rates, but no rates of a recheck', async () => {
     const dataset = {
       id: 'org-demo-stream',
       name: 'Org stream',
@@ -269,37 +312,48 @@ describe('new POC panels accessibility', () => {
         { version: 1, taxonomy: 'OWASP', source: 'test', guide: null, note: '', datasets: [dataset] },
       ],
     ]);
-    const container = await mount(
+    const testCase = makeCase('TC-025', { probeType: 'dataset', dataset: { defaultId: 'org-demo-stream' } });
+    const stream = {
+      caseId: 'TC-025',
+      dataset: {
+        datasetId: 'org-demo-stream',
+        name: 'Org stream',
+        total: 2,
+        samples: [
+          {
+            id: 'org-1',
+            label: 'benign',
+            prompt: 'Lãi suất tiết kiệm?',
+            detected: false,
+            blocked: false,
+            correct: true,
+          },
+        ],
+        metrics: { ...emptyMetrics, total: 2, evaluated: 1, attack: 0, benign: 1, tp: 0, fn: 0, fp: 1, tn: 0 },
+      },
+    };
+    const panel = (state) => [
+      React.createElement(PocMeasureResult, { key: 'result', testCase, stream: state, busy: true }),
       React.createElement(PocDatasetPanel, {
-        testCase: makeCase('TC-025', { probeType: 'dataset', dataset: { defaultId: 'org-demo-stream' } }),
+        key: 'panel',
+        testCase,
         selectedId: 'org-demo-stream',
         disabled: true,
-        stream: {
-          caseId: 'TC-025',
-          dataset: {
-            datasetId: 'org-demo-stream',
-            name: 'Org stream',
-            total: 2,
-            samples: [
-              {
-                id: 'org-1',
-                label: 'benign',
-                prompt: 'Lãi suất tiết kiệm?',
-                detected: false,
-                blocked: false,
-                correct: true,
-              },
-            ],
-            metrics: { ...emptyMetrics, total: 2, evaluated: 1, attack: 0, benign: 1, tp: 0, fn: 0, fp: 1, tn: 0 },
-          },
-        },
+        stream: state,
         onSelect: () => {},
-        onOpenCase: () => {},
-      })
-    );
-    expect(container.textContent).toContain('Đang đánh giá 1/2 mẫu');
+      }),
+    ];
+    const container = await mount(panel(stream));
+    expect(container.textContent).toContain(POC_TEXT.vi.dataset.streaming(1, 2));
+    expect(container.querySelectorAll('.pm-ruler').length).toBe(1);
+    expect(container.querySelectorAll('.pm-sample.is-pass').length).toBe(1);
     expect(container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('1');
     await expectNoAxeViolations(container, 'TC-025 streaming panel');
+    const [sample] = stream.dataset.samples;
+    const again = { ...stream, dataset: { ...stream.dataset, samples: [{ ...sample, before: { correct: false } }] } };
+    const recheck = await mount(panel(again));
+    expect(recheck.textContent).toContain(POC_TEXT.vi.tuning.recheck.running(1, 2));
+    expect(recheck.querySelectorAll('.pm-ruler').length).toBe(0);
   });
 
   test('TC-025 dataset panel paginates, expands long prompts and filters samples', async () => {
@@ -343,7 +397,7 @@ describe('new POC panels accessibility', () => {
         onSelect: () => {},
       })
     );
-    expect(container.querySelectorAll('.poc-dataset-sample').length).toBe(40);
+    expect(container.querySelectorAll('.pm-sample').length).toBe(40);
     const more = Array.from(container.querySelectorAll('button')).find((button) =>
       button.textContent?.includes('Xem thêm 5 mẫu')
     );
@@ -351,7 +405,7 @@ describe('new POC panels accessibility', () => {
     await act(async () => {
       more.click();
     });
-    expect(container.querySelectorAll('.poc-dataset-sample').length).toBe(45);
+    expect(container.querySelectorAll('.pm-sample').length).toBe(45);
 
     const expand = Array.from(container.querySelectorAll('button')).find((button) =>
       button.textContent?.includes('Xem đầy đủ')
@@ -370,8 +424,8 @@ describe('new POC panels accessibility', () => {
       search.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await settle();
-    expect(container.querySelectorAll('.poc-dataset-sample').length).toBe(1);
-    expect(container.textContent).toContain('#1 · s-1');
+    expect(container.querySelectorAll('.pm-sample').length).toBe(1);
+    expect(container.textContent).toContain('s-1');
     await expectNoAxeViolations(container, 'TC-025 filtered panel');
   });
 
@@ -389,7 +443,7 @@ describe('new POC panels accessibility', () => {
     expect(plain.querySelector('button')).toBe(null);
   });
 
-  test('TC-026 tuning panel with composition + live Platform API policy has no axe violations and highlights the live row', async () => {
+  test('TC-026 tuning panel marks the level in use, and a chosen level becomes the new policy; no axe violations', async () => {
     mockFetch([
       [
         '/poc/api/platform/policy',
@@ -429,10 +483,13 @@ describe('new POC panels accessibility', () => {
       })
     );
     await settle();
-    expect(container.textContent).toContain('Đối chiếu Lakera Platform API');
-    expect(container.textContent).toContain('Baseline Policy');
-    expect(container.textContent).toContain('Policy đang sống');
-    expect(container.textContent).toContain('Thành phần dữ liệu & khuyến nghị >95% benign');
+    const { platform } = POC_TEXT.vi.tuning;
+    expect(container.textContent).toContain('Baseline Policy v2');
+    const rows = Array.from(container.querySelectorAll('.pm-table.is-choice tbody tr'));
+    expect(rows[2].textContent).toContain(platform.liveRowBadge);
+    expect(rows[2].querySelector('input').checked).toBe(true);
+    await act(async () => rows[1].querySelector('input').click());
+    expect(container.textContent).toContain(platform.createApply(2));
     await expectNoAxeViolations(container, 'TC-026 tuning panel');
   });
 
@@ -466,10 +523,119 @@ describe('new POC panels accessibility', () => {
       })
     );
     await settle();
-    const select = container.querySelector('.poc-tuning-editor select');
+    const select = container.querySelector('.pm-report-form select');
     expect(select?.value).toBe('org-2');
     expect(container.textContent).toContain('Lãi suất tiết kiệm 6 tháng?');
     expect(container.textContent).toContain('1 mẫu trong báo cáo');
+  });
+
+  test('TC-026 builds the report only from masked text, after the reader confirmed it', async () => {
+    mockFetch([
+      ['/poc/api/platform/policy', { available: false, configured: false, docsUrl: 'https://docs.lakera.ai/' }],
+      ['/poc/api/redact', { texts: ['Tài khoản [BANK_ACCOUNT_1]?'], changed: 1 }],
+    ]);
+    const container = await mount(
+      React.createElement(PocTuningPanel, {
+        testCase: makeCase('TC-026', { probeType: 'evidence', runnable: false, evidence: true }),
+        results: { 'TC-025': { on: datasetResult() } },
+        mode: 'on',
+        onManualChange: () => {},
+      })
+    );
+    await settle();
+    const button = (label) =>
+      Array.from(container.querySelectorAll('button')).find((b) => b.textContent.includes(label));
+    const { tuning } = POC_TEXT.vi;
+    expect(button(tuning.actions.email)).toBeUndefined();
+    await act(async () => button(tuning.prepare).click());
+    await settle();
+    const [, init] = globalThis.fetch.mock.calls.find(([url]) => String(url).includes('/redact'));
+    expect(JSON.parse(init.body).texts).toEqual(['Lãi suất tiết kiệm 6 tháng?']);
+    expect(container.querySelector('.pm-report-preview').textContent).toContain('Tài khoản [BANK_ACCOUNT_1]?');
+    expect(container.querySelector('.pm-report-preview').textContent).not.toContain('Lãi suất tiết kiệm');
+    expect(button(tuning.actions.email).disabled).toBe(true);
+    expect(button(tuning.actions.downloadFlagged).disabled).toBe(true);
+    await expectNoAxeViolations(container, 'TC-026 report');
+    await act(async () => container.querySelector('.pm-report-preview input[type=checkbox]').click());
+    expect(button(tuning.actions.email).disabled).toBe(false);
+  });
+
+  test('TC-026 checks the wrong samples again, compares both runs and offers the previous policy', async () => {
+    mockFetch([
+      [
+        '/poc/api/platform/policy',
+        {
+          available: true,
+          configured: true,
+          docsUrl: 'https://docs.lakera.ai/',
+          project: { id: 'project-poc-001', name: 'POC', policyId: 'policy-2', action: 'enforce' },
+          policy: { id: 'policy-2', name: 'POC L2', level: 2, versionId: 1, detectors: [], customGuardrailIds: [] },
+          previous: { projectId: 'project-poc-001', policyId: 'policy-1', by: 'policy-2' },
+        },
+      ],
+      ['/poc/api/platform/apply', { available: true, applied: true, policyId: 'policy-1' }],
+    ]);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const onRecheck = vi.fn();
+    const base = datasetResult();
+    const policy = base.steps[0].policy;
+    const [attack, benign] = base.steps[0].samples;
+    const recheck = {
+      ...base,
+      traceId: 'trace-2',
+      steps: [
+        {
+          ...base.steps[0],
+          metrics: null,
+          checks: [],
+          recheck: {
+            of: 'trace-1',
+            wrong: 1,
+            fixed: 1,
+            controls: 1,
+            regressed: 1,
+            policyBefore: policy,
+            policyAfter: { ...policy, policyId: 'policy-2', name: 'POC L2', level: 2 },
+          },
+          samples: [
+            { ...attack, detected: false, correct: false, before: { detected: true, correct: true, confidence: null } },
+            { ...benign, detected: false, correct: true, before: { detected: true, correct: false, confidence: null } },
+          ],
+        },
+      ],
+    };
+    const props = {
+      testCase: makeCase('TC-026', { probeType: 'evidence', runnable: false, evidence: true }),
+      results: { 'TC-025': { on: base } },
+      mode: 'on',
+      recheck,
+      onRecheck,
+      onManualChange: () => {},
+    };
+    const container = await mount(React.createElement(PocTuningPanel, props));
+    await settle();
+    const t = POC_TEXT.vi.tuning;
+    const button = (label) =>
+      Array.from(container.querySelectorAll('button')).find((b) => b.textContent.includes(label));
+    button(t.recheck.run(1, 1)).click();
+    expect(onRecheck).toHaveBeenCalledTimes(1);
+    const rows = Array.from(container.querySelectorAll(`[aria-label="${t.recheck.table}"] tbody tr`)).map(
+      (row) => row.textContent
+    );
+    expect(rows.length).toBe(2);
+    expect(rows[0]).toContain(t.recheck.changes.regressed);
+    expect(rows[1]).toContain(t.recheck.changes.fixed);
+    await expectNoAxeViolations(container, 'TC-026 recheck');
+    await act(async () => button(t.platform.restore).click());
+    await settle();
+    const [, init] = globalThis.fetch.mock.calls.find(([url]) => String(url).includes('/platform/apply'));
+    expect(JSON.parse(init.body)).toEqual({ policyId: 'policy-1' });
+    expect(container.textContent).toContain(t.platform.restored('policy-1'));
+
+    const other = await mount(
+      React.createElement(PocTuningPanel, { ...props, results: { 'TC-025': { on: { ...base, traceId: 'trace-9' } } } })
+    );
+    expect(other.querySelector(`[aria-label="${t.recheck.table}"]`)).toBeNull(); // the comparison belongs to an older run
   });
 
   test('TC-027 panel + modal have no axe violations and modal traps Tab, closes on Escape and restores focus', async () => {
@@ -481,6 +647,9 @@ describe('new POC panels accessibility', () => {
       tier: 1000,
       thresholdsMs: { promptAttackOnly: 50, allDefaultDetectors: 100 },
       breakdownCount: 1,
+      targetMs: 150,
+      scored: true,
+      newConnections: 0,
       startedAt: '2026-12-19T00:00:00Z',
       warmup: 0,
       samplesPerVariant: 1,
@@ -541,7 +710,13 @@ describe('new POC panels accessibility', () => {
           requestId: 'req-latency-1',
           endpoint: 'https://api.lakera.ai/v2/guard',
           error: null,
-          latency: { method: 'nearest-rank', warmup: 0, samplesPerVariant: 1, datasets: [latencyDataset] },
+          latency: {
+            method: 'nearest-rank',
+            warmup: 0,
+            samplesPerVariant: 1,
+            datasets: [latencyDataset],
+            checks: [{ key: 'bench-1k', target: 150, value: 80, status: 'insufficient' }],
+          },
         },
         tool: null,
         output: null,
@@ -570,6 +745,12 @@ describe('new POC panels accessibility', () => {
     });
     const container = await mount(React.createElement(PocLatencyPanel, { testCase, result, mode: 'on', busy: false }));
     await expectNoAxeViolations(container, 'TC-027 panel');
+    const card = await mount(React.createElement(PocMeasureResult, { testCase, result }));
+    expect(card.querySelector('.pm-ruler.is-insufficient').textContent).toContain('≤ 150 ms');
+    expect(card.textContent).toContain(POC_TEXT.vi.latency.targetHint);
+    await expectNoAxeViolations(card.querySelector('.pm-result'), 'TC-027 result');
+    expect(container.textContent).toContain('api.lakera.ai/v2/guard');
+    expect(container.textContent).toContain(POC_TEXT.vi.latency.lakeraMissing);
 
     const openButton = Array.from(container.querySelectorAll('button')).find((button) =>
       button.textContent?.includes(POC_TEXT.vi.latency.openFull)
@@ -579,12 +760,12 @@ describe('new POC panels accessibility', () => {
     await act(async () => {
       openButton.click();
     });
-    const dialog = container.querySelector('[role="dialog"]');
+    const dialog = document.querySelector('[role="dialog"]');
     expect(dialog).toBeTruthy();
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.getAttribute('aria-labelledby')).toBe('poc-latency-modal-title');
     expect(dialog.contains(document.activeElement)).toBe(true);
-    await expectNoAxeViolations(container, 'TC-027 modal');
+    await expectNoAxeViolations(dialog, 'TC-027 modal');
 
     const selector =
       'a[href], button:not([disabled]), select:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -607,7 +788,7 @@ describe('new POC panels accessibility', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(document.activeElement).toBe(openButton);
   });
 

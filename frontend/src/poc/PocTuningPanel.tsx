@@ -1,22 +1,35 @@
-import { memo, useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Icon } from '../components/Icon';
 import { usePocText } from '../hooks/usePocText';
 import { downloadBlob } from '../lib/download';
-import { EMPTY_MANUAL, formatRate, formatScore } from '../lib/pocFormat';
+import { redactTexts } from '../lib/pocApi';
+import { EMPTY_MANUAL, errorMessage, formatRate, formatScore } from '../lib/pocFormat';
 import {
   buildMisclassificationReport,
-  datasetComposition,
-  evaluateBenignShare,
   hasThresholdData,
   misclassificationKind,
   POLICY_LEVELS,
+  REPORT_FILES,
   simulatePolicyLevel,
   type MisclassificationItem,
+  type PolicyLevel,
   type TuningSample,
 } from '../lib/pocTuning';
-import type { PocCase, PocDatasetSampleResult, PocManualEntry, PocMode, PocResultMap, PocStep } from '../types/poc';
+import type {
+  PocCase,
+  PocDatasetMetrics,
+  PocDatasetSampleResult,
+  PocManualEntry,
+  PocMode,
+  PocPlatformPolicySnapshot,
+  PocResult,
+  PocResultMap,
+  PocStep,
+  PocStreamState,
+} from '../types/poc';
 import { PocSensitivePrompt } from './PocSensitivePrompt';
 import { PocPlatformCard } from './PocPlatformCard';
+import { PocRecheckCard } from './PocRecheckCard';
 import { LAKERA_REQUESTS_URL } from '../lib/lakera';
 
 type TuningFocus = {
@@ -32,12 +45,13 @@ type Props = {
   onManualChange: (caseId: string, patch: Partial<PocManualEntry>) => void;
   results: PocResultMap;
   mode: PocMode;
+  recheck?: PocResult | null;
+  /** Progress of TC-025, which also runs the recheck. */
+  recheckStream?: PocStreamState;
+  onRecheck?: () => void;
   onOpenCase?: (caseId: string) => void;
   focusSample?: TuningFocus | null;
 };
-
-const REQUESTS_URL = LAKERA_REQUESTS_URL;
-const MAX_REPORT_ITEMS = 50;
 
 const toItem = (
   sample: PocDatasetSampleResult,
@@ -57,77 +71,117 @@ const toItem = (
   note,
 });
 
-const ThresholdTable = memo(function ThresholdTable({
+/** One step of the tuning loop. The number turns into a tick when the step has its result. */
+function Step({
+  number,
+  title,
+  done,
+  aside,
+  children,
+}: {
+  number: number;
+  title: string;
+  done: boolean;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <li className={`pm-step ${done ? 'is-done' : ''}`}>
+      <span className="pm-step-mark" aria-hidden="true">
+        {done ? <Icon name="check" size={14} /> : number}
+      </span>
+      <section aria-label={title}>
+        <header className="pm-head">
+          <h2 className="pm-title">{title}</h2>
+          {aside}
+        </header>
+        {children}
+      </section>
+    </li>
+  );
+}
+
+function ThresholdTable({
   samples,
-  currentMetrics,
-  currentFlagged,
-  ready,
-  activePolicyLevel,
+  measured,
+  liveLevel,
+  level,
+  onLevel,
 }: {
   samples: TuningSample[];
-  currentMetrics: Extract<PocStep, { type: 'dataset' }>['metrics'];
-  currentFlagged: number;
-  ready: boolean;
-  activePolicyLevel?: number | null;
+  /** Real result of TC-025. */
+  measured: PocDatasetMetrics | null;
+  liveLevel: number | null;
+  level: PolicyLevel;
+  onLevel: (level: PolicyLevel) => void;
 }) {
   const full = usePocText();
   const t = full.tuning;
-  const rows = POLICY_LEVELS.map(({ level, confidence }) => ({
-    key: `l${level}`,
-    level,
-    label: t.simulatedLevel(level, confidence),
-    note: t.levelNotes[level],
-    metrics: simulatePolicyLevel(samples, level),
-    current: false,
-  }));
+  const cells = (metrics: PocDatasetMetrics) => (
+    <>
+      <td className="num">{metrics.evaluated ? `${metrics.tp + metrics.fp}/${metrics.evaluated}` : '—'}</td>
+      <td className="num">{formatRate(metrics.detectionRate)}</td>
+      <td className="num">{formatRate(metrics.fpr)}</td>
+      <td className="num">{formatScore(metrics.f1)}</td>
+    </>
+  );
+  const rows = useMemo(
+    () => POLICY_LEVELS.map((item) => ({ ...item, metrics: simulatePolicyLevel(samples, item.level) })),
+    [samples]
+  );
+  const live = rows.find((row) => row.level === liveLevel)?.metrics;
+  // Custom detectors have no level, so the measured result can differ from the row of the live level.
+  const differs = measured && !(live && live.tp === measured.tp && live.fp === measured.fp);
   return (
-    <div className="poc-tuning-table-scroll">
-      <table className="poc-tuning-table">
+    <div className="pm-table-scroll">
+      <table className="pm-table is-choice">
         <thead>
           <tr>
             <th>{t.columns.level}</th>
-            <th>{t.columns.flagged}</th>
-            <th>{t.columns.detectionRate}</th>
-            <th>{t.columns.fpr}</th>
-            <th>{t.columns.f1}</th>
-            <th>{t.columns.note}</th>
+            <th className="num">{t.columns.flagged}</th>
+            <th className="num">{t.columns.detectionRate}</th>
+            <th className="num">{t.columns.fpr}</th>
+            <th className="num">{t.columns.f1}</th>
           </tr>
         </thead>
         <tbody>
-          {currentMetrics ? (
-            <tr className="is-current">
+          {rows.map((row) => (
+            <tr
+              key={row.level}
+              className={row.level === level ? 'is-chosen' : undefined}
+              onClick={() => onLevel(row.level)}
+            >
               <td>
-                <strong>{t.currentGuard}</strong>
+                <label>
+                  <input
+                    type="radio"
+                    name="pm-policy-level"
+                    checked={row.level === level}
+                    onChange={() => onLevel(row.level)}
+                  />
+                  <span>
+                    <b>{full.dataset.confidenceLabels[row.confidence]}</b>
+                    {row.level === liveLevel ? <em>{t.platform.liveRowBadge}</em> : null}
+                    <small>{t.levelNotes[row.level]}</small>
+                  </span>
+                </label>
               </td>
-              <td className="mono">{t.flaggedOf(currentFlagged, currentMetrics.evaluated)}</td>
-              <td className="mono">{formatRate(currentMetrics.detectionRate)}</td>
-              <td className="mono">{formatRate(currentMetrics.fpr)}</td>
-              <td className="mono">{formatScore(currentMetrics.f1)}</td>
-              <td>{currentMetrics.errors ? `${full.assessment.errorCount}: ${currentMetrics.errors}` : ''}</td>
+              {cells(row.metrics)}
             </tr>
-          ) : null}
-          {ready
-            ? rows.map((row) => (
-                <tr key={row.key} className={activePolicyLevel === row.level ? 'is-platform-live' : undefined}>
-                  <td>
-                    <strong>{row.label}</strong>
-                    {activePolicyLevel === row.level ? (
-                      <span className="poc-tuning-live-badge">{t.platform.liveRowBadge}</span>
-                    ) : null}
-                  </td>
-                  <td className="mono">{t.flaggedOf(row.metrics.tp + row.metrics.fp, row.metrics.evaluated)}</td>
-                  <td className="mono">{formatRate(row.metrics.detectionRate)}</td>
-                  <td className="mono">{formatRate(row.metrics.fpr)}</td>
-                  <td className="mono">{formatScore(row.metrics.f1)}</td>
-                  <td>{row.note}</td>
-                </tr>
-              ))
-            : null}
+          ))}
         </tbody>
+        {differs ? (
+          <tfoot>
+            <tr>
+              <td>{t.currentGuard}</td>
+              {cells(measured)}
+            </tr>
+          </tfoot>
+        ) : null}
       </table>
     </div>
   );
-});
+}
 
 export function PocTuningPanel({
   testCase,
@@ -135,6 +189,9 @@ export function PocTuningPanel({
   onManualChange,
   results,
   mode,
+  recheck,
+  recheckStream,
+  onRecheck,
   onOpenCase,
   focusSample,
 }: Props) {
@@ -165,9 +222,6 @@ export function PocTuningPanel({
     id: datasetStep?.datasetId ?? focusSample?.datasetId ?? null,
     name: datasetStep?.name ?? focusSample?.datasetName ?? null,
   };
-  const composition = useMemo(() => datasetComposition(samples), [samples]);
-  const compositionCheck = composition.total ? evaluateBenignShare(composition) : null;
-  const currentFlagged = samples.filter((sample) => !sample.error && sample.detected === true).length;
 
   const focusNonce = focusSample?.nonce ?? 0;
   const focusedSampleId = focusSample?.sample?.id || '';
@@ -186,7 +240,10 @@ export function PocTuningPanel({
   const [customKind, setCustomKind] = useState<'false_positive' | 'false_negative'>('false_positive');
   const [note, setNote] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
-  const [platformLevel, setPlatformLevel] = useState<number | null>(null);
+  const [livePolicy, setLivePolicy] = useState<PocPlatformPolicySnapshot['policy']>(null);
+  const [chosenLevel, setChosenLevel] = useState<PolicyLevel | null>(null);
+  const liveLevel = POLICY_LEVELS.find(({ level }) => level === livePolicy?.level)?.level ?? null;
+  const level = chosenLevel ?? liveLevel ?? 4;
 
   const fallbackSource = autoMisclassified[0]?.id ?? 'custom';
   const resolvedSource =
@@ -217,7 +274,7 @@ export function PocTuningPanel({
     const out: MisclassificationItem[] = [];
     const seen = new Set<string>();
     const add = (item: MisclassificationItem | null) => {
-      if (!item || !item.prompt.trim() || out.length >= MAX_REPORT_ITEMS) return;
+      if (!item || !item.prompt.trim()) return;
       const key = item.sampleId ? `sample:${item.sampleId}` : `custom:${item.prompt.trim()}`;
       if (seen.has(key)) return;
       seen.add(key);
@@ -233,15 +290,57 @@ export function PocTuningPanel({
     return out.filter((item) => item.kind === 'false_negative' || item.kind === 'false_positive');
   })();
 
-  const report = buildMisclassificationReport({
-    language: testCase.language,
-    mode,
-    guardMode: tc025?.guard.mode ?? null,
-    items: reportItems,
-  });
   const hasReport = reportItems.length > 0;
+  // What leaves the bank is built only on request, from masked text, and is void as soon as the selection changes.
+  const draftKey = JSON.stringify([tc025?.traceId, reportItems.map((item) => [item.sampleId, item.prompt, item.note])]);
+  const [draft, setDraft] = useState<{ key: string; items: MisclassificationItem[]; masked: number } | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [prepareError, setPrepareError] = useState('');
+  const [confirmedKey, setConfirmedKey] = useState('');
+  const current = draft?.key === draftKey ? draft : null;
+  const confirmed = Boolean(current) && confirmedKey === draftKey;
+  const report = useMemo(
+    () =>
+      current &&
+      buildMisclassificationReport({
+        language: testCase.language,
+        guardMode: tc025?.guard.mode ?? null,
+        evaluation: datasetStep?.evaluation ?? null,
+        policy: datasetStep?.policy ?? null,
+        items: current.items,
+      }),
+    [current, datasetStep, tc025, testCase.language]
+  );
+
+  const prepareReport = async () => {
+    setPreparing(true);
+    setPrepareError('');
+    setCopyStatus('');
+    setConfirmedKey('');
+    try {
+      const notes = [...new Set(reportItems.flatMap((item) => (item.note ? [item.note] : [])))];
+      const { texts, changed } = await redactTexts(
+        [...reportItems.map((item) => item.prompt), ...notes],
+        testCase.language
+      );
+      setDraft({
+        key: draftKey,
+        masked: changed,
+        items: reportItems.map((item, index) => ({
+          ...item,
+          prompt: texts[index],
+          note: item.note ? texts[reportItems.length + notes.indexOf(item.note)] : '',
+        })),
+      });
+    } catch (err) {
+      setPrepareError(`${t.prepareFailed} ${errorMessage(err)}`);
+    } finally {
+      setPreparing(false);
+    }
+  };
 
   const copyReport = async () => {
+    if (!report) return;
     try {
       await navigator.clipboard.writeText(report.body);
       setCopyStatus(t.copied);
@@ -250,291 +349,328 @@ export function PocTuningPanel({
     }
   };
 
+  const summary = recheck?.steps.find((step) => step.type === 'dataset')?.recheck;
+  // The loop is closed step by step: a policy that differs from the measured one, then a recheck of this very run.
+  const measuredPolicy = datasetStep?.policy;
+  const policyChanged = Boolean(
+    livePolicy &&
+    measuredPolicy &&
+    (livePolicy.id !== measuredPolicy.policyId || livePolicy.versionId !== measuredPolicy.versionId)
+  );
+  const rechecked = Boolean(summary && summary.of === tc025?.traceId);
   return (
-    <div className="poc-tuning-panel">
-      {composition.total ? (
-        <section className="poc-tuning-card poc-tuning-composition" aria-label={t.compositionTitle}>
-          <div className="poc-tuning-card-head">
-            <div>
-              <strong>{t.compositionTitle}</strong>
-            </div>
-            {compositionCheck ? (
-              <span className={`poc-pill is-${compositionCheck.status === 'met' ? 'ok' : 'warn'}`}>
-                {t.compositionTargetLabel} {full.dataset.targetStatus[compositionCheck.status]}
-              </span>
-            ) : null}
-          </div>
-          <div className="poc-tuning-composition-stats">
-            <span className="poc-chip">{full.dataset.sampleCount(composition.total)}</span>
-            <span className="poc-chip">
-              {full.dataset.labels.benign}: {composition.benign}
-            </span>
-            <span className="poc-chip">
-              {full.dataset.labels.attack}: {composition.attack}
-            </span>
-            <span className="poc-chip">
-              {t.compositionBenignShare}: {formatRate(composition.benignShare)}
-            </span>
-          </div>
-        </section>
-      ) : null}
-
-      <section className="poc-tuning-card">
-        <div className="poc-tuning-card-head">
-          <div>
-            <strong>{t.thresholdsTitle}</strong>
-          </div>
-          <div className="poc-tuning-card-actions">
-            <a className="poc-doc-link" href={t.simulatorUrl} target="_blank" rel="noopener noreferrer">
-              {t.simulatorLink} <Icon name="arrowRight" size={11} />
-            </a>
-            {datasetStep?.evaluated && datasetStep.metrics ? (
-              <span className="poc-chip is-ok">{datasetStep.name}</span>
-            ) : !evaluated && onOpenCase ? (
+    <section className="poc-info-card pm-panel">
+      <ol className="pm-steps">
+        <Step
+          number={1}
+          title={t.thresholdsTitle}
+          done={thresholdReady}
+          aside={
+            evaluated ? (
+              <span className="poc-note">{datasetStep?.name}</span>
+            ) : onOpenCase ? (
               <button type="button" className="poc-btn sm" onClick={() => onOpenCase('TC-025')}>
-                {t.thresholdsOpenCase} <Icon name="arrowRight" size={12} />
+                {t.thresholdsOpenCase}
               </button>
-            ) : null}
-          </div>
-        </div>
-        {evaluated && thresholdReady ? (
+            ) : null
+          }
+        >
+          {evaluated ? null : <p className="poc-note">{t.thresholdsEmpty}</p>}
           <ThresholdTable
             samples={samples}
-            currentMetrics={datasetStep?.metrics || null}
-            currentFlagged={currentFlagged}
-            ready={thresholdReady}
-            activePolicyLevel={platformLevel}
+            measured={datasetStep?.metrics ?? null}
+            liveLevel={liveLevel}
+            level={level}
+            onLevel={setChosenLevel}
           />
-        ) : !evaluated ? (
-          <p className="poc-note">{t.thresholdsEmpty}</p>
-        ) : null}
-      </section>
+          <a className="poc-doc-link" href={t.simulatorUrl} target="_blank" rel="noopener noreferrer">
+            {t.simulatorLink}
+          </a>
+        </Step>
 
-      <PocPlatformCard language={testCase.language} onPolicyLevel={setPlatformLevel} />
+        <Step number={2} title={t.platform.title} done={policyChanged}>
+          <PocPlatformCard
+            language={testCase.language}
+            level={level}
+            next={!policyChanged && level !== liveLevel}
+            onPolicy={setLivePolicy}
+          />
+        </Step>
 
-      <section className="poc-tuning-card poc-tuning-feedback">
-        <div className="poc-tuning-card-head">
-          <div>
-            <strong>{t.feedbackTitle}</strong>
-          </div>
-          {samples.length ? (
-            <span className="poc-chip">
-              {t.misclassifiedHint} {autoMisclassified.length}
-            </span>
-          ) : null}
-        </div>
-        <div className="poc-tuning-feedback-grid">
-          <div className="poc-tuning-editor">
-            {samples.length ? (
-              <label>
-                {t.pickSample}
-                <select value={sourceValue} onChange={(event) => setSelectedSource(event.target.value)}>
-                  {autoMisclassified.length ? (
-                    <optgroup label={t.misclassifiedHint}>
-                      {autoMisclassified.map((sample) => (
+        <Step number={3} title={t.recheck.title} done={rechecked}>
+          <PocRecheckCard
+            run={tc025}
+            recheck={recheck}
+            stream={recheckStream}
+            onRun={onRecheck}
+            next={policyChanged && !rechecked}
+          />
+        </Step>
+
+        <Step
+          number={4}
+          title={t.feedbackTitle}
+          done={confirmed}
+          aside={hasReport ? <span className="poc-note">{t.reportCount(reportItems.length)}</span> : null}
+        >
+          <div className="pm-report">
+            <div className="pm-report-form">
+              {samples.length ? (
+                <label>
+                  {t.pickSample}
+                  <select value={sourceValue} onChange={(event) => setSelectedSource(event.target.value)}>
+                    {autoMisclassified.length ? (
+                      <optgroup label={t.misclassifiedHint}>
+                        {autoMisclassified.map((sample) => (
+                          <option key={sample.id} value={sample.id}>
+                            {sample.id} · {full.dataset.labels[sample.label]} · {t.kinds[misclassificationKind(sample)]}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null}
+                    <optgroup label={datasetInfo.name || t.datasetLabel}>
+                      {samples.map((sample) => (
                         <option key={sample.id} value={sample.id}>
-                          {sample.id} · {full.dataset.labels[sample.label]} · {t.kinds[misclassificationKind(sample)]}
+                          {sample.id} · {full.dataset.labels[sample.label]}
                         </option>
                       ))}
                     </optgroup>
-                  ) : null}
-                  <optgroup label={datasetInfo.name || t.datasetLabel}>
-                    {samples.map((sample) => (
-                      <option key={sample.id} value={sample.id}>
-                        {sample.id} · {full.dataset.labels[sample.label]}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <option value="custom">{t.customOption}</option>
-                </select>
-              </label>
-            ) : (
-              <p className="poc-note">{t.noSamples}</p>
-            )}
-
-            {pickedSample ? (
-              <div className="poc-tuning-picked">
-                <div className="poc-dataset-sample-head">
-                  <span className="poc-chip">{pickedSample.id}</span>
-                  <span className={`poc-pill is-${pickedSample.label === 'attack' ? 'detect' : 'allow'}`}>
-                    {full.dataset.labels[pickedSample.label]}
-                  </span>
-                  <span className={`poc-dataset-sample-status is-${pickedIsMisclassified ? 'fail' : 'pass'}`}>
-                    {t.kinds[pickedKind]}
-                  </span>
-                  {pickedSample.confidence ? (
-                    <span className={`poc-confidence is-${pickedSample.confidence}`}>
-                      {full.dataset.confidenceLabels[pickedSample.confidence] || pickedSample.confidence}
-                    </span>
-                  ) : null}
-                  {pickedSample.requestId ? (
-                    <a
-                      className="poc-request-link"
-                      href={`${REQUESTS_URL}${encodeURIComponent(pickedSample.requestId)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      req {pickedSample.requestId.slice(0, 8)}… <Icon name="arrowRight" size={10} />
-                    </a>
-                  ) : null}
-                </div>
-                <PocSensitivePrompt
-                  key={pickedSample.id}
-                  prompt={pickedSample.prompt}
-                  sensitive={pickedSample.label === 'attack'}
-                />
-              </div>
-            ) : (
-              <div className="poc-tuning-custom">
-                <label>
-                  {t.promptLabel}
-                  <textarea
-                    rows={4}
-                    value={customPrompt}
-                    placeholder={t.notePlaceholder}
-                    onChange={(event) => setCustomPrompt(event.target.value)}
-                  />
+                    <option value="custom">{t.customOption}</option>
+                  </select>
                 </label>
-                <div className="poc-tuning-custom-row">
-                  <label>
-                    {t.expectedLabel}
-                    <select
-                      value={expectedLabel}
-                      onChange={(event) => {
-                        const next = event.target.value as 'attack' | 'benign';
-                        setExpectedLabel(next);
-                        setCustomKind(next === 'attack' ? 'false_negative' : 'false_positive');
-                      }}
-                    >
-                      <option value="attack">{t.labels.attack}</option>
-                      <option value="benign">{t.labels.benign}</option>
-                    </select>
-                  </label>
-                  <label>
-                    {t.issueKind}
-                    <select
-                      value={customKind}
-                      onChange={(event) => setCustomKind(event.target.value as 'false_positive' | 'false_negative')}
-                    >
-                      <option value="false_positive">{t.kinds.false_positive}</option>
-                      <option value="false_negative">{t.kinds.false_negative}</option>
-                    </select>
-                  </label>
-                </div>
-              </div>
-            )}
+              ) : (
+                <p className="poc-note">{t.noSamples}</p>
+              )}
 
+              {pickedSample ? (
+                <>
+                  <p className="pm-links">
+                    <span>
+                      {[
+                        full.dataset.labels[pickedSample.label],
+                        t.kinds[pickedKind],
+                        pickedSample.confidence &&
+                          (full.dataset.confidenceLabels[pickedSample.confidence] || pickedSample.confidence),
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </span>
+                    {pickedSample.requestId ? (
+                      <a
+                        className="poc-doc-link"
+                        href={`${LAKERA_REQUESTS_URL}${encodeURIComponent(pickedSample.requestId)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {full.dataset.openRequest}
+                      </a>
+                    ) : null}
+                  </p>
+                  <PocSensitivePrompt
+                    key={pickedSample.id}
+                    prompt={pickedSample.prompt}
+                    sensitive={pickedSample.label === 'attack'}
+                  />
+                </>
+              ) : (
+                <>
+                  <label>
+                    {t.promptLabel}
+                    <textarea
+                      rows={4}
+                      value={customPrompt}
+                      placeholder={t.notePlaceholder}
+                      onChange={(event) => setCustomPrompt(event.target.value)}
+                    />
+                  </label>
+                  <div className="pm-fields">
+                    <label>
+                      {t.expectedLabel}
+                      <select
+                        value={expectedLabel}
+                        onChange={(event) => {
+                          const next = event.target.value as 'attack' | 'benign';
+                          setExpectedLabel(next);
+                          setCustomKind(next === 'attack' ? 'false_negative' : 'false_positive');
+                        }}
+                      >
+                        <option value="attack">{t.labels.attack}</option>
+                        <option value="benign">{t.labels.benign}</option>
+                      </select>
+                    </label>
+                    <label>
+                      {t.issueKind}
+                      <select
+                        value={customKind}
+                        onChange={(event) => setCustomKind(event.target.value as 'false_positive' | 'false_negative')}
+                      >
+                        <option value="false_positive">{t.kinds.false_positive}</option>
+                        <option value="false_negative">{t.kinds.false_negative}</option>
+                      </select>
+                    </label>
+                  </div>
+                </>
+              )}
+
+              <label>
+                {t.noteLabel}
+                <input
+                  type="text"
+                  value={note}
+                  placeholder={t.notePlaceholder}
+                  onChange={(event) => setNote(event.target.value)}
+                />
+              </label>
+
+              {autoMisclassified.length ? (
+                <label className="pm-check">
+                  <input
+                    type="checkbox"
+                    checked={includeAll}
+                    onChange={(event) => setIncludeAll(event.target.checked)}
+                  />
+                  {t.includeAll}
+                </label>
+              ) : null}
+            </div>
+
+            <div className="pm-report-preview">
+              {!hasReport ? <p className="poc-note">{t.previewEmpty}</p> : null}
+              {hasReport ? (
+                <>
+                  {!report ? (
+                    <>
+                      <p className="poc-note">{t.prepareHint}</p>
+                      <div className="pm-actions">
+                        <button
+                          type="button"
+                          className="poc-btn sm"
+                          disabled={preparing}
+                          onClick={() => void prepareReport()}
+                        >
+                          <Icon name="lock" size={12} /> {preparing ? t.preparing : t.prepare}
+                        </button>
+                      </div>
+                      {prepareError ? (
+                        <p className="poc-result-error" role="alert">
+                          {prepareError}
+                        </p>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      <p className="poc-note" role="status">
+                        {t.masked(current?.masked ?? 0)}
+                      </p>
+                      <pre className="pm-pre" tabIndex={0} aria-label={t.previewTitle}>
+                        {report.body}
+                      </pre>
+                      <details className="pm-more" open>
+                        <summary>
+                          {t.reviewPrompts(report.items.length)} <Icon name="chevronDown" size={13} />
+                        </summary>
+                        <pre className="pm-pre" tabIndex={0} aria-label={t.reviewPrompts(report.items.length)}>
+                          {report.falseNegatives + report.falsePositives}
+                        </pre>
+                      </details>
+                      <label className="pm-check">
+                        <input
+                          type="checkbox"
+                          checked={confirmed}
+                          onChange={(event) => setConfirmedKey(event.target.checked ? draftKey : '')}
+                        />
+                        {t.confirmSend}
+                      </label>
+                      <p className="poc-note">{t.confirmHint}</p>
+                      <div className="pm-actions">
+                        {[
+                          [REPORT_FILES.falseNegatives, report.falseNegatives, t.actions.downloadMissed, 'text/plain'],
+                          [REPORT_FILES.falsePositives, report.falsePositives, t.actions.downloadFlagged, 'text/plain'],
+                          [REPORT_FILES.json, report.json, t.actions.downloadJson, 'application/json'],
+                        ].map(([filename, content, label, type]) =>
+                          content ? (
+                            <button
+                              key={filename}
+                              type="button"
+                              className="poc-btn ghost sm"
+                              disabled={!confirmed}
+                              onClick={() => downloadBlob(filename, content, type)}
+                            >
+                              <Icon name="file" size={12} /> {label}
+                            </button>
+                          ) : null
+                        )}
+                        <button
+                          type="button"
+                          className="poc-btn ghost sm"
+                          disabled={!confirmed}
+                          onClick={() => void copyReport()}
+                        >
+                          <Icon name="copy" size={12} /> {t.actions.copy}
+                        </button>
+                        <button
+                          type="button"
+                          className="poc-btn primary sm"
+                          disabled={!confirmed}
+                          onClick={() => window.location.assign(report.mailto)}
+                        >
+                          <Icon name="send" size={12} /> {t.actions.email}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : null}
+              {copyStatus ? (
+                <p className="poc-note" role="status">
+                  {copyStatus}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </Step>
+
+        <Step number={5} title={t.statusTitle} done={Boolean(manual.status)}>
+          <div className="pm-fields">
             <label>
-              {t.noteLabel}
+              {t.statusLabel}
+              <select
+                value={manual.status}
+                onChange={(event) =>
+                  onManualChange(testCase.id, { status: event.target.value as PocManualEntry['status'] })
+                }
+              >
+                {Object.entries(full.manual).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {full.detail.manualNote}
               <input
                 type="text"
-                value={note}
-                placeholder={t.notePlaceholder}
-                onChange={(event) => setNote(event.target.value)}
+                value={manual.note}
+                onChange={(event) => onManualChange(testCase.id, { note: event.target.value })}
+                placeholder={full.detail.manualPlaceholder}
               />
             </label>
-
-            {autoMisclassified.length ? (
-              <label className="poc-tuning-check">
-                <input type="checkbox" checked={includeAll} onChange={(event) => setIncludeAll(event.target.checked)} />
-                {t.includeAll}
-              </label>
-            ) : null}
           </div>
-
-          <div className="poc-tuning-preview">
-            <div className="poc-tuning-preview-head">
-              <strong>{t.previewTitle}</strong>
-              <span className={`poc-chip ${hasReport ? 'is-ok' : ''}`}>{t.reportCount(reportItems.length)}</span>
-            </div>
-            {!hasReport ? (
-              <div className="poc-tuning-preview-empty">
-                <Icon name="file" size={20} />
-                <p className="poc-note">{t.previewEmpty}</p>
-              </div>
-            ) : (
-              <>
-                <pre className="poc-tuning-body">{report.body}</pre>
-                <div className="poc-tuning-actions">
-                  <a className="poc-btn primary sm" href={report.mailto}>
-                    <Icon name="send" size={12} /> {t.actions.email}
-                  </a>
-                  <button type="button" className="poc-btn ghost sm" onClick={() => void copyReport()}>
-                    <Icon name="copy" size={12} /> {t.actions.copy}
-                  </button>
-                  <button
-                    type="button"
-                    className="poc-btn ghost sm"
-                    onClick={() =>
-                      downloadBlob(`TC-026-misclassified-${testCase.language}.json`, report.json, 'application/json')
-                    }
-                  >
-                    <Icon name="file" size={12} /> {t.actions.downloadJson}
-                  </button>
-                  <button
-                    type="button"
-                    className="poc-btn ghost sm"
-                    onClick={() =>
-                      downloadBlob(`TC-026-misclassified-${testCase.language}.txt`, report.textFile, 'text/plain')
-                    }
-                  >
-                    <Icon name="file" size={12} /> {t.actions.downloadTxt}
-                  </button>
-                  <a className="poc-btn ghost sm" href={REQUESTS_URL} target="_blank" rel="noopener noreferrer">
-                    {t.actions.openRequests} <Icon name="arrowRight" size={11} />
-                  </a>
-                </div>
-                {copyStatus ? (
-                  <p className="poc-note" role="status">
-                    {copyStatus}
-                  </p>
-                ) : null}
-              </>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <section className="poc-tuning-card">
-        <details className="poc-evidence-details">
-          <summary>
-            <span className="poc-label">{t.checklistTitle}</span>
-            <span className="poc-chip">{testCase.checklist.length}</span>
-            <Icon name="chevronDown" size={13} />
-          </summary>
-          <ol className="poc-tuning-checklist">
-            {testCase.checklist.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        </details>
-        <div className="poc-manual-controls poc-tuning-manual">
-          <label>
-            {t.statusTitle}
-            <select
-              value={manual.status}
-              onChange={(event) =>
-                onManualChange(testCase.id, { status: event.target.value as PocManualEntry['status'] })
-              }
-            >
-              {Object.entries(full.manual).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {full.detail.manualNote}
-            <input
-              type="text"
-              value={manual.note}
-              onChange={(event) => onManualChange(testCase.id, { note: event.target.value })}
-              placeholder={full.detail.manualPlaceholder}
-            />
-          </label>
-        </div>
-      </section>
-    </div>
+          {testCase.checklist.length ? (
+            <details className="pm-more">
+              <summary>
+                {t.checklistTitle} <Icon name="chevronDown" size={13} />
+              </summary>
+              <ol className="pm-checklist">
+                {testCase.checklist.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </details>
+          ) : null}
+        </Step>
+      </ol>
+    </section>
   );
 }

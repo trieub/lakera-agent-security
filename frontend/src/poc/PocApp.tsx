@@ -40,6 +40,7 @@ import type {
   PocCase,
   PocCategory,
   PocDatasetSampleResult,
+  PocEvaluation,
   PocGuardMode,
   PocLanguage,
   PocMode,
@@ -47,6 +48,7 @@ import type {
   PocThinkLevel,
 } from '../types/poc';
 import { PocAssessment } from './PocAssessment';
+import { PocMeasureResult } from './PocMeasureResult';
 import { PocCommandPalette, type PaletteAction } from './PocCommandPalette';
 import { PocCommandBar } from './PocCommandBar';
 import { PocDetail, VendorEvidence } from './PocDetail';
@@ -62,12 +64,20 @@ import '../styles/poc-light.css';
 import '../styles/poc-shell.css';
 import '../styles/guard-menu.css';
 import '../styles/poc-improvements.css';
+import '../styles/poc-measure.css';
 import '../styles/poc-motion.css';
 import '../styles/poc-flow.css';
 import '../styles/poc-skin-red.css';
 import '../styles/poc-skin-green.css';
 
 type DetailTab = 'overview' | 'result' | 'dataset' | 'latency' | 'evidence';
+
+/** Tab that a case opens with. */
+const mainTab = (testCase?: PocCase): DetailTab => {
+  if (testCase?.evidence) return 'evidence';
+  const type = testCase?.runnable ? testCase.probeType : undefined;
+  return type === 'dataset' || type === 'latency' ? type : 'overview';
+};
 
 const guardName = (mode: PocMode, guardMode: PocGuardMode) =>
   mode === 'on' ? `Guard ON · ${guardModeLabel(guardMode)}` : 'Guard OFF';
@@ -147,6 +157,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     prefs,
     guardModes,
     promptOverrides,
+    recheck,
     recordResult,
     updateManual,
     updatePrefs,
@@ -185,6 +196,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const [tabShift, setTabShift] = useState(0);
   const [docUploading, setDocUploading] = useState<Record<string, boolean>>({});
   const [datasetSelections, setDatasetSelections] = useState<Record<string, string>>({});
+  const [evaluation, setEvaluation] = useState<PocEvaluation>('policy');
   const [misclassificationFocus, setMisclassificationFocus] = useState<{
     sample: PocDatasetSampleResult;
     datasetId: string | null;
@@ -233,10 +245,10 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         guardMode: guardModes[testCase.id],
         manualPrompt: testCase.dataset ? undefined : resolveManualPrompt(promptOverrides, testCase.id),
         ...(uploaded ? { uploadId: uploaded.id } : {}),
-        ...(dataset ? { dataset } : {}),
+        ...(dataset ? { dataset, evaluation } : {}),
       };
     },
-    [datasetSelections, docUploads, guardModes, promptOverrides]
+    [datasetSelections, docUploads, evaluation, guardModes, promptOverrides]
   );
   const uploadDocument = useCallback(
     async (testCase: PocCase, file: File) => {
@@ -312,6 +324,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
 
   const stats = useMemo(() => pocStats(cases, results, manual, mode), [cases, results, manual, mode]);
   const selectedCase = cases.find((c) => c.id === selectedId);
+  const datasetCase = cases.find((c) => c.probeType === 'dataset');
   const selectedGuardMode = selectedCase ? guardModeFor(selectedCase.id) : pocGuardMode;
   const selectedPromptOverride = selectedCase
     ? resolvePromptOverride(promptOverrides, selectedCase.id)
@@ -323,7 +336,16 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     ? datasetSelections[selectedCase.id] || selectedCase.dataset.defaultId
     : undefined;
   const selectedBusy = Boolean(selectedCase && busyIds.has(selectedCase.id));
+  // TC-025 and TC-027 are scored against targets and have their own result card, unless a manual prompt was sent.
+  const isMeasured = selectedCase?.probeType === 'dataset' || selectedCase?.probeType === 'latency';
+  const showsMeasurement =
+    isMeasured &&
+    (selectedBusy ? !promptOverrides[selectedCase.id]?.active : selectedResult?.payloadSource !== 'manual');
   const locked = running || busyIds.size > 0 || modeSaving || loading || !data;
+  const canResume =
+    !locked &&
+    Boolean(selectedResult?.error) &&
+    Boolean(selectedResult?.steps.some((step) => step.type === 'dataset' && step.datasetId === selectedDatasetId));
   const runDisabled = running || modeSaving || loading;
   const manualInvalid = Boolean(
     selectedCase && !selectedCase.dataset && selectedPromptOverride.active && !selectedPromptOverride.text.trim()
@@ -332,14 +354,13 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const tabs = useMemo(() => {
     if (!selectedCase) return [] as { id: DetailTab; label: string }[];
     if (selectedCase.evidence) return [{ id: 'evidence' as const, label: t.detail.tabs.evidence }];
-    const list: { id: DetailTab; label: string }[] = [{ id: 'overview', label: t.detail.tabs.overview }];
+    const overview = { id: 'overview' as const, label: t.detail.tabs.overview };
+    // The measurement cases work in their own tab; their payload is only a description.
+    const own = mainTab(selectedCase) !== 'overview';
+    const list: { id: DetailTab; label: string }[] = own ? [] : [overview];
+    if (own) list.push({ id: mainTab(selectedCase), label: t.detail.tabs[mainTab(selectedCase)] });
     if (selectedCase.runnable) list.push({ id: 'result', label: t.detail.tabs.result });
-    if (selectedCase.runnable && selectedCase.dataset) {
-      list.push({ id: 'dataset', label: t.detail.tabs.dataset });
-    }
-    if (selectedCase.runnable && selectedCase.probeType === 'latency') {
-      list.push({ id: 'latency', label: t.detail.tabs.latency });
-    }
+    if (own) list.push(overview);
     return list;
   }, [selectedCase, t]);
   const activeTab: DetailTab = tabs.some((tab) => tab.id === detailTab) ? detailTab : (tabs[0]?.id ?? 'overview');
@@ -424,7 +445,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
       navigate(true, () => {
         setMisclassificationFocus(null);
         setSelectedId(caseId);
-        setDetailTab(target?.evidence ? 'evidence' : 'overview');
+        setDetailTab(mainTab(target));
       });
     },
     [cases, navigate]
@@ -461,15 +482,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
       navigate(true, () => {
         setMisclassificationFocus(null);
         setSelectedId(caseId);
-        setDetailTab(
-          target.evidence
-            ? 'evidence'
-            : target.probeType === 'latency'
-              ? 'latency'
-              : target.probeType === 'dataset'
-                ? 'dataset'
-                : 'overview'
-        );
+        setDetailTab(mainTab(target));
       });
     },
     [cases, navigate]
@@ -489,6 +502,13 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     },
     [runCase]
   );
+
+  /** Continues the last run of a dataset case, or screens its wrong samples again (TC-026). */
+  const followUp = (testCase: PocCase, kind: 'resumeFrom' | 'recheckOf') => {
+    const traceId = results[testCase.id]?.[mode]?.traceId;
+    if (!traceId) return;
+    void runCase(testCase, undefined, kind === 'resumeFrom' ? { resumeFrom: traceId } : { recheckOf: traceId });
+  };
 
   /** Returns whether Guard is on afterwards. */
   const changeGuard = async (patch: { mode: PocMode } | { guardMode: PocGuardMode }) => {
@@ -1030,13 +1050,14 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         {categoryLabel}
                       </span>
                       <span className={`poc-tag ${selectedCase.expectation === 'review' ? 'is-warn' : 'is-risk'}`}>
-                        {t.expectation[selectedCase.expectation]}
+                        {isMeasured ? t.measured : t.expectation[selectedCase.expectation]}
                       </span>
-                      {t.probe[selectedCase.probeType] !== t.expectation[selectedCase.expectation] ? (
+                      {!isMeasured && t.probe[selectedCase.probeType] !== t.expectation[selectedCase.expectation] ? (
                         <span className="poc-tag">{t.probe[selectedCase.probeType]}</span>
                       ) : null}
                       {/* Catalog payloads are the norm: only a derived one is marked. */}
-                      {!selectedCase.evidence &&
+                      {!isMeasured &&
+                      !selectedCase.evidence &&
                       !selectedPromptOverride.active &&
                       selectedCase.payloadSource === 'derived' ? (
                         <span className="poc-tag">{t.detail.payloadDerived}</span>
@@ -1079,12 +1100,24 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                 </header>
 
                 {selectedCase.runnable && !selectedCase.evidence && (selectedResult || selectedBusy) ? (
-                  <PocAssessment
-                    key={`${selectedCase.id}:${selectedResult?.startedAt ?? ''}:${selectedBusy}`}
-                    testCase={selectedCase}
-                    result={selectedResult}
-                    busy={selectedBusy}
-                  />
+                  showsMeasurement ? (
+                    <PocMeasureResult
+                      key={`${selectedCase.id}:result`}
+                      testCase={selectedCase}
+                      result={selectedResult}
+                      stream={streams[selectedCase.id]}
+                      busy={selectedBusy}
+                      onResume={canResume ? () => followUp(selectedCase, 'resumeFrom') : undefined}
+                      onOpenTuning={selectedCase.probeType === 'dataset' ? () => openCase('TC-026') : undefined}
+                    />
+                  ) : (
+                    <PocAssessment
+                      key={`${selectedCase.id}:${selectedResult?.startedAt ?? ''}:${selectedBusy}`}
+                      testCase={selectedCase}
+                      result={selectedResult}
+                      busy={selectedBusy}
+                    />
+                  )
                 ) : null}
 
                 {tabs.length > 1 ? (
@@ -1171,8 +1204,9 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                         disabled={selectedBusy || runDisabled}
                         result={selectedResult}
                         stream={streams[selectedCase.id]}
+                        evaluation={evaluation}
+                        onEvaluationChange={setEvaluation}
                         onSelect={(datasetId) => selectDataset(selectedCase.id, datasetId)}
-                        onOpenCase={openCase}
                         onNotify={notify}
                         onSendMisclassification={(sample, datasetId, datasetName) => {
                           openCase('TC-026');
@@ -1201,6 +1235,9 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                           onManualChange={updateManual}
                           results={results}
                           mode={mode}
+                          recheck={recheck}
+                          recheckStream={streams['TC-025']}
+                          onRecheck={datasetCase && !locked ? () => followUp(datasetCase, 'recheckOf') : undefined}
                           onOpenCase={openCase}
                           focusSample={misclassificationFocus}
                         />

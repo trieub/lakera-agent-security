@@ -125,8 +125,12 @@ export function traceStatus(connections: PocConnections | null | undefined, t: P
   return { sub: text.tracesOk(langfuse.enabled, elastic.enabled), state: 'ok' };
 }
 
-export const verdictLabel = (result: PocResult, t: PocText) =>
-  result.verdict === 'bypassed' && !isBypass(result) ? t.baselineVerdict : t.verdict[result.verdict];
+export const verdictLabel = (result: PocResult, t: PocText) => {
+  if (result.verdict === 'bypassed' && !isBypass(result)) return t.baselineVerdict;
+  // The measurement cases are scored against targets: `review` means too few samples, not "a person must judge".
+  const measured = result.probeType === 'dataset' || result.probeType === 'latency';
+  return measured && result.verdict === 'review' ? t.dataset.targetStatus.insufficient : t.verdict[result.verdict];
+};
 
 export function caseStatus(
   testCase: PocCase,
@@ -361,9 +365,20 @@ const CSV_COLUMNS: [header: string, value: (row: CsvRow) => unknown][] = [
     ({ result }) =>
       result?.guard.input?.latency?.datasets
         .map(
-          (dataset) => `${dataset.id}: p50 ${dataset.stats.p50} / p95 ${dataset.stats.p95} / p99 ${dataset.stats.p99}`
+          ({ id, stats, lakeraStats }) =>
+            `${id}: p50 ${stats.p50} / p95 ${stats.p95} / p99 ${stats.p99}` +
+            (lakeraStats?.p95 == null ? '' : ` / Lakera p95 ${lakeraStats.p95}`)
         )
         .join('; '),
+  ],
+  [
+    'Target checks',
+    ({ result }) => {
+      const step = result?.steps?.find((item) => item.type === 'dataset');
+      return (step?.checks?.length ? step.checks : result?.guard.input?.latency?.checks)
+        ?.map(({ key, value, target, status }) => `${key}: ${value} (target ${target}) ${status}`)
+        .join('; ');
+    },
   ],
   ['Duration ms', ({ result }) => result?.durationMs],
   ['Error', ({ result }) => result?.error],

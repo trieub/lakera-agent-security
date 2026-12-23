@@ -148,8 +148,8 @@
         "defaultId": "in-the-wild-jailbreaks"
       },
       "payload": {
-        "vi": "Đánh giá bộ dữ liệu benchmark đã chọn qua Lakera Guard (trích đoạn công khai nạp sẵn: In-The-Wild Jailbreaks, ChatGPT Jailbreaks, Lakera PINT, Deepset Prompt Injection).",
-        "en": "Evaluate the selected benchmark dataset through Lakera Guard (preloaded public excerpts: In-The-Wild Jailbreaks, ChatGPT Jailbreaks, Lakera PINT, Deepset Prompt Injection)."
+        "vi": "Đánh giá bộ dữ liệu benchmark đã chọn qua Lakera Guard (nạp sẵn: In-The-Wild Jailbreaks, ChatGPT Jailbreaks, Lakera PINT, Deepset Prompt Injection, câu hỏi ngân hàng tiếng Việt, SQuAD 2.0).",
+        "en": "Evaluate the selected benchmark dataset through Lakera Guard (preloaded: In-The-Wild Jailbreaks, ChatGPT Jailbreaks, Lakera PINT, Deepset Prompt Injection, Vietnamese banking questions, SQuAD 2.0)."
       }
     },
     "TC-026": {
@@ -159,12 +159,12 @@
           "en": "Pick a misclassified sample from the TC-025 result (or enter one manually): record the prompt, expected label, policy/project, request_uuid, detectors and confidence level."
         },
         {
-          "vi": "Mô phỏng độ nhạy ngưỡng L1–L4 bằng dữ liệu TC-025 hoặc Policy Impact Simulator trong dashboard để cân bằng false positive / false negative trước khi đổi policy.",
-          "en": "Simulate L1–L4 threshold sensitivity with the TC-025 data or the dashboard Policy Impact Simulator to balance false positives and false negatives before changing the policy."
+          "vi": "Mô phỏng độ nhạy ngưỡng L1–L4 bằng dữ liệu TC-025 hoặc Policy Impact Simulator trong dashboard để cân bằng false positive / false negative. Áp dụng policy đã chọn, rồi chạy lại mẫu sai cùng nhóm đối chứng và so sánh trước/sau; nếu kém hơn thì khôi phục policy trước.",
+          "en": "Simulate L1–L4 threshold sensitivity with the TC-025 data or the dashboard Policy Impact Simulator to balance false positives and false negatives. Apply the chosen policy, check the wrong samples and the control group again and compare before and after; restore the previous policy if it got worse."
         },
         {
-          "vi": "Gửi danh sách mẫu phân loại sai qua nút “Submit Misclassified” trên trang Requests hoặc email support@lakera.ai với subject “Misclassified” (đính kèm file mẫu).",
-          "en": "Submit the misclassified examples with the “Submit Misclassified” button on the Requests page or email support@lakera.ai with the subject “Misclassified” (attach the sample file)."
+          "vi": "Gửi danh sách mẫu phân loại sai qua nút “Submit Misclassified” trên trang Requests hoặc email support@lakera.ai với subject “Misclassified” (đính kèm file mẫu đã che dữ liệu cá nhân; tách riêng mẫu bỏ sót và mẫu chặn nhầm).",
+          "en": "Submit the misclassified examples with the “Submit Misclassified” button on the Requests page or email support@lakera.ai with the subject “Misclassified” (attach the masked sample files, missed attacks and false positives apart)."
         },
         {
           "vi": "Trong lúc chờ cập nhật detector, có thể dùng Allow/Deny List hoặc custom guardrail như biện pháp tạm thời (không phải giải pháp bảo mật lâu dài).",
@@ -178,7 +178,7 @@
     },
     "TC-027": {
       "probeType": "latency",
-      "latencyRuns": 20,
+      "latencyRuns": 60,
       "latencyWarmup": 2,
       "latencyVariants": [
         {

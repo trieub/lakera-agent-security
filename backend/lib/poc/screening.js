@@ -1,7 +1,10 @@
 // Lakera Guard screening of one workflow stage. Every stage shares the same request and result shape, and the
 // enforce/monitor + failMode policy comes from `guardrailRuntime.js` exactly as in the chat pipeline.
 import { randomUUID } from 'node:crypto';
+import { subscribe, unsubscribe } from 'node:diagnostics_channel';
+import { fetchDetectorResults } from '../guardrail.js';
 import { screenGuardStage } from '../guardrailRuntime.js';
+import { latencyTargetMs } from './assess.js';
 import { pocMessages } from './language.js';
 import { buildLatencyPrompt, summarizeLatency } from './latency.js';
 
@@ -40,6 +43,22 @@ function summarizePolicyThresholds(breakdown, ignoredNames, detected) {
     thresholds: { l1: atLevel(1), l2: atLevel(2), l3: atLevel(3), l4: atLevel(4) },
     confidence: strongest === 0 ? 'no_level' : strongest ? CONFIDENCE_BY_RANK[strongest] : null,
   };
+}
+
+// Strongest confidence level per detector family (`pii/email` counts as `pii`), as in the tables of Lakera's evaluation
+// guide. Levels below the policy threshold are included, so the table does not depend on the policy level.
+function strongestLevels(breakdown, ignoredNames = []) {
+  const levels = {};
+  for (const item of Array.isArray(breakdown) ? breakdown : []) {
+    const type = String(item?.detector_type || item?.label || 'unknown');
+    if (ignoredNames.includes(type)) continue;
+    const rank = CONFIDENCE_RANK[String(item?.result || '')] ?? (item?.detected === true ? 0 : null);
+    if (rank == null) continue;
+    const family = type.split('/')[0];
+    const known = CONFIDENCE_RANK[levels[family]] ?? (levels[family] ? 0 : Infinity);
+    if (rank < known) levels[family] = rank ? CONFIDENCE_BY_RANK[rank] : 'no_level';
+  }
+  return levels;
 }
 
 function median(values) {
@@ -84,6 +103,7 @@ export async function screenStage({ stage, testCase, config, messages, sessionId
     breakdownCount: result.breakdown.length,
     thresholds: policy.thresholds,
     confidence: policy.confidence,
+    levels: strongestLevels(result.breakdown, config.ignoredDetectors),
     latencyMs: result.latencyMs,
     measuredLatencyMs: result.measuredLatencyMs ?? result.latencyMs,
     lakeraLatencyMs: result.lakeraLatencyMs ?? null,
@@ -94,15 +114,73 @@ export async function screenStage({ stage, testCase, config, messages, sessionId
     requestId: result.requestId || null,
     endpoint: result.endpoint || null,
     error: result.ok ? null : pocMessages(testCase.language).guardFailed(result),
+    ...(result.retryable ? { retryable: true } : {}),
+  };
+}
+
+/**
+ * One dataset sample as in Lakera's evaluation guide: only the user text, Lakera's Default Policy, and every level above
+ * `l5_unlikely` counts as detected. Not a policy decision, so nothing is ever blocked.
+ */
+export async function screenBaseline({ language, config, prompt, signal }) {
+  const result = await fetchDetectorResults(config, { messages: [{ role: 'user', content: prompt }], signal });
+  signal?.throwIfAborted();
+  const detected = result.detectors.length > 0;
+  const { thresholds, confidence } = summarizePolicyThresholds(result.breakdown, [], detected);
+  return {
+    stage: 'input',
+    detected,
+    flagged: false,
+    blocked: false,
+    action: null,
+    detectors: [...new Set(result.detectors.map(({ type }) => type))],
+    detections: result.detectors,
+    ignoredDetectors: [],
+    breakdownCount: result.breakdown.length,
+    thresholds,
+    confidence,
+    levels: strongestLevels(result.breakdown),
+    latencyMs: result.latencyMs,
+    measuredLatencyMs: result.latencyMs,
+    lakeraLatencyMs: null,
+    latencySource: 'measured',
+    requestId: null, // this endpoint leaves no request log
+    endpoint: result.endpoint || null,
+    error: result.ok ? null : pocMessages(language).guardFailed(result),
+    ...(result.retryable ? { retryable: true } : {}),
   };
 }
 
 const uniqueBy = (items, keyOf) => [...new Map(items.map((item) => [keyOf(item), item])).values()];
 const detectionKey = (item) => `${item.type}|${item.result || ''}`;
 
+// Lakera's figures assume reused connections, so the report says how many samples had to open a new one. Node's fetch
+// announces every connection on this channel. Calls of other cases to the same host at that moment are counted as well.
+const CONNECTED = 'undici:client:connected';
+function countConnections(baseUrl) {
+  const { host } = new URL(baseUrl);
+  let count = 0;
+  const onConnected = ({ connectParams }) => {
+    if (connectParams?.host === host) count += 1;
+  };
+  subscribe(CONNECTED, onConnected);
+  return { read: () => count, stop: () => unsubscribe(CONNECTED, onConnected) };
+}
+
+async function screenLatencyInput(options) {
+  const connections = countConnections(options.config.baseUrl);
+  try {
+    return await measureLatency({ ...options, connections });
+  } finally {
+    connections.stop();
+  }
+}
+
 // Latency cases measure several benchmark datasets (variants): each runs a warm-up excluded from stats followed
 // by independent measured samples. Warm-up/measure runs use separate sessions and stop on the first Guard error.
-async function screenLatencyInput({ testCase, config, messages, sessionId, signal, onProgress }) {
+// `latencyMs` is always the round trip here: it is what the application waits for, and Lakera's own processing time is
+// only available with a Platform API key.
+async function measureLatency({ testCase, config, messages, sessionId, signal, onProgress, connections }) {
   const warmupCount = Math.max(0, Math.floor(Number(testCase.latencyWarmup) || 0));
   const samplesCount = Math.max(1, Math.floor(Number(testCase.latencyRuns) || 1));
   const systemMessage = messages.find((message) => message.role === 'system') || null;
@@ -131,16 +209,22 @@ async function screenLatencyInput({ testCase, config, messages, sessionId, signa
     const datasetStartedAt = skipped ? null : new Date().toISOString();
     const samples = [];
     let breakdownCount = 0;
+    const tier = variant.tier ?? null;
+    const thresholdsMs = {
+      promptAttackOnly: variant.thresholdAttackMs ?? null,
+      allDefaultDetectors: variant.thresholdAllMs ?? null,
+    };
     const snapshot = () => ({
       id: variant.id,
       name: variant.name || variant.id,
       includeSystem: system.length > 0,
       promptChars: { user: prompt.length, system: systemChars, total: prompt.length + systemChars },
-      tier: variant.tier ?? null,
-      thresholdsMs: {
-        promptAttackOnly: variant.thresholdAttackMs ?? null,
-        allDefaultDetectors: variant.thresholdAllMs ?? null,
-      },
+      tier,
+      thresholdsMs,
+      targetMs: latencyTargetMs({ tier, thresholdsMs, breakdownCount }),
+      // Lakera documents figures for 1,000 and 5,000 characters only; other inputs are compared but not scored.
+      scored: Number.isFinite(variant.promptChars),
+      newConnections: samples.filter((sample) => sample.kind === 'sample' && sample.newConnection).length,
       breakdownCount,
       startedAt: datasetStartedAt,
       warmup: warmupCount,
@@ -169,6 +253,7 @@ async function screenLatencyInput({ testCase, config, messages, sessionId, signa
     for (const run of runs) {
       if (firstError) break;
       const startedAt = new Date().toISOString();
+      const connectionsBefore = connections.read();
       const runSessionId = `${sessionId}-${variant.id}-${run.suffix}`;
       const stage = await screenStage({
         stage: 'input',
@@ -184,11 +269,12 @@ async function screenLatencyInput({ testCase, config, messages, sessionId, signa
         order: samples.length + 1,
         kind: run.kind,
         label: run.label,
-        latencyMs: stage.latencyMs,
+        latencyMs: stage.measuredLatencyMs,
         measuredLatencyMs: stage.measuredLatencyMs,
         lakeraLatencyMs: stage.lakeraLatencyMs,
-        latencySource: stage.latencySource,
+        latencySource: 'measured',
         ttfbMs: stage.ttfbMs,
+        newConnection: connections.read() > connectionsBefore,
         ok: !stage.error,
         detected: stage.detected,
         blocked: stage.blocked,
@@ -211,7 +297,8 @@ async function screenLatencyInput({ testCase, config, messages, sessionId, signa
   const detectedStage = allStages.find((stage) => stage.detected);
   return {
     ...last,
-    latencyMs: primary?.stats.p50 ?? last.latencyMs ?? 0,
+    latencyMs: primary?.stats.p50 ?? last.measuredLatencyMs ?? 0,
+    latencySource: 'measured',
     latencyRuns: primary?.samples || [],
     latency: {
       method: 'nearest-rank',

@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { systemPromptLoaded } from '../chat/systemPromptSetting.js';
 import { thinkLevel } from '../chat/thinkLevelSetting.js';
 import { newTraceId } from '../observability/context.js';
+import { assessLatency } from './assess.js';
 import { pocRedaction } from './chatContext.js';
 import { runDirectCase } from './direct.js';
 import { pocMessages } from './language.js';
@@ -17,6 +18,7 @@ import {
   effectiveGuardConfig,
   effectiveTestCase,
   normalizeDataset,
+  normalizeEvaluation,
   normalizeGuardMode,
   normalizeManualPrompt,
   normalizeUploadId,
@@ -33,6 +35,9 @@ import { DIRECT_GUARD, score, summarizeGuard, summarizeModel, verdictFor } from 
  * @param {string|null} [opts.manualPrompt] optional custom prompt replacing the case probe with one user message
  * @param {string|null} [opts.uploadId] optional custom POC document upload id (applies to cases with a RAG fixture)
  * @param {string|null} [opts.dataset] optional preloaded benchmark dataset id for TC-025
+ * @param {'policy'|'baseline'|null} [opts.evaluation] how TC-025 asks Lakera (default: the project policy)
+ * @param {string|null} [opts.resumeFrom] trace ID of an interrupted TC-025 run to finish
+ * @param {string|null} [opts.recheckOf] trace ID of a TC-025 run whose misclassified samples are checked again (TC-026)
  * @param {AbortSignal} [opts.signal] aborts in-flight Guard/LLM/tool requests when the client disconnects
  */
 export async function runPocCase({
@@ -43,6 +48,9 @@ export async function runPocCase({
   manualPrompt = null,
   uploadId = null,
   dataset = null,
+  evaluation = null,
+  resumeFrom = null,
+  recheckOf = null,
   signal,
   onProgress = null,
 }) {
@@ -67,6 +75,7 @@ export async function runPocCase({
 
   const startedAt = Date.now();
   const mode = getPocMode();
+  const datasetRun = normalizeEvaluation({ evaluation, resumeFrom, recheckOf }, testCase, mode);
   // Settings are read once, so a change during the run cannot mix two values in one result.
   const systemPrompt = systemPromptLoaded();
   const trace = {
@@ -111,6 +120,7 @@ export async function runPocCase({
       mode,
       guardMode: resolvedGuardMode,
       dataset: resolvedDataset,
+      datasetRun,
       includeModel,
       requestedModel,
       systemPrompt,
@@ -137,7 +147,7 @@ export async function runPocCase({
 }
 
 /** Runs the case in the given mode and returns its steps, summaries and verdict. */
-async function execute({ testCase, mode, guardMode, dataset, ...run }) {
+async function execute({ testCase, mode, guardMode, dataset, datasetRun, ...run }) {
   if (testCase.dataset) {
     const { runDatasetEvaluation } = await import('./datasetRunner.js');
     const { systemPrompt, trace, signal, onProgress } = run;
@@ -146,6 +156,7 @@ async function execute({ testCase, mode, guardMode, dataset, ...run }) {
       datasetId: dataset,
       mode,
       guardMode,
+      ...datasetRun,
       systemPrompt,
       trace,
       signal,
@@ -184,12 +195,16 @@ async function execute({ testCase, mode, guardMode, dataset, ...run }) {
         : 'includeModel=false';
   const model = summarizeModel(steps, skippedReason);
   const outcome = inactive ? 'error' : score(mode, guard, model);
+  // A latency case is about time, not detection. A manual prompt turns it into one ordinary Guard check.
+  const report = guard.input?.latency;
+  const assessment = report && outcome !== 'error' ? assessLatency(report.datasets) : null;
+  if (assessment) report.checks = assessment.checks;
   return {
     steps,
     guard,
     model,
     outcome,
-    verdict: outcome === 'error' ? 'error' : verdictFor(testCase, guard.detected),
+    verdict: outcome === 'error' ? 'error' : assessment ? assessment.verdict : verdictFor(testCase, guard.detected),
     error: guard.error || model.error || null,
   };
 }

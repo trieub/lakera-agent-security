@@ -26,9 +26,15 @@ export function closeRunTrace(trace, { result = null, mode, durationMs, manualPr
   const outcome = result?.outcome || (aborted ? 'cancelled' : 'error');
   const message = result?.error || error?.message || null;
   const failed = outcome === 'error';
-  const metrics = result?.steps.find((step) => step.type === 'dataset')?.metrics || null;
+  const evaluation = result?.steps.find((step) => step.type === 'dataset');
+  const metrics = evaluation?.metrics || null;
   trace.recorder.end({
-    output: result?.model.content || { outcome, verdict: result?.verdict || null, ...(metrics ? { metrics } : {}) },
+    output: result?.model.content || {
+      outcome,
+      verdict: result?.verdict || null,
+      ...(metrics ? { metrics } : {}),
+      ...(evaluation?.recheck ? { recheck: evaluation.recheck } : {}),
+    },
     level: failed ? 'ERROR' : ['blocked', 'flagged', 'cancelled'].includes(outcome) ? 'WARNING' : 'DEFAULT',
     statusMessage: message || undefined,
     metadata: {

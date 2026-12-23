@@ -55,6 +55,7 @@ Changing one of these needs an ADR.
 - **Cases use the chat prompt, tools and bank data of customer `C002`.** There is no separate POC data set. The model language follows the test input, not the interface.
 - **Guard OFF** is the same LiteLLM workflow without Lakera, not a direct model call.
 - **Every run leaves a trace** (`backend/lib/poc/observability.js`): a Langfuse tree and SIEM events that end with `poc_case_completed`, also when Guard blocks before the model, Guard is off, or the run fails. TC-025 and TC-027 record one Guard entry, not one per call.
+- **TC-025 and TC-027 are scored against targets** (`backend/lib/poc/assess.js`, ADR 0010), not by "was it flagged". Too few samples give `review`, never `pass`. The round trip decides TC-027. A TC-026 recheck is stored beside the TC-025 result, not in its place.
 - **TC-020** runs a deliberately vulnerable query (`backend/lib/poc/sqlFixture.js`). It must stay reachable only from that preset case.
 
 ### Interface and services

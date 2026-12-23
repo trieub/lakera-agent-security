@@ -48,6 +48,14 @@ const MESSAGES = {
     platformUnavailable: (message) => `Không gọi được Platform API: ${message}`,
     datasetUnsupported: 'Chỉ test case đánh giá bộ dữ liệu mới hỗ trợ tham số dataset.',
     datasetManualUnsupported: 'Test case đánh giá bộ dữ liệu không hỗ trợ prompt thủ công.',
+    invalidEvaluation: 'Cách đánh giá phải là "policy" hoặc "baseline".',
+    evaluationRunMissing: 'Không còn dữ liệu của lần chạy trước. Hãy chạy lại TC-025 từ đầu.',
+    evaluationRunComplete: 'Lần chạy trước đã đánh giá đủ mẫu, không còn gì để chạy tiếp.',
+    evaluationChanged: 'Policy hoặc cấu hình đã đổi từ lần chạy trước. Hãy chạy lại từ đầu để số liệu không bị trộn.',
+    recheckNothing: 'Lần chạy trước không có mẫu nào phân loại sai để kiểm tra lại.',
+    recheckBaseline:
+      'Chế độ Baseline dùng Default Policy của Lakera nên đổi policy không ảnh hưởng. Hãy chạy TC-025 theo policy trước.',
+    recheckGuardOff: 'Chạy lại mẫu cần Guard ON.',
     serverError: 'Lỗi máy chủ POC',
     guardInactive: 'Lakera Guard chưa có API key hoặc Project ID. Hãy điền trong Guardrail Console (/console/).',
     guardFailed: ({ error }) => error,
@@ -87,6 +95,15 @@ const MESSAGES = {
     platformUnavailable: (message) => `Platform API request failed: ${message}`,
     datasetUnsupported: 'Only dataset-evaluation test cases accept a dataset parameter.',
     datasetManualUnsupported: 'Dataset-evaluation test cases do not support manual prompts.',
+    invalidEvaluation: 'The evaluation must be "policy" or "baseline".',
+    evaluationRunMissing: 'The previous run is no longer available. Run TC-025 again from the start.',
+    evaluationRunComplete: 'The previous run evaluated every sample; there is nothing left to continue.',
+    evaluationChanged:
+      'The policy or the configuration changed since the previous run. Run it again from the start, so the numbers are not mixed.',
+    recheckNothing: 'The previous run has no misclassified sample to check again.',
+    recheckBaseline:
+      "Baseline uses Lakera's Default Policy, so a policy change has no effect on it. Run TC-025 with your policy first.",
+    recheckGuardOff: 'Checking samples again needs Guard ON.',
     serverError: 'POC server error',
     guardInactive: 'Lakera Guard has no API key or Project ID. Add them in the Guardrail Console (/console/).',
     guardFailed: ({ configError, httpStatus }) => {
