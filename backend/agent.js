@@ -1,14 +1,15 @@
 // A2A agent nội bộ (Agent-to-Agent protocol 0.3) — upstream của LiteLLM Agent Gateway (`/a2a/bank-agent`).
 //
 // Agent là một "kênh" khác của CÙNG pipeline chatbot (lib/chat/pipeline.js), nên có đủ:
-//   guardrail Lakera một lần (input/tool/output) · tool qua LiteLLM MCP Gateway (public + rag)
+//   guardrail Lakera (input/tool/output) · tool qua LiteLLM MCP Gateway (public + rag)
 //   · RAG trên kho kiến thức + tài liệu đính kèm trong context · trace Langfuse · lịch sử theo contextId.
 // JSON-RPC hỗ trợ: message/send, message/stream (SSE), tasks/get, tasks/cancel.
 // Tệp đính kèm (FilePart có bytes base64) được nạp vào RAG theo context trước khi trả lời.
+// Agent gọi model `ollama/*`: khi .env có Lakera key, policy riêng của LiteLLM kiểm tra thêm một lần nữa (chỉ ghi nhận).
 // Không expose port ra host; chỉ nằm trong mạng nội bộ ai_gateway (+ observability để gửi trace/SIEM).
 import http from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
-import { handleShutdown, readJson, sendJson } from './lib/http.js';
+import { handleShutdown, readJson, requestUrl, sendJson } from './lib/http.js';
 import { verifyMcpToken } from './lib/ai/mcpToken.js';
 import { runChatPipeline } from './lib/chat/pipeline.js';
 import { uploadToRag } from './lib/rag/client.js';
@@ -380,7 +381,7 @@ async function handleStream(msg, req, res, ctrl) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
+  const url = requestUrl(req);
   try {
     if (req.method === 'GET' && url.pathname === '/healthz')
       return sendJson(res, 200, {

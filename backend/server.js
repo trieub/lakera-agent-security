@@ -22,7 +22,7 @@ import {
 import { deleteFromRag, probeRag, uploadToRag } from './lib/rag/client.js';
 import { newTraceId } from './lib/observability/context.js';
 import { CONVERSATION_RE } from './lib/chat/messages.js';
-import { sendJson, readJson, readBody, clientIp, handleShutdown } from './lib/http.js';
+import { sendJson, readJson, readBody, clientIp, handleShutdown, requestUrl } from './lib/http.js';
 import { getObservabilityStatus, getGatewayEvents, getSiemEvents } from './lib/observability/status.js';
 import { flushSiemQueue, probeSiem, siemStats } from './lib/observability/siem.js';
 import { auditAuth, auditChatFeedback, auditDocument } from './lib/observability/audit.js';
@@ -389,7 +389,7 @@ const POST_ROUTES = {
 const CONVERSATION_PATH_RE = /^\/api\/conversations\/([\w.:@;=%-]{1,1536})$/;
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
+  const url = requestUrl(req);
   try {
     if (url.pathname === POC_API_BASE || url.pathname.startsWith(`${POC_API_BASE}/`)) {
       const handlePocRequest = await loadPocHandler();

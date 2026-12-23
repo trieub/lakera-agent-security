@@ -26,13 +26,14 @@ Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/b
 | Lakera | `LAKERA_API_KEY`, `LAKERA_PROJECT_ID`, `LAKERA_BASE_URL` |
 | Lakera Platform (optional) | `LAKERA_PLATFORM_API_KEY` for the TC-026 policy panel and Lakera's own latency figures |
 | Guardrail | `GUARDRAIL_MODE`, `GUARDRAIL_FAIL_MODE`, `GUARDRAIL_REQUIRE_ACTIVE`, `GUARDRAIL_IGNORED_DETECTORS` |
-| Limits | `RATE_LIMIT_PER_MINUTE` (600), `RAG_MAX_UPLOAD_BYTES` (5 MB), `FRONTEND_MAX_UPLOAD_BYTES` (8 MB), `CONVERSATION_TTL_MS` (7 days) |
+| Limits | `RATE_LIMIT_PER_MINUTE` (600 per IP; 0 switches it off), `RAG_MAX_UPLOAD_BYTES` (5 MB), `FRONTEND_MAX_UPLOAD_BYTES` (8 MB), `CONVERSATION_TTL_MS` (7 days) |
 | Personal data in documents | `RAG_INGEST_ALLOW_PII` (`true` records it without blocking) |
 | Base image | `NODE_IMAGE`, for a private registry or mirror |
 
-Four things to know:
+Five things to know:
 
-- **The Console wins over `.env`.** Lakera and `GUARDRAIL_*` values are used until you save settings in `/console/`. After that the saved settings apply. In the same way, `OLLAMA_THINK` is only the starting value for the reasoning effort of gpt-oss. Without them the app starts in Monitor and at the low level.
+- **The Console wins over `.env`.** Lakera and `GUARDRAIL_*` values are used until you save settings in `/console/`. After that the saved settings apply. In the same way, `OLLAMA_THINK` is only the starting value for the reasoning effort of gpt-oss. Without any of them the app starts in Monitor and at the low level.
+- **`GUARDRAIL_REQUIRE_ACTIVE=true` is the exception.** It always comes from the environment. While Lakera is not configured or is switched off, chat answers `503` and uploads are refused.
 - **Two Lakera addresses.** `LAKERA_BASE_URL` is for the backend, RAG service and agent. `LAKERA_API_BASE` is for LiteLLM. Set both when you use another region.
 - **Self-hosted Lakera** needs its host in `LAKERA_ALLOWED_HOSTS`, and `LAKERA_ALLOW_HTTP_BASE_URL=true` if it has no TLS. The production images refuse other addresses.
 - **Check `APP_BIND` in an older `.env`.** If the line is missing, `bootstrap.sh` adds `0.0.0.0`, which publishes the site on every network interface. Set `127.0.0.1` to keep it local.

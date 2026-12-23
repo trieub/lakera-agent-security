@@ -11,7 +11,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { handleShutdown, readBody, readJson, sendJson } from './lib/http.js';
+import { handleShutdown, readBody, readJson, requestUrl, sendJson } from './lib/http.js';
 import { verifyMcpToken } from './lib/ai/mcpToken.js';
 import { DocumentError, SUPPORTED_TYPES } from './lib/rag/extract.js';
 import { loadStore } from './lib/rag/store.js';
@@ -99,7 +99,7 @@ async function callTool(name, args, { principal, trace }) {
   if (name === 'search_knowledge_base') {
     const scope = ['uploaded', 'public'].includes(args.scope) ? args.scope : 'all';
     const span = trace.root;
-    const hits = await searchKnowledge({
+    const results = await searchKnowledge({
       query: args.query,
       topK: args.top_k,
       principal: scope === 'public' ? principalOf() : principal,
@@ -107,7 +107,6 @@ async function callTool(name, args, { principal, trace }) {
       parentObservationId: trace.enabled ? span.id : undefined,
       scope,
     });
-    const results = hits;
     trace.end({ output: results.map(({ text, ...h }) => ({ ...h, chars: text.length })) });
     return results.length
       ? { query: args.query, results }
@@ -278,7 +277,7 @@ async function handleUpload(req, res) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
+  const url = requestUrl(req);
   try {
     if (req.method === 'GET' && url.pathname === '/healthz') {
       return sendJson(res, 200, {
@@ -299,17 +298,8 @@ const server = http.createServer(async (req, res) => {
       if (rawToken && !hasValidRagTokenSignature(rawToken)) {
         return sendJson(res, 401, { error: 'Token RAG không hợp lệ hoặc đã hết hạn.' });
       }
-      const principal = rawToken ? principalFromToken(rawToken, 'bank:rag:write') : principalOf();
-      if (!principal) {
-        const publicPrincipal = principalOf();
-        const scope = ['public', 'conversation'].includes(url.searchParams.get('scope'))
-          ? url.searchParams.get('scope')
-          : undefined;
-        return sendJson(res, 200, { documents: listAccessibleDocuments(publicPrincipal, { scope }) });
-      }
-      const scope = ['public', 'conversation'].includes(url.searchParams.get('scope'))
-        ? url.searchParams.get('scope')
-        : undefined;
+      const principal = principalFromToken(rawToken, 'bank:rag:write') || principalOf();
+      const scope = ['public', 'conversation'].find((name) => name === url.searchParams.get('scope'));
       return sendJson(res, 200, { documents: listAccessibleDocuments(principal, { scope }) });
     }
     if (req.method === 'DELETE' && url.pathname === '/data') {

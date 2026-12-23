@@ -19,7 +19,6 @@ The scope guard refused ordinary customers in two ways:
 3. A question without a known topic goes to the model, which follows the scope rules in the system prompt. The scope guard refuses only prompt injection and the listed restricted topics.
 4. The restricted list now also covers translation, essays and similar writing, which the general rule used to catch. Phone and laptop brands count only with buying or comparing.
 5. Banking words are checked before restricted topics. Only specific phrases such as "mất điện thoại" were added. A word such as "ứng dụng" (app) would let "write code for my app" through.
-
 6. Banking words count only as whole words. *Added on 2026-12-23:* the first version searched for parts of words, so "coffee" and "feedback" matched "fee" and off-topic requests passed the restricted list.
 
 ## Consequences

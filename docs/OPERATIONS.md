@@ -136,9 +136,10 @@ This returns the stack to its first-start state and **cannot be undone**.
 | Nothing is ever detected | Lakera is not configured or is switched off | Check `active` and `missing` in `/api/guardrail/status`, then configure `/console/` |
 | An attack is not flagged | The Lakera project has no detector for it, or the detector is ignored (`pii/name` by default) | Check the message with **Try a message** in the Console, then the Lakera project policy and `ignoredDetectors` |
 | Chat does not follow the Console mode | Chat has its own Enforce/Monitor switch | Change it in the chat settings; the footer shows the mode in use |
-| Chat answers `503`, Lakera not configured | `GUARDRAIL_REQUIRE_ACTIVE=true` without a working configuration | Configure Lakera in `/console/` |
+| Chat answers `503` and uploads are refused, Lakera not configured | `GUARDRAIL_REQUIRE_ACTIVE=true` without a working configuration | Configure Lakera in `/console/` |
 | Every message is blocked | Lakera does not answer and the fail mode is `closed` | Test the connection in `/console/`; look for a wrong key, network problem or timeout |
 | `429`, daily usage limit | The Lakera quota is used up | Wait for the reset. See which runs are [expensive](POC.md#8-quota) |
+| A2A messages appear twice in Lakera | The agent uses `ollama/*` models. If the Lakera key is in `.env`, LiteLLM's own monitor policy checks them too | Expected. Enter the key only in `/console/` to avoid it; other `ollama/*` clients then have no Lakera check |
 
 ### Chat, documents and tools
 
@@ -175,7 +176,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 |---|---|
 | Lakera key | Enter the new key in `/console/`, save and test |
 | `BANK_MCP_TOKEN_SECRET` | Change `.env`, then recreate backend, agent, RAG service and MCP server together; old tokens stop working |
-| `LITELLM_BACKEND_KEY`, `LITELLM_AGENT_KEY` | Empty them in `.env`, then run `./scripts/bootstrap.sh` with your usual option |
+| `LITELLM_BACKEND_KEY`, `LITELLM_AGENT_KEY` | Empty them in `.env`, then run `./scripts/setup-litellm-keys.sh`. It creates new keys and recreates the services that use them, and keeps the optional services as they are |
 | `ADMIN_BASIC_AUTH` | Change `.env`, then recreate the frontend |
 | `STAFF_API_KEY` | Change `.env`, then recreate the staff API |
 

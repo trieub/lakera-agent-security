@@ -1,7 +1,8 @@
 // Kiểm thử helper HTTP dùng chung: timeout gộp signal huỷ, IP client sau reverse proxy.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clientIp, withTimeout } from '../lib/http.js';
+import { readFileSync } from 'node:fs';
+import { clientIp, requestUrl, withTimeout } from '../lib/http.js';
 
 test('withTimeout: timeout riêng + signal của caller, clear() không cắt signal caller', async () => {
   const t = withTimeout(undefined, 30);
@@ -19,6 +20,18 @@ test('withTimeout: timeout riêng + signal của caller, clear() không cắt si
 
   const none = withTimeout(caller.signal, 0);
   assert.equal(none.signal, caller.signal);
+});
+
+test('requestUrl: a malformed request target becomes an unknown path instead of stopping the process', () => {
+  assert.equal(requestUrl({ url: '/api/ping?x=1' }).pathname, '/api/ping');
+  for (const url of ['//', '///', 'http://', undefined]) assert.ok(requestUrl({ url }) instanceof URL, String(url));
+  assert.equal(requestUrl({ url: '//' }).pathname, '/');
+  // Every server parses the target before its try/catch, so none may call `new URL` on it directly.
+  for (const file of ['../server.js', '../agent.js', '../rag.js', '../lib/internal.js', '../../mcp/server.js']) {
+    const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+    assert.match(source, /const url = requestUrl\(req\);/, file);
+    assert.doesNotMatch(source, /new URL\(req\.url/, file);
+  }
 });
 
 test('clientIp: chỉ tin X-Real-IP khi TRUST_PROXY=true', () => {

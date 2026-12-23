@@ -9,14 +9,13 @@ imagePullPolicy: IfNotPresent
 imagePullSecrets: []
 
 images:
-  # Build từ repo này: docker build -t <registry>/bank-backend:<tag> ./backend
+  # Ba image của repo này: ./scripts/build-images.sh <registry> <tag>
   backend:
     repository: bank-ai-guardrail/backend
     tag: latest
   frontend:
     repository: bank-ai-guardrail/frontend
     tag: latest
-  # Build từ root repo: docker build -f mcp/Dockerfile -t <registry>/bank-mcp-server:<tag> .
   mcpServer:
     repository: bank-ai-guardrail/mcp-server
     tag: latest
@@ -61,7 +60,7 @@ public:
   ollamaBaseUrl: http://host.docker.internal:11434
   ollamaApiKey: ollama
   ollamaModel: gpt-oss:20b
-  # gpt-oss: low|medium|high until changed in /console or /poc (empty = medium). Other models: true|false.
+  # gpt-oss: low|medium|high until changed in /console or /poc (empty = low). Other models: true|false.
   ollamaThink: ''
   # POC Workbench: maximum time of one LLM call in ms, including a cold model load in Ollama.
   pocModelTimeoutMs: '90000'

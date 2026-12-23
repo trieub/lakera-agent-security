@@ -423,8 +423,7 @@ async function setupSiem(env) {
 }
 
 // ---------- ACCESS.md ----------
-function setupAccess(env) {
-  void env;
+function setupAccess() {
   if (process.env.K8S_SECRET_NAME) return; // Trên Kubernetes dùng Ingress/Secret, không ghi ACCESS.md local
   const out = process.env.ACCESS_OUTPUT || path.join(WORKSPACE_DIR, 'ACCESS.md');
   try {
@@ -441,7 +440,7 @@ async function main() {
   if (wants('langfuse')) await setupLangfuse(env);
   if (wants('siem')) await setupSiem(env);
   if (wants('litellm')) await setupLiteLLM(loadEnv());
-  if (wants('access')) setupAccess(loadEnv());
+  if (wants('access')) setupAccess();
   console.log('[setup] Hoàn tất.');
 }
 

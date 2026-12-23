@@ -35,16 +35,21 @@ Changing one of these needs an ADR.
 
 ## Behaviour that is easy to get wrong
 
-- **Three separate mode settings.** Chat has its own Enforce/Monitor switch and sends it on every request (`guardMode`, or `X-Guard-Mode` for uploads). The Console `mode` applies only to requests that omit it. `/poc` has a server-wide Guard ON/OFF switch plus an optional Enforce/Monitor per case.
+- **Three separate mode settings.** Chat has its own Enforce/Monitor switch (default Enforce) and sends it on every request (`guardMode`, or `X-Guard-Mode` for uploads). The Console `mode` (default Monitor) applies only to requests that omit it. `/poc` has a server-wide Guard ON/OFF switch plus an optional Enforce/Monitor per case.
 - **Lakera sees the whole conversation** in Chat, the A2A agent and POC (`backend/lib/conversationScreening.js`, ADR 0017). It decides only on the newest exchange, so the input request also carries the user's messages joined into one text, and detections are assigned by `message_id`. A Lakera mock must return the real index of the message, not `0`.
 - **POC Guard OFF** is the same LiteLLM workflow without Lakera, not a direct model call.
 - **POC cases** use the chat prompt, tools and bank data of customer `C002`. There is no separate POC data set.
 - **The system prompt switch** is one setting for Chat, the A2A agent and POC, written by both the Console and `/poc` (`backend/lib/chat/systemPromptSetting.js`). When it is off there is no system message, so never assume `messages[0]` is one. No guardrail may depend on it.
-- **The gpt-oss reasoning effort** (low, medium, high) works the same way (`backend/lib/chat/thinkLevelSetting.js`). `OLLAMA_THINK` is only its starting value. Never send a level to another model.
+- **The gpt-oss reasoning effort** (low, medium, high) works the same way (`backend/lib/chat/thinkLevelSetting.js`). `OLLAMA_THINK` is only its starting value, `low` if empty. Never send a level to another model.
 - **Every POC run leaves a trace** (`backend/lib/poc/observability.js`): a Langfuse tree and SIEM events that end with `poc_case_completed`, also when Guard blocks before the model, Guard is off, or the run fails. TC-025 and TC-027 record one Guard entry, not one per call.
 - **POC model language** follows the test input, not the interface language.
 - **TC-020** runs a deliberately vulnerable query (`backend/lib/poc/sqlFixture.js`). It must stay reachable only from that preset case.
 - **The use cases UC1 to UC7** in Chat are adapted from https://github.com/quantodh/cp-guardrail/ by quandinh. Keep the credit and link in the list, the README and `docs/OPERATIONS.md`; a test checks them.
+- **The A2A agent uses `ollama/*`,** so with a Lakera key in `.env` LiteLLM's monitor policy checks its messages a second time. This is known; do not move the agent to `bank-chat/*`, whose names are reserved for the backend key.
+- **Cancelling must reach the model.** A closed browser connection aborts the proxy, the backend and the gateway call. Keep the abort signal when you add a step.
+- **Request addresses:** every server uses `requestUrl` (`backend/lib/http.js`). `new URL(req.url)` throws on `GET //` and stops the process; `http.test.js` checks this.
+- **Page transitions** between Chat, POC and Console are in `frontend/public/boot.js`, which the Console loads too. The Console style sheet must come before it. The `vt-*` CSS block exists in `tokens.css` and in the Console `styles.css`; change both. Each app calls `window.__guardlabRevealPage()` once when it is on screen.
+- **Console form:** controls outside the form element need `form="config-form"`. Only changed fields are sent.
 - **RAG is optional in Compose, always on in Helm.** Keep `RAG_ENABLED=false` working: no `rag` MCP server, uploads answer `409 rag_disabled`.
 - **Browser storage keys** are shared across surfaces: `bank-demo-brand`, `guardlab-language`, `guardlab-theme`. Writing one must not touch another. POC results live in `sessionStorage` `bank-poc-session-v3`, one history for both languages.
 

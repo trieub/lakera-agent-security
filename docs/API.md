@@ -4,7 +4,7 @@ All browser-facing endpoints share one origin through the edge proxy, by default
 
 ## 1. Conventions
 
-**Identity (demo).** `POST /api/demo/login` returns a bearer token that expires after 60 minutes without activity. Guests send `X-Guest-Id` (16 to 64 characters from `A-Z a-z 0-9 _ -`). An invalid or expired token gives `401` with `code: "session_expired"`. Access to another owner's conversation or document gives `403`.
+**Identity (demo).** `POST /api/demo/login` returns a bearer token that expires after 60 minutes without activity. Guests send `X-Guest-Id` (16 to 64 characters from `A-Z a-z 0-9 _ -`). An invalid or expired token gives `401` with `code: "session_expired"`. Access to another owner's conversation or document gives `403`. A request without either identity creates a conversation without an owner, which anyone who knows its ID can read, so always send one.
 
 **Formats.** Requests and responses are JSON. Chat, uploads and POC progress stream newline-delimited JSON (`application/x-ndjson`). The A2A agent streams server-sent events.
 
@@ -14,7 +14,7 @@ All browser-facing endpoints share one origin through the edge proxy, by default
 
 | Request | Limit |
 |---|---|
-| Any request through the edge proxy | 8 MB, 300 s, 600 requests per minute and IP (`429` with `Retry-After`) |
+| Any request through the edge proxy | 8 MB, 300 s, 600 requests per minute and IP (`429` with `Retry-After`; `RATE_LIMIT_PER_MINUTE=0` switches this off) |
 | Chat message | 64 KB |
 | Document upload | 5 MB (`RAG_MAX_UPLOAD_BYTES`) |
 | Feedback | 4 KB |
@@ -57,7 +57,7 @@ All browser-facing endpoints share one origin through the edge proxy, by default
 }
 ```
 
-The server keeps the history, so send only the new message.
+The server keeps the history, so send only the new message. Closing the connection cancels the turn, including the model call, and nothing is stored.
 
 `guardMode` applies to one turn: `enforce` blocks a detection, `monitor` records it and continues. Without it, the Console policy applies. Any other value gives `400`. It does not affect the document scanner or the fail mode.
 
@@ -84,7 +84,12 @@ Send the file as the raw body with these headers:
 | `Content-Type` | MIME type |
 | `X-Guard-Mode` | `enforce` or `monitor`, optional. Without it, the Console policy applies |
 
-Progress lines look like `{progress: {stage, done?, total?}}` with the stages `extract`, `screen`, `embed` and `store`. The last line is `{document, duplicate, documents[], traceId}`, or `{error, code, status, traceId, requestId?}`, where `requestId` is the Lakera request that flagged the document. In Monitor a flagged document is stored with `guardrail.decision: "flagged"`. When RAG is off, the error is `409` with `code: "rag_disabled"`.
+Progress lines look like `{progress: {stage, done?, total?}}` with the stages `extract`, `screen`, `embed` and `store`. The last line is `{document, duplicate, documents[], traceId}`, or `{error, code, status, traceId, requestId?}`, where `requestId` is the Lakera request that flagged the document. In Monitor a flagged document is stored with `guardrail.decision: "flagged"`.
+
+| Error | Meaning |
+|---|---|
+| `409 rag_disabled` | The stack runs without RAG |
+| `422 blocked` | Lakera or the local scanner found a risk, or Lakera could not screen the file and the settings require it (fail mode `closed`, or `GUARDRAIL_REQUIRE_ACTIVE=true`) |
 
 ## 3. RAG service (internal)
 
@@ -132,7 +137,7 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 | Method and path | Purpose |
 |---|---|
 | `GET /console/api/config` | Settings with masked keys, status, region presets, `systemPrompt` and `thinkLevel` |
-| `PUT /console/api/config` | Validate and save settings. An empty key field keeps the stored key |
+| `PUT /console/api/config` | Validate and save settings. Send only the fields to change; the others keep their value, and so does an empty key. Switching the guardrail on needs an API key and a project ID, otherwise `400` |
 | `PUT /console/api/system-prompt` | `{systemPrompt: true or false}`; whether Chat, POC and the A2A agent load the system prompt. Applies at once |
 | `PUT /console/api/think-level` | `{thinkLevel: "low", "medium" or "high"}`; reasoning effort of gpt-oss for the whole system. Applies at once |
 | `POST /console/api/test` | Test the Lakera connection, optionally with unsaved settings |

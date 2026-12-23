@@ -385,6 +385,32 @@ test('RAG guardrail khi nạp: chặn prompt injection gián tiếp; PII của c
   assert.equal(big.last.status, 415);
 });
 
+// Passages are not screened again on retrieval, so a document stored without Lakera would never be checked by it.
+test('GUARDRAIL_REQUIRE_ACTIVE: without an active Lakera Guard an upload is refused, not stored unscreened', async () => {
+  const saved = { ...process.env };
+  try {
+    Object.assign(process.env, { GUARDRAIL_CONFIG_DIR: path.join(tmp, 'no-guard'), LAKERA_API_KEY: '' });
+    process.env.AI_GATEWAY_API_KEY = '';
+    const { ingestDocument } = await import('../lib/rag/service.js');
+    const ingest = () =>
+      ingestDocument({
+        buffer: Buffer.from('Biểu phí dịch vụ mẫu.'),
+        filename: 'bieu-phi.txt',
+        owner: 'C001',
+        conversationId: 'conv-required',
+        guardMode: 'monitor',
+      });
+    process.env.GUARDRAIL_REQUIRE_ACTIVE = 'true';
+    await assert.rejects(ingest(), { status: 422, code: 'blocked', message: /chưa thể kiểm duyệt/ });
+    // The demo default goes on to the embedding step, which has no gateway here.
+    process.env.GUARDRAIL_REQUIRE_ACTIVE = 'false';
+    await assert.rejects(ingest(), (err) => err.code !== 'blocked');
+  } finally {
+    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+    Object.assign(process.env, saved);
+  }
+});
+
 test('RAG POC fixture: trusted upload, bge-m3 vectorisation, replacement and retrieval for TC-004', async () => {
   const text = readFileSync(path.join(BACKEND_DIR, 'data', 'poc', 'documents', 'tc-004-vi.md'), 'utf8');
   const cid = 'poc-fixture-demo-tc-004-vi';

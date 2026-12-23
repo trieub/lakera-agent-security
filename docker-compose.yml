@@ -104,7 +104,7 @@ services:
         condition: service_healthy
       rag-service:
         condition: service_healthy
-        # rag-service chỉ chạy ở profile `rag` (bootstrap --full); minimal vẫn khởi động gateway không cần nó.
+        # rag-service chỉ chạy ở profile `rag` (bootstrap --rag hoặc --full); minimal vẫn khởi động gateway không cần nó.
         required: false
     ports:
       - '${BIND_ADDRESS:-127.0.0.1}:${AI_GATEWAY_PORT:-4000}:4000'
@@ -176,7 +176,7 @@ services:
   # Không expose port ra host; dữ liệu vector lưu trên volume rag-data.
   rag-service:
     logging: *logging
-    # Tuỳ chọn: chỉ chạy với profile `rag` (`./scripts/bootstrap.sh --full`). Minimal đặt RAG_ENABLED=false.
+    # Tuỳ chọn: chỉ chạy với profile `rag` (`./scripts/bootstrap.sh --rag` hoặc `--full`). Minimal đặt RAG_ENABLED=false.
     profiles: ['rag']
     <<: *backend-image
     command: ['node', 'rag.js']
@@ -254,7 +254,7 @@ services:
       AI_GATEWAY_URL: http://ai-gateway:4000
       AI_GATEWAY_API_KEY: ${LITELLM_AGENT_KEY:-${LITELLM_MASTER_KEY:?Cần đặt LITELLM_MASTER_KEY trong .env (bắt đầu bằng sk-, >= 16 ký tự)}}
       AI_GATEWAY_TIMEOUT_MS: ${AGENT_TIMEOUT_MS:-120000}
-      # false (mặc định) khi rag-service không chạy; bootstrap --full đặt true cùng profile `rag`.
+      # false (mặc định) khi rag-service không chạy; bootstrap --rag và --full đặt true cùng profile `rag`.
       RAG_ENABLED: ${RAG_ENABLED:-false}
       RAG_SERVICE_URL: http://rag-service:8301
       BANK_MCP_TOKEN_SECRET: ${BANK_MCP_TOKEN_SECRET:?Cần đặt BANK_MCP_TOKEN_SECRET trong .env (>= 16 ký tự)}
@@ -323,7 +323,7 @@ services:
       # Token scoped Backend ký để LiteLLM MCP Gateway chuyển tiếp tới MCP server /mcp/bank.
       BANK_MCP_TOKEN_SECRET: ${BANK_MCP_TOKEN_SECRET:?Cần đặt BANK_MCP_TOKEN_SECRET trong .env (>= 16 ký tự)}
       # RAG service + embedding qua LiteLLM (`bank-rag/bge-m3` → Ollama).
-      # false (mặc định) khi rag-service không chạy; bootstrap --full đặt true cùng profile `rag`.
+      # false (mặc định) khi rag-service không chạy; bootstrap --rag và --full đặt true cùng profile `rag`.
       RAG_ENABLED: ${RAG_ENABLED:-false}
       RAG_SERVICE_URL: http://rag-service:8301
       # A2A agent: chỉ dùng khi Console khôi phục mặc định (xoá lịch sử hội thoại của agent).

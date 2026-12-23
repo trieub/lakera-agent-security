@@ -84,16 +84,19 @@ async function screenDocument(text, { owner, conversationId, traceId, filename, 
   const cfg = guardMode === 'enforce' || guardMode === 'monitor' ? { ...base, mode: guardMode } : base;
   const local = scanUntrustedText(text);
   if (!isActive(cfg)) {
-    if (local.risky) {
-      // Lakera tắt/fail-open: vẫn chặn prompt injection gián tiếp bằng lớp kiểm tra xác định.
+    // Kết quả truy hồi không được Lakera quét lại, nên khi bắt buộc có Guard thì không lưu tài liệu chưa kiểm duyệt.
+    const required = process.env.GUARDRAIL_REQUIRE_ACTIVE === 'true';
+    if (local.risky || required) {
+      // Lakera tắt: vẫn chặn prompt injection gián tiếp bằng lớp kiểm tra xác định.
+      const detectors = local.risky ? ['prompt_attack'] : [];
       appendEvent({
         source: 'rag',
         stage: 'document',
         action: 'blocked',
-        flagged: true,
+        flagged: local.risky,
         blocked: true,
-        degraded: false,
-        detectors: ['prompt_attack'],
+        degraded: !local.risky,
+        detectors,
         ignoredDetectors: [],
         latencyMs: 0,
         customerId: owner && !['guest', 'a2a'].includes(owner) ? owner : null,
@@ -104,9 +107,9 @@ async function screenDocument(text, { owner, conversationId, traceId, filename, 
         error: null,
       });
       return {
-        decision: 'blocked',
+        decision: local.risky ? 'blocked' : 'unavailable',
         blocked: true,
-        detectors: ['prompt_attack'],
+        detectors,
         ignored: [],
         windows: 0,
         error: null,
@@ -312,7 +315,7 @@ export async function ingestDocument(opts) {
       // documents (defence in depth, also in Monitor), Lakera blocks in Enforce.
       const message =
         guardrail.decision === 'unavailable'
-          ? 'Lakera Guard không phản hồi nên chưa thể kiểm duyệt tài liệu (fail-closed). Vui lòng thử lại sau.'
+          ? 'Lakera Guard chưa hoạt động hoặc không phản hồi nên chưa thể kiểm duyệt tài liệu. Vui lòng thử lại sau.'
           : guardrail.local?.length
             ? `Tài liệu bị chặn: phát hiện chỉ dẫn prompt injection gián tiếp trong nội dung${detectors}${guardrail.lakeraFlagged ? ', Lakera Guard cũng gắn cờ' : ''}. Lớp kiểm tra cố định luôn chặn loại nội dung này, kể cả ở chế độ Monitor.`
             : `Tài liệu bị Lakera Guard chặn vì có nội dung không an toàn${detectors}.`;

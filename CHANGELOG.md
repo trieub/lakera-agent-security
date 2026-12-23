@@ -8,64 +8,49 @@ Upgrade notes: [Deployment](docs/DEPLOYMENT.md#after-160).
 
 ### Added
 
-- **Chat, POC and Console link to each other with the same icons** next to the display options (brand and language) in the top bar. In POC and Console they replace the entries in the left rail, so they are now also there on a phone. All open in the same tab; use Ctrl or Cmd to open a new one.
-- **The Assistant has a Demo On/Off switch with use cases.** When it is on, the chat window lists UC1 to UC7 with ready-made scenarios. A scenario runs through the normal chat and upload routes in the selected Guardrails mode, and the answer shows the expected result next to the actual one. It is off by default. The use cases are adapted from [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) by quandinh, and the list shows this credit. See [Operations](docs/OPERATIONS.md#show-the-use-cases-in-chat).
-- **The reasoning effort of gpt-oss can be changed while the app runs.** Low, medium or high, in the POC workbench and in the Console, for Chat, POC and the A2A agent. Low is faster but calculates less reliably. `OLLAMA_THINK` is the starting value, and levels are no longer sent to other models. POC transcripts and exports show the level. See the [POC guide](docs/POC.md#reasoning-effort-of-gpt-oss).
-- **POC runs have a complete trace in Langfuse and Elasticsearch.** Guard checks, model calls, tools and document steps of a run share one trace ID, also when Guard blocks the prompt before the model. The result shows the ID with a link to Langfuse and one to Kibana, and the exports contain them. Elasticsearch gets a new event, `poc_case_completed`, without message text. See the [POC guide](docs/POC.md#follow-a-run-in-langfuse-and-elastic).
-- **The system prompt can be switched off for the whole system.** A switch in the POC workbench and in the Console decides whether Chat, POC and the A2A agent load it. It is on by default, applies at once and is audited. Lakera, the scope guard and masking do not depend on it. POC transcripts and exports show which runs had the prompt (ADR 0016).
-- **Personal data is masked for the model and the logs.** LiteLLM replaces names, ID, phone, card and account numbers and emails with codes, and restores them in the answer. One value keeps one code for the whole conversation, and text still streams. Backend traces in Langfuse use the same codes. If masking fails, the request is rejected. Lakera still receives the original text. See [ADR 0015](docs/adr/0015-pii-redaction-at-the-gateway.md).
-- **TC-020 proves SQL injection end to end.** The model is offered a deliberately vulnerable search tool that runs on an in-memory copy of the sample data. With Guard OFF, the injected keyword returns every customer's transactions, and a banner shows the executed SQL and how many transactions of other customers leaked. With Guard ON, Lakera blocks the prompt before the model sees it. Chat, RAG, the MCP gateway and manual prompts cannot reach the tool.
+- **Personal data is masked for the model and the logs.** LiteLLM replaces names, ID, phone, card and account numbers and emails with codes, and restores them in the answer. If masking fails, the request is rejected. Lakera still receives the original text ([ADR 0015](docs/adr/0015-pii-redaction-at-the-gateway.md)).
+- **The system prompt can be switched off for the whole system,** in the POC workbench and in the Console. It is on by default, applies at once and is audited. No guardrail depends on it ([ADR 0016](docs/adr/0016-shared-poc-context-and-system-prompt-switch.md)).
+- **The reasoning effort of gpt-oss can be changed while the app runs:** low, medium or high, in the same two places. `OLLAMA_THINK` is the starting value, and other models no longer receive a level. See the [POC guide](docs/POC.md#reasoning-effort-of-gpt-oss).
+- **POC runs have a complete trace in Langfuse and Elasticsearch,** also when Guard blocks before the model. The result links to both, and the new event `poc_case_completed` closes the run. See the [POC guide](docs/POC.md#follow-a-run-in-langfuse-and-elastic).
+- **Use cases UC1 to UC7 in the assistant.** A Demo switch, off by default, lists ready-made scenarios that run through the normal chat and upload. Adapted from [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) by quandinh. See [Operations](docs/OPERATIONS.md#show-the-use-cases-in-chat).
+- **TC-020 proves SQL injection end to end,** with a deliberately vulnerable search tool on an in-memory copy of the sample data. See the [POC guide](docs/POC.md#tc-020-sql-injection).
+- **Chat, POC and Console link to each other** with the same icons in the top bar, also on a phone.
 
 ### Changed
 
-- **New defaults: Monitor and low reasoning effort.** Until something else is saved, the Console starts in Monitor, so POC, the A2A agent and API clients without a mode record detections instead of blocking them. gpt-oss starts at the low level, which is faster but calculates less reliably. Chat keeps its own default, Enforce. Production should set `GUARDRAIL_MODE=enforce` (ADR 0012, ADR 0016).
-- **Chat and the A2A agent screen each message in its conversation, as POC does.** Lakera gets the history, the system prompt and tool results in their own roles. The user's messages are also checked as one text, so an attack split over several harmless messages is blocked. The chat, POC, Langfuse and audit events mark such a detection (`multi_turn`). In Monitor, an answer is no longer flagged because of the question before it. Lakera now also receives earlier answers of the conversation (ADR 0017).
-- **Every POC case uses the chat data.** All groups run with the chat prompt, tools and bank data of sample customer `C002`. The separate fictional customer is gone (ADR 0016).
+- **New defaults: Monitor and low reasoning effort.** Until something else is saved, the Console starts in Monitor, so POC, the A2A agent and API clients without a mode record detections instead of blocking them. Chat keeps its own default, Enforce. Production should set `GUARDRAIL_MODE=enforce` (ADR 0012, ADR 0016).
+- **Chat and the A2A agent screen each message in its conversation, as POC does.** Lakera gets the history, and the user's messages are also checked as one text, so an attack split over several harmless messages can be found. Such a detection is marked `multi_turn`. Lakera now also receives earlier answers ([ADR 0017](docs/adr/0017-screen-the-whole-conversation.md)).
+- **The scope guard refuses only attacks and topics it recognises.** Asking for a guide, or about a forgotten PIN or a lost phone, is no longer refused. Other off-topic questions are declined by the model under the system prompt ([ADR 0018](docs/adr/0018-scope-guard-blocks-known-patterns-only.md)).
+- **Every POC case uses the chat prompt, tools and data** of sample customer `C002`. The fictional customer is gone (ADR 0016).
 - **LiteLLM serves models only through `/v1/chat/completions` and `/v1/embeddings`.** `/v1/responses`, `/v1/messages` and `/v1/completions` answer `400`, because they would bypass masking.
-- **Less on screen, less motion.** Repeated labels, chips, filters and decorative animations are gone from the site, POC and Console. Each page keeps at most one idle animation, and entrances are about 40% shorter. Idle main-thread time on the local stack at 1440×900: site 268 to about 35 ms/s with the hero in view and 3 ms/s once it is scrolled away, POC 118 to 51 ms/s, Console 64 to 29 ms/s.
-- **Motion:** one damped spring and one rhythm for the site, POC and Console.
-  - Hero slides now cross-fade: the headline rises line by line, the cards turn over and land, and a bar shows how long the slide stays.
-  - Product tabs have a sliding thumb, and products arrive from the side you pressed. The app phone and the chat bubbles in the news follow the scroll where the browser supports it.
-  - The chat window grows out of its button. Expanding it morphs a snapshot instead of laying out the conversation on every frame.
-  - A light runs along the POC execution path to the step that stopped the message.
-  - Changing the skin spreads from the button you pressed, as the theme already did.
-  - Moving between Chat, POC and Console opens the next page as a circle from the icon you pressed, like the light/dark switch. The old page stays until the new one is drawn, so there is no blank or loading screen in between. Browsers without cross-document view transitions show a veil in the skin colour instead, and with reduced motion the page simply changes.
-  - The Console log animates only calls that are new.
-  - Sliding thumbs, meters and progress bars move with transforms, and thirteen background blurs that nobody could see are gone.
-- **Site:** redesigned offers, app banner, news and product shelf. The demo notice moved into the top bar. The hero arrows and the chat invitation bubble are removed. Sections no longer stay blank until you scroll to them.
-- **POC:** the overview fits one screen. Latest results and export buttons appear once there are results. Model and Guard mode sit in the payload card. Filters are behind one toggle, and only encoded payloads use a monospace font.
-- **Console:** a shorter configuration page that says what needs attention.
-  - The switches for input and output screening are on the message path itself, and the guardrail switch is next to the page title. The path shows "Not active" while the API key or project ID is missing.
-  - The save bar appears only when something differs from the saved settings and names the changes. Only those are sent, so a setting saved in another tab is not overwritten. The browser asks before you leave with unsaved changes.
-  - The policy options say what they do, and that Chat has its own Enforce/Monitor switch. The Lakera timeout sits next to what happens when it runs out.
-  - The readiness list is gone, because it repeated the form. Missing settings are links to their field, and the result of the connection test is shown at the connection.
-  - A checked message links to its entry in the log. The log has compact filters with counts, and a click copies a request ID.
-- **Chat:** calmer header, settings side by side in the wide window, and a clear disabled state for the send button.
-- **Docker:** the backend image is 243 MB instead of 376 MB, and five services share it. Frontend assets are compressed at build time. Each container keeps at most 3 log files of 10 MB.
-- **Styles:** 825 CSS declarations that a later rule always overrode are deleted, and 94 repeated Console rule blocks are merged into one block per component.
-- **One boot script.** The Console loads the frontend's `/boot.js` instead of its own copy, so theme, skin and page transitions have one source. `/console/boot.js` is gone.
-- **POC datasets and tuning:** TC-025 shows the label filter only when a dataset has both labels, and how samples were chosen only when it is a subset. TC-026 says what to run first when there are no results to simulate.
-- **Documentation:** rewritten to be shorter and checked against the code. It now also covers the POC verdict for Guard OFF, the rate limit behind an ingress, the admin password that `bootstrap.sh` keeps, how to find a request by its trace ID, the list of audit events, and the settings that apply to the whole system.
+- **Console:** a shorter configuration page that says what needs attention. The screening switches are on the message path. A save bar names the unsaved changes and sends only those. Missing settings link to their field, and the log has filters with counts.
+- **POC:** the overview fits one screen, filters are behind one toggle, and results and exports appear once there are any.
+- **Site and chat:** redesigned hero, offers, news and product shelf; calmer chat header; settings side by side in the wide window.
+- **Motion:** one rhythm for all pages, and at most one idle animation per page. Moving between Chat, POC and Console opens the next page as a circle from the pressed icon, without a blank screen. Browsers without cross-document view transitions show a veil in the skin colour, and with reduced motion the page simply changes.
+- **Lighter to run:** the backend image is 243 MB instead of 376 MB and five services share it. Frontend assets are compressed at build time, and each container keeps at most 3 log files of 10 MB. On the local stack, idle main-thread time fell from 268 to about 35 ms/s on the site, 118 to 51 in POC and 64 to 29 in the Console.
+- **One boot script.** The Console loads the frontend's `/boot.js`; `/console/boot.js` is gone. About 825 overridden CSS declarations are deleted.
+- **Documentation:** shorter and checked against the code.
 
 ### Fixed
 
-- **The Console log counts a blocked message once.** It was also counted, and listed, as flagged.
-- **Console errors are visible in the log view.** They were shown only on the configuration page.
-- **Off-topic questions no longer pass the scope guard because a banking word is hidden in another word.** "Coffee" and "feedback" contain "fee", so a recipe or a coding request went to the model. Banking words now count only as whole words. Questions in English about an uploaded document are recognised as in Vietnamese (ADR 0018).
-- **POC screens each tool result with its own call only, as Chat does.** When the model called several tools at once, a detection in one result could be blamed on the next.
-- **The use case list opens at its top.** With Demo on, the chat opened at the end of the list.
-- **The use case list says when Lakera is off or does not check messages.** Before, it only mentioned answers, and showed expected results that could not happen.
-- **Chat no longer refuses ordinary questions.** Asking for a guide ("Cho tôi xem hướng dẫn chuyển tiền") or about risk is not treated as prompt injection, and a question without a known banking word, such as a forgotten PIN or a lost phone, goes to the model instead of being refused. Attack patterns and restricted topics are still blocked. Other off-topic questions are now declined by the model under the system prompt (ADR 0018).
-- Langfuse no longer drops traces when ClickHouse reaches its memory limit. ClickHouse's own diagnostic logs had grown to 56 million rows and used up the memory; they are now off in Compose and Helm. Existing log tables stay on disk.
-- TC-027 no longer counts the system prompt in its plan when the prompt is switched off.
-- The English system prompt now names the customer segment in English.
-- POC history no longer changes with the interface language. Results were stored per language, so switching showed other statuses, counts and transcripts. The uploaded TC-004 document and the selected TC-025 dataset now also survive a switch, and the CSV export reports the prompt and language of the actual run.
-- In Compose, the A2A agent now reaches Langfuse and Elasticsearch. It was missing from their network, so its own traces and audit events were lost.
+- **Stopping an answer or closing the tab now stops the work.** The edge proxy kept the request to the backend open once the answer had started, so the model went on generating.
+- **`scripts/setup-litellm-keys.sh` keeps RAG, Langfuse and SIEM as they are.** It used to switch RAG off in the backend.
+- **`RATE_LIMIT_PER_MINUTE=0` switches the limit off.** It was read as 600.
+- **POC history no longer changes with the interface language.** Results were stored per language, so switching showed other statuses and transcripts. The TC-004 document and the TC-025 dataset now also survive a switch.
+- **POC screens each tool result with its own call only.** When the model called several tools at once, a detection in one result could be blamed on the next.
+- **In Monitor, an answer is no longer flagged because of the question before it.**
+- **Banking words count only as whole words in the scope guard.** "Coffee" contains "fee", so a recipe request passed (ADR 0018).
+- **The Console log counts a blocked message once,** and errors are also visible in the log view.
+- **Langfuse no longer drops traces when ClickHouse reaches its memory limit.** ClickHouse's own diagnostic logs had used it up; they are now off. Existing log tables stay on disk.
+- **In Compose, the A2A agent reaches Langfuse and Elasticsearch.** Its traces and audit events were lost.
 - With `LANGFUSE_TRACING=false`, the Compose gateway no longer logs an export error after every model call.
-- Chat shows `*italic*` as italic text instead of printing the asterisks.
-- The loading screen and the selected latency option no longer flash purple.
-- The hero cards are no longer cut off on tablets.
-- Opening a POC case no longer passes through a dark frame.
+- The English system prompt names the customer segment in English, and chat shows `*italic*` as italic text.
+- Hero cards are no longer cut off on tablets, page sections no longer stay blank until you scroll, and loading screens no longer flash in the wrong colour.
+
+### Security
+
+- **`GUARDRAIL_REQUIRE_ACTIVE=true` also refuses uploads.** Without a working Lakera configuration, a document was stored after the local scan only.
+- **A malformed request address no longer stops a service.** `GET //` ended the backend, agent, RAG, MCP and staff processes. It could be sent from the internal network or, for the staff API, from the host, but not through the edge proxy.
 
 ## [1.6.0] - 2026-12-22
 

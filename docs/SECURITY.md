@@ -8,9 +8,9 @@
 |---|---|---|
 | `/console` and `/poc` have no login | Anyone who reaches them can change the policy, switch off the system prompt, or delete all data with **Restore defaults** | Set `ADMIN_BASIC_AUTH` or put SSO in front |
 | Customer sign-in has no password | Anyone can open a sample customer | Replace it with real identity |
-| Guests are separated by a random browser ID | This isolates guests but does not authenticate them | Replace it with real identity |
+| Guests are separated by a random browser ID | This isolates guests but does not authenticate them. A client that sends no ID creates conversations without an owner | Replace it with real identity |
 | The Console starts in Monitor | POC, the A2A agent and API clients that send no mode record Lakera's detections but do not block them | `GUARDRAIL_MODE=enforce`, or save **Block** in `/console/` |
-| Chat continues when Lakera is unavailable | Content passes unscreened by Lakera; the deterministic controls still run | `GUARDRAIL_FAIL_MODE=closed` and `GUARDRAIL_REQUIRE_ACTIVE=true` |
+| Chat and uploads continue when Lakera is unavailable | Content passes unscreened by Lakera; the deterministic controls still run | `GUARDRAIL_FAIL_MODE=closed` for a Lakera that does not answer, and `GUARDRAIL_REQUIRE_ACTIVE=true` for one that is not configured |
 | Only input is screened | Answers are not checked by Lakera | Enable output screening in `/console/` |
 | The user chooses Enforce or Monitor in Chat, and API clients can send `guardMode` or `X-Guard-Mode` | A user can stop Lakera from blocking their own turn or upload | Remove the switch and the fields, or restrict them |
 | `pii/name` detections are ignored | Names are recorded but never block or warn | Review `ignoredDetectors` in the Console |
@@ -39,14 +39,14 @@ Lakera receives the stored conversation with every message, including earlier an
 | Edge proxy | Content Security Policy limited to the own origin, security headers, body limit, rate limit per IP, optional Basic auth and HSTS |
 | Backend | Ownership check on every conversation and document, input validation, size limits, timeouts, no internal details in customer responses |
 | Guardrails | Lakera on input, tool results and documents, and on output when enabled, each with the conversation as context; attacks split over several messages are checked as one text ([ADR 0017](adr/0017-screen-the-whole-conversation.md)); deterministic scope guard; local injection scanner on upload and on every retrieved passage |
-| Gateway | Separate virtual keys for backend and agent. The public `ollama/*` models carry a Lakera policy in monitor mode; `bank-chat/*` and `bank-rag/*` are screened by the service that calls them |
+| Gateway | Separate virtual keys for backend and agent. The public `ollama/*` models carry a Lakera policy in monitor mode when the Lakera key is in the environment; `bank-chat/*` and `bank-rag/*` are screened by the service that calls them |
 | Personal data | LiteLLM masks names, ID, phone, card and account numbers and emails before the model and the logs see them. If masking fails, the request is rejected ([ADR 0015](adr/0015-pii-redaction-at-the-gateway.md)) |
 | Tools | Read-only. Customer tools need a token signed for that customer. Unknown tools are rejected and tool rounds are limited |
 | RAG | Identity from signed tokens, never from headers; size and zip-bomb limits; documents private to their conversation |
 | Audit | Security events go to Elasticsearch without message text, keys or tokens |
 | Restore defaults | Needs an explicit confirmation in a JSON request, which blocks cross-site forms, and is audited |
 
-Four points need care:
+Five points need care:
 
 - **The system prompt is not a secret.** It tells the model to withhold internal details, and it contains the application version, default model and gateway name so that a leak is visible in tests. It holds no credentials, URLs or hosts. Treat it as disclosable.
 - **The system prompt can be switched off** in `/console` and `/poc`, for the whole system ([ADR 0016](adr/0016-shared-poc-context-and-system-prompt-switch.md)). The prompt is advice to the model, not a control: Lakera, the scope guard, token scopes and masking do not depend on it. Rules that exist only in the prompt, such as not quoting internal links, do not apply while it is off. Every change is audited as `system_prompt_updated`. The scope guard refuses only restricted topics it recognises ([ADR 0018](adr/0018-scope-guard-blocks-known-patterns-only.md)), so without the prompt the model may answer other off-topic questions.
@@ -104,7 +104,7 @@ The edge proxy counts requests by connection address. Behind an ingress, all use
 
 ## 6. Incidents and disclosure
 
-1. **Contain.** Set Enforce and fail-closed in `/console/`, or take the route offline. An open chat keeps its own Enforce/Monitor choice, so changing the Console mode alone is not enough. Rotate affected secrets.
+1. **Contain.** In `/console/`, choose **Block** for detected risk and **Block to stay safe** for an unavailable Lakera, or take the route offline. An open chat keeps its own Enforce/Monitor choice, so changing the Console mode alone is not enough. Rotate affected secrets.
 2. **Preserve.** Keep the SIEM indices, Langfuse traces and guardrail log. Do not use **Restore defaults**, and do not run `bootstrap.sh`, which clears the guardrail log.
 3. **Recover.** Patch, restore clean volumes, check health, run `./scripts/verify.sh`.
 4. **Learn.** Record the cause and the follow-up.

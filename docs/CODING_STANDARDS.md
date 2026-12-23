@@ -9,7 +9,7 @@ These rules apply to the whole repository. ESLint and Prettier decide on style; 
 - Comment on the reason: a security boundary, a trade-off, a vendor quirk. The code already says what it does.
 - Give every external call a timeout and an abort signal. Put a limit on bodies, streams, queues and caches.
 - Never report success for something that failed. Collect partial failures and name them.
-- Validate identifiers, types and ownership at the boundary.
+- Validate identifiers, types and ownership at the boundary. Parse request addresses with `requestUrl` from `backend/lib/http.js`; `new URL(req.url)` throws on input such as `//`.
 
 ## 2. Interface
 

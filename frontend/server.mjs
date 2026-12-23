@@ -18,7 +18,10 @@ const STATIC_DIR = path.resolve(
 const MAX_UPLOAD_BYTES = Number(process.env.MAX_UPLOAD_BYTES) || 8 * 1024 * 1024;
 const PROXY_TIMEOUT_MS = Number(process.env.PROXY_TIMEOUT_MS) || 300_000;
 const ADMIN_BASIC_AUTH = String(process.env.ADMIN_BASIC_AUTH || '').trim();
-const RATE_LIMIT_PER_MINUTE = Number(process.env.RATE_LIMIT_PER_MINUTE) || 600;
+// 0 switches the limit off; an empty or invalid value means the default.
+const RATE_LIMIT_PER_MINUTE = ((value) => (/^\d+$/.test(value) ? Number(value) : 600))(
+  String(process.env.RATE_LIMIT_PER_MINUTE ?? '').trim()
+);
 const rateBuckets = new Map();
 const PROXY_AGENT =
   BACKEND_URL.protocol === 'https:'
@@ -315,7 +318,6 @@ function proxyApi(req, res) {
   headers['x-forwarded-proto'] = incomingProto === 'https' ? 'https' : 'http';
   headers.connection = 'keep-alive';
 
-  let finished = false;
   const upstream = CLIENT.request(
     {
       protocol: BACKEND_URL.protocol,
@@ -366,7 +368,6 @@ function proxyApi(req, res) {
         upRes.pipe(res);
         upRes.on('error', () => res.destroy());
       }
-      finished = true;
     }
   );
 
@@ -381,8 +382,10 @@ function proxyApi(req, res) {
   });
   req.on('aborted', () => upstream.destroy());
   req.on('error', () => upstream.destroy());
+  // The browser left before the answer was complete (Stop button, closed tab), also in the middle of a stream: tell the
+  // backend, which then cancels its Guard and model calls.
   res.on('close', () => {
-    if (!finished && !res.writableEnded) upstream.destroy();
+    if (!res.writableFinished) upstream.destroy();
   });
   req.pipe(upstream);
 }

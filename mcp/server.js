@@ -5,7 +5,7 @@
 import http from 'node:http';
 import { customerTools, publicTools, runTool } from '../backend/lib/tools.js';
 import { verifyMcpToken } from '../backend/lib/ai/mcpToken.js';
-import { handleShutdown, readJson, sendJson } from '../backend/lib/http.js';
+import { handleShutdown, readJson, requestUrl, sendJson } from '../backend/lib/http.js';
 
 const PORT = Number(process.env.MCP_PORT || 8101);
 const MAX_BODY_BYTES = 128 * 1024;
@@ -93,7 +93,7 @@ async function handleRpc(entry, msg, req) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
+  const url = requestUrl(req);
   try {
     if (req.method === 'GET' && url.pathname === '/healthz') return sendJson(res, 200, { ok: true });
     const entry = ENDPOINTS[url.pathname];

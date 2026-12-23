@@ -26,6 +26,7 @@ let frontend;
 let backendUrl;
 let frontendUrl;
 let backendSeen;
+let backendCancelled;
 
 before(async () => {
   mkdirSync(path.join(tmp, 'dist', 'assets'), { recursive: true });
@@ -55,6 +56,12 @@ before(async () => {
           res.write('{"b":2}\n');
           res.end();
         }, 30);
+        return;
+      }
+      if (req.url === '/api/endless') {
+        backendCancelled = new Promise((resolve) => res.on('close', () => resolve(true)));
+        res.writeHead(200, { 'Content-Type': 'application/x-ndjson' });
+        res.write('{"a":1}\n');
         return;
       }
       if (req.url === '/api/big') {
@@ -225,6 +232,50 @@ test('frontend server: proxies API requests and streams NDJSON responses', async
   assert.equal(big.headers.get('content-encoding'), 'gzip');
   assert.equal((await big.json()).data.length, 4096);
   assert.equal(stream.headers.get('content-encoding'), null, 'streaming NDJSON is not buffered/compressed');
+});
+
+// The Stop button of the chat and a closed tab end the browser connection in the middle of an answer. Without this the
+// model keeps running for nobody.
+test('frontend server: a client that leaves during a stream also closes the backend request', async () => {
+  const client = new AbortController();
+  const res = await fetch(`${frontendUrl}/api/endless`, { method: 'POST', body: '{}', signal: client.signal });
+  await res.body.getReader().read();
+  client.abort();
+  assert.equal(await Promise.race([backendCancelled, sleep(2000)]), true);
+});
+
+test('frontend server: RATE_LIMIT_PER_MINUTE sets the limit, and 0 switches it off', async () => {
+  const statuses = async (limit, count) => {
+    const port = await freePort();
+    const server = spawn(process.execPath, ['server.mjs'], {
+      cwd: FRONTEND_DIR,
+      env: {
+        ...process.env,
+        PORT: String(port),
+        HOST: '127.0.0.1',
+        BACKEND_URL: backendUrl,
+        RATE_LIMIT_PER_MINUTE: limit,
+      },
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    try {
+      await new Promise((resolve) => server.stdout.once('data', resolve));
+      const seen = [];
+      while (seen.length < count) {
+        const batch = Array.from({ length: Math.min(50, count - seen.length) }, async () => {
+          const res = await fetch(`http://127.0.0.1:${port}/api/ping`);
+          await res.arrayBuffer();
+          return res.status;
+        });
+        seen.push(...(await Promise.all(batch)));
+      }
+      return seen.filter((status) => status === 429).length;
+    } finally {
+      server.kill('SIGKILL');
+    }
+  };
+  assert.equal(await statuses('2', 5), 3);
+  assert.equal(await statuses('0', 601), 0, 'one more than the default of 600');
 });
 
 test('frontend server: rejects oversized Content-Length cleanly with 413', async () => {

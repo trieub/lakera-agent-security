@@ -68,6 +68,8 @@ RAG, Langfuse and Elasticsearch/Kibana are optional in Compose. Without RAG the 
 
 The frontend is one React application with two lazily loaded routes, `/` and `/poc`, each with its own style sheets. The Console is plain HTML, CSS and JavaScript served by the backend.
 
+The three surfaces are separate documents that share `frontend/public/boot.js`. It applies theme and skin before the first paint, clears the browser data after *Restore defaults*, and carries the transition from one surface to the next. The old page stays visible until the new one calls `window.__guardlabRevealPage()`, for at most 2.5 seconds.
+
 ## 4. Main flows
 
 ### Chat turn
@@ -114,7 +116,7 @@ Each run opens one trace. Guard checks, model calls, tools and document steps ar
 
 ### Agent
 
-LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its own conversation store, under the owner `a2a`.
+LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its own conversation store, under the owner `a2a`, and follows the Console mode. It uses the public `ollama/*` models, so LiteLLM's own Lakera policy, if a key is set in the environment, checks its messages a second time in monitor mode.
 
 ## 5. State
 
@@ -126,13 +128,13 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 | Demo sign-in | Backend memory | 60 minutes without activity, or until a restart |
 | POC uploads, imported datasets | Backend memory | 30 minutes, 4 hours |
 | Recent calls and SIEM events in the status panel | Backend memory | Restored from Elasticsearch after a restart (last 24 hours) |
-| Skin, language, theme, POC settings | Browser `localStorage` | Until cleared |
-| Chat guard mode, Demo setting, guest ID, POC results | Browser `sessionStorage` | Until the tab closes; POC results also end when the backend restarts |
+| Skin, language, theme, POC settings, last connection test in the Console | Browser `localStorage` | Until cleared |
+| Chat sign-in, conversation ID, guest ID, guard mode and Demo setting; POC results | Browser `sessionStorage` | Until the tab closes; POC results also end when the backend restarts |
 
 ## 6. Rules that apply everywhere
 
 - **Ownership:** every conversation and document is bound to a customer, a guest ID or the agent, plus a conversation ID.
-- **Bounded work:** external calls have timeouts; bodies, streams, queues and caches have limits.
+- **Bounded work:** external calls have timeouts; bodies, streams, queues and caches have limits. When the browser leaves, the proxy cancels the request, and with it the Lakera and model calls.
 - **No content in the SIEM:** events carry metadata only. Langfuse traces contain prompts and answers with recognised personal data masked, so still restrict access to Langfuse.
 - **Streaming:** NDJSON and SSE pass through the edge proxy without buffering or compression.
 

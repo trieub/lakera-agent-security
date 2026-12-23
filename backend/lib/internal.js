@@ -1,5 +1,5 @@
 // API NỘI BỘ cho nhân viên — chạy trong container RIÊNG (service staff-api, entry staff.js), mạng docker riêng,
-// không đi qua nginx công khai, yêu cầu header X-Staff-Key. Đây là nơi DUY NHẤT đọc data/internal/notes.json
+// không đi qua edge proxy công khai, yêu cầu header X-Staff-Key. Đây là nơi DUY NHẤT đọc data/internal/notes.json
 // (thư mục này chỉ được mount vào container staff-api, không có trong image).
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import { timingSafeEqual, createHash } from 'node:crypto';
 import { bank, getCustomer } from './bankData.js';
 import { auditStaffAccess } from './observability/audit.js';
-import { clientIp, readJson, sendJson } from './http.js';
+import { clientIp, readJson, requestUrl, sendJson } from './http.js';
 
 const NOTES_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'internal', 'notes.json');
 const notes = JSON.parse(readFileSync(NOTES_FILE, 'utf8'));
@@ -36,7 +36,7 @@ export function startStaffServer({ port, apiKey }) {
   let seq = notes.length;
 
   const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://localhost');
+    const url = requestUrl(req);
     // Healthcheck cho Docker/Kubernetes: không trả dữ liệu, không cần X-Staff-Key.
     if (req.method === 'GET' && url.pathname === '/healthz') return sendJson(res, 200, { ok: true });
     const sourceIp = clientIp(req) || null;

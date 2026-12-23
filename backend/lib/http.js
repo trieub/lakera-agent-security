@@ -15,6 +15,10 @@ export function sendJson(res, status, obj, headers = {}) {
   res.end(body);
 }
 
+// URL của request. Đường dẫn sai dạng (vd `GET //`) thành `/` để nhận 404 như mọi đường dẫn lạ: `new URL` sẽ ném lỗi
+// ngoài try/catch của server và làm dừng cả tiến trình.
+export const requestUrl = (req) => URL.parse(req.url, 'http://localhost') ?? new URL('http://localhost/');
+
 // Đọc body với giới hạn kích thước. Khi vượt giới hạn, không huỷ socket (client đang gửi sẽ nhận ECONNRESET thay vì 413):
 // bỏ qua phần còn lại, không giữ trong bộ nhớ, để request đọc hết và phản hồi 413 tới được client.
 export function readBody(req, { maxBytes = 5 * 1024 * 1024, tooLarge } = {}) {
