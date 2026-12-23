@@ -10,12 +10,9 @@ type Props = {
   runtime?: PocRuntime;
   mode: PocMode;
   model: string;
-  includeModel: boolean;
   progress: PocProgress | null;
-  running: boolean;
   locked: boolean;
   onModelChange: (model: string) => void;
-  onIncludeModelChange: (includeModel: boolean) => void;
   onSystemPromptChange: (loaded: boolean) => void;
   onThinkLevelChange: (level: PocThinkLevel) => void;
 };
@@ -31,12 +28,9 @@ export function PocCommandBar({
   runtime,
   mode,
   model,
-  includeModel,
   progress,
-  running,
   locked,
   onModelChange,
-  onIncludeModelChange,
   onSystemPromptChange,
   onThinkLevelChange,
 }: Props) {
@@ -77,16 +71,6 @@ export function PocCommandBar({
           </select>
         </label>
       ) : null}
-      <label className="poc-switch">
-        <input
-          type="checkbox"
-          checked={includeModel}
-          onChange={(event) => onIncludeModelChange(event.target.checked)}
-          disabled={running}
-        />
-        <span className="poc-switch-track" aria-hidden="true" />
-        <span>{t.includeModel}</span>
-      </label>
       <label className="poc-switch" title={t.systemPromptHint}>
         <input
           type="checkbox"

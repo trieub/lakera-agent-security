@@ -296,7 +296,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   );
   const { busyIds, progress, streams, running, runCase, runBatch, stopBatch } = usePocRunner({
     mode,
-    includeModel: prefs.includeModel,
     model,
     runOptionsFor,
     onResult: handleResult,
@@ -736,28 +735,14 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         runtime={runtime}
         mode={mode}
         model={model}
-        includeModel={prefs.includeModel}
         progress={progress}
-        running={running}
         locked={locked}
         onModelChange={(next) => updatePrefs({ model: next === runtime?.model ? '' : next })}
-        onIncludeModelChange={(includeModel) => updatePrefs({ includeModel })}
         onSystemPromptChange={(loaded) => void changeSystemPrompt(loaded)}
         onThinkLevelChange={(level) => void changeThinkLevel(level)}
       />
     ),
-    [
-      runtime,
-      mode,
-      model,
-      prefs.includeModel,
-      progress,
-      running,
-      locked,
-      updatePrefs,
-      changeSystemPrompt,
-      changeThinkLevel,
-    ]
+    [runtime, mode, model, progress, locked, updatePrefs, changeSystemPrompt, changeThinkLevel]
   );
 
   const settingsLocked = running || busyIds.size > 0 || modeSaving;

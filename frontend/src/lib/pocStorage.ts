@@ -1,5 +1,5 @@
 // POC persistence model:
-// - Settings (language/model/includeModel, per-case guard mode and manual-prompt drafts) persist in
+// - Settings (language/model, per-case guard mode and manual-prompt drafts) persist in
 //   localStorage so the workbench opens with the operator's preferences; the interface language is also mirrored to
 //   the shared `guardlab-language` key so /poc and /console stay in sync.
 // - Test results and manual evidence are SESSION-ONLY: kept in sessionStorage scoped to the backend process
@@ -17,7 +17,7 @@ import type {
 } from '../types/poc';
 
 /** `model` is empty while the operator follows the chat default. */
-export type PocPrefs = { includeModel: boolean; model: string; language: PocLanguage };
+export type PocPrefs = { model: string; language: PocLanguage };
 export type PocSettings = {
   prefs: PocPrefs;
   /** Per-case Guard ON mode override; missing entries follow the live `/console` mode. */
@@ -34,7 +34,7 @@ export type PocSession = {
   docUploads: Record<string, PocDocUpload>;
 };
 
-export const DEFAULT_PREFS: PocPrefs = { includeModel: true, model: '', language: 'vi' };
+export const DEFAULT_PREFS: PocPrefs = { model: '', language: 'vi' };
 export const emptySession = (epoch = ''): PocSession => ({
   epoch,
   results: {},
@@ -118,7 +118,6 @@ export function parseSettings(current: string | null, legacy: string | null): Po
   const prefs = asRecord<Partial<PocPrefs>>(raw.prefs);
   return {
     prefs: {
-      includeModel: prefs.includeModel !== false,
       model: typeof prefs.model === 'string' ? prefs.model : '',
       language: prefs.language === 'en' ? 'en' : 'vi',
     },

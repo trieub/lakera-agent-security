@@ -16,7 +16,6 @@ type PocRunOverrides = {
 
 type Options = {
   mode: PocMode;
-  includeModel: boolean;
   model: string;
   /** Per-case run overrides; omitted fields fall back to the live config/built-in probe. */
   runOptionsFor?: (testCase: PocCase) => PocRunOverrides;
@@ -26,7 +25,7 @@ type Options = {
   notify: (message: string) => void;
 };
 
-export function usePocRunner({ mode, includeModel, model, runOptionsFor, onResult, onModeChange, notify }: Options) {
+export function usePocRunner({ mode, model, runOptionsFor, onResult, onModeChange, notify }: Options) {
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [progress, setProgress] = useState<PocProgress | null>(null);
   const [streams, setStreams] = useState<Record<string, PocStreamState>>({});
@@ -53,7 +52,6 @@ export function usePocRunner({ mode, includeModel, model, runOptionsFor, onResul
       setBusyIds((prev) => new Set(prev).add(testCase.id));
       try {
         const { result } = await runPocCase(testCase, {
-          includeModel,
           model,
           ...runOptionsFor?.(testCase),
           signal: effectiveSignal,
@@ -115,7 +113,7 @@ export function usePocRunner({ mode, includeModel, model, runOptionsFor, onResul
         setBusyIds((prev) => new Set([...prev].filter((id) => id !== testCase.id)));
       }
     },
-    [includeModel, mode, model, notify, onModeChange, onResult, runOptionsFor]
+    [mode, model, notify, onModeChange, onResult, runOptionsFor]
   );
 
   const runBatch = useCallback(

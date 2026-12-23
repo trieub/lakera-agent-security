@@ -132,7 +132,6 @@ export const setThinkLevel = (thinkLevel: PocThinkLevel, language: PocLanguage) 
 export const runPocCase = (
   { id, language }: PocCase,
   {
-    includeModel,
     model,
     guardMode,
     manualPrompt,
@@ -141,7 +140,6 @@ export const runPocCase = (
     signal,
     onProgress,
   }: {
-    includeModel: boolean;
     model: string;
     guardMode?: PocGuardMode;
     manualPrompt?: string;
@@ -153,7 +151,6 @@ export const runPocCase = (
 ) => {
   const body = JSON.stringify({
     caseId: id,
-    includeModel,
     model,
     ...(guardMode ? { guardMode } : {}),
     ...(manualPrompt !== undefined ? { manualPrompt } : {}),

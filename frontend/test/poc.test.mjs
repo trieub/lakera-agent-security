@@ -593,12 +593,13 @@ test('POC keeps settings persistently and results only within the backend sessio
   const legacy = JSON.stringify({
     results: { vi: { 'TC-009': { on: makeResult('TC-009', 'pass') } }, en: {} },
     manual: { 'TC-025': { status: 'pass', note: 'đã xem' } },
+    // `includeModel` belonged to a switch that is gone: a stored `false` must not keep the model off.
     prefs: { includeModel: false, model: 'chat/other', language: 'en' },
     guardModes: { 'TC-001': 'monitor' },
     promptOverrides: { 'TC-001': { active: true, text: 'draft' } },
   });
   const settings = storage.parseSettings(null, legacy);
-  assert.deepEqual(settings.prefs, { includeModel: false, model: 'chat/other', language: 'en' });
+  assert.deepEqual(settings.prefs, { model: 'chat/other', language: 'en' });
   assert.deepEqual(settings.guardModes, { 'TC-001': 'monitor' });
   assert.deepEqual(settings.promptOverrides, { 'TC-001': { active: true, text: 'draft' } });
   assert.equal('results' in settings, false);
@@ -651,7 +652,7 @@ test('POC keeps settings persistently and results only within the backend sessio
   }
   for (const broken of ['{bad', '[]', 'null', '{"results":[],"prefs":{"language":"fr"}}']) {
     const parsed = storage.parseSettings(broken, null);
-    assert.deepEqual(parsed.prefs, { includeModel: true, model: '', language: 'vi' });
+    assert.deepEqual(parsed.prefs, { model: '', language: 'vi' });
   }
 });
 
@@ -799,6 +800,7 @@ test('POC API client streams NDJSON progress events and returns the final result
     assert.match(String(url), /\/poc\/api\/run\?/);
     assert.equal(init.headers.Accept, 'application/x-ndjson');
     assert.equal(JSON.parse(init.body).dataset, 'org-demo-1');
+    assert.equal('includeModel' in JSON.parse(init.body), false);
     return new Response(body, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } });
   };
   try {
@@ -806,7 +808,6 @@ test('POC API client streams NDJSON progress events and returns the final result
     const { result } = await pocApi.runPocCase(
       { id: 'TC-025', language: 'vi' },
       {
-        includeModel: false,
         model: 'test-model',
         dataset: 'org-demo-1',
         onProgress: (event) => seen.push(event),

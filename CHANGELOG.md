@@ -36,6 +36,7 @@ These change what an existing installation does if nothing was saved in the Cons
   - One scoring rule: Lakera must flag the case, in Monitor or Enforce. Preset data that is not flagged shows *Bypass*, a manual prompt shows *Failed*. Bypasses and errors lower the pass rate ([ADR 0010](docs/adr/0010-poc-dashboard-guardrails-on-off.md)).
   - **Run all** leaves out TC-025 and TC-027, which used up the Lakera quota for the other cases.
   - The overview fits one screen, and filters are behind one toggle.
+  - The **Call model** switch is gone: every case calls the model unless Guard blocks the input. TC-025 and TC-027 never call it. The API still accepts `includeModel`.
 - **Chat**
   - It opens signed in as the Priority customer `C002`. Guest and other customers are in the settings of the assistant; changing the customer starts a new conversation, so the button for that is gone.
   - The assistant is called Wood AI in all three skins and both languages.

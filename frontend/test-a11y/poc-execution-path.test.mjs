@@ -240,9 +240,7 @@ test('the reasoning effort is offered for gpt-oss only', async () => {
         runtime: { models: [model], systemPrompt: true, thinkLevel: 'medium', gatewayOnline: true },
         mode: 'on',
         model,
-        includeModel: true,
         progress: null,
-        running: false,
         locked: false,
         onThinkLevelChange: (level) => changes.push(level),
       })

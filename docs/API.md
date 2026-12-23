@@ -179,7 +179,7 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 | Field | Meaning |
 |---|---|
 | `caseId` | Required. Evidence cases give `400` |
-| `includeModel` | `false` skips the model call |
+| `includeModel` | `false` skips the model call. For scripts; the POC page always calls the model |
 | `model` | Model name; the default model if omitted |
 | `guardMode` | `enforce` or `monitor` for this run; without it, the mode of POC applies |
 | `manualPrompt` | Your own prompt, up to 4,000 characters. Not accepted for TC-025 |
