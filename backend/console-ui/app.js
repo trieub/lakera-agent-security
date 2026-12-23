@@ -1755,7 +1755,7 @@
     if (e.action === 'blocked') return badge(t('action.blocked'), 'red');
     if (e.action === 'reported') return badge(t('action.reported'), 'amber');
     if (e.action === 'allowed') return badge(t('action.allowed'), 'green');
-    if (e.action === 'error' || e.action === 'unavailable') return badge(t('action.error'), 'red');
+    if (e.action === 'error' || e.action === 'unavailable') return badge(t('action.error'), 'gray'); // as in the filter and the bars
     return badge(e.action || '—', 'gray');
   }
 

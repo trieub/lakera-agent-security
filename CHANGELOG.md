@@ -98,6 +98,7 @@ These change what an existing installation does if nothing was saved in the Cons
   - A gateway call without an HTTP status is no longer recorded with status 0.
   - The status panel names every audit event, instead of showing codes such as `poc_case_completed`.
   - The Console log counts a blocked message once and also shows errors.
+  - The Console log stays readable on a small window: results no longer break inside a word, and the request ID is no longer cut off.
   - Langfuse no longer drops traces when the diagnostic logs of ClickHouse use up its memory; those logs are off.
 - **Configuration**
   - `LAKERA_PLATFORM_API_KEY` and `LAKERA_PLATFORM_URL` in `.env` reach the backend in Compose. They were passed to the RAG service, which does not use them.

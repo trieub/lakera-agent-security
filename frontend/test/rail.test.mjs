@@ -500,6 +500,14 @@ test('the header tools of Chat have the size and place of those in POC and the C
   );
 });
 
+// Beside the menu the log is much narrower than the window: results broke into "Cho / phé / p" and the ID was cut off.
+test('the Console log follows the width of its card, and a result never breaks inside a word', () => {
+  assert.match(consoleCss, /\.events-card\s*\{[^}]*container-type:\s*inline-size/);
+  assert.match(consoleCss, /td \.badge\s*\{[^}]*white-space:\s*nowrap/);
+  const cards = consoleCss.slice(consoleCss.indexOf('@container (max-width: 760px)'));
+  assert.match(cards, /\.events-card thead\s*\{[^}]*display:\s*none/);
+});
+
 // A password field next to a text field looks like a sign-up form: extensions then cover it with "New email alias".
 test('no surface has a password field, and every text field tells password managers to stay away', () => {
   const sources = readdirSync(new URL('../src', import.meta.url), { recursive: true })

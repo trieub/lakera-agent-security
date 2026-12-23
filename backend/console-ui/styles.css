@@ -1247,6 +1247,7 @@ body:has(#save-bar:not([hidden])) .toast {
 
 /* ── Events ── */
 .events-card {
+  container-type: inline-size;
   overflow: hidden;
 }
 .events-bar {
@@ -1319,7 +1320,8 @@ body:has(#save-bar:not([hidden])) .toast {
 }
 .mini-search {
   display: flex;
-  flex: 0 1 330px;
+  flex: 1 1 260px;
+  max-width: 330px;
   align-items: center;
   gap: 9px;
   height: 36px;
@@ -1419,6 +1421,13 @@ tbody tr:last-child td {
 .nowrap {
   white-space: nowrap;
 }
+/* A label breaks between words, or after the slash of a detector name, never inside a word. */
+td :is(.badge, .detector-chip) {
+  overflow-wrap: normal;
+}
+td .badge {
+  white-space: nowrap;
+}
 .cell-sub {
   display: block;
   color: var(--muted);
@@ -1427,6 +1436,7 @@ tbody tr:last-child td {
 .copy-id {
   display: block;
   max-width: 190px;
+  min-height: 24px;
   overflow: hidden;
   padding: 2px 7px;
   border: 0;
@@ -2046,9 +2056,31 @@ html.route-arriving .console-view > * {
   .save-bar .btn {
     flex: 1 1 auto;
   }
-  .mini-search {
-    flex: 1 1 100%;
+}
+/* The log follows the width of its card, which the menu on the left makes narrower than the window. */
+@container (max-width: 1000px) {
+  :is(th, td) {
+    padding-inline: 10px;
   }
+  :is(th, td):first-child {
+    padding-left: 20px;
+  }
+  :is(th, td):last-child {
+    padding-right: 20px;
+  }
+  .copy-id {
+    max-width: 120px;
+  }
+}
+@container (max-width: 860px) {
+  .mini-search {
+    max-width: none;
+  }
+  :is(th, td):not(:first-child, :last-child) {
+    padding-inline: 8px;
+  }
+}
+@container (max-width: 760px) {
   .events-card :is(table, tbody, tr, td) {
     display: block;
     width: 100%;
@@ -2058,7 +2090,7 @@ html.route-arriving .console-view > * {
   }
   .events-card tbody tr {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px 16px;
     padding: 14px 20px;
     border-top: 1px solid var(--line);
@@ -2071,7 +2103,7 @@ html.route-arriving .console-view > * {
     border: 0;
     text-align: left;
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .events-card td::before {
     content: attr(data-label);
@@ -2094,8 +2126,19 @@ html.route-arriving .console-view > * {
   .copy-id {
     max-width: 100%;
   }
+  td .detector-chip {
+    overflow-wrap: anywhere;
+  }
+}
+@container (max-width: 520px) {
+  .events-card tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 380px) {
+  .set-row:has(> select) {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .topbar,
   .topbar-actions {
     gap: 2px;
