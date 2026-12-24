@@ -131,8 +131,14 @@ and email addresses before they reach the model and the logs. If masking fails,
 LiteLLM rejects the request
 ([ADR 0015](adr/0015-pii-redaction-at-the-gateway.md)).
 
-Masking doesn't recognize names outside the customer profile, addresses, dates
-of birth, or numbers that are spelled out or encoded.
+If Lakera finds only personal data in a chat message, Enforce masks it instead
+of blocking the message, and the answer keeps the codes. If the backend can't
+confirm that every value is masked, it blocks the message
+([ADR 0024](adr/0024-mask-flagged-personal-data.md)).
+
+Without a match from Lakera, masking doesn't recognize names outside the
+customer profile, addresses, dates of birth, or numbers that are spelled out or
+encoded.
 
 ### Tools and transfers
 

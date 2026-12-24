@@ -5,6 +5,8 @@ The model and the logs see codes such as [PHONE_KXQTRB]; the calling service get
 - One value has one code for the whole conversation: the code is an HMAC of the value under a conversation key.
 - The table that turns codes back into values lives only in this process, for as long as the request does. It is never
   written to request metadata, which LiteLLM forwards to Langfuse.
+- A turn in which Lakera flagged personal data (ADR 0024) also masks the values Lakera found, and its answer keeps the
+  codes. Tool arguments still get the real values, or the tools could not work.
 - Any failure rejects the request. The original text is never sent on, and it is removed from the failure log.
 
 `backend/lib/observability/redact.js` is the same masker for backend traces. Both run the cases in
@@ -24,9 +26,10 @@ from fastapi import HTTPException
 
 from litellm.integrations.custom_guardrail import CustomGuardrail
 
-# Request field set by the backend: {"key", "names", "accounts", "ids"}. Removed before anything else sees the request.
+# Request field set by the backend: {"key", "names", "accounts", "ids", "flagged": [{"kind", "text"}], "restore"}. Removed
+# before anything else sees the request.
 CONTEXT_FIELD = "bank_redaction"
-TYPES = ("NAME", "PHONE", "EMAIL", "IDCARD", "CARD", "ACCOUNT")
+TYPES = ("NAME", "PHONE", "EMAIL", "IDCARD", "CARD", "ACCOUNT", "PRIVATE")
 # No vowels and no digits: a code never reads as a word and never looks like a number to the detectors.
 ALPHABET = "BCDFGHJKLMNPQRSTVWXZ"
 CODE_LENGTH = 6
@@ -35,6 +38,11 @@ NOTE = (
     "Personal data in this conversation is replaced by codes such as [PHONE_XXXXXX]. Each code stands for one real "
     "value, and the user sees that value instead of the code. When you need the value, copy its code exactly, brackets "
     "included. Never guess, decode, shorten or explain a code."
+)
+NOTE_KEPT = (
+    "Personal data in this conversation is replaced by codes such as [PHONE_XXXXXX]. Each code stands for one real "
+    "value. The user sees the code, not the value. Where the value belongs, copy its code exactly, brackets included. "
+    "Never guess, decode, shorten or explain a code."
 )
 
 # ---------- Detection. Patterns run on a folded copy of the text: lower case, no accents, ASCII digits. ----------
@@ -151,6 +159,8 @@ def canonical(kind, folded):
         return re.sub(r"[\s._\-]", "", folded)
     if kind == "EMAIL":
         return folded
+    if kind == "PRIVATE":
+        return " ".join(folded.split())
     if kind == "PHONE":
         digits = _digits(folded)
         for prefix in ("0084", "84"):
@@ -193,6 +203,9 @@ def _literal(kind, value, folded):
         if len(words) < 2 and len(value) < 5:  # "An" is also an ordinary syllable
             return None
         return r"(?<![a-z0-9])" + r"[\s._\-]{0,5}".join(map(re.escape, words)) + r"(?![a-z0-9])"
+    if kind == "PRIVATE":
+        words = r"\s{1,3}".join(map(re.escape, value.split()))
+        return rf"(?<![a-z0-9]){words}(?![a-z0-9])" if len(value) >= 4 else None
     if len(value) < 6:
         return None
     if kind == "EMAIL":
@@ -203,7 +216,7 @@ def _literal(kind, value, folded):
 class Redactor:
     """Codes for one conversation. `values` maps a code to the text it replaced and must never leave the process."""
 
-    def __init__(self, key=None, names=(), accounts=(), ids=()):
+    def __init__(self, key=None, names=(), accounts=(), ids=(), flagged=(), restore=True):
         self.key = (key or secrets.token_hex(32)).encode()
         self.known = {}  # canonical value -> kind
         self.surface = {}  # canonical value -> text to give back
@@ -211,6 +224,9 @@ class Redactor:
         self.codes = {}
         self.values = {}
         self._pattern = None
+        self.restores_answer = restore is not False
+        for item in flagged:
+            self._remember_flagged(item["kind"], item["text"])
         for kind, items in (("NAME", names), ("ACCOUNT", accounts), ("IDCARD", ids)):
             for item in items:
                 self._remember(kind, fold(item)[0].strip(), item)
@@ -222,6 +238,19 @@ class Redactor:
         self.known[value] = kind
         self.surface[value] = surface
         self.literals[value] = _literal(kind, value, folded)
+        self._pattern = None
+
+    def _remember_flagged(self, kind, text):
+        """A value Lakera found: masked in the spelling Lakera saw, even where no pattern would recognise it."""
+        kind = kind if kind in TYPES else "PRIVATE"
+        folded = fold(text)[0].strip()
+        value = canonical(kind, folded)
+        if not value:
+            return
+        self._remember(kind, folded, text)
+        usual = self.literals[value]
+        exact = _literal("PRIVATE", canonical("PRIVATE", folded), folded)
+        self.literals[value] = "|".join(filter(None, (usual, exact))) or None
         self._pattern = None
 
     def learn(self, text):
@@ -268,7 +297,7 @@ class Redactor:
         return "".join(out) + text[position:]
 
     def _value(self, kind, folded):
-        kinds = (kind,) if kind else ("NAME", "EMAIL", "IDCARD", "PHONE")
+        kinds = (kind,) if kind else ("NAME", "EMAIL", "IDCARD", "PHONE", "PRIVATE")
         return next(value for value in (canonical(k, folded) for k in kinds) if value in self.known)
 
     def restore(self, text, escape=False):
@@ -398,11 +427,11 @@ def _plain_json(arguments):
     return arguments
 
 
-def _add_note(messages):
+def _add_note(messages, note):
     for i, message in enumerate(messages):
         if message.get("role") == "system" and isinstance(message.get("content"), str):
-            return [*messages[:i], {**message, "content": f"{message['content']}\n\n{NOTE}"}, *messages[i + 1 :]]
-    return [{"role": "system", "content": NOTE}, *messages]
+            return [*messages[:i], {**message, "content": f"{message['content']}\n\n{note}"}, *messages[i + 1 :]]
+    return [{"role": "system", "content": note}, *messages]
 
 
 class PiiRedaction(CustomGuardrail):
@@ -437,12 +466,21 @@ class PiiRedaction(CustomGuardrail):
                     field: [item for item in context.get(field) or [] if isinstance(item, str)][:50]
                     for field in ("names", "accounts", "ids")
                 },
+                flagged=[
+                    {"kind": item.get("kind"), "text": item["text"][:200]}
+                    for item in context.get("flagged") or []
+                    if isinstance(item, dict) and isinstance(item.get("text"), str)
+                ][:50],
+                restore=context.get("restore") is not False,
             )
             messages = data["messages"]
             for message in messages:
                 _message_texts(message, lambda text: redactor.learn(text) or text)
             masked = [_message_texts(message, redactor.mask) for message in messages]
-            data["messages"] = _add_note(masked) if redactor.values else masked
+            # Earlier turns may hold codes that were stored as such: the model needs the note for them, too.
+            stored = any(_CODE.search(str(message.get("content") or "")) for message in messages)
+            note = NOTE if redactor.restores_answer else NOTE_KEPT
+            data["messages"] = _add_note(masked, note) if redactor.values or stored else masked
             self._by_request[request] = redactor
             self._by_call_id[str(data.get("litellm_call_id"))] = redactor
             return data
@@ -481,7 +519,7 @@ class PiiRedaction(CustomGuardrail):
             message = getattr(choice, "message", None)
             if message is None:
                 continue
-            if isinstance(message.content, str):
+            if isinstance(message.content, str) and redactor.restores_answer:
                 message.content = redactor.restore(message.content)
             for call in message.tool_calls or []:
                 call.function.arguments = redactor.restore(call.function.arguments or "", escape=True)
@@ -506,7 +544,7 @@ class PiiRedaction(CustomGuardrail):
             choices = copy.deepcopy(chunk.choices)
             for choice in choices:
                 delta, final = choice.delta, bool(choice.finish_reason)
-                if isinstance(delta.content, str) or final:
+                if redactor.restores_answer and (isinstance(delta.content, str) or final):
                     text = restorer(choice.index, "text").push(delta.content or "", final)
                     delta.content = text if text or isinstance(delta.content, str) else None
                 for call in delta.tool_calls or []:

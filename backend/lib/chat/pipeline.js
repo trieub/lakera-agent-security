@@ -26,9 +26,10 @@ import {
 import { attackDetectors, recordForAlert } from '../observability/attackAlert.js';
 import { auditMcpGatewayError, auditToolInvocation, auditTransfer } from '../observability/audit.js';
 import { startTrace } from '../observability/langfuseTracer.js';
-import { redactionContext } from '../observability/redact.js';
+import { Redactor, redactionContext } from '../observability/redact.js';
 import { extractUserMessage, MAX_TOOL_ROUNDS, resolveConversationId, resolveModel } from './messages.js';
 import { analyzeScope } from './scopeGuard.js';
+import { flaggedValues, maskingFor } from './flaggedPii.js';
 import { appendConversationTurn, ConversationAccessError, getConversationContext } from './conversationStore.js';
 import { chatSystemPrompt, guardMessages } from './prompts.js';
 import { confirmedTransfers, requestTransfer } from './transferStore.js';
@@ -152,7 +153,8 @@ export async function* runChatPipeline({
         conversationId,
         customerId: storeOwner,
         citations,
-        userContent: userMessage,
+        // A turn that Lakera let through only masked is stored that way: a later turn cannot bring the values back.
+        userContent: redaction.restore === false ? new Redactor(redaction).mask(userMessage) : userMessage,
         assistantContent: assistantContent || '',
         traceId: ctx.traceId,
         model,
@@ -166,7 +168,7 @@ export async function* runChatPipeline({
   };
 
   // ---------- Langfuse: backend sở hữu trace của lượt chat (xem lib/observability/langfuseTracer.js) ----------
-  const redaction = redactionContext({ conversationId, customerId: ctx.customerId });
+  let redaction = redactionContext({ conversationId, customerId: ctx.customerId });
   const traceTags = [channel, ctx.customerId ? 'customer' : channel === 'a2a' ? 'agent' : 'guest'];
   const trace = startTrace({
     traceId: ctx.traceId,
@@ -243,7 +245,8 @@ export async function* runChatPipeline({
 
     // Kiểm duyệt tin nhắn cuối của `messages` (phần trước là ngữ cảnh) bằng Lakera và áp dụng chính sách
     // (enforce/monitor, fail-open/closed).
-    // Trả về { decision: allowed|flagged|degraded|blocked, blocked, unavailable, event } — `event` là payload
+    // Riêng tin nhắn chỉ có dữ liệu cá nhân bị flag thì ở Enforce được che rồi gửi tiếp, không chặn (ADR 0024).
+    // Trả về { decision: allowed|flagged|masked|degraded|blocked, blocked, unavailable, event } — `event` là payload
     // `guardrail` gửi cho client (null nếu cho phép bình thường). Ghi event log + SIEM cho mọi quyết định.
     const screen = async (
       stage,
@@ -270,16 +273,28 @@ export async function* runChatPipeline({
         messages,
         conversationId,
         metadata: tool ? { ...guardMeta, tool_name: tool, tool_server: server } : guardMeta,
+        // The values themselves, to mask them. They never go to an event, a log or the client.
+        ...(stage === 'input' ? { payload: true } : {}),
         signal,
       });
       if (r.aborted || signal?.aborted) {
         span.end({ level: 'WARNING', statusMessage: 'Huỷ do khách đóng chat' });
         return { aborted: true };
       }
-      const { activeNames, ignoredNames, detected, blocked, decision } = evaluateGuardResult(
-        r,
-        ignorePii ? ignoringPii(guardCfg, r) : guardCfg
-      );
+      const evaluated = evaluateGuardResult(r, ignorePii ? ignoringPii(guardCfg, r) : guardCfg);
+      const { activeNames, ignoredNames, detected } = evaluated;
+      let { blocked, decision } = evaluated;
+      if (stage === 'input' && detected) {
+        const flagged = flaggedValues(r.payload, activeNames);
+        trace.maskAlso(flagged);
+        const masking = blocked && maskingFor({ active: activeNames, payload: r.payload, messages, redaction });
+        if (masking) {
+          redaction = masking;
+          blocked = false;
+          decision = 'masked';
+        } else if (flagged.length) redaction = { ...redaction, flagged };
+      }
+      const masked = decision === 'masked';
       const names = detected ? activeNames : ignoredNames;
       const multiTurn = Boolean(detected && r.multiTurn);
       const allowed = decision === 'allowed';
@@ -300,7 +315,7 @@ export async function* runChatPipeline({
       });
       guardEvent({
         stage,
-        action: blocked ? 'blocked' : r.ok ? (detected ? 'reported' : 'allowed') : 'error',
+        action: blocked ? 'blocked' : masked ? 'masked' : r.ok ? (detected ? 'reported' : 'allowed') : 'error',
         flagged: detected,
         blocked,
         detectors: names,
@@ -334,7 +349,12 @@ export async function* runChatPipeline({
           traceId: ctx.traceId,
           ...toolFields,
           ...(r.ok
-            ? { detectors: names, requestId: r.requestId || null, ...(multiTurn ? { multiTurn: true } : {}) }
+            ? {
+                detectors: names,
+                requestId: r.requestId || null,
+                ...(multiTurn ? { multiTurn: true } : {}),
+                ...(masked ? { masked: true } : {}),
+              }
             : { degraded: true, ...(blocked ? { error: true } : {}) }),
         },
       };

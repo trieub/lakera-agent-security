@@ -952,6 +952,9 @@ test('chat guardrail mode helpers validate and label enforce/monitor', { skip },
   const split = { stage: 'input', blocked: true, flagged: true, multiTurn: true, mode: 'enforce' };
   assert.match(chatContent.guardText(split), /nhiều tin nhắn/);
   assert.match(chatContent.guardText(split, 'en'), /several messages/);
+  const masked = { stage: 'input', flagged: true, masked: true, mode: 'enforce', detectors: ['pii/email'] };
+  assert.match(chatContent.guardText(masked), /Enforce.*đã che.*giữ mã che \(pii\/email\)/);
+  assert.match(chatContent.guardText(masked, 'en'), /masked before the model.*keeps the codes/);
 });
 
 test('Chat UI copy is complete in both languages and helpers follow language', { skip }, () => {

@@ -185,6 +185,7 @@
       'stage.connection': 'Kết nối',
       'action.blocked': 'Đã chặn',
       'action.reported': 'Cảnh báo',
+      'action.masked': 'Đã che',
       'action.allowed': 'Cho phép',
       'action.error': 'Lỗi',
       'degraded.blocked': 'Lakera lỗi, đã chặn',
@@ -392,6 +393,7 @@
       'stage.connection': 'Connection',
       'action.blocked': 'Blocked',
       'action.reported': 'Flagged',
+      'action.masked': 'Masked',
       'action.allowed': 'Allowed',
       'action.error': 'Error',
       'degraded.blocked': 'Lakera error, blocked',
@@ -1827,6 +1829,7 @@
   function actionDisplay(e) {
     if (e.action === 'blocked') return badge(t('action.blocked'), 'red');
     if (e.action === 'reported') return badge(t('action.reported'), 'amber');
+    if (e.action === 'masked') return badge(t('action.masked'), 'amber');
     if (e.action === 'allowed') return badge(t('action.allowed'), 'green');
     if (e.action === 'error' || e.action === 'unavailable') return badge(t('action.error'), 'gray'); // as in the filter and the bars
     return badge(e.action || '—', 'gray');

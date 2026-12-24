@@ -127,7 +127,7 @@ Console:
 
 | Value | Effect |
 |---|---|
-| `enforce` | Blocks a detection |
+| `enforce` | Blocks a detection. A message in which only personal data was found is masked and answered |
 | `monitor` | Records a detection and continues |
 | `off` | Runs the turn without Lakera. If `GUARDRAIL_REQUIRE_ACTIVE=true`, the turn ends with an error |
 
@@ -144,7 +144,7 @@ The response is a stream of the following events:
 | `{progress}` | The step: `input_checked`, `output_check`, or `compose` |
 | `{tool, label, server}` | The backend called a tool |
 | `{transfer}` | A transfer request that waits for the customer, with `id`, `status`, `amountText`, the accounts, the recipient, `note`, and `expiresAt`. A turn has at most one, directly before `done` |
-| `{guardrail}` | A screening result, with the stage (`input`, `tool_call`, `tool`, or `output`), decision, detectors, Lakera request ID, and applied mode. `multiTurn: true` means that only the user's messages together are an attack |
+| `{guardrail}` | A screening result, with the stage (`input`, `tool_call`, `tool`, or `output`), decision, detectors, Lakera request ID, and applied mode. `multiTurn: true` means that only the user's messages together are an attack. `masked: true` means that only personal data was found: the message was masked and sent on, and the answer keeps the codes |
 | `{scope}` | The scope guard blocked the question |
 | `{gateway}` | Metadata of a model call: model, latency, tokens, and round |
 | `{citations}` | Sources of the answer |

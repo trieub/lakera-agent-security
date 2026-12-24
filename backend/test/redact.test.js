@@ -15,9 +15,9 @@ const { context, codes, cases } = JSON.parse(read('backend/test/fixtures/redacti
 const typesOnly = (text, redactor) =>
   [...redactor.issued].reduce((out, code) => out.replaceAll(`[${code}]`, `[${code.split('_')[0]}]`), text);
 
-for (const { name, text, masked } of cases) {
+for (const { name, text, masked, flagged } of cases) {
   test(`redact: ${name}`, () => {
-    const redactor = new Redactor(context);
+    const redactor = new Redactor({ ...context, flagged });
     assert.equal(typesOnly(redactor.mask(text), redactor), masked);
   });
 }

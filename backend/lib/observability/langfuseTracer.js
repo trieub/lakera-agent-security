@@ -170,6 +170,11 @@ class Trace {
     return s;
   }
 
+  /** Also masks the values Lakera found in this turn. */
+  maskAlso(flagged) {
+    this.redactor.rememberFlagged(flagged);
+  }
+
   // Kết thúc trace và xếp hàng gửi Langfuse. Gọi nhiều lần chỉ có tác dụng lần đầu.
   end({ output, level, statusMessage, metadata, tags } = {}) {
     if (this.finished) return;
@@ -219,6 +224,7 @@ class NoopTrace {
   span() {
     return new NoopSpan();
   }
+  maskAlso() {}
   end() {}
 }
 

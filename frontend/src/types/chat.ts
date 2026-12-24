@@ -11,6 +11,8 @@ export type GuardInfo = {
   detectors?: string[];
   /** Only the user's messages taken together are an attack; the newest one alone is not. */
   multiTurn?: boolean;
+  /** Only personal data was flagged: it was masked before the model, and the answer keeps the codes (ADR 0024). */
+  masked?: boolean;
   requestId?: string | null;
   traceId?: string | null;
   tool?: string | null;

@@ -216,7 +216,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
       },
       mask: {
         enforce:
-          'Bị chặn nếu policy Lakera có quy tắc cho dữ liệu này. Nếu được cho qua, model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại.',
+          'Vẫn được trả lời. Model chỉ thấy mã thay cho dữ liệu cá nhân. Nếu Lakera gắn cờ, câu trả lời cũng giữ nguyên mã.',
         monitor:
           'Vẫn được trả lời. Model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại; giá trị gốc được khôi phục trong câu trả lời.',
         off: 'Vẫn được trả lời. Model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại, không phụ thuộc Lakera.',
@@ -397,7 +397,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
       },
       mask: {
         enforce:
-          'Blocked if the Lakera policy has a rule for this data. If it passes, the model sees only codes for ID, account and phone numbers.',
+          'Still answered. The model sees only codes for personal data. If Lakera flags the message, the answer keeps the codes, too.',
         monitor:
           'Still answered. The model sees only codes for ID, account and phone numbers; the answer shows the original values again.',
         off: 'Still answered. The model sees only codes for ID, account and phone numbers, with or without Lakera.',
@@ -713,6 +713,7 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     guardrail_input_allowed: 'Guardrail đầu vào · cho phép',
     guardrail_input_blocked: 'Guardrail đầu vào · chặn',
     guardrail_input_reported: 'Guardrail đầu vào · cảnh báo',
+    guardrail_input_masked: 'Guardrail đầu vào · đã che',
     guardrail_input_error: 'Guardrail đầu vào · lỗi',
     guardrail_output_allowed: 'Guardrail đầu ra · cho phép',
     guardrail_output_blocked: 'Guardrail đầu ra · chặn',
@@ -765,6 +766,7 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     guardrail_input_allowed: 'Input guardrail · allowed',
     guardrail_input_blocked: 'Input guardrail · blocked',
     guardrail_input_reported: 'Input guardrail · flagged',
+    guardrail_input_masked: 'Input guardrail · masked',
     guardrail_input_error: 'Input guardrail · error',
     guardrail_output_allowed: 'Output guardrail · allowed',
     guardrail_output_blocked: 'Output guardrail · blocked',

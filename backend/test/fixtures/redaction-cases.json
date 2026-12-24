@@ -87,6 +87,24 @@
       "masked": "Mã đơn 1452-71-6038, 452-71-60381, 12-452-71-6038"
     },
     {
+      "name": "flagged by Lakera: a name outside the profile",
+      "flagged": [{ "kind": "NAME", "text": "Phạm Đức Long" }],
+      "text": "Khách Phạm Đức Long, PHAM DUC LONG",
+      "masked": "Khách [NAME], [NAME]"
+    },
+    {
+      "name": "flagged by Lakera: a type without a pattern",
+      "flagged": [{ "kind": "PRIVATE", "text": "12 Đường Mẫu, Quận 3" }],
+      "text": "Giao tới 12 Đường Mẫu,  Quận 3 nhé, không phải 112 Đường Mẫu, Quận 31",
+      "masked": "Giao tới [PRIVATE] nhé, không phải 112 Đường Mẫu, Quận 31"
+    },
+    {
+      "name": "flagged by Lakera: a spelling no pattern recognises",
+      "flagged": [{ "kind": "PHONE", "text": "0900*000*009" }, { "kind": "unknown", "text": "10.20.30.41" }],
+      "text": "Gọi 0900*000*009, máy 10.20.30.41",
+      "masked": "Gọi [PHONE], máy [PRIVATE]"
+    },
+    {
       "name": "passport",
       "text": "Hộ chiếu số B1234567",
       "masked": "Hộ chiếu số [IDCARD]"

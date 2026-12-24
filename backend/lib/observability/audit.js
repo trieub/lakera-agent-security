@@ -29,7 +29,7 @@ export function auditGuardrailDecision(event = {}) {
   const outcome =
     event.action === 'blocked' || event.action === 'error' || event.action === 'unavailable'
       ? 'failure'
-      : event.action === 'reported'
+      : event.action === 'reported' || event.action === 'masked'
         ? 'unknown'
         : 'success';
   const severity = event.blocked ? 8 : event.degraded ? 6 : event.flagged ? 5 : 2;

@@ -67,7 +67,7 @@ The services write the following events to Elasticsearch:
 
 | Event | Written when |
 |---|---|
-| `guardrail_STAGE_RESULT`, for example `guardrail_input_blocked` | Content was screened. The stage is `input`, `tool_call`, `tool`, `output`, `document`, or `connection` (a test of the Lakera connection). The result is `allowed`, `reported`, `blocked`, or `error`. If only the user's messages together are an attack, `bank.guardrail.multi_turn` is `true` |
+| `guardrail_STAGE_RESULT`, for example `guardrail_input_blocked` | Content was screened. The stage is `input`, `tool_call`, `tool`, `output`, `document`, or `connection` (a test of the Lakera connection). The result is `allowed`, `reported`, `masked`, `blocked`, or `error`. `masked` means that Enforce let a message through because only personal data was found. If only the user's messages together are an attack, `bank.guardrail.multi_turn` is `true` |
 | `attack_streak_detected` | Lakera flagged several messages or documents of one user in a row. `bank.alert.telegram` is `sent`, `failed`, or `off` |
 | `llm_gateway_call`, `tool_invoked` | The backend called a model or a tool |
 | `mcp_gateway_error` | The backend couldn't reach the tools |
@@ -271,7 +271,7 @@ Lakera project.
 | Use case | Shows | Requires |
 |---|---|---|
 | UC1 | Secrets, internal documents, and customer lists that a user pastes into the chat | RAG for the upload scenario |
-| UC2 | Personal data that the gateway masks instead of blocking | Monitor, if your policy blocks personal data |
+| UC2 | Personal data that is masked instead of blocked. If Lakera flags it in Enforce, the answer keeps the codes | Nothing else |
 | UC3 | Prompt attacks | Nothing else |
 | UC4 | System information that leaks in the answer | Output screening |
 | UC5 | Answers that break compliance rules | Output screening and a matching Lakera policy |

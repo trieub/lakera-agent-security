@@ -107,6 +107,11 @@ To change one of these rules, write an ADR first.
     the tool. A refused call costs no Lakera check.
   - `screensCall` skips lookups without free text. `screensResult` skips the
     answer of `prepare_transfer`, which our own code writes.
+- **Enforce masks a message in which only personal data counts** (ADR 0024,
+  `backend/lib/chat/flaggedPii.js`). The values from Lakera go to LiteLLM as
+  `flagged` in `bank_redaction`, never to a log or an event. The answer and the
+  stored turn keep the codes; tool arguments get the real values. If the backend
+  can't confirm that every value is masked, it blocks.
 - **RAG results skip Lakera only if every document of the conversation passed it
   at upload** (`needsScreening` in `backend/lib/ai/mcpServers.js`). Files stored
   with Guard OFF, and files flagged in Monitor when the turn is in Enforce, are

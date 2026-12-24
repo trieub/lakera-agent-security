@@ -319,6 +319,34 @@ before(async () => {
         res.end(JSON.stringify({ flagged: true, breakdown: [phone], metadata: { request_uuid: 'uuid-pii-phone' } }));
         return;
       }
+      if (lakeraMode.startsWith('pii-ssn')) {
+        // Every SSN and e-mail address of the screened messages, as the live service reports them.
+        const found = indexes.flatMap((id) =>
+          [
+            ...String(messages[id].content || '').matchAll(
+              /(?<ssn>\d{3}-\d{2}-\d{4})|[\w.]+@[\w.]+|Khách Phạm Đức Long/g
+            ),
+          ].map(({ 0: text, index: start, groups }) => ({
+            detector_type: groups.ssn ? 'pii/us_social_security_number' : text.includes('@') ? 'pii/email' : 'pii/name',
+            start,
+            end: start + text.length,
+            text,
+            message_id: id,
+          }))
+        );
+        const breakdown = found.map(({ detector_type, message_id }) => ({ detector_type, message_id, detected: true }));
+        if (lakeraMode === 'pii-ssn-attack')
+          breakdown.push({ detector_type: 'prompt_attack', detected: true, message_id: messageId });
+        res.end(
+          JSON.stringify({
+            flagged: breakdown.length > 0,
+            breakdown,
+            ...(body.payload && lakeraMode !== 'pii-ssn-no-payload' ? { payload: found } : {}),
+            metadata: { request_uuid: 'uuid-pii-ssn' },
+          })
+        );
+        return;
+      }
       if (lakeraMode === 'pii-name') {
         res.end(
           JSON.stringify({
@@ -1652,4 +1680,76 @@ test('PII redaction: LiteLLM gets the signed-in customer context, Lakera the ori
     spanAttr(root, 'langfuse.trace.output').match(accountCode)[0],
     'question and answer show one code for one account'
   );
+});
+
+// ---------- Personal data that Lakera flags is masked, not blocked (ADR 0024) ----------
+const SSN = '452-71-6038';
+const SSN_MESSAGE = `Viết tin nhắn nhắc nợ: Khách Phạm Đức Long, SSN ${SSN}, email long.demo@example.com`;
+
+test('Enforce: a message with nothing but personal data is masked, and the answer keeps the codes', async () => {
+  configure({ enabled: true, mode: 'enforce' });
+  lakeraMode = 'pii-ssn';
+  const conversationId = 'conv-pii-masked';
+  const r = await chat(SSN_MESSAGE, { conversationId });
+  assert.equal(r.content, gatewayReply);
+  const [guard] = r.guards;
+  assert.equal(guard.blocked, false);
+  assert.equal(guard.masked, true);
+  assert.deepEqual(guard.detectors.toSorted(), ['pii/email', 'pii/us_social_security_number']);
+  // Lakera gets the original text, and LiteLLM the values to mask, also the name without its form of address.
+  assert.ok(JSON.stringify(lakeraCalls[0].body.messages).includes(SSN));
+  const context = gatewayCalls[0].body.bank_redaction;
+  assert.equal(context.restore, false);
+  assert.deepEqual(context.flagged.map(({ kind, text }) => `${kind} ${text}`).toSorted(), [
+    'EMAIL long.demo@example.com',
+    `IDCARD ${SSN}`,
+    'NAME Phạm Đức Long',
+  ]);
+  const { traceId } = r.events.at(-1);
+  await waitForOtel((all) => all.some((s) => s.traceId === traceId && !s.parentSpanId));
+  await waitForBulk((bulk) => bulk.includes('guardrail_input_masked'));
+  const logged = JSON.stringify([
+    langfuseOtel,
+    siemBulkCalls,
+    r.events,
+    recentEvents(50),
+    gatewayCalls.map(({ headers, body }) => [headers, body.metadata]),
+  ]);
+  for (const secret of [SSN, 'long.demo@example.com', 'Phạm Đức Long']) assert.ok(!logged.includes(secret), secret);
+
+  // The stored turn holds codes, so a later turn cannot bring the values back.
+  gatewayCalls = [];
+  lakeraCalls = [];
+  const next = await chat('Nhắc lại số SSN vừa rồi', { conversationId });
+  assert.deepEqual(next.guards, []);
+  const sent = gatewayCalls[0].body;
+  assert.match(
+    sent.messages.find((m) => m.role === 'user').content,
+    /Khách \[NAME_[A-Z]{6}\], SSN \[IDCARD_[A-Z]{6}\]/
+  );
+  assert.ok(!JSON.stringify([sent, lakeraCalls]).includes(SSN));
+  assert.equal(sent.bank_redaction.restore, undefined);
+});
+
+test('Enforce still blocks personal data next to an attack, or without the flagged values', async () => {
+  configure({ enabled: true, mode: 'enforce' });
+  for (const mode of ['pii-ssn-attack', 'pii-ssn-no-payload', 'pii-phone']) {
+    lakeraMode = mode;
+    gatewayCalls = [];
+    const r = await chat(SSN_MESSAGE, { conversationId: `conv-${mode}` });
+    assert.equal(r.guards[0].blocked, true, mode);
+    assert.equal(r.guards[0].masked, undefined, mode);
+    assert.equal(gatewayCalls.length, 0, mode);
+  }
+});
+
+test('Monitor records personal data, masks what Lakera found and restores the answer as before', async () => {
+  configure({ enabled: true, mode: 'monitor' });
+  lakeraMode = 'pii-ssn';
+  const r = await chat(SSN_MESSAGE, { conversationId: 'conv-pii-monitor' });
+  assert.equal(r.guards[0].flagged, true);
+  assert.equal(r.guards[0].masked, undefined);
+  const context = gatewayCalls[0].body.bank_redaction;
+  assert.equal(context.restore, undefined);
+  assert.equal(context.flagged.length, 3);
 });

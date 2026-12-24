@@ -109,7 +109,9 @@ sequenceDiagram
 
 The guard mode decides what happens when Lakera detects something:
 
-- **Enforce** stops the turn.
+- **Enforce** stops the turn. If Lakera found only personal data in the message,
+  the turn continues: LiteLLM also masks what Lakera found, and the answer keeps
+  the codes ([ADR 0024](adr/0024-mask-flagged-personal-data.md)).
 - **Monitor** records the detection and continues. The scope guard doesn't
   override this decision for input that Lakera flagged.
 - **Guard OFF** skips Lakera in every stage of the turn. The scope guard, the

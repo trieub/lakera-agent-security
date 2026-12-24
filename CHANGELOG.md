@@ -41,6 +41,11 @@ Console.
   addresses with codes, and restores them in the answer. If masking fails,
   LiteLLM rejects the request. Lakera still receives the original text
   ([ADR 0015](docs/adr/0015-pii-redaction-at-the-gateway.md)).
+- **Enforce masks personal data instead of blocking the message.** If Lakera
+  finds only personal data in a chat message, LiteLLM masks it, including names
+  and addresses that only Lakera recognizes. The answer and the stored
+  conversation keep the codes. Other detections are still blocked
+  ([ADR 0024](docs/adr/0024-mask-flagged-personal-data.md)).
 - **One Guard switch in Chat, POC, and the Console.** One click turns Guard ON
   or OFF, and Guard ON also shows Enforce and Monitor. The Console sets the
   default. POC can override it for all cases, a case can have its own mode, and

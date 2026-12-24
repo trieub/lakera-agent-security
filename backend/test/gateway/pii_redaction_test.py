@@ -103,7 +103,7 @@ class Detection(unittest.TestCase):
     def test_shared_cases(self):
         for case in FIXTURE["cases"]:
             with self.subTest(case["name"]):
-                redactor = pii.Redactor(**FIXTURE["context"])
+                redactor = pii.Redactor(**FIXTURE["context"], flagged=case.get("flagged", ()))
                 masked = redactor.mask(case["text"])
                 self.assertEqual(types_only(masked, redactor), case["masked"])
 
@@ -114,7 +114,7 @@ class Detection(unittest.TestCase):
     def test_masking_is_reversible(self):
         for case in FIXTURE["cases"]:
             with self.subTest(case["name"]):
-                redactor = pii.Redactor(**FIXTURE["context"])
+                redactor = pii.Redactor(**FIXTURE["context"], flagged=case.get("flagged", ()))
                 # One value written several ways comes back in its first spelling, so compare without separators.
                 plain = lambda text: re.sub(r"[\W_]", "", pii.fold(text)[0]).replace("0084", "0").replace("84", "0")  # noqa: E731
                 restored = redactor.restore(redactor.mask(case["text"]))
@@ -252,6 +252,41 @@ class Answers(unittest.TestCase):
         out = asyncio.run(self.handler.async_post_call_success_hook(self.data, None, response))
         self.assertEqual(out.choices[0].message.content, f"Số {PHONE}")
         self.assertEqual(message.content, f"Số {self.phone}")
+
+
+class KeptCodes(unittest.TestCase):
+    """A turn in which Lakera flagged personal data (ADR 0024)."""
+
+    def setUp(self):
+        self.handler = pii.PiiRedaction()
+        flagged = [{"kind": "NAME", "text": "Phạm Đức Long"}, {"text": 7}, "broken"]
+        context = {**CONTEXT, "flagged": flagged, "restore": False}
+        self.data = pre(self.handler, request([{"role": "user", "content": f"Phạm Đức Long {PHONE}"}], context))
+        self.sent = self.data["messages"][-1]["content"]
+
+    def test_values_from_lakera_are_masked_and_the_model_knows_that_the_user_sees_codes(self):
+        self.assertRegex(self.sent, r"^\[NAME_[A-Z]{6}\] \[PHONE_[A-Z]{6}\]$")
+        self.assertEqual(self.data["messages"][0]["content"], pii.NOTE_KEPT)
+        self.assertNotIn("bank_redaction", self.data)
+
+    def test_the_answer_keeps_the_codes(self):
+        half = len(self.sent) // 2
+        out = stream(self.handler, self.data, [chunk(self.sent[:half]), chunk(self.sent[half:]), chunk(finish="stop")])
+        self.assertEqual("".join(item.choices[0].delta.content or "" for item in out), self.sent)
+        response = Obj(choices=[Obj(message=Obj(content=self.sent, tool_calls=None))])
+        out = asyncio.run(self.handler.async_post_call_success_hook(self.data, None, response))
+        self.assertEqual(out.choices[0].message.content, self.sent)
+
+    def test_tool_arguments_still_get_the_values(self):
+        arguments = json.dumps({"q": self.sent})
+        out = stream(self.handler, self.data, [chunk(tool=arguments), chunk(finish="tool_calls")])
+        self.assertEqual(json.loads(out[0].choices[0].delta.tool_calls[0].function.arguments), {"q": f"Phạm Đức Long {PHONE}"})
+
+    def test_a_stored_code_is_explained_to_the_model_and_never_restored(self):
+        data = pre(self.handler, request([{"role": "user", "content": self.sent}, {"role": "user", "content": "Số đó là gì?"}]))
+        self.assertEqual(data["messages"][0]["content"], pii.NOTE)
+        out = stream(self.handler, data, [chunk(self.sent, finish="stop")])
+        self.assertEqual(out[0].choices[0].delta.content, self.sent)
 
 
 class Logs(unittest.TestCase):

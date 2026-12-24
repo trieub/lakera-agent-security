@@ -6,6 +6,7 @@ import { bank, getCustomer } from '../bankData.js';
 
 const ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ';
 const CODE_LENGTH = 6;
+const TYPES = ['NAME', 'PHONE', 'EMAIL', 'IDCARD', 'CARD', 'ACCOUNT', 'PRIVATE'];
 const WITHHELD = '[content withheld]';
 
 // What people put between digits: a dot, dash, slash or underscore, a few spaces, or one line break.
@@ -97,6 +98,9 @@ function fold(text) {
   return { folded, index };
 }
 
+/** Text without case, accents and special digits, to compare two spellings. */
+export const foldText = (text) => fold(text).folded;
+
 function originalSpan(text, index, start, end) {
   if (!index) return [start, end];
   let last = index[end - 1][1];
@@ -116,6 +120,7 @@ function luhn(digits) {
 function canonical(kind, folded) {
   if (kind === 'NAME') return folded.replace(/[\s._-]/g, '');
   if (kind === 'EMAIL') return folded;
+  if (kind === 'PRIVATE') return folded.trim().replace(/\s+/g, ' ');
   if (kind === 'PHONE') {
     const digits = folded.replace(/\D/g, '');
     const prefix = ['0084', '84'].find((p) => digits.startsWith(p));
@@ -163,19 +168,22 @@ function literal(kind, value, folded) {
     if (words.length < 2 && value.length < 5) return null; // "An" is also an ordinary syllable
     return `(?<![a-z0-9])${words.map(escapeRegExp).join('[\\s._\\-]{0,5}')}(?![a-z0-9])`;
   }
+  if (kind === 'PRIVATE')
+    return value.length < 4 ? null : `(?<![a-z0-9])${value.split(' ').map(escapeRegExp).join('\\s{1,3}')}(?![a-z0-9])`;
   if (value.length < 6) return null;
   if (kind === 'EMAIL') return `(?<![a-z0-9._%+\\-])${escapeRegExp(value)}(?![a-z0-9\\-])`;
   return `${/^\d/.test(value) ? '(?<!\\d)' : '(?<![0-9a-z])'}${[...value].join(S)}(?!\\d)`;
 }
 
 export class Redactor {
-  constructor({ key, names = [], accounts = [], ids = [] } = {}) {
+  constructor({ key, names = [], accounts = [], ids = [], flagged = [] } = {}) {
     this.key = key || randomBytes(32).toString('hex');
     this.known = new Map(); // canonical value -> kind
     this.literals = new Map(); // canonical value -> pattern that finds it elsewhere
     this.codes = new Map();
     this.issued = new Set();
     this.pattern = null;
+    this.rememberFlagged(flagged);
     const known = { NAME: names, ACCOUNT: accounts, IDCARD: ids };
     for (const [kind, items] of Object.entries(known)) {
       for (const item of items) this.remember(kind, fold(item).folded.trim());
@@ -188,6 +196,20 @@ export class Redactor {
     this.known.set(value, kind);
     this.literals.set(value, literal(kind, value, folded));
     this.pattern = null;
+  }
+
+  /** Values Lakera found (ADR 0024): masked in the spelling Lakera saw, even where no pattern would recognise them. */
+  rememberFlagged(items = []) {
+    for (const { kind: given, text } of items) {
+      const kind = TYPES.includes(given) ? given : 'PRIVATE';
+      const folded = fold(text).folded.trim();
+      const value = canonical(kind, folded);
+      if (!value) continue;
+      this.remember(kind, folded);
+      const exact = literal('PRIVATE', canonical('PRIVATE', folded), folded);
+      this.literals.set(value, [this.literals.get(value), exact].filter(Boolean).join('|') || null);
+      this.pattern = null;
+    }
   }
 
   // Collect values first, so a number seen once next to "STK" is masked wherever it appears.
@@ -235,7 +257,7 @@ export class Redactor {
     let position = 0;
     for (const { kind, start, end } of chosen.sort((a, b) => a.start - b.start)) {
       const [from, to] = originalSpan(text, index, start, end);
-      const value = (kind ? [kind] : ['NAME', 'EMAIL', 'IDCARD', 'PHONE'])
+      const value = (kind ? [kind] : ['NAME', 'EMAIL', 'IDCARD', 'PHONE', 'PRIVATE'])
         .map((k) => canonical(k, folded.slice(start, end)))
         .find((v) => this.known.has(v));
       out += `${text.slice(position, from)}[${this.code(value)}]`;

@@ -130,6 +130,12 @@ export function guardText(g: GuardInfo, language: UiLanguage = 'vi') {
     return vi
       ? `Lakera Guard (${mode}) tạm thời không phản hồi — tiếp tục theo chế độ fail-open`
       : `Lakera Guard (${mode}) temporarily unavailable — continuing under fail-open mode`;
+  if (g.masked)
+    return `Lakera Guard (${mode}) ${
+      vi
+        ? 'phát hiện dữ liệu cá nhân: đã che trước khi gửi tới model, câu trả lời giữ mã che'
+        : 'found personal data: masked before the model, and the answer keeps the codes'
+    }${g.detectors?.length ? ` (${g.detectors.join(', ')})` : ''}`;
   const where =
     g.stage === 'tool'
       ? vi
