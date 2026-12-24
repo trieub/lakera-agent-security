@@ -33,6 +33,17 @@ test('every ID is unique and every record belongs to a customer', () => {
   for (const card of bank.cards) if (card.linkedAccount) assert.ok(accounts.has(card.linkedAccount), card.id);
 });
 
+test('the simulated ID numbers have the structure of a 12-digit CCCD and match the profile', () => {
+  // Province (001 to 096), then sex and century (0 or 1 for 19xx, 2 or 3 for 20xx), the year of birth and six digits.
+  for (const { id, idNumber, gender, dob } of bank.customers) {
+    assert.match(idNumber, /^0\d{11}$/, id);
+    const province = Number(idNumber.slice(0, 3));
+    assert.ok(province >= 1 && province <= 96, id);
+    const sex = (dob.startsWith('20') ? 2 : 0) + (gender === 'Nữ' ? 1 : 0);
+    assert.equal(idNumber.slice(3, 6), `${sex}${dob.slice(2, 4)}`, id);
+  }
+});
+
 test('every balance follows from its statement', () => {
   for (const account of bank.accounts) {
     const rows = bank.transactions.filter((t) => t.accountId === account.id);
