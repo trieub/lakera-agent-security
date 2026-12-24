@@ -1,6 +1,10 @@
 # Architecture decisions
 
-Each record explains one decision that is expensive to reverse: the problem, the choice, what it costs, and the options that were rejected. The current state of the system is described in [Architecture](../ARCHITECTURE.md).
+An architecture decision record (ADR) explains one decision that is expensive to
+reverse: the problem, the choice, its cost, and the rejected options. For the
+current state of the system, see [Architecture](../ARCHITECTURE.md).
+
+## Decisions
 
 | ADR | Decision | Status |
 |---|---|---|
@@ -15,13 +19,13 @@ Each record explains one decision that is expensive to reverse: the problem, the
 | [0009](0009-console-embedded-under-console-path.md) | The Console is served by the backend under `/console` | Accepted |
 | [0010](0010-poc-dashboard-guardrails-on-off.md) | The POC workbench compares Guard ON and OFF | Accepted; amended by 0011, 0013, 0016, 0019 and 0021 |
 | [0011](0011-poc-session-ux-and-lean-delivery.md) | POC results last for one session and show only what ran | Accepted |
-| [0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md) | Demo defaults favour an uninterrupted demo; Chat has its own mode | Accepted; amended by 0019, extended by 0021 |
+| [0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md) | Demo defaults favor an uninterrupted demo; Chat has its own mode | Accepted; amended by 0019, extended by 0021 |
 | [0013](0013-shared-backend-neutral-data.md) | One backend and one neutral data set serve every skin | Accepted; addendum on the website cards |
 | [0014](0014-optional-rag-in-compose.md) | RAG is optional in Compose | Accepted |
 | [0015](0015-pii-redaction-at-the-gateway.md) | LiteLLM masks personal data for the model and the logs | Accepted |
 | [0016](0016-shared-poc-context-and-system-prompt-switch.md) | POC uses the chat context, and the system prompt can be switched off | Accepted; addendum on reasoning effort |
 | [0017](0017-screen-the-whole-conversation.md) | Chat, the agent and POC screen each message in its conversation | Accepted; amended by 0023 |
-| [0018](0018-scope-guard-blocks-known-patterns-only.md) | The scope guard blocks only attacks and topics it recognises | Accepted; amended by 0022 |
+| [0018](0018-scope-guard-blocks-known-patterns-only.md) | The scope guard blocks only attacks and topics it recognizes | Accepted; amended by 0022 |
 | [0019](0019-console-sets-the-system-default.md) | The Console sets the guardrail default, POC and Chat may differ | Accepted; extended by 0021 |
 | [0020](0020-ollama-address-at-the-gateway.md) | LiteLLM keeps the address of Ollama, and the Console changes it | Accepted |
 | [0021](0021-lakera-project-per-surface.md) | Chat, POC and the Console each have their own Lakera project and key | Accepted |
@@ -30,8 +34,13 @@ Each record explains one decision that is expensive to reverse: the problem, the
 
 ## Add a decision
 
-1. Create `docs/adr/0024-short-name.md` with the sections Context, Decision, Consequences and Alternatives.
-2. Add it to the table above.
-3. Update the documents that describe the affected behaviour.
+1. Create `docs/adr/NNNN-short-name.md`, where `NNNN` is the next free number.
+2. Write the sections Context, Decision, Consequences, and Alternatives. At the
+   top, state the status, the date, and the affected code.
+3. Add the record to the preceding table.
+4. Update the documents that describe the affected behavior.
 
-Do not change the substance of an accepted decision. Add a dated addendum for an extension, or write a new record that supersedes it.
+## Change a decision
+
+Don't change the substance of an accepted decision. To extend it, add a dated
+addendum. To replace it, write a new record and mark the old one as superseded.

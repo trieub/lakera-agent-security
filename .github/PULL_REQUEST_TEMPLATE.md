@@ -1,22 +1,24 @@
 ## Summary
 
-<!-- What changed and why. Link the issue or ADR. -->
+<!-- Describe what changed and why. Link to the issue or the ADR. -->
 
-## Verification
+## Testing
 
-<!-- How you checked it: commands, cases, screenshots. -->
+<!-- Describe how you tested the change: commands, cases, and screenshots. -->
 
-- [ ] `./scripts/verify.sh` passes
-- [ ] A test covers the changed behaviour
-- [ ] Documentation and `CHANGELOG.md` match the code
-- [ ] An ADR records any architecture decision
+- [ ] `./scripts/verify.sh` passes.
+- [ ] A test covers the changed behavior.
+- [ ] The documentation and `CHANGELOG.md` match the code.
+- [ ] An ADR records each architecture decision.
 
 ## Security
 
-- [ ] No secret, personal data or message text reaches logs, events or responses
-- [ ] Ownership, scope and token checks still hold where the change touches them
-- [ ] Guardrail changes were tested in Enforce and Monitor, from Chat and with the Console default
+- [ ] Logs, events, and responses contain no secrets, personal data, or message
+  text.
+- [ ] Ownership, scope, and token checks still apply to the changed code.
+- [ ] Guardrail changes are tested in Enforce and Monitor, from Chat and with
+  the Console default.
 
 ## Notes for reviewers
 
-<!-- Rollout, migration, rollback, open questions. -->
+<!-- Describe the rollout, migration, rollback, and open questions. -->

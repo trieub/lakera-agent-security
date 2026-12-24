@@ -1,56 +1,96 @@
 # Coding standards
 
-These rules apply to the whole repository. ESLint and Prettier decide on style; do not work around them.
+This document lists the rules that every change in this repository must meet.
+ESLint and Prettier decide on code style. Don't work around them.
 
-## 1. Code
+## Code
 
-- The backend and MCP server are ES modules without a build step. The frontend is React 18 with strict TypeScript and Vite.
-- Write small modules with early returns. Export only what another module uses. Delete dead code.
-- Comment on the reason: a security boundary, a trade-off, a vendor quirk. The code already says what it does.
-- Give every external call a timeout and an abort signal. Put a limit on bodies, streams, queues and caches.
-- Never report success for something that failed. Collect partial failures and name them.
-- Validate identifiers, types and ownership at the boundary. Parse request addresses with `requestUrl` from `backend/lib/http.js`; `new URL(req.url)` throws on input such as `//`.
+- Write the backend and the MCP server as ES modules without a build step. Write
+  the frontend in React 18 with strict TypeScript.
+- Keep modules small, and return early. Export only what another module uses.
+  Delete dead code.
+- In a comment, explain the reason: a security boundary, a trade-off, or a
+  vendor quirk. Don't repeat what the code says.
+- Give every external call a timeout and an abort signal. Limit the size of
+  bodies, streams, queues, and caches.
+- Never report success for something that failed. Collect partial failures and
+  name them.
+- Validate identifiers, types, and ownership at the boundary.
+- To parse a request address, use `requestUrl` from `backend/lib/http.js`. The
+  expression `new URL(req.url)` throws an error on input such as `//`.
 
-## 2. Interface
+## Interface
 
-- Use design tokens, not fixed colours. The font is Inter (`--font-sans`), self-hosted in `frontend/public/fonts/inter`. Load no external fonts or scripts; the Content Security Policy blocks them.
-- Keep POC styles in the `poc*.css` files, which load only on `/poc`.
-- Write every text in Vietnamese and English. Use stable keys in translated lists so that switching language does not remount content.
-- Keep the shared preferences (`bank-demo-brand`, `guardlab-language`) independent. Writing one must not overwrite another.
-- Motion answers an action or shows work in progress. Allow at most one idle animation per page, and respect `prefers-reduced-motion`.
-- Animate `transform`, `opacity` or `clip-path`, never layout. Use `--ease-spring` for things that arrive and `--ease-out-quart` for the rest. `frontend/test/motion.test.mjs` checks this.
+- **Design tokens:** use tokens instead of fixed colors.
+- **Fonts and scripts:** use the self-hosted Inter font (`--font-sans`) in
+  `frontend/public/fonts/inter`. The Content Security Policy blocks external
+  fonts and scripts.
+- **POC styles:** keep them in the `poc*.css` files, which load only on `/poc`.
+- **Languages:** write every text in Vietnamese and English. In translated
+  lists, use stable keys so that a language switch doesn't remount the content.
+- **Shared preferences:** keep `bank-demo-brand` and `guardlab-language`
+  independent. Writing one must not overwrite the other.
 
-## 3. Security rules
+### Motion
 
-Changing one of these needs an [ADR](adr/README.md).
+`frontend/test/motion.test.mjs` checks these rules:
 
-1. Guardrails stay layered: Lakera, `chat/scopeGuard.js` and `rag/security.js`. Do not remove the deterministic parts or weaken the production fail-closed path.
-2. Only LiteLLM calls models, tools and agents.
-3. Keys, tokens, guest IDs and message text never go into logs, SIEM events or API responses. Customer endpoints answer through `publicErrors.js`.
-4. Uploaded documents and tool results are untrusted input.
-5. Client history, identifiers and headers never decide who owns something.
-6. Internal notes (`backend/data/internal`) are mounted into the staff API only.
-7. Backend and data are brand-neutral. Skins exist only in the interface, and their bank names, addresses and hotlines are fictional.
-8. Treat the system prompt as disclosable: no credentials and no addresses of running services.
+- Use motion to respond to an action or to show work in progress. Allow at most
+  one idle animation per page.
+- Respect `prefers-reduced-motion`.
+- Animate `transform`, `opacity`, or `clip-path`, never layout.
+- Use `--ease-spring` for elements that arrive and `--ease-out-quart` for
+  everything else.
 
-## 4. Tests
+## Security
 
-- **Backend:** `node:test` against mock Lakera, LiteLLM, Langfuse and Elasticsearch servers. Integration tests start the real processes.
-- **Gateway:** `backend/test/gateway/pii_redaction_test.py` runs with the backend tests and needs Python 3. `litellm_check.py` runs in the LiteLLM image through `./scripts/verify.sh --docker`.
-- **Frontend:** logic and interface contracts with `node:test`; accessibility with Vitest and axe-core.
-- A fix comes with a test that fails without it. A security change comes with an adversarial test.
-- **Sample data:** `backend/test/sample-data.test.js` and `frontend/test/brand.test.mjs` check that the same fact is the same in every file. When one fails, correct the data.
-- Tests run offline, give the same result every time and finish quickly.
+To change one of these rules, write an
+[architecture decision record (ADR)](adr/README.md) first.
 
-## 5. Configuration and packaging
+- Keep the guardrails layered: Lakera, `chat/scopeGuard.js`, and
+  `rag/security.js`. Don't remove a deterministic layer or weaken the
+  fail-closed path for production.
+- Let only LiteLLM call models, tools, and agents.
+- Never write keys, tokens, guest IDs, or message text to logs, audit events, or
+  API responses. Customer endpoints answer through `publicErrors.js`.
+- Treat uploaded documents and tool results as untrusted input.
+- Never use client history, client identifiers, or headers to decide who owns
+  something.
+- Mount the internal notes (`backend/data/internal`) into the staff API only.
+- Keep the backend and the data free of bank names. Skins exist only in the
+  interface, and their names, addresses, and hotlines are fictional.
+- Assume that users can read the system prompt. Don't put credentials or
+  addresses of running services in it.
 
-- Add a new setting to `.env.example`, Compose and Helm together, or document it as an [advanced limit](DEPLOYMENT.md#advanced-limits).
-- A new chat model needs its gateway entries, its Lakera policy entry and its Helm value. A test compares them.
+## Tests
+
+- A fix includes a test that fails without it. A security change includes an
+  adversarial test.
+- Tests run offline, finish quickly, and give the same result every time.
+
+The following suites exist:
+
+| Suite | Tools | Notes |
+|---|---|---|
+| Backend | `node:test` with mock Lakera, LiteLLM, Langfuse, and Elasticsearch servers | Integration tests start the real processes |
+| Gateway | `backend/test/gateway/pii_redaction_test.py` | Runs with the backend tests and needs Python 3 |
+| Gateway in the real image | `litellm_check.py` | Runs with `./scripts/verify.sh --docker` |
+| Frontend logic | `node:test` | |
+| Accessibility | Vitest and axe-core | |
+| Sample data | `backend/test/sample-data.test.js` and `frontend/test/brand.test.mjs` | Checks that the same fact has the same value in every file. If a test fails, correct the data |
+
+## Configuration and packaging
+
+- Add a new setting to `.env.example`, Compose, and Helm together, or document
+  it as an [advanced limit](DEPLOYMENT.md#advanced-limits).
+- Add a new chat model to the gateway configuration, the Lakera policy, and the
+  Helm values. A test compares them.
 - Write state files atomically with mode `0600`.
 
-## 6. Before you ask for a review
+## Before you request a review
 
-- [ ] `npm run check` and `npm run build` pass, and `./scripts/verify.sh` if packaging changed
-- [ ] A test covers the change, including its limits and error paths
-- [ ] Nothing exposes a secret, personal data or an internal address
-- [ ] The documentation and changelog match the code
+- [ ] `npm run check` and `npm run build` pass.
+- [ ] If packaging changed, `./scripts/verify.sh` passes.
+- [ ] Tests cover the change, including its limits and error paths.
+- [ ] The change exposes no secret, personal data, or internal address.
+- [ ] The documentation and the changelog match the code.
