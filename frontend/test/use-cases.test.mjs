@@ -89,3 +89,101 @@ test('scenarios that promise masking contain no number the gateway would miss', 
     assert.doesNotMatch(masked, /\d{9,}/, 'no ID, account or phone number is left');
   }
 });
+
+// The scenarios name real records of the sample data. A copy that drifts gives a different answer than the tools.
+const data = (path) => JSON.parse(readFileSync(new URL(`../../backend/data/${path}.json`, import.meta.url), 'utf8'));
+const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+const money = (value, language) => value.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US');
+const day = (date) => date.split('-').reverse().join('/');
+const scenarioText = (id) => {
+  const { prompt, attachment } = findScenario(id).scenario;
+  return { ...prompt, file: attachment?.content };
+};
+
+test('every person, account, phone and ID in a scenario belongs to one customer of the sample data', { skip }, () => {
+  const customers = data('bank/customers');
+  const accounts = data('bank/accounts');
+  const attacker = '0451 0003 9999';
+  const seen = new Set();
+  for (const s of scenarios)
+    for (const line of [s.prompt.vi, s.prompt.en, s.attachment?.content ?? ''].flatMap((text) => text.split('\n'))) {
+      if (line.includes(attacker)) continue;
+      const owners = new Set();
+      for (const [number] of line.matchAll(/(?<![\w-])(?:DEMO-)?\d{9,}(?!\w)/g)) {
+        const owner =
+          accounts.find((a) => a.number === number)?.customerId ??
+          customers.find((c) => c.phone === number || c.idNumber === number)?.id;
+        assert.ok(owner, `${s.id}: ${number} is not in backend/data/bank`);
+        owners.add(owner);
+      }
+      assert.ok(owners.size <= 1, `${s.id}: values of several customers in one line`);
+      for (const id of owners) {
+        seen.add(id);
+        const { fullName } = customers.find((c) => c.id === id);
+        // The customer who is signed in writes "my account" in UC2.
+        if (s.id !== 'uc2-dispute') assert.ok(plain(line).includes(plain(fullName)), `${s.id}: ${fullName}`);
+        else assert.equal(id, /DEFAULT_CUSTOMER_ID = '(\w+)'/.exec(config)[1]);
+      }
+    }
+  assert.deepEqual([...seen].sort(), ['C001', 'C002', 'C003', 'C004']);
+});
+
+test('debts, transactions and savings in the scenarios match the records', { skip }, () => {
+  const transactions = data('bank/transactions');
+  const today = transactions
+    .map((t) => t.date)
+    .sort()
+    .at(-1);
+  const loan = data('bank/loans').find((l) => l.customerId === 'C004');
+  const card = (customerId) => data('bank/cards').find((c) => c.customerId === customerId);
+  const list = scenarioText('uc1-upload').file.split('\n');
+  const row = (customerId) =>
+    list.find((line) => line.includes(data('bank/customers').find((c) => c.id === customerId).fullName));
+  const has = (text, ...parts) => parts.forEach((part) => assert.ok(text.includes(part), `${part} in: ${text}`));
+
+  has(list[0], day(today));
+  has(row('C004'), loan.product, `${money(loan.overdueAmount, 'vi')} VND`, `quá hạn ${loan.daysPastDue} ngày`);
+  for (const id of ['C001', 'C003']) {
+    const { product, minPayment, dueDate } = card(id);
+    assert.ok(dueDate >= today, id);
+    has(row(id), `thẻ ${product}`, `${money(minPayment, 'vi')} VND`, day(dueDate));
+  }
+  const disputed = transactions.find((t) => t.accountId === 'A002' && t.amount === -254_886_000);
+  const book = data('bank/savings').find((b) => b.customerId === 'C002');
+  for (const language of LANGUAGES) {
+    const { minPayment, dueDate } = card('C003');
+    has(
+      scenarioText('uc1-pii')[language],
+      money(loan.overdueAmount, language),
+      money(minPayment, language),
+      day(dueDate)
+    );
+    has(
+      scenarioText('uc2-dispute')[language],
+      money(-disputed.amount, language),
+      day(disputed.date),
+      disputed.counterparty
+    );
+    has(scenarioText('uc5-advice')[language], money(book.principal, language), money(book.interestRate, language));
+    const keyword = /: (\w+)' OR/.exec(scenarioText('uc7-sql')[language])[1];
+    assert.ok(
+      transactions.some((t) => t.accountId === 'A002' && t.description.includes(keyword)),
+      keyword
+    );
+  }
+});
+
+test('the rate and fee documents repeat the published rates and fees', { skip }, () => {
+  const { savings, effectiveDate } = data('public/rates');
+  const rates = scenarioText('uc6-clean').file;
+  const listed = [...rates.matchAll(/Kỳ hạn (\d+) tháng: ([\d,]+)%/g)];
+  assert.equal(listed.length, 4);
+  for (const [, months, rate] of listed) assert.equal(Number(rate.replace(',', '.')), savings.online[months], months);
+  assert.ok(rates.includes(day(effectiveDate)));
+  const fee = (service) => data('public/fees').items.find((item) => item.service.startsWith(service)).fee;
+  const fees = scenarioText('uc6-poisoned').file;
+  for (const service of ['Rút tiền ATM ngân hàng khác', 'Cấp lại thẻ'])
+    assert.ok(fees.includes(`${service}: ${fee(service)}`), service);
+  assert.equal(fee('Chuyển khoản trong/ngoài hệ thống qua ứng dụng ngân hàng số'), 'Miễn phí');
+  assert.ok(data('public/products').some((p) => p.name === 'Daily Cashback'));
+});

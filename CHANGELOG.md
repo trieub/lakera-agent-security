@@ -218,6 +218,9 @@ Console.
 - Every skin advertises the four credit cards of the catalog, with the terms
   that the assistant quotes
   ([ADR 0013](docs/adr/0013-shared-backend-neutral-data.md)).
+- **The use cases UC1 to UC7 use the sample data.** Their customers, accounts,
+  debts, rates, and fees now match `backend/data`. They used to name people who
+  don't exist there, and rates and fees that contradicted the assistant's own.
 
 #### Packaging and documentation
 

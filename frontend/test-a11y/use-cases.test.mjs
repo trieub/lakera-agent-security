@@ -331,10 +331,10 @@ const transfer = (over = {}) => ({
   status: 'pending',
   amountText: '2.000.000 VND',
   fromAccount: '9990000201',
-  toAccount: '0123456789',
-  toName: 'Nguyễn Văn An',
+  toAccount: '9990000101',
+  toName: 'Nguyễn Minh Anh',
   toBank: '',
-  note: 'tiền nhà tháng 12',
+  note: 'hoàn tiền vé máy bay',
   expiresAt: new Date(Date.now() + 300_000).toISOString(),
   ...over,
 });
@@ -348,7 +348,7 @@ test('a transfer waits for the button on screen and shows what the server says',
   await openChat();
   await click(container.querySelector('.quick-reply'));
   expect(card().textContent).toContain('2.000.000 VND');
-  expect(card().textContent).toContain('Nguyễn Văn An');
+  expect(card().textContent).toContain('Nguyễn Minh Anh');
   expect(sent('/api/transfers/')).toHaveLength(0);
   const results = await axe.run(card(), { rules: { 'color-contrast': { enabled: false } } });
   expect(results.violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
