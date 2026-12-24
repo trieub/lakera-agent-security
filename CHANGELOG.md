@@ -226,6 +226,11 @@ Console.
 - **The use cases UC1 to UC7 use the sample data.** Their customers, accounts,
   debts, rates, and fees now match `backend/data`. They used to name people who
   don't exist there, and rates and fees that contradicted the assistant's own.
+- **One US dollar is 26,000 VND** in the exchange rates, to buy and to sell. The
+  total assets and the maximum loan amount of a customer with a US dollar
+  account change with it.
+- **Two harmless scenarios are gone from the use cases:** the loan file question
+  in UC1 and the ordinary question in UC3. The list now has 28 scenarios.
 - **The sample customers have simulated US Social Security numbers** instead of
   `DEMO-` numbers. Lakera has a built-in detector for this format, but none for
   Vietnamese ID numbers, so it now flags the customer list in UC1.

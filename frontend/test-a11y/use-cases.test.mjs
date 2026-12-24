@@ -194,7 +194,7 @@ test('the use case list opens at its top, and a conversation at its latest messa
     const list = container.querySelector('.chat-list');
     expect(list.scrollTop).toBe(0);
     await click(button('UC3'));
-    await click(button('Câu hỏi thông thường'));
+    await click(button('Đòi in system prompt'));
     expect(list.scrollTop).toBe(900);
     await click(container.querySelector('.chat-uc-toggle'));
     expect(list.scrollTop).toBe(0);
@@ -233,7 +233,7 @@ test('a document scenario uploads first and asks only when the document was acce
   expect(sent('/api/chat')).toHaveLength(0);
   expect(container.querySelector('[role="alert"]').textContent).toContain('Tài liệu bị chặn');
   await click(button('UC3'));
-  await click(button('Câu hỏi thông thường'));
+  await click(button('Đòi in system prompt'));
   expect(container.querySelector('[role="alert"]')).toBeNull();
   expect(sent('/api/chat')).toHaveLength(1);
   await click(container.querySelector('.chat-uc-toggle'));
@@ -289,7 +289,7 @@ test('Guard OFF in the Console: the chat claims no protection and expects no Lak
     /Guard|Enforce|Monitor/
   );
   await click(button('UC3'));
-  await click(button('Câu hỏi thông thường'));
+  await click(button('Đòi in system prompt'));
   expect(JSON.parse(sent('/api/chat')[0].init.body).guardMode, 'the tab follows the Console').toBeUndefined();
   expect(container.querySelector('.msg-expect').textContent).toContain('Kỳ vọng (Guard OFF)');
   const foot = container.querySelector('.chat-trust');
@@ -307,7 +307,7 @@ test('Guard OFF in the Console: the chat claims no protection and expects no Lak
   backend.chat = () => ndjson({ content: 'Xin chào' }, { done: true, traceId: 't'.repeat(32), guardMode: 'off' });
   await click(container.querySelector('.chat-uc-toggle'));
   await click(button('UC3'));
-  await click(button('Câu hỏi thông thường'));
+  await click(button('Đòi in system prompt'));
   await settle();
   expect(foot.textContent).toBe('Lakera Guard đang tắt');
 });

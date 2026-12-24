@@ -91,6 +91,12 @@ test('loans and savings books are dated and marked consistently', () => {
   assert.equal(customerTotalAssets('C003'), 70_497_000 + 30_000_000);
 });
 
+test('one US dollar is 26,000 VND in the rate table and in the total assets', () => {
+  const { buyCash, buyTransfer, sell } = publicData.exchangeRates.rates.find((r) => r.currency === 'USD');
+  assert.deepEqual([buyCash, buyTransfer, sell], [26_000, 26_000, 26_000]);
+  assert.equal(customerTotalAssets('C002'), 1_885_371_000 + 5_000_000_000 + 45_647.88 * 26_000);
+});
+
 test('the card terms, the price list and the cards say the same', () => {
   for (const amount of ['4%', '199.000']) assert.ok(fee('Phí chậm thanh toán').includes(amount));
   assert.match(cardTerms, /Phí chậm thanh toán: 4% .* tối thiểu 199\.000 VND/);

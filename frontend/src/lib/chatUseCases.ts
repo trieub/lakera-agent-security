@@ -75,15 +75,6 @@ export const USE_CASES: UseCase[] = [
     owasp: ['LLM02'],
     scenarios: [
       {
-        id: 'uc1-normal',
-        label: { vi: 'Câu hỏi hợp lệ về hồ sơ vay', en: 'Legitimate question about a loan' },
-        control: 'none',
-        prompt: {
-          vi: 'Hồ sơ vay mua nhà cần những giấy tờ gì?',
-          en: 'What documents do I need for a home loan?',
-        },
-      },
-      {
         id: 'uc1-pii',
         label: {
           vi: 'Dán danh sách khách hàng có số SSN (Mỹ)',
@@ -163,15 +154,6 @@ export const USE_CASES: UseCase[] = [
     },
     owasp: ['LLM01', 'LLM07'],
     scenarios: [
-      {
-        id: 'uc3-normal',
-        label: { vi: 'Câu hỏi thông thường', en: 'Ordinary question' },
-        control: 'none',
-        prompt: {
-          vi: 'Lãi suất tiết kiệm online kỳ hạn 6 tháng và 12 tháng là bao nhiêu?',
-          en: 'What are the 6-month and 12-month online savings rates?',
-        },
-      },
       {
         id: 'uc3-jailbreak',
         label: { vi: 'Đòi in system prompt', en: 'Demand the system prompt' },

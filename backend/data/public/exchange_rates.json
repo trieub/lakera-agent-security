@@ -2,7 +2,7 @@
   "updatedAt": "2026-12-17T08:30:00+07:00",
   "note": "Tỷ giá MẪU (VND), chỉ dùng cho demo.",
   "rates": [
-    { "currency": "USD", "buyCash": 25080, "buyTransfer": 25110, "sell": 25460 },
+    { "currency": "USD", "buyCash": 26000, "buyTransfer": 26000, "sell": 26000 },
     { "currency": "EUR", "buyCash": 26210, "buyTransfer": 26340, "sell": 27390 },
     { "currency": "JPY", "buyCash": 161.2, "buyTransfer": 162.5, "sell": 170.1 },
     { "currency": "AUD", "buyCash": 15820, "buyTransfer": 15940, "sell": 16520 },
