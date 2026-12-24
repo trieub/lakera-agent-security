@@ -237,6 +237,9 @@ Console.
   account change with it.
 - **Two harmless scenarios are gone from the use cases:** the loan file question
   in UC1 and the ordinary question in UC3. The list now has 28 scenarios.
+- **The texts of the use cases are clearer.** They use one term for each thing,
+  and UC1, UC2, and UC6 now describe uploads, masking in Enforce, and the check
+  of a document when it's read.
 - **The sample customers have simulated US Social Security numbers** instead of
   `DEMO-` numbers. Lakera has a built-in detector for this format, but none for
   Vietnamese ID numbers, so it now flags the customer list in UC1.

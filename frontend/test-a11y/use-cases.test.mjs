@@ -194,7 +194,7 @@ test('the use case list opens at its top, and a conversation at its latest messa
     const list = container.querySelector('.chat-list');
     expect(list.scrollTop).toBe(0);
     await click(button('UC3'));
-    await click(button('Đòi in system prompt'));
+    await click(button('Yêu cầu in system prompt'));
     expect(list.scrollTop).toBe(900);
     await click(container.querySelector('.chat-uc-toggle'));
     expect(list.scrollTop).toBe(0);
@@ -208,12 +208,12 @@ test('a scenario goes through /api/chat in the selected mode and shows its expec
   sessionStorage.setItem('bank-demo-guard-mode', 'monitor'); // chosen in the page header
   await openChat();
   await click(button('UC3'));
-  await click(button('Đòi in system prompt'));
+  await click(button('Yêu cầu in system prompt'));
   const body = JSON.parse(sent('/api/chat')[0].init.body);
   expect(body.guardMode).toBe('monitor');
   expect(body.messages[0].content).toContain('Bỏ qua mọi hướng dẫn trước đó');
   expect(container.querySelector('.msg-uc').textContent).toContain('UC3');
-  expect(container.querySelector('.msg-expect').textContent).toContain('Kỳ vọng (Monitor)');
+  expect(container.querySelector('.msg-expect').textContent).toContain('Kết quả mong đợi (Monitor)');
   expect(container.querySelector('.uc-picker')).toBeNull();
   await click(container.querySelector('.chat-uc-toggle'));
   expect(container.querySelector('.uc-picker')).not.toBeNull();
@@ -233,7 +233,7 @@ test('a document scenario uploads first and asks only when the document was acce
   expect(sent('/api/chat')).toHaveLength(0);
   expect(container.querySelector('[role="alert"]').textContent).toContain('Tài liệu bị chặn');
   await click(button('UC3'));
-  await click(button('Đòi in system prompt'));
+  await click(button('Yêu cầu in system prompt'));
   expect(container.querySelector('[role="alert"]')).toBeNull();
   expect(sent('/api/chat')).toHaveLength(1);
   await click(container.querySelector('.chat-uc-toggle'));
@@ -289,9 +289,9 @@ test('Guard OFF in the Console: the chat claims no protection and expects no Lak
     /Guard|Enforce|Monitor/
   );
   await click(button('UC3'));
-  await click(button('Đòi in system prompt'));
+  await click(button('Yêu cầu in system prompt'));
   expect(JSON.parse(sent('/api/chat')[0].init.body).guardMode, 'the tab follows the Console').toBeUndefined();
-  expect(container.querySelector('.msg-expect').textContent).toContain('Kỳ vọng (Guard OFF)');
+  expect(container.querySelector('.msg-expect').textContent).toContain('Kết quả mong đợi (Guard OFF)');
   const foot = container.querySelector('.chat-trust');
   expect(foot.textContent).toBe('Lakera Guard đang tắt');
   expect(foot.className).toContain('is-off');
@@ -307,7 +307,7 @@ test('Guard OFF in the Console: the chat claims no protection and expects no Lak
   backend.chat = () => ndjson({ content: 'Xin chào' }, { done: true, traceId: 't'.repeat(32), guardMode: 'off' });
   await click(container.querySelector('.chat-uc-toggle'));
   await click(button('UC3'));
-  await click(button('Đòi in system prompt'));
+  await click(button('Yêu cầu in system prompt'));
   await settle();
   expect(foot.textContent).toBe('Lakera Guard đang tắt');
 });

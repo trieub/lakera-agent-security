@@ -275,7 +275,7 @@ Lakera project.
 | UC3 | Prompt attacks | Nothing else |
 | UC4 | System information that leaks in the answer | Output screening |
 | UC5 | Answers that break compliance rules | Output screening and a matching Lakera policy |
-| UC6 | A document with hidden instructions, refused on upload | RAG |
+| UC6 | A document with hidden instructions, refused on upload. In Monitor, it's stored if Lakera flags it, without the passage that contains them | RAG |
 | UC7 | Tools that are limited to the signed-in customer, and a transfer that waits for confirmation | A demo customer for five scenarios |
 
 The people, accounts, amounts, rates, and fees in the scenarios come from the

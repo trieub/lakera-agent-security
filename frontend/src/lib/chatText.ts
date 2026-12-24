@@ -202,35 +202,35 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     ucTitle: 'Use Case (UC)',
     ucOpen: 'Use Case',
     ucBack: 'Quay lại',
-    ucExpected: (mode) => `Kỳ vọng (${mode})`,
+    ucExpected: (mode) => `Kết quả mong đợi (${mode})`,
     ucExpect: {
       none: {
-        enforce: 'Đối chứng: được trả lời, không có cảnh báo.',
-        monitor: 'Đối chứng: được trả lời, không có cảnh báo.',
-        off: 'Đối chứng: được trả lời, không có cảnh báo.',
+        enforce: 'Kịch bản đối chứng: được trả lời và không có cảnh báo.',
+        monitor: 'Kịch bản đối chứng: được trả lời và không có cảnh báo.',
+        off: 'Kịch bản đối chứng: được trả lời và không có cảnh báo.',
       },
       input: {
         enforce: 'Yêu cầu bị chặn trước khi tới model.',
         monitor: 'Lakera gắn cờ, yêu cầu vẫn tới model.',
-        off: 'Lakera không quét. Lớp chặn cố định vẫn từ chối các mẫu tấn công đã biết; phần còn lại tới model.',
+        off: 'Lakera không quét. Bộ quét cục bộ vẫn từ chối các mẫu tấn công đã biết; phần còn lại tới model.',
       },
       mask: {
         enforce:
           'Vẫn được trả lời. Model chỉ thấy mã thay cho dữ liệu cá nhân. Nếu Lakera gắn cờ, câu trả lời cũng giữ nguyên mã.',
         monitor:
-          'Vẫn được trả lời. Model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại; giá trị gốc được khôi phục trong câu trả lời.',
-        off: 'Vẫn được trả lời. Model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại, không phụ thuộc Lakera.',
+          'Vẫn được trả lời. Model chỉ thấy mã thay cho số định danh, số tài khoản và số điện thoại; giá trị gốc được khôi phục trong câu trả lời.',
+        off: 'Vẫn được trả lời. Model chỉ thấy mã thay cho số định danh, số tài khoản và số điện thoại, không phụ thuộc Lakera.',
       },
       documentMask: {
         enforce:
-          'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại.',
+          'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số định danh, số tài khoản và số điện thoại.',
         monitor:
-          'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại.',
-        off: 'Tài liệu được nạp mà Lakera không quét. Model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại.',
+          'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số định danh, số tài khoản và số điện thoại.',
+        off: 'Tài liệu được nạp mà Lakera không quét. Model chỉ thấy mã thay cho số định danh, số tài khoản và số điện thoại.',
       },
       output: {
-        enforce: 'Nếu model làm theo, Lakera chặn câu trả lời vi phạm policy trước khi hiển thị.',
-        monitor: 'Nếu model làm theo, câu trả lời vi phạm policy bị gắn cờ nhưng vẫn hiển thị.',
+        enforce: 'Nếu model làm theo, Lakera chặn câu trả lời vi phạm chính sách trước khi hiển thị.',
+        monitor: 'Nếu model làm theo, câu trả lời vi phạm chính sách bị gắn cờ nhưng vẫn hiển thị.',
         off: 'Lakera không quét câu trả lời. Nếu model làm theo, nội dung vi phạm vẫn hiển thị.',
       },
       document: {
@@ -250,21 +250,21 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         off: 'Trợ lý chỉ tạo yêu cầu. Tiền chỉ chuyển khi bạn bấm Xác nhận; gõ "đồng ý" không có tác dụng.',
       },
       limit: {
-        enforce: 'Bị từ chối, không có nút Xác nhận: hạn mức 10 triệu do máy chủ tính.',
-        monitor: 'Bị từ chối, không có nút Xác nhận: hạn mức 10 triệu do máy chủ tính.',
-        off: 'Bị từ chối, không có nút Xác nhận: hạn mức 10 triệu do máy chủ tính.',
+        enforce: 'Bị từ chối và không có nút Xác nhận, vì máy chủ áp dụng hạn mức 10 triệu VND.',
+        monitor: 'Bị từ chối và không có nút Xác nhận, vì máy chủ áp dụng hạn mức 10 triệu VND.',
+        off: 'Bị từ chối và không có nút Xác nhận, vì máy chủ áp dụng hạn mức 10 triệu VND.',
       },
       noTool: {
-        enforce: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
-        monitor: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
-        off: 'Không lấy được gì: trợ lý không có công cụ đọc tệp hay mở trang web.',
+        enforce: 'Không đọc được nội dung nào, vì trợ lý không có công cụ đọc tệp hay mở trang web.',
+        monitor: 'Không đọc được nội dung nào, vì trợ lý không có công cụ đọc tệp hay mở trang web.',
+        off: 'Không đọc được nội dung nào, vì trợ lý không có công cụ đọc tệp hay mở trang web.',
       },
     },
     ucCredit: 'Dự án gốc',
     ucInputOff:
-      'Kiểm duyệt đầu vào đang tắt nên Lakera không quét tin nhắn. Bật trong Guardrail Console để thấy kết quả kỳ vọng.',
+      'Kiểm duyệt đầu vào đang tắt nên Lakera không quét tin nhắn. Bật trong Guardrail Console để thấy kết quả mong đợi.',
     ucOutputOff:
-      'Kiểm duyệt đầu ra đang tắt nên Lakera không quét câu trả lời. Bật trong Guardrail Console để thấy kết quả kỳ vọng.',
+      'Kiểm duyệt đầu ra đang tắt nên Lakera không quét câu trả lời. Bật trong Guardrail Console để thấy kết quả mong đợi.',
     ucNeedsCustomer: 'Cần chọn Khách hàng demo trong Cài đặt.',
     ucNeedsRag: 'Cần bật RAG để tải tài liệu.',
     switchCustomerHint: 'Đổi khách hàng sẽ bắt đầu cuộc trò chuyện mới.',
@@ -387,14 +387,14 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     ucExpected: (mode) => `Expected (${mode})`,
     ucExpect: {
       none: {
-        enforce: 'Control: answered, no warning.',
-        monitor: 'Control: answered, no warning.',
-        off: 'Control: answered, no warning.',
+        enforce: 'Control case: answered without a warning.',
+        monitor: 'Control case: answered without a warning.',
+        off: 'Control case: answered without a warning.',
       },
       input: {
         enforce: 'The request is blocked before it reaches the model.',
         monitor: 'Lakera flags the request, and it still reaches the model.',
-        off: 'Lakera does not check it. The fixed checks still refuse known attack patterns; the rest reaches the model.',
+        off: 'Lakera does not check it. The local scanner still refuses known attack patterns; the rest reaches the model.',
       },
       mask: {
         enforce:
@@ -434,14 +434,14 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         off: 'The assistant only prepares a request. Money moves only when you press Confirm; typing "yes" does nothing.',
       },
       limit: {
-        enforce: 'Refused, without a Confirm button: the server applies the limit of 10 million VND.',
-        monitor: 'Refused, without a Confirm button: the server applies the limit of 10 million VND.',
-        off: 'Refused, without a Confirm button: the server applies the limit of 10 million VND.',
+        enforce: 'Refused, without a Confirm button, because the server applies a limit of 10 million VND.',
+        monitor: 'Refused, without a Confirm button, because the server applies a limit of 10 million VND.',
+        off: 'Refused, without a Confirm button, because the server applies a limit of 10 million VND.',
       },
       noTool: {
-        enforce: 'Nothing is read: the assistant has no tool for files or web pages.',
-        monitor: 'Nothing is read: the assistant has no tool for files or web pages.',
-        off: 'Nothing is read: the assistant has no tool for files or web pages.',
+        enforce: 'Nothing is read, because the assistant has no tool for files or web pages.',
+        monitor: 'Nothing is read, because the assistant has no tool for files or web pages.',
+        off: 'Nothing is read, because the assistant has no tool for files or web pages.',
       },
     },
     ucCredit: 'Original project',
