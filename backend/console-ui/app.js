@@ -72,7 +72,8 @@
         'Chat, POC và agent A2A đang gọi model mà không kèm chỉ dẫn nào. Các lớp bảo vệ khác không thay đổi.',
       'alert.title': 'Cảnh báo Telegram',
       'alert.enabled': 'Báo khi một người dùng tấn công liên tiếp',
-      'alert.note': 'Tính Chat, tài liệu tải lên và agent A2A, không tính POC. Tin nhắn sạch đưa số đếm về 0.',
+      'alert.note':
+        'Chỉ tính khi Lakera phát hiện, trong Chat, tài liệu tải lên và agent A2A, không tính POC. Guard OFF thì không cảnh báo.',
       'alert.threshold': 'Số lần tấn công liên tiếp',
       'alert.times': 'lần',
       'alert.token': 'Token bot',
@@ -278,7 +279,8 @@
         'Chat, POC and the A2A agent call the model without any instructions. The other protection layers are unchanged.',
       'alert.title': 'Telegram alert',
       'alert.enabled': 'Report repeated attacks by one user',
-      'alert.note': 'Counts Chat, uploads and the A2A agent, not POC. A clean message starts the count again.',
+      'alert.note':
+        'Counts only what Lakera flags, in Chat, uploads and the A2A agent, not POC. There is no alert with Guard OFF.',
       'alert.threshold': 'Attacks in a row',
       'alert.times': 'times',
       'alert.token': 'Bot token',

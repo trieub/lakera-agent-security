@@ -68,7 +68,7 @@ The services write the following events to Elasticsearch:
 | Event | Written when |
 |---|---|
 | `guardrail_STAGE_RESULT`, for example `guardrail_input_blocked` | Content was screened. The stage is `input`, `tool_call`, `tool`, `output`, `document`, or `connection` (a test of the Lakera connection). The result is `allowed`, `reported`, `blocked`, or `error`. If only the user's messages together are an attack, `bank.guardrail.multi_turn` is `true` |
-| `attack_streak_detected` | One user attacked several times in a row. `bank.alert.telegram` is `sent`, `failed`, or `off` |
+| `attack_streak_detected` | Lakera flagged several messages or documents of one user in a row. `bank.alert.telegram` is `sent`, `failed`, or `off` |
 | `llm_gateway_call`, `tool_invoked` | The backend called a model or a tool |
 | `mcp_gateway_error` | The backend couldn't reach the tools |
 | `mcp_tool_refused` | The gateway lists a tool that the backend doesn't allow. Find out who added it. The event is written one time for each tool until the backend restarts |
@@ -86,8 +86,8 @@ retention period of Elasticsearch and Langfuse yourself.
 
 ## Set up the Telegram alert
 
-When one user attacks 5 times in a row, a Telegram bot sends one message to a
-chat or a group.
+When Lakera flags 5 attacks in a row by one user, a Telegram bot sends one
+message to a chat or a group. With Guard OFF, there is no alert.
 
 ### Connect a bot
 
@@ -129,22 +129,24 @@ connection.
 
 ### What counts as an attack
 
-The following events count:
+Only Lakera decides what counts. The following events count, in Enforce and in
+Monitor:
 
-- A message, or a tool call that results from it, that Lakera flags in Enforce
-  or Monitor.
-- Prompt injection that the scope guard recognizes, even with Guard OFF.
-- A document that is refused or flagged on upload.
+- A message, or a tool call that results from it, that Lakera flags.
+- A document that Lakera flags on upload.
 
 The following events don't count:
 
+- Anything with Guard OFF, because Lakera doesn't check it.
+- Content that only the scope guard or the local document scanner blocks.
 - Personal data (`pii/*`) and off-topic questions.
 - Test cases in the POC workbench and **Try a message** in the Console.
-- A message that Lakera couldn't check. It doesn't reset the count either.
 
-A message counts one time. A clean message resets the count, but a new
-conversation doesn't. After an alert, the count starts again, so an attacker who
-continues causes one message for every 5 attacks.
+A message counts one time. A message that Lakera checks and passes resets the
+count, but a new conversation doesn't. A message that Lakera didn't check,
+because Guard is off or Lakera didn't answer, changes nothing. After an alert,
+the count starts again, so an attacker who continues causes one message for
+every 5 attacks.
 
 The backend identifies guests by their browser ID, so a guest who changes the ID
 counts as a new user. All A2A clients count as one user. The count is kept in
@@ -436,8 +438,8 @@ have no Lakera check.
 
 ### Telegram sends no message after 5 attacks
 
-The alert is off or not connected, Telegram refused the message, or a clean
-message reset the count. In the Console, check the state in the
+The alert is off or not connected, Guard is off, Lakera didn't flag every
+message, or Telegram refused the message. In the Console, check the state in the
 **Telegram alert** panel, and click **Send a test message**. To see the reason
 for a failure, look for `[alert]` in the logs:
 

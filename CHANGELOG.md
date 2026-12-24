@@ -62,9 +62,9 @@ Console.
   with free text first. In Enforce, a flagged call doesn't run. Such a call
   costs one more Lakera call, and the Lakera policy needs a detector for tool
   calls ([ADR 0023](docs/adr/0023-control-tool-calls-and-transfers.md)).
-- **Telegram alert for repeated attacks.** When one user attacks 5 times in a
-  row in Chat, through uploads, or through the A2A agent, a bot sends one
-  message that contains metadata only. See
+- **Telegram alert for repeated attacks.** When Lakera flags 5 attacks in a row
+  by one user in Chat, through uploads, or through the A2A agent, a bot sends
+  one message that contains metadata only. See
   [Set up the Telegram alert](docs/OPERATIONS.md#set-up-the-telegram-alert).
   - A panel in the Console connects the bot, finds the chat ID, sends a test
     message, and changes the number of attacks.
@@ -72,6 +72,8 @@ Console.
     panel shows the result.
   - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, and `ATTACK_ALERT_THRESHOLD` are
     starting values.
+  - With Guard OFF, there is no alert. Content that only the scope guard or the
+    local scanner blocks doesn't count.
   - The new audit event `attack_streak_detected` is written even if the alert is
     off.
 

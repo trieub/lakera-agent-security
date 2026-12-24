@@ -168,6 +168,7 @@ async function screenDocument(text, { owner, conversationId, traceId, filename, 
       requestId = requestId || r.requestId || null;
     }
   }
+  const lakeraDetectors = detected ? [...detectors] : []; // for the attack alert, which follows Lakera only
   // Phòng thủ theo chiều sâu: phát hiện prompt injection cục bộ luôn chặn tài liệu không tin cậy,
   // kể cả khi Lakera đang monitor hoặc bỏ sót mẫu tiếng Việt/tiếng Anh viết khác.
   if (local.risky) {
@@ -206,6 +207,7 @@ async function screenDocument(text, { owner, conversationId, traceId, filename, 
     error,
     local: local.hits,
     lakeraFlagged: Boolean(requestId),
+    lakeraDetectors,
     requestId,
   };
 }
@@ -329,7 +331,7 @@ export async function ingestDocument(opts) {
             : `Tài liệu bị Lakera Guard chặn vì có nội dung không an toàn${detectors}.`;
       throw Object.assign(new DocumentError(message, 422, 'blocked'), {
         requestId: guardrail.requestId || null,
-        detectors: guardrail.detectors,
+        detectors: guardrail.lakeraDetectors || [],
       });
     }
   }

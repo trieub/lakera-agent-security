@@ -157,7 +157,8 @@ of birth, or numbers that are spelled out or encoded.
 ### Audit and alerts
 
 - Security events go to Elasticsearch without message text, keys, or tokens.
-- An optional Telegram message reports repeated attacks by one user. See
+- An optional Telegram message reports repeated attacks by one user. It counts
+  only what Lakera flags, so there is no alert with Guard OFF. See
   [Telegram alert](OPERATIONS.md#set-up-the-telegram-alert).
 - Restoring the defaults needs an explicit confirmation in a JSON request, which
   blocks cross-site forms. The action is audited.

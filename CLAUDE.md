@@ -119,6 +119,9 @@ To change one of these rules, write an ADR first.
 
 - Repeated attacks alert the operator through a Telegram bot
   (`backend/lib/observability/attackAlert.js`). POC runs do not count.
+- Only what Lakera flags counts. Do not count the scope guard or the local
+  scanner: with Guard OFF there is no alert. A turn that Lakera did not check
+  neither counts nor resets the count.
 - Telegram is external. The message holds metadata only, never text, a customer
   ID, or an address.
 - The bot token is part of the request address, so never log that address. The

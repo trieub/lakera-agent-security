@@ -216,10 +216,10 @@ mode.
 
 ### Attack alert
 
-The backend and the agent count the attacks in a row for each user. When the
-count reaches the threshold, they write an audit event and send a Telegram
-message that contains metadata only. The backend checks the Telegram connection
-each time it starts. For the counting rules, see
+The backend and the agent count the attacks in a row that Lakera flags for each
+user. When the count reaches the threshold, they write an audit event and send a
+Telegram message that contains metadata only. The backend checks the Telegram
+connection each time it starts. For the counting rules, see
 [Telegram alert](OPERATIONS.md#set-up-the-telegram-alert).
 
 ## State
