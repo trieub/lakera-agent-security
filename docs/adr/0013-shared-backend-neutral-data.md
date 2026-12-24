@@ -24,3 +24,7 @@ The two bank skins had separate data, prompts and knowledge bases, selected by a
 ## Addendum: one assistant name (2026-12-23)
 
 The assistant is called Wood AI in every skin. The name stays a field of the skin, so a new skin can still choose its own.
+
+## Addendum: the website shows the catalog (2026-12-24)
+
+The consequence that figures can differ from a skin's marketing text no longer holds for credit cards and promotions: a visitor could read one term on the page and get another one from the assistant. Every skin now shows the four cards of the catalog with their real terms. Colours, card images and slogans still belong to the skin. `brand.test.mjs` compares the cards with `backend/data`, and `sample-data.test.js` compares the files of `backend/data` with each other.

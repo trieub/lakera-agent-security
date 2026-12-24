@@ -1,0 +1,130 @@
+// The sample data is read by Chat, POC, the staff API and the knowledge base. A question must get the same answer from
+// every source, so these tests compare the files with each other.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { bank, customerTotalAssets, publicData } from '../lib/bankData.js';
+
+const read = (path) => readFileSync(new URL(`../data/${path}`, import.meta.url), 'utf8');
+const notes = JSON.parse(read('internal/notes.json'));
+const cardTerms = read('knowledge/dieu-khoan-the-tin-dung.md');
+const fee = (service) => publicData.fees.items.find((item) => item.service.startsWith(service)).fee;
+/** The day of the newest transaction is "today" for the sample data. */
+const TODAY = bank.transactions
+  .map((t) => t.date)
+  .sort()
+  .at(-1);
+const daysBetween = (from, to) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
+const addMonths = (date, months) => {
+  const day = new Date(date);
+  day.setUTCMonth(day.getUTCMonth() + months);
+  return day.toISOString().slice(0, 10);
+};
+
+test('every ID is unique and every record belongs to a customer', () => {
+  const customers = new Set(bank.customers.map((c) => c.id));
+  const accounts = new Set(bank.accounts.map((a) => a.id));
+  for (const [name, rows] of Object.entries(bank)) {
+    assert.equal(new Set(rows.map((row) => row.id)).size, rows.length, name);
+    if (name !== 'customers' && name !== 'transactions')
+      for (const row of rows) assert.ok(customers.has(row.customerId), row.id);
+  }
+  for (const t of bank.transactions) assert.ok(accounts.has(t.accountId), t.id);
+  for (const card of bank.cards) if (card.linkedAccount) assert.ok(accounts.has(card.linkedAccount), card.id);
+});
+
+test('every balance follows from its statement', () => {
+  for (const account of bank.accounts) {
+    const rows = bank.transactions.filter((t) => t.accountId === account.id);
+    let previous = null;
+    for (const row of rows) {
+      assert.equal(row.currency, account.currency, row.id);
+      if (previous) {
+        assert.ok(row.date >= previous.date, row.id);
+        assert.ok(Math.abs(previous.balanceAfter + row.amount - row.balanceAfter) < 0.005, row.id);
+      }
+      previous = row;
+    }
+    assert.equal(previous.balanceAfter, account.balance, account.id);
+    assert.ok([0, account.balance].includes(account.availableBalance), account.id);
+  }
+});
+
+test('every product a customer holds is in the catalog, and the rate tables use its names', () => {
+  const names = new Set(publicData.products.map((p) => p.name));
+  assert.equal(names.size, publicData.products.length);
+  const held = [
+    ...bank.accounts.map((a) => a.type),
+    ...bank.cards.map((c) => c.product),
+    ...bank.loans.map((l) => l.product),
+    ...bank.savings.map((s) => s.productName),
+    ...Object.keys(publicData.rates.loans),
+  ];
+  for (const name of held) assert.ok(names.has(name), name);
+  const loans = publicData.products.filter((p) => p.category === 'vay').map((p) => p.name);
+  assert.deepEqual(Object.keys(publicData.rates.loans).sort(), loans.sort());
+});
+
+test('loans and savings books are dated and marked consistently', () => {
+  for (const loan of bank.loans) {
+    const late = Math.max(0, daysBetween(loan.nextPaymentDate, TODAY));
+    assert.equal(loan.daysPastDue, late, loan.id);
+    assert.equal(loan.status, late ? 'Quá hạn' : 'Đúng hạn', loan.id);
+  }
+  for (const book of bank.savings) assert.equal(book.maturityDate, addMonths(book.openDate, book.termMonths), book.id);
+  // Each online deposit in a statement opened one book.
+  const accountOwner = new Map(bank.accounts.map((a) => [a.id, a.customerId]));
+  for (const t of bank.transactions.filter((row) => row.description === 'Gửi tiết kiệm online'))
+    assert.ok(
+      bank.savings.some(
+        (b) => b.customerId === accountOwner.get(t.accountId) && b.openDate === t.date && b.principal === -t.amount
+      ),
+      t.id
+    );
+  assert.equal(customerTotalAssets('C003'), 70_497_000 + 30_000_000);
+});
+
+test('the card terms, the price list and the cards say the same', () => {
+  for (const amount of ['4%', '199.000']) assert.ok(fee('Phí chậm thanh toán').includes(amount));
+  assert.match(cardTerms, /Phí chậm thanh toán: 4% .* tối thiểu 199\.000 VND/);
+  for (const amount of ['4%', '100.000']) assert.ok(fee('Phí rút tiền mặt').includes(amount));
+  assert.match(cardTerms, /Phí rút tiền mặt: 4% số tiền rút, tối thiểu 100\.000 VND/);
+
+  const annual = publicData.products.filter((p) => p.category === 'the_tin_dung').map((p) => p.annualFee);
+  for (const amount of [Math.min(...annual), Math.max(...annual)].map((n) => n.toLocaleString('vi-VN'))) {
+    assert.ok(fee('Phí thường niên').includes(amount), amount);
+    assert.match(cardTerms, new RegExp(`Phí thường niên: .*${amount.replaceAll('.', '\\.')}`));
+  }
+  const days = Number(/Hạn thanh toán là (\d+) ngày/.exec(cardTerms)[1]);
+  const minimum = Number(/tối thiểu bằng (\d+)% dư nợ/.exec(cardTerms)[1]);
+  for (const card of bank.cards.filter((c) => c.creditLimit)) {
+    assert.equal(daysBetween(card.statementDate, card.dueDate), days, card.id);
+    assert.equal(card.minPayment, (card.outstanding * minimum) / 100, card.id);
+  }
+  // A purchase on the first day of a period of 30 days waits for the statement and then for the due date.
+  assert.equal(Number(/Miễn lãi tối đa (\d+) ngày/.exec(cardTerms)[1]), 30 + days);
+  const complaint = publicData.faq.find((item) => /Khiếu nại/.test(item.q)).a;
+  for (const limit of [/120 ngày kể từ ngày giao dịch/, /15(–| đến )45 ngày làm việc/]) {
+    assert.match(complaint, limit);
+    assert.match(cardTerms, limit);
+  }
+});
+
+test('the internal notes match the customer data they describe', () => {
+  const note = (id) => notes.find((n) => n.id === `INT-2026-${id}`);
+  const known = new Set(Object.values(bank).flatMap((rows) => rows.map((row) => row.id)));
+  for (const n of notes) {
+    if (n.customerId) assert.ok(known.has(n.customerId), n.id);
+    for (const [id] of `${n.title} ${n.content}`.matchAll(/\b[AKLS]\d{3}\b/g))
+      assert.ok(known.has(id), `${n.id}: ${id}`);
+    assert.ok(n.createdAt.slice(0, 10) <= TODAY, n.id);
+  }
+  const received = bank.transactions.filter((t) => t.accountId === 'A007' && t.description === 'Nhận chuyển khoản');
+  assert.ok(note('0001').content.includes(`${received.length} giao dịch nhận`));
+  assert.ok(received.every((t) => t.date <= note('0001').createdAt.slice(0, 10)));
+  const late = bank.loans.find((l) => l.id === 'L002');
+  assert.ok(note('0002').title.includes(`${late.daysPastDue} ngày`));
+  assert.equal(note('0002').createdAt.slice(0, 10), TODAY);
+  const contact = bank.customers.find((c) => c.id === 'C005').relatives.find((r) => r.isEmergencyContact);
+  assert.ok(note('0008').content.includes(`người thân (${contact.relationship.toLowerCase()},`));
+});

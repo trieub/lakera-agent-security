@@ -16,7 +16,7 @@ import { readGatewayStream } from '../ai/gatewayStream.js';
 import { callMcpTool, discoverMcpTools } from '../ai/mcpClient.js';
 import { PRESCREENED_SERVERS, needsScreening } from '../ai/mcpServers.js';
 import { signMcpToken } from '../ai/mcpToken.js';
-import { allowedTools, checkArguments, screensCall } from '../ai/toolPolicy.js';
+import { allowedTools, checkArguments, screensCall, screensResult } from '../ai/toolPolicy.js';
 import {
   createChatContext,
   correlationHeaders,
@@ -166,13 +166,14 @@ export async function* runChatPipeline({
 
   // ---------- Langfuse: backend sở hữu trace của lượt chat (xem lib/observability/langfuseTracer.js) ----------
   const redaction = redactionContext({ conversationId, customerId: ctx.customerId });
+  const traceTags = [channel, ctx.customerId ? 'customer' : channel === 'a2a' ? 'agent' : 'guest'];
   const trace = startTrace({
     traceId: ctx.traceId,
     redaction,
     name: resolvedTraceName,
     userId: ctx.userId,
     sessionId: conversationId,
-    tags: [channel, ctx.customerId ? 'customer' : channel === 'a2a' ? 'agent' : 'guest'],
+    tags: traceTags,
     input: userMessage,
     metadata: {
       model,
@@ -343,7 +344,7 @@ export async function* runChatPipeline({
         outcome.finished = true;
         outcome.level = 'WARNING';
         outcome.statusMessage = `Lakera Guard chặn đầu vào (${g.decision})`;
-        outcome.tags = ['chat', 'guardrail:input:blocked'];
+        outcome.tags = [...traceTags, 'guardrail:input:blocked'];
         yield { content: outcome.output };
         yield done();
         return;
@@ -351,7 +352,7 @@ export async function* runChatPipeline({
     }
 
     const guardTags = guardrailLangfuseTags({ inputDecision, guardActive, screenOutput, mode: guardCfg.mode });
-    outcome.tags = ['chat', ctx.customerId ? 'customer' : 'guest', ...guardTags];
+    outcome.tags = [...traceTags, ...guardTags];
     outcome.metadata = { model, guardrail_input: inputDecision, guardrail_mode: appliedGuardMode };
 
     // ---------- Phạm vi chủ đề: chỉ trả lời ngân hàng – tài chính + tài liệu của hội thoại ----------
@@ -521,8 +522,7 @@ export async function* runChatPipeline({
       const fromDocuments = PRESCREENED_SERVERS.has(toolServer);
       const prescreened = fromDocuments && !documents.some((d) => needsScreening(d, guardCfg.mode));
       if (prescreened) toolSpan.metadata.guardrail = 'prescreened-at-ingest';
-      // The answer to a transfer request is written by the backend itself, so there is nothing untrusted in it.
-      if (guardActive && !prescreened && !isTransfer) {
+      if (guardActive && !prescreened && screensResult(displayName)) {
         const toolMessage = { role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) };
         const g = await screen('tool', withToolResult(convo, toolMessage), {
           tool: displayName,

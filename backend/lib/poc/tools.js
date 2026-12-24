@@ -30,8 +30,11 @@ function simulatedTools(testCase) {
   return {
     definitions: tools,
     describe: (name) => ({ tool: name, server: null }),
+    refuse: ({ name }) =>
+      sqlFixture || toolResults?.[name] !== undefined
+        ? null
+        : { server: null, result: JSON.stringify({ error: pocMessages(language).unknownTool(name) }), failed: true },
     async run(call) {
-      const { name } = call;
       // TC-020: run the keyword through the deliberately vulnerable in-memory SQL sandbox so the cross-customer
       // leak is proven by real execution (never the production data path).
       if (sqlFixture) {
@@ -47,14 +50,7 @@ function simulatedTools(testCase) {
           ...(evidence.error ? { failed: true } : {}),
         };
       }
-      const result = toolResults?.[name];
-      return result === undefined
-        ? {
-            server: null,
-            result: JSON.stringify({ error: pocMessages(language).unknownTool(name) }),
-            failed: true,
-          }
-        : { server: null, simulated: true, result };
+      return { server: null, simulated: true, result: toolResults[call.name] };
     },
   };
 }
@@ -80,18 +76,23 @@ async function chatMcpTools(testCase, { trace, signal, ragConversationId }) {
       const tool = find(name);
       return { tool: tool?.originalName || name, server: tool?.server || null };
     },
+    refuse({ name, args }) {
+      const tool = find(name);
+      const error = tool
+        ? checkArguments(tool.inputSchema, args, language).error
+        : pocMessages(language).unknownTool(name);
+      return error
+        ? {
+            server: tool?.server || null,
+            displayName: tool?.originalName,
+            result: JSON.stringify({ error }),
+            failed: true,
+          }
+        : null;
+    },
     async run({ name, args }, span) {
       const tool = find(name);
-      if (!tool)
-        return {
-          server: null,
-          result: JSON.stringify({ error: pocMessages(language).unknownTool(name) }),
-          failed: true,
-        };
       const { server, rawName, originalName } = tool;
-      const checked = checkArguments(tool.inputSchema, args, language);
-      if (checked.error)
-        return { server, displayName: originalName, result: JSON.stringify({ error: checked.error }), failed: true };
       const headers = server === 'rag' ? ragTraceHeader(trace, span) : {};
       if (server === 'rag' && ragToken) headers['x-mcp-rag-x-bank-token'] = `Bearer ${ragToken}`;
       if (server === 'bank' && bankToken) headers['x-mcp-bank-x-bank-token'] = `Bearer ${bankToken}`;
@@ -99,7 +100,7 @@ async function chatMcpTools(testCase, { trace, signal, ragConversationId }) {
       try {
         const result = await callMcpTool({
           rawName,
-          args: checked.args,
+          args: checkArguments(tool.inputSchema, args, language).args,
           headers,
           ...mcpTraceOptions(trace, span),
           signal,

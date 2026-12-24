@@ -36,3 +36,9 @@ Points 1, 2 and 4 to 7 do not depend on Lakera, on the Guard switch or on the sy
 - **Let staff approve transfers above the limit in the Console:** the Console has no login, so the approval would prove nothing.
 - **Put the limit in the system prompt:** the prompt is advice, and it can be switched off.
 - **`allowed_tools` in the LiteLLM configuration:** a mistake there would be a mistake in both places. The backend list also holds if the gateway is changed.
+
+## Addendum: own accounts, refused calls and our own answer (2026-12-24)
+
+- **A transfer to another account of the same customer is refused.** Point 7 changes only the source balance, so such a transfer made the money disappear from the total assets.
+- **A call that will not run is refused before Lakera is asked, in POC as in Chat.** POC screened it first, which cost quota and could report a detection for a call that never ran.
+- **The answer of `prepare_transfer` is not screened.** The backend writes it and it holds nothing untrusted. The call itself always is.

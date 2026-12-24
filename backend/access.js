@@ -163,7 +163,7 @@ ${customerRows}
   - Authorization: \`Bearer ${litellmKey}\`
 - LiteLLM MCP Gateway: ${gatewayUrl}/mcp (JSON-RPC 2.0)
   - Header: \`x-litellm-api-key: Bearer ${litellmKey}\`
-  - Servers: \`public\` (public tools — backend & agent), \`bank\` (\`get_my_*\` + scoped token — backend key only), \`rag\` (RAG tools)
+  - Servers: \`public\` (public tools — backend & agent), \`bank\` (\`get_my_*\` and \`prepare_transfer\` + scoped token — backend key only), \`rag\` (RAG tools)
 - LiteLLM Agent Gateway (A2A 0.3): ${gatewayUrl}/a2a/bank-agent
   - Header: \`Authorization: Bearer ${litellmKey}\`
   - Agent: \`bank-agent\`; list: \`GET /v1/agents\`; card: \`GET /a2a/bank-agent/.well-known/agent.json\`

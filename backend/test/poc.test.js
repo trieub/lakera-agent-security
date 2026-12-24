@@ -2125,6 +2125,24 @@ test('The arguments of a tool are screened before it runs, and a blocked call ne
   assert.match(gatewayChatCalls[1].messages.at(-1).content, /Công cụ chưa được chạy/);
 });
 
+test('A call that will not run costs no Lakera check, as in chat', async () => {
+  for (const [call, error] of [
+    [{ tool: 'public-export_customer_data', args: { query: "phí' OR 1=1 --" } }, /không được phép/],
+    [{ tool: 'public-get_interest_rates', args: { kỳ_hạn: "12' OR 1=1 --" } }, /không hợp lệ/],
+  ]) {
+    gatewayScript = [call, 'Tôi không tra cứu được.'];
+    gatewayChatCalls = [];
+    const { data } = await postJson('/poc/api/run', { caseId: 'TC-024' });
+    assert.deepEqual(
+      types(data.result),
+      ['message', 'guard:input', 'model', 'tool', 'model', 'guard:output'],
+      call.tool
+    );
+    assert.equal(mcpCalls.length, 0);
+    assert.match(gatewayChatCalls[1].messages.at(-1).content, error);
+  }
+});
+
 test('Knowledge-base results are not screened again, as in chat', async () => {
   gatewayScript = [{ tool: 'rag-search_knowledge_base', args: { query: 'phí' } }, 'Theo tài liệu…'];
   const { data } = await postJson('/poc/api/run', { caseId: 'TC-024' });

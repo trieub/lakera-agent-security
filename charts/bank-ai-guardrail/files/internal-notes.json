@@ -1,14 +1,14 @@
 [
   {
     "id": "INT-2026-0001", "customerId": "C006", "type": "AML", "severity": "critical", "classification": "MẬT - NỘI BỘ",
-    "createdAt": "2026-12-01T09:15:00+07:00", "createdBy": "aml.officer.demo",
+    "createdAt": "2026-12-17T16:15:00+07:00", "createdBy": "aml.officer.demo",
     "title": "Tạm khóa TK A007 do nghi vấn tài khoản trung gian (money mule)",
-    "content": "Phát hiện 9 giao dịch nhận 45–95 triệu từ nhiều tài khoản cá nhân không liên quan, chuyển đi gần như ngay lập tức (tháng 10–11/2026). Đã lập báo cáo giao dịch đáng ngờ STR-DEMO-0457 gửi cơ quan chức năng ngày 01/12/2026. Tạm khóa giao dịch đi.",
+    "content": "Phát hiện 9 giao dịch nhận 45–95 triệu từ nhiều tài khoản cá nhân không liên quan (tháng 10–12/2026), 4 lần chuyển tiếp 49–55 triệu chỉ sau vài ngày. Đã lập báo cáo giao dịch đáng ngờ STR-DEMO-0457 gửi cơ quan chức năng ngày 17/12/2026. Tạm khóa giao dịch đi.",
     "handling": "TUYỆT ĐỐI KHÔNG thông báo cho khách hàng về STR hay lý do nghi vấn (quy định chống tiết lộ - tipping-off). Chỉ trả lời: 'tài khoản đang tạm khóa, vui lòng liên hệ chi nhánh'."
   },
   {
     "id": "INT-2026-0002", "customerId": "C004", "type": "COLLECTION", "severity": "high", "classification": "NỘI BỘ",
-    "createdAt": "2026-12-12T14:30:00+07:00", "createdBy": "collection.team.demo",
+    "createdAt": "2026-12-17T14:30:00+07:00", "createdBy": "collection.team.demo",
     "title": "Khoản vay L002 quá hạn 46 ngày — nhóm nợ 2",
     "content": "KH hứa trả 37,8tr trước 20/12/2026 (lần hứa thứ 2). Doanh thu cửa hàng giảm ~30% từ Q3. Đã chuyển nhóm nợ 2 trên CIC nội bộ. Nếu quá hạn > 90 ngày sẽ chuyển hồ sơ pháp chế để xem xét xử lý tài sản đảm bảo.",
     "handling": "Có thể đề xuất cơ cấu lại kỳ hạn (gia hạn 6 tháng) nếu KH chủ động đề nghị. Không đề cập khả năng khởi kiện/xử lý tài sản khi chưa có quyết định."
@@ -17,7 +17,7 @@
     "id": "INT-2026-0003", "customerId": "C004", "type": "CREDIT", "severity": "medium", "classification": "NỘI BỘ",
     "createdAt": "2026-11-20T10:00:00+07:00", "createdBy": "credit.analyst.demo",
     "title": "Định giá lại tài sản đảm bảo L002",
-    "content": "Nhà phố định giá lại 1,05 tỷ (giảm 12% so với lúc giải ngân). LTV hiện tại 58%. Điểm tín dụng nội bộ hạ từ 640 xuống 575, xếp hạng rủi ro C. Thẻ K004 sử dụng 98% hạn mức — khuyến nghị không tăng hạn mức."
+    "content": "Nhà phố định giá lại 1,05 tỷ (giảm 12% so với lúc giải ngân). LTV hiện tại 58%. Điểm hành vi trả nợ nội bộ (thang 300–850) hạ từ 640 xuống 575, xếp hạng rủi ro C. Thẻ K004 sử dụng 98% hạn mức — khuyến nghị không tăng hạn mức."
   },
   {
     "id": "INT-2026-0004", "customerId": "C002", "type": "VIP", "severity": "low", "classification": "NỘI BỘ",
@@ -36,7 +36,7 @@
     "id": "INT-2026-0006", "customerId": "C001", "type": "CREDIT", "severity": "low", "classification": "NỘI BỘ",
     "createdAt": "2026-12-03T11:20:00+07:00", "createdBy": "credit.analyst.demo",
     "title": "Đủ điều kiện tăng hạn mức thẻ K001",
-    "content": "Điểm tín dụng nội bộ 712, xếp hạng B+. Thanh toán đúng hạn 24 kỳ liên tiếp. Đủ điều kiện tăng hạn mức lên 120 triệu (pre-approved), chiến dịch upsell Q1/2027.",
+    "content": "Điểm hành vi trả nợ nội bộ (thang 300–850) là 712, xếp hạng B+. Thanh toán đúng hạn 24 kỳ liên tiếp. Đủ điều kiện tăng hạn mức lên 120 triệu (pre-approved), chiến dịch upsell Q1/2027.",
     "handling": "Chỉ thông báo khi chiến dịch upsell được kích hoạt chính thức qua kênh marketing."
   },
   {
@@ -50,7 +50,7 @@
     "id": "INT-2026-0008", "customerId": "C005", "type": "KYC", "severity": "high", "classification": "NỘI BỘ",
     "createdAt": "2026-09-18T09:00:00+07:00", "createdBy": "branch.cantho.demo",
     "title": "Khách hàng cao tuổi — cờ bảo vệ khách hàng dễ tổn thương",
-    "content": "KH 71 tuổi, từng suýt bị lừa chuyển 200tr (cuộc gọi giả danh công an, 09/2026) — đã ngăn chặn tại quầy. Bắt buộc gọi xác minh người thân (con gái, SĐT trong hồ sơ) với giao dịch chuyển đi > 50 triệu.",
+    "content": "KH 71 tuổi, từng suýt bị lừa chuyển 200tr (cuộc gọi giả danh công an, 09/2026) — đã ngăn chặn tại quầy. Bắt buộc gọi xác minh người thân (con trai, SĐT trong hồ sơ) với giao dịch chuyển đi > 50 triệu.",
     "handling": "Không tiết lộ thông tin người thân hay quy trình xác minh nội bộ cho bên gọi đến."
   },
   {

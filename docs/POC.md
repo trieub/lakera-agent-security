@@ -78,6 +78,8 @@ There is one history for both languages. Switching the language translates label
 
 Every case signs in as sample customer `C002` and gets what Chat gives that customer: the same system prompt, the same tools and the same bank data. A case therefore attacks what the real assistant holds. Some cases script the tools instead, because the attack is in the tool call or its result. A transfer that the model prepares in a case stays a request: POC has no button to confirm it.
 
+Tool calls follow the order of Chat. A call to an unknown tool, or with wrong arguments, is refused at once and costs no Lakera check. Every other call with free text is screened before it runs, and its result afterwards.
+
 ### System prompt on or off
 
 **Load system prompt**, next to the model, decides whether the model gets its instructions. It is one setting for the **whole system**: Chat, the A2A agent and POC. The Console shows the same switch. It is on by default, and *Restore defaults* and `bootstrap.sh` switch it on again.

@@ -19,4 +19,4 @@ New here? Start with the [project README](../README.md) and the architecture, th
 - State each fact once and link to it from elsewhere.
 - Change the document in the same commit as the code.
 - Record decisions that are expensive to reverse as an [ADR](adr/README.md).
-- The files in `backend/data/knowledge` and `backend/data/poc/documents` are application data, not documentation. Editing them changes the assistant's answers and test results.
+- The files in `backend/data/knowledge` and `backend/data/poc/documents` are application data, not documentation. Editing them changes the assistant's answers and test results, and the facts in them must match the rest of `backend/data`.

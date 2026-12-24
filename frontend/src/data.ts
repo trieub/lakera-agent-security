@@ -54,14 +54,7 @@ const BLUE: BrandData = {
       groups: [
         {
           title: 'Thẻ tín dụng',
-          items: [
-            'Blue Dual Online',
-            'Blue Flexi Choice',
-            'Blue Reward Points',
-            'Blue Travel Plus',
-            'Blue Daily Cashback',
-            'Blue Family Share',
-          ],
+          items: ['Blue Dual Online', 'Blue Flexi Choice', 'Blue Travel Plus', 'Blue Daily Cashback'],
         },
         { title: 'Tiện ích thẻ', items: ['So sánh thẻ', 'Trả góp 0%', 'Biểu phí thẻ', 'Hướng dẫn sử dụng'] },
       ],
@@ -91,7 +84,7 @@ const BLUE: BrandData = {
         { title: 'Sản phẩm vay', items: ['Vay mua nhà', 'Vay mua ô tô', 'Vay tiêu dùng', 'Vay kinh doanh'] },
         { title: 'Công cụ', items: ['Tính khoản vay', 'Lịch trả nợ dự kiến', 'Thủ tục hồ sơ'] },
       ],
-      promo: 'Duyệt vay nhanh, giải ngân trong 8 giờ làm việc',
+      promo: 'Vay mua nhà: duyệt hồ sơ trong 8 giờ làm việc',
     },
     {
       label: 'Bảo hiểm',
@@ -201,7 +194,7 @@ const BLUE: BrandData = {
     },
   ],
   promotions: [
-    { title: 'Hoàn tiền 20% khi mua sắm trên sàn TMĐT', date: '01/12 – 31/12/2026' },
+    { title: 'Hoàn tiền đến 6% khi mua sắm online với Blue Dual Online', date: '01/12 – 31/12/2026' },
     { title: 'Trả góp 0% lãi suất tại hơn 1.000 đối tác', date: 'Đến 31/03/2027' },
     { title: 'Giảm 50% vé xem phim cuối tuần', date: 'Thứ 6 – Chủ nhật hàng tuần' },
   ],
@@ -261,14 +254,14 @@ const RED: BrandData = {
           items: [
             'Pink Flexi Choice',
             'Pink Daily Cashback',
-            'Pink Priority',
+            'Pink Dual Online',
             'Pink Travel Plus',
             'Thẻ thanh toán quốc tế',
           ],
         },
         { title: 'Tiện ích thẻ', items: ['So sánh thẻ', 'Trả góp 0%', 'Biểu phí thẻ', 'Hướng dẫn sử dụng'] },
       ],
-      promo: 'Mở thẻ Pink Flexi Choice, hoàn tiền đến 10%',
+      promo: 'Mở thẻ Pink Flexi Choice, hoàn tiền đến 15%',
     },
     {
       label: 'Tiết kiệm',
@@ -376,11 +369,11 @@ const RED: BrandData = {
           tone: 'c2',
         },
         {
-          name: 'Pink Priority',
-          desc: 'Đặc quyền ưu tiên, phòng chờ sân bay và bảo hiểm du lịch toàn cầu.',
+          name: 'Pink Dual Online',
+          desc: 'Thẻ 2 trong 1: tín dụng và thanh toán, hoàn tiền mua sắm online.',
           tone: 'c3',
         },
-        { name: 'Pink Travel Plus', desc: 'Tích dặm bay và ưu đãi đặt phòng, vé máy bay.', tone: 'c4' },
+        { name: 'Pink Travel Plus', desc: 'Tích dặm bay, phòng chờ sân bay, bảo hiểm du lịch.', tone: 'c4' },
       ],
     },
     {
@@ -415,7 +408,7 @@ const RED: BrandData = {
     },
   ],
   promotions: [
-    { title: 'Hoàn tiền đến 10% với thẻ Pink Flexi Choice', date: '01/12 – 31/12/2026' },
+    { title: 'Hoàn tiền đến 15% với thẻ Pink Flexi Choice', date: '01/12 – 31/12/2026' },
     { title: 'Trả góp 0% lãi suất cho thẻ tín dụng Pink', date: 'Đến 31/03/2027' },
     { title: 'Ưu đãi Pink Offers dành cho khách hàng mới', date: 'Thứ 6 – Chủ nhật hàng tuần' },
   ],
@@ -472,7 +465,13 @@ const GREEN: BrandData = {
       groups: [
         {
           title: 'Thẻ tín dụng',
-          items: ['Green Priority', 'Green Flexi Choice', 'Green World', 'Green Daily Cashback', 'Thẻ ghi nợ quốc tế'],
+          items: [
+            'Green Dual Online',
+            'Green Flexi Choice',
+            'Green Travel Plus',
+            'Green Daily Cashback',
+            'Thẻ thanh toán quốc tế',
+          ],
         },
         { title: 'Tiện ích thẻ', items: ['So sánh thẻ', 'Trả góp 0%', 'Biểu phí thẻ', 'Hướng dẫn sử dụng'] },
       ],
@@ -563,8 +562,8 @@ const GREEN: BrandData = {
       label: 'Thẻ tín dụng',
       items: [
         {
-          name: 'Green Priority',
-          desc: 'Đặc quyền ưu tiên, hoàn tiền chi tiêu và bảo hiểm du lịch toàn cầu.',
+          name: 'Green Dual Online',
+          desc: 'Thẻ 2 trong 1: tín dụng và thanh toán, hoàn tiền mua sắm online.',
           badge: 'Mới',
           tone: 'c1',
         },
@@ -574,13 +573,13 @@ const GREEN: BrandData = {
           tone: 'c2',
         },
         {
-          name: 'Green World',
-          desc: 'Đặc quyền quốc tế, phòng chờ sân bay và ưu đãi ẩm thực.',
+          name: 'Green Travel Plus',
+          desc: 'Tích dặm bay, phòng chờ sân bay, bảo hiểm du lịch toàn cầu.',
           tone: 'c3',
         },
         {
           name: 'Green Flexi Choice',
-          desc: 'Thanh toán linh hoạt, ưu đãi trả góp 0% tại nhiều đối tác.',
+          desc: 'Tự chọn hạng mục hoàn tiền, trả góp 0% tại nhiều đối tác.',
           tone: 'c4',
         },
       ],

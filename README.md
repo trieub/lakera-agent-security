@@ -14,7 +14,7 @@ ollama pull gpt-oss:20b     # default chat model
 ```
 
 1. Open `http://localhost:8080`, or the `APP_PORT` you set in `.env`.
-2. Enter your Lakera API key and project ID behind the key icon of the chat, then choose **Check and save**. Do the same in `/poc` before you run test cases. One key for everything can also be set in `.env` as `LAKERA_API_KEY` and `LAKERA_PROJECT_ID`.
+2. Enter your Lakera API key and project ID behind the key icon of the chat, then choose **Check and save**. Do the same in `/poc` before you run test cases. To use one key for everything, set `LAKERA_API_KEY` and `LAKERA_PROJECT_ID` in `.env` instead.
 3. Ask a question in the chat, or run the test cases in `/poc`.
 
 The default start leaves out document upload, the knowledge base, tracing and the SIEM so that it comes up quickly. Choose what to add:
@@ -31,15 +31,11 @@ All options, including `--reset`, are described in [Deployment](docs/DEPLOYMENT.
 
 | Surface | Route | Purpose |
 |---|---|---|
-| Customer chat | `/` | Demo bank site with an assistant for products, rates, branches, the customer's own accounts and uploaded documents. A Demo icon in its title bar lists [use cases UC1 to UC7](docs/OPERATIONS.md#show-the-use-cases-in-chat) with ready-made scenarios |
-| POC workbench | `/poc` | 50 test cases (38 executable, 12 evidence checklists) to run with the guardrail on or off, public attack datasets, latency measurement, a Langfuse and Elastic trace per run, CSV/JSON export |
-| Guardrail Console | `/console/` | Lakera connection, policy, single-message check, screening log, restore defaults |
+| Customer chat | `/` | Demo bank site with an assistant for products, rates, branches, the customer's own accounts, simulated transfers and uploaded documents. The Demo icon in its title bar lists [use cases UC1 to UC7](docs/OPERATIONS.md#show-the-use-cases-in-chat) with ready-made scenarios |
+| POC workbench | `/poc` | 50 test cases (38 executable, 12 evidence checklists) to run with the guardrail on or off, public attack datasets, latency measurement, a trace per run in Langfuse and Elastic, CSV and JSON export |
+| Guardrail Console | `/console/` | Default policy of the whole system, model and Ollama connection, single-message check, screening log |
 
-The three surfaces link to each other with icons at the end of the top bar. Guard, display options and restore defaults have the same size and place on all three.
-
-Two settings apply to the whole system and can be changed in `/poc` or `/console/` while it runs: whether the model gets its **system prompt**, and the **reasoning effort** of gpt-oss (low is faster, high is more careful).
-
-The interface has three skins of fictional banks, Blue, Pink (skin id `red`) and Green, and two languages (Vietnamese, English). Skins change the look only: the backend, data and prompts are shared.
+The same icons link the three surfaces, switch Guard ON or OFF, set the display options and restore the defaults. The interface comes in Vietnamese and English and in three skins of fictional banks: Blue, Pink (skin ID `red`) and Green. Skins change only the look. The backend, data and prompts are shared.
 
 ## How it works
 
@@ -51,7 +47,7 @@ flowchart LR
   BE --> GW["LiteLLM<br/>AI · MCP · Agent Gateway"]
   BE --> RAG["RAG service<br/>(optional)"]
   BE -.-> OBS["Langfuse · Elasticsearch<br/>(optional)"]
-  GW --> OL["Ollama on the host"]
+  GW --> OL["Ollama"]
   GW --> MCP["MCP server<br/>bank tools"]
   GW --> AG["A2A agent"]
   GW --> RAG
@@ -59,11 +55,12 @@ flowchart LR
 
 - **One path to the models.** Only LiteLLM talks to Ollama. Tools and agents go through it too.
 - **Layered guardrails.** Lakera Guard, a scope guard and a document scanner. The last two are deterministic and keep working when Lakera is down.
-- **Server-owned state.** Every conversation and document belongs to a customer or guest, and ownership is checked on each request.
+- **Tools under control.** The model gets only tools on a list, and a call is checked before it runs. It can prepare a transfer, but only the customer can confirm it, within a fixed limit.
 - **Personal data is masked** by LiteLLM before the model and the logs see it. Lakera receives the original text.
+- **Server-owned state.** Every conversation and document belongs to a customer or guest, and ownership is checked on each request.
 - **Traceable.** One trace ID links the backend, LiteLLM, Langfuse and the SIEM, for chat turns and POC runs alike.
 
-The defaults favour an uninterrupted demo: only input is screened, chat continues when Lakera does not answer, and detections are recorded instead of blocked (Monitor). The Console sets this for the whole system, and Chat and POC can choose their own. [Security](docs/SECURITY.md) explains what to change for production.
+The defaults favour an uninterrupted demo: Lakera's detections are recorded instead of blocked (Monitor), answers are not screened, and chat continues when Lakera does not respond. The Console changes this for the whole system, and Chat and POC can choose their own. [Security](docs/SECURITY.md) explains what to change for production.
 
 ## Development
 
@@ -81,7 +78,7 @@ npm run build          # type check and production build
 | `backend/` | API, chat pipeline, guardrails, RAG service, A2A agent, staff API, Console UI, sample data |
 | `frontend/` | Customer site, POC workbench, edge proxy |
 | `mcp/` | Bank tools served over MCP |
-| `gateway/` | LiteLLM configuration |
+| `gateway/` | LiteLLM configuration, masking of personal data, address of Ollama |
 | `docker-compose.yml`, `charts/` | Local and Kubernetes deployment |
 | `docs/` | Documentation and architecture decisions |
 

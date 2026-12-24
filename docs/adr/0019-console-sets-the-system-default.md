@@ -1,6 +1,6 @@
 # ADR 0019: The Console sets the guardrail default, POC and Chat may differ
 
-- **Status:** Accepted
+- **Status:** Accepted. Extended by [ADR 0021](0021-lakera-project-per-surface.md)
 - **Date:** 2026-12-23
 - **Amends:** [ADR 0010](0010-poc-dashboard-guardrails-on-off.md) and [ADR 0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md)
 - **Code:** `withGuardChoice` in `backend/lib/guardrailStore.js`, `backend/lib/poc/mode.js`, `backend/lib/poc/request.js`, `backend/console-ui/app.js`, `frontend/src/hooks/useGuard.tsx`

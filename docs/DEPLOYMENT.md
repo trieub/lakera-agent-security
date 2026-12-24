@@ -169,7 +169,7 @@ Back up the volumes first ([how](OPERATIONS.md#3-back-up-and-restore)). Deploy a
 - `LAKERA_PLATFORM_PROJECT_ID` is no longer read: the Platform API uses the project that TC-025 is screened with.
 - `LAKERA_PLATFORM_API_KEY` in `.env` now takes effect in Compose. A key that was saved in `/console/` still wins. The Console no longer shows this key and the region: set them in `.env`.
 - Documents that Lakera flagged in Monitor are screened again when the chat runs in Enforce, so an answer that used one may now be refused.
-- POC cases outside G1 now run as customer `C002`. Do not compare their results with earlier exports.
+- POC cases outside G1 now run as customer `C002`, and the sample data was corrected. Do not compare results with earlier exports.
 
 ### Upgrading from 1.5.0
 

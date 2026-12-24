@@ -16,6 +16,7 @@ let agent;
 let agentUrl;
 let chatCalls = [];
 let mcpCalls = [];
+let traces = '';
 let omitToolId = false;
 let holdModel = null; // when set, the model answers only after this promise
 const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'bank-agent-test-'));
@@ -34,7 +35,11 @@ function sendRpcSse(res, id, result) {
 }
 
 before(async () => {
-  mockGateway = await startMock(async (req, res, body) => {
+  mockGateway = await startMock(async (req, res, body, raw) => {
+    if (req.url === '/api/public/otel/v1/traces') {
+      traces += raw;
+      return res.writeHead(200).end('{}');
+    }
     if (req.method === 'POST' && req.url === '/mcp') {
       mcpCalls.push({ headers: req.headers, body });
       if (body?.method === 'tools/list') {
@@ -122,7 +127,9 @@ before(async () => {
       CONVERSATION_DATA_DIR: path.join(tmpDir, 'conversations'),
       LAKERA_API_KEY: '',
       LAKERA_PROJECT_ID: '',
-      LANGFUSE_HOST: '',
+      LANGFUSE_HOST: mockGateway.url,
+      LANGFUSE_PUBLIC_KEY: 'pk-lf-test',
+      LANGFUSE_SECRET_KEY: 'sk-lf-test',
       ELASTICSEARCH_URL: '',
       BANK_MCP_TOKEN_SECRET: 'agent-test-secret-1234567890',
       CHAT_MODEL_PREFIX: '',
@@ -327,6 +334,11 @@ test('A2A dùng chung pipeline chatbot: giữ ngữ cảnh theo contextId qua nh
   );
   assert.equal(msgs.at(-1).content, 'Còn kỳ hạn 6 tháng thì sao?');
   assert.equal(chatCalls[0].body.metadata.session_id, 'a2a-ctx-history');
+  // The trace keeps the tags of its channel when the turn ends, so agent turns are not counted as chat turns.
+  const tagsOf = () => /"langfuse\.trace\.tags","value":(\{.*?\]\}\})/.exec(traces)?.[1];
+  for (let i = 0; i < 60 && !tagsOf(); i++) await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.match(tagsOf(), /"a2a".*"agent"/);
+  assert.doesNotMatch(tagsOf(), /"chat"|"guest"/);
 });
 
 const call = (method, params) =>

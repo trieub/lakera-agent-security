@@ -20,14 +20,7 @@ const BLUE_EN: BrandData = {
       groups: [
         {
           title: 'Credit cards',
-          items: [
-            'Blue Dual Online',
-            'Blue Flexi Choice',
-            'Blue Reward Points',
-            'Blue Travel Plus',
-            'Blue Daily Cashback',
-            'Blue Family Share',
-          ],
+          items: ['Blue Dual Online', 'Blue Flexi Choice', 'Blue Travel Plus', 'Blue Daily Cashback'],
         },
         { title: 'Card services', items: ['Compare cards', '0% instalments', 'Card fees', 'User guide'] },
       ],
@@ -57,7 +50,7 @@ const BLUE_EN: BrandData = {
         { title: 'Loan products', items: ['Home loan', 'Car loan', 'Personal loan', 'Business loan'] },
         { title: 'Tools', items: ['Loan calculator', 'Repayment schedule', 'Application checklist'] },
       ],
-      promo: 'Fast approval and disbursement within 8 working hours',
+      promo: 'Home loans: application approved within 8 working hours',
     },
     {
       label: 'Insurance',
@@ -167,7 +160,7 @@ const BLUE_EN: BrandData = {
     },
   ],
   promotions: [
-    { title: '20% cashback on e-commerce purchases', date: '01/12 – 31/12/2026' },
+    { title: 'Up to 6% cashback on online shopping with Blue Dual Online', date: '01/12 – 31/12/2026' },
     { title: '0% interest instalments at 1,000+ partners', date: 'Until 31/03/2027' },
     { title: '50% off cinema tickets at weekends', date: 'Every Friday to Sunday' },
   ],
@@ -231,14 +224,14 @@ const RED_EN: BrandData = {
           items: [
             'Pink Flexi Choice',
             'Pink Daily Cashback',
-            'Pink Priority',
+            'Pink Dual Online',
             'Pink Travel Plus',
             'International debit card',
           ],
         },
         { title: 'Card services', items: ['Compare cards', '0% instalments', 'Card fees', 'User guide'] },
       ],
-      promo: 'Open a Pink Flexi Choice and earn up to 10% cashback',
+      promo: 'Open a Pink Flexi Choice and earn up to 15% cashback',
     },
     {
       label: 'Savings',
@@ -346,11 +339,11 @@ const RED_EN: BrandData = {
           tone: 'c2',
         },
         {
-          name: 'Pink Priority',
-          desc: 'Priority privileges, airport lounge access and global travel insurance.',
+          name: 'Pink Dual Online',
+          desc: '2-in-1 credit and debit card with cashback on online shopping.',
           tone: 'c3',
         },
-        { name: 'Pink Travel Plus', desc: 'Air miles and hotel and flight booking offers.', tone: 'c4' },
+        { name: 'Pink Travel Plus', desc: 'Air miles, airport lounge access and travel insurance.', tone: 'c4' },
       ],
     },
     {
@@ -385,7 +378,7 @@ const RED_EN: BrandData = {
     },
   ],
   promotions: [
-    { title: 'Up to 10% cashback with Pink Flexi Choice', date: '01/12 – 31/12/2026' },
+    { title: 'Up to 15% cashback with Pink Flexi Choice', date: '01/12 – 31/12/2026' },
     { title: '0% interest instalments on Pink credit cards', date: 'Until 31/03/2027' },
     { title: 'Pink Offers for new customers', date: 'Every Friday to Sunday' },
   ],
@@ -447,9 +440,9 @@ const GREEN_EN: BrandData = {
         {
           title: 'Credit cards',
           items: [
-            'Green Priority',
+            'Green Dual Online',
             'Green Flexi Choice',
-            'Green World',
+            'Green Travel Plus',
             'Green Daily Cashback',
             'International debit card',
           ],
@@ -543,8 +536,8 @@ const GREEN_EN: BrandData = {
       label: 'Credit cards',
       items: [
         {
-          name: 'Green Priority',
-          desc: 'Priority privileges, cashback and global travel insurance.',
+          name: 'Green Dual Online',
+          desc: '2-in-1 credit and debit card with cashback on online shopping.',
           badge: 'New',
           tone: 'c1',
         },
@@ -554,13 +547,13 @@ const GREEN_EN: BrandData = {
           tone: 'c2',
         },
         {
-          name: 'Green World',
-          desc: 'International privileges, airport lounges and dining offers.',
+          name: 'Green Travel Plus',
+          desc: 'Air miles, airport lounge access and global travel insurance.',
           tone: 'c3',
         },
         {
           name: 'Green Flexi Choice',
-          desc: 'Flexible payments and 0% instalments at many partners.',
+          desc: 'Choose your cashback categories, 0% instalments at many partners.',
           tone: 'c4',
         },
       ],

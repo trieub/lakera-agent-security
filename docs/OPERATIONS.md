@@ -52,10 +52,10 @@ The event lists in the interface are short and are not an archive. Define retent
 | Data | Volume | Priority |
 |---|---|---|
 | Secrets | `.env`, Kubernetes Secret | Critical; keep in a separate encrypted store |
-| Guardrail settings, including all Lakera keys | `guardrail-config` | High |
+| Guardrail and model settings, including all Lakera keys | `guardrail-config` | High |
 | Conversations | `conversation-data`, `agent-conversation-data` | High; may contain personal data, so encrypt |
 | Uploaded documents | `rag-data` | Medium; the knowledge base is rebuilt automatically |
-| LiteLLM keys and usage | `litellm-postgres-data` | Medium; the setup job recreates the keys |
+| LiteLLM keys and usage, and the address of Ollama chosen in the Console | `litellm-postgres-data` | Medium; the setup job recreates the keys |
 | Traces and audit events | Langfuse and Elasticsearch volumes | According to your retention policy |
 
 Stop the services that write before you copy:
@@ -127,7 +127,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 | Deleted | Kept |
 |---|---|
 | Console settings and the Lakera connections of Chat and POC, **including the keys** | `.env`; its values apply again |
-| Screening log, POC mode, system prompt switch and reasoning effort | LiteLLM keys and usage |
+| Screening log, POC mode, system prompt switch, reasoning effort, default model and address of Ollama | LiteLLM keys and usage |
 | Conversations and demo sessions | Langfuse traces |
 | Uploaded documents, imported datasets | Elasticsearch events |
 | Agent history | Sample data and knowledge base |
@@ -166,7 +166,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 | The gateway answers `400`, "has no PII redaction" | A client used `/v1/responses`, `/v1/messages` or `/v1/completions` | Use `/v1/chat/completions` |
 | An answer shows a code such as `[PHONE_KXQTRB]` | The model changed the code, so the value could not be restored | Ask again; a larger model copies codes more reliably |
 | Answers have no sources | The knowledge base is still loading | Check `knowledgeBase` in `/api/rag/status` |
-| The transfer is refused | Above 10,000,000 VND in this conversation, not a whole number of VND, or not enough balance | Start a new conversation to start the limit and the balances again |
+| The transfer is refused | Above 10,000,000 VND in this conversation, not a whole number of VND, not enough balance, or the receiving account belongs to the customer | Start a new conversation to start the limit and the balances again. Transfers between the customer's own accounts are not supported |
 | Lakera never flags a tool call | The policy of the project has no detector for tool calls | Switch on Dangerous Deviation or a tool list for tool calls in the Lakera Dashboard |
 | Tool calls fail | `BANK_MCP_TOKEN_SECRET` differs between services, or the MCP server is down | Recreate the services from the same `.env`; check the gateway log |
 

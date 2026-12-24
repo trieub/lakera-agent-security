@@ -99,3 +99,6 @@ function hasFreeText(value) {
  * call with what the customer asked for. A look-up without free text is not worth a Lakera call.
  */
 export const screensCall = (toolName, args) => CHANGING_TOOLS.has(toolName) || hasFreeText(args);
+
+/** The answer of a tool that prepares a change is written by this application, so there is nothing untrusted in it. */
+export const screensResult = (toolName) => !CHANGING_TOOLS.has(toolName);

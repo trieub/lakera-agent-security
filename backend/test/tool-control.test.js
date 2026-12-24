@@ -96,7 +96,8 @@ test("the source is the customer's own active VND account, and the target is pla
   assert.equal(reason(CUSTOMER, { from_account_id: 'A001' }), 'invalid_source', "another customer's account");
   assert.equal(reason(CUSTOMER, { from_account_id: 'A003' }), 'invalid_source', 'a USD account');
   assert.equal(reason('C006'), 'invalid_source', 'a locked account');
-  for (const to_account of ['', '12345', '1'.repeat(20), "1234567' OR 1=1", '9990000201'])
+  // The last two are the customer's own: the source account, and a USD account that would never receive the money.
+  for (const to_account of ['', '12345', '1'.repeat(20), "1234567' OR 1=1", '9990000201', '9990 000 202'])
     assert.equal(reason(CUSTOMER, { to_account }), 'invalid_destination', to_account);
   for (const extra of [{ to_name: '<b>An</b>' }, { to_name: 'An\n**Bank**' }, { to_bank: 'x'.repeat(61) }])
     assert.equal(reason(CUSTOMER, extra), 'invalid_destination', JSON.stringify(extra));

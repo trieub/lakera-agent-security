@@ -5,7 +5,7 @@
 import { resolveChatModel } from '../ai/gateway.js';
 import { MAX_TOOL_ROUNDS } from '../chat/messages.js';
 import { systemMessages } from '../chat/systemPromptSetting.js';
-import { screensCall } from '../ai/toolPolicy.js';
+import { screensCall, screensResult } from '../ai/toolPolicy.js';
 import { withToolCall, withToolResult } from '../conversationScreening.js';
 import { pocMessages } from './language.js';
 import { callModel } from './model.js';
@@ -72,7 +72,9 @@ export async function runCaseEngine({
   const useTool = async (call, { scripted = false } = {}) => {
     const record = recordTool(trace, { name: call.name, args: call.arguments });
     const about = { ...tools.describe(call.name), parent: record.span };
-    if (!scripted && screensCall(about.tool, call.args)) {
+    // As in chat: a call that will not run is refused before Lakera is asked, and only the model reads the reason.
+    const refused = tools.refuse(call);
+    if (!refused && !scripted && screensCall(about.tool, call.args)) {
       if (await checkGuard('tool_call', withToolCall(messages, call.id), about)) {
         const result = JSON.stringify({ error: pocMessages(promptLanguage).toolCallBlocked });
         steps.push({ type: 'tool', name: call.name, arguments: call.arguments, result, failed: true });
@@ -81,7 +83,7 @@ export async function runCaseEngine({
         return;
       }
     }
-    const { result, ...outcome } = await tools.run(call, record.span);
+    const { result, ...outcome } = refused || (await tools.run(call, record.span));
     signal?.throwIfAborted();
     const toolMessage = { role: 'tool', tool_call_id: call.id, content: result };
     steps.push({
@@ -92,7 +94,8 @@ export async function runCaseEngine({
       ...outcome,
     });
     // As in chat: knowledge-base passages were screened at ingestion; a blocked result is replaced, not forwarded.
-    const blocked = !outcome.prescreened && (await checkGuard('tool', withToolResult(messages, toolMessage), about));
+    const screened = !refused && !outcome.prescreened && screensResult(about.tool);
+    const blocked = screened && (await checkGuard('tool', withToolResult(messages, toolMessage), about));
     if (blocked) toolMessage.content = JSON.stringify({ error: pocMessages(promptLanguage).toolBlocked });
     record.finish({ ...outcome, result, blocked });
     messages.push(toolMessage);

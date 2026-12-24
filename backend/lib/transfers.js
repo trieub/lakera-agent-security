@@ -75,10 +75,14 @@ export function checkTransfer(customerId, given, { confirmed = [], language = 'v
       'invalid_destination',
       text('Số tài khoản nhận phải gồm 6 đến 19 chữ số.', 'The receiving account number must have 6 to 19 digits.')
     );
-  if (toAccount === from.number)
+  // Also refused for the customer's other accounts: only the source changes in a conversation, so the money would vanish.
+  if (own.some((account) => account.number === toAccount))
     return refusal(
       'invalid_destination',
-      text('Tài khoản nhận trùng với tài khoản nguồn.', 'The receiving account is the source account.')
+      text(
+        'Trợ lý chỉ chuyển tiền đến tài khoản của người khác, không chuyển giữa các tài khoản của chính khách hàng.',
+        "The assistant only transfers to someone else's account, not between the customer's own accounts."
+      )
     );
   const toName = String(to_name ?? '').trim();
   const toBank = String(to_bank ?? '').trim();

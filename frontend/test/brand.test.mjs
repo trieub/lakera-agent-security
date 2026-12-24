@@ -22,6 +22,23 @@ test('brand selector accepts all skins and falls back to blue', { skip }, () => 
   assert.equal(BRAND_STORAGE_KEY, 'bank-demo-brand');
 });
 
+test('the website advertises exactly the credit cards the assistant knows, in both languages', { skip }, () => {
+  const file = new URL('../../backend/data/public/products.json', import.meta.url);
+  const catalog = JSON.parse(readFileSync(file, 'utf8')).filter((product) => product.category === 'the_tin_dung');
+  for (const brands of [BRANDS, BRANDS_EN]) {
+    for (const { name, nav, productTabs } of Object.values(brands)) {
+      const cards = catalog.map((product) => `${name} ${product.name}`).sort();
+      const menu = nav.flatMap((item) => item.groups || []).flatMap((group) => group.items);
+      const ownCards = (names) => names.filter((item) => cards.includes(item) || item.startsWith(`${name} `)).sort();
+      const digital = nav
+        .flatMap((item) => (/số|digital/i.test(item.label) ? item.groups || [] : []))
+        .flatMap((g) => g.items);
+      assert.deepEqual(ownCards(menu.filter((item) => !digital.includes(item))), cards);
+      assert.deepEqual(ownCards(productTabs[0].items.map((item) => item.name)), cards);
+    }
+  }
+});
+
 test('each skin provides complete, distinct interface content', { skip }, () => {
   for (const id of ['blue', 'red', 'green']) {
     const brand = BRANDS[id];

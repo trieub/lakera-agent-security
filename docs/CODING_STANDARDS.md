@@ -39,6 +39,7 @@ Changing one of these needs an [ADR](adr/README.md).
 - **Gateway:** `backend/test/gateway/pii_redaction_test.py` runs with the backend tests and needs Python 3. `litellm_check.py` runs in the LiteLLM image through `./scripts/verify.sh --docker`.
 - **Frontend:** logic and interface contracts with `node:test`; accessibility with Vitest and axe-core.
 - A fix comes with a test that fails without it. A security change comes with an adversarial test.
+- **Sample data:** `backend/test/sample-data.test.js` and `frontend/test/brand.test.mjs` check that the same fact is the same in every file. When one fails, correct the data.
 - Tests run offline, give the same result every time and finish quickly.
 
 ## 5. Configuration and packaging

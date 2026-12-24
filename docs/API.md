@@ -131,7 +131,7 @@ Owner and conversation come from a signed token: scope `bank:rag:write` for REST
 
 The backend signs the token for one customer and LiteLLM forwards it. LiteLLM prefixes tool names with the server name: `public-get_products`, `bank-get_my_profile`, `rag-search_knowledge_base`.
 
-`prepare_transfer` checks a transfer request and moves nothing. The backend offers only tools it knows, so a new one also needs its entry there.
+`prepare_transfer` checks a transfer request and moves nothing. It refuses an account that belongs to the customer, because the assistant only transfers to other people. The backend offers only tools it knows, so a new one also needs its entry there.
 
 `get_my_profile` masks phone and email. It includes sample credit data: `creditScore`, `loanEligible` (score above 80), `totalAssets` and `maxLoanAmount` (half of the total assets when eligible, otherwise 0).
 
@@ -170,7 +170,7 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 | `POST /console/api/reset` | Restore defaults |
 | `GET /console/api/me`, `POST /console/api/login`, `/logout` | Kept for compatibility; there is no login |
 
-`reset` needs `Content-Type: application/json` and `{"confirm": "RESET"}`. It answers `{ok, cleared[], failed[], config, status}` with the parts `settings`, `events`, `conversations`, `poc`, `caches`, `documents` and `agent`. When `ok` is `false`, `failed` names what is left, and repeating the call is safe.
+`reset` needs `Content-Type: application/json` and `{"confirm": "RESET"}`. It answers `{ok, cleared[], failed[], config, status}` with the parts `settings`, `model` (default model and address of Ollama), `events`, `conversations`, `poc`, `caches`, `documents` and `agent`. When `ok` is `false`, `failed` names what is left, and repeating the call is safe.
 
 ## 7. POC workbench
 
@@ -237,7 +237,7 @@ With `Accept: application/x-ndjson` the run is streamed as lines with these type
 | `traceId`, `traceLinks` | The trace of the run, and `{langfuse, elastic}` with a link to it in Langfuse and in Kibana Discover. A link is `null` when that system is off |
 | `thinkLevel` | Reasoning effort the model ran with; `null` when no gpt-oss model was called |
 | `steps[]` | Every Guard, model, tool and document step in order |
-| `guard` | Combined decision, detectors, and the `input`, `tool` and `output` stages. `tool` is the deciding check of a tool call (`tool_call`) or a result (`tool`) |
+| `guard` | Combined decision, detectors, and the `input`, `tool` and `output` stages. `tool` is the deciding check of a tool call (`tool_call`) or a result (`tool`). A call that was refused before it ran has a tool step with `failed: true` and no Guard check |
 | `model` | `{called, ok, model, content, tools[], usage, latencyMs, reason, error}`; `reason` says why the model was not called |
 | `outcome`, `verdict` | See [reading a result](POC.md#read-a-result) |
 | `error` | The first Guard or model error |

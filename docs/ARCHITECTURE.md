@@ -44,7 +44,7 @@ flowchart TB
 | Backend | Chat, conversations, uploads, demo sign-in, Console, POC API, status |
 | LiteLLM gateway | Model routing, address of Ollama, virtual keys, MCP and agent gateway, Lakera policy for the public `ollama/*` models |
 | RAG service | Text extraction, screening, embeddings, search, document ownership |
-| MCP server | Public bank tools, and customer tools that require a signed token |
+| MCP server | Public bank tools, and customer tools that require a signed token, including `prepare_transfer` |
 | Agent | The chat pipeline offered over A2A |
 | Staff API | Internal notes; not reachable from chat, RAG or tools |
 
@@ -56,16 +56,20 @@ RAG, Langfuse and Elasticsearch/Kibana are optional in Compose. Without RAG the 
 
 | Module (`backend/lib/`) | Responsibility |
 |---|---|
-| `chat/` | System prompt, scope guard, model and tool loop, conversation store |
-| `ai/` | LiteLLM and MCP clients, bounded stream reader, signed tokens, recent calls |
+| `chat/` | System prompt, scope guard, model and tool loop, conversation store, transfer requests of a conversation |
+| `ai/` | LiteLLM and MCP clients, list of allowed tools (`toolPolicy.js`), bounded stream reader, signed tokens, recent calls |
+| `tools.js`, `bankData.js`, `transfers.js` | Bank tools and their sample data, rules and limit for simulated transfers |
 | `guardrail.js`, `guardrailRuntime.js`, `guardrailStore.js` | Lakera client, policy decision, saved configuration and event log |
+| `conversationScreening.js` | What Lakera receives of a conversation, and which detection belongs to which message |
 | `lakeraConnection.js` | Lakera project and key of Chat, of POC, and of the POC cases chosen in the Console |
 | `rag/` | Extraction, injection scanner, chunking, vector store, service and client |
 | `observability/` | Trace context, audit events, SIEM queue, Langfuse spans, trace masking, status probes |
 | `poc/`, `pocServer.js` | Case catalog, runner, run traces, datasets, latency, Lakera Platform API |
 | `consoleServer.js`, `factoryReset.js` | Console UI and API, restore defaults |
-| `sharedSetting.js` | One-value settings on the shared volume: POC mode, system prompt switch, reasoning effort |
+| `sharedSetting.js` | One-value settings on the shared volume: default model, reasoning effort, system prompt switch, POC mode, POC cases on the Console connection |
 | `sessions.js`, `internal.js`, `publicErrors.js` | Demo sessions, staff API, customer-safe errors |
+
+The sample data in `backend/data` describes one bank. The same fact can appear in the catalog (`public/`), the customer records (`bank/`), the knowledge base (`knowledge/`) and the internal notes (`internal/`), and tests check that they agree.
 
 The frontend is one React application with two lazily loaded routes, `/` and `/poc`, each with its own style sheets. The Console is plain HTML, CSS and JavaScript served by the backend.
 
@@ -90,7 +94,7 @@ sequenceDiagram
     G->>G: mask personal data, call the model, restore the values
     G-->>S: text or tool calls
     S->>S: check the tool and its arguments
-    S->>L: screen the call
+    S->>L: screen the call, if it holds free text
     S->>G: call tools through MCP
     S->>L: screen tool results
   end
@@ -99,14 +103,28 @@ sequenceDiagram
   S->>S: store the turn, emit trace and audit event
 ```
 
+**Guard**
+
 - **Enforce** stops the turn on a detection. **Monitor** records the detection and continues, and the scope guard does not override that for input Lakera flagged.
-- The system prompt switch and the reasoning effort of gpt-oss are read from the shared volume on every request, so a change in `/console/` or `/poc` applies to the next turn of Chat, the agent and POC.
-- Lakera gets the same conversation as the model and decides on the newest content. The input request also carries the user's messages joined into one text, which finds attacks split over several turns ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).
-- The model is offered only the tools listed in `ai/toolPolicy.js`. A flagged call does not run in Enforce. The one tool that prepares a change, `prepare_transfer`, only creates a request: the simulated money moves when the customer confirms it on screen, within a limit that the server applies ([ADR 0023](adr/0023-control-tool-calls-and-transfers.md)).
 - The Console value is the default. Chat sends `guardMode` (`enforce`, `monitor` or `off`) only while the choice in that tab differs from it ([ADR 0019](adr/0019-console-sets-the-system-default.md)).
-- With Guard OFF, no stage of a chat turn calls Lakera. The scope guard, the document scanner, access control and masking still run. The `done` event reports the mode that applied.
-- RAG results are not screened again by Lakera, because the documents were screened when they were stored. There are two exceptions: a document that Lakera never judged (stored with Guard OFF, or while Lakera did not answer), and, in Enforce, one that it flagged in Monitor. While a conversation holds such a document, its RAG results are screened. The local scanner always checks each passage. It looks for commands to the assistant, not for the wording of contracts ([ADR 0022](adr/0022-scanners-look-for-commands-to-the-assistant.md)).
+- With Guard OFF, no stage of a chat turn calls Lakera. The scope guard, the document scanner, access control, the tool checks and masking still run. The `done` event reports the mode that applied.
+- Lakera gets the same conversation as the model and decides on the newest content. The input request also carries the user's messages joined into one text, which finds attacks split over several turns ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).
 - When output screening is on, the text is held back until it has passed.
+
+**Tools** ([ADR 0023](adr/0023-control-tool-calls-and-transfers.md))
+
+- The model is offered only the tools listed in `ai/toolPolicy.js`. A call that is not on the list, or whose arguments do not fit, is refused before Lakera is asked. A call that Lakera flags does not run in Enforce.
+- Not every step needs Lakera: a look-up whose arguments are only single words, numbers or dates is not sent, and neither is the answer of `prepare_transfer`, which the backend writes itself.
+- `prepare_transfer`, the one tool that prepares a change, only creates a request. The simulated money moves when the customer confirms it on screen, within a limit that the server applies.
+
+**Documents**
+
+- RAG results are not screened again by Lakera, because the documents were screened when they were stored. There are two exceptions: a document that Lakera never judged (stored with Guard OFF, or while Lakera did not answer), and, in Enforce, one that it flagged in Monitor. While a conversation holds such a document, its RAG results are screened.
+- The local scanner always checks each passage. It looks for commands to the assistant, not for the wording of contracts ([ADR 0022](adr/0022-scanners-look-for-commands-to-the-assistant.md)).
+
+**Model**
+
+- The default model, the system prompt switch and the reasoning effort of gpt-oss are read from the shared volume on every request, so a change applies to the next turn of Chat, the agent and POC.
 - LiteLLM replaces personal data with codes such as `[PHONE_KXQTRB]` before the model sees it, and restores the values in the answer and in tool arguments. Lakera, the tools and the stored conversation keep the original text ([ADR 0015](adr/0015-pii-redaction-at-the-gateway.md)).
 
 ### Upload
@@ -127,8 +145,10 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 
 | State | Location | Lifetime |
 |---|---|---|
-| Guardrail settings, Lakera connections of Chat and POC, event log, POC mode, system prompt switch, reasoning effort | Volume `guardrail-config` | Settings until changed. `bootstrap.sh` clears the log, the mode and the switch, and keeps the rest. The log keeps about 200 entries |
-| Conversations | Volumes `conversation-data`, `agent-conversation-data` | 7 days, 40 messages each |
+| Guardrail settings, Lakera connections, POC cases on the Console connection, default model, reasoning effort | Volume `guardrail-config` | Until changed |
+| POC mode, system prompt switch, event log | Volume `guardrail-config` | Until changed, or until `bootstrap.sh` runs. The log keeps about 200 entries |
+| Address of Ollama | Database of LiteLLM, volume `litellm-postgres-data` | Until changed |
+| Conversations, with their transfer requests and confirmed transfers | Volumes `conversation-data`, `agent-conversation-data` | 7 days, 40 messages each |
 | Documents and vectors | Volume `rag-data` | Until deleted; the knowledge base is seeded from `backend/data/knowledge` |
 | Demo sign-in | Backend memory | 60 minutes without activity, or until a restart |
 | POC uploads, imported datasets | Backend memory | 30 minutes, 4 hours |
@@ -145,8 +165,9 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 
 ## 7. Known limitations
 
-- There is no real authentication and there are no roles. A chat user can choose Monitor for themselves.
+- There is no real authentication and there are no roles. A chat user can choose Monitor or Guard OFF for themselves.
 - Conversations, the RAG index, sessions, imported datasets and rate limits are not shared between replicas.
+- Transfers are simulated. The limit and the changed balances end with the conversation.
 - There are no metrics or alerts, only health endpoints, logs, traces and audit events.
 - Vector search compares every chunk in memory, which suits a demo corpus only.
 - Third-party images are not all pinned to digests.
@@ -161,5 +182,6 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 | Enforce / Monitor | Block a detection, or only record it |
 | Fail open / closed | Continue or block when Lakera does not answer |
 | Scope guard | Deterministic check that blocks known attack patterns and restricted topics before the model is called |
+| Transfer request | What `prepare_transfer` creates. Only the customer can confirm it, once and within 5 minutes |
 | L1 to L4 | Lakera confidence thresholds, from least to most sensitive |
 | Skin | One of three looks of fictional banks for the interface; it has no effect on the backend |

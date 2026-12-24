@@ -1,6 +1,6 @@
 # ADR 0017: Screen each message in its conversation
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by [ADR 0023](0023-control-tool-calls-and-transfers.md)
 - **Date:** 2026-12-23
 - **Amends:** [ADR 0003](0003-layered-guardrails.md)
 - **Code:** `backend/lib/conversationScreening.js`, `backend/lib/chat/pipeline.js`, `backend/lib/poc/screening.js`

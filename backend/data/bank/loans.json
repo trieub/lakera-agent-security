@@ -18,7 +18,7 @@
   {
     "id": "L002",
     "customerId": "C004",
-    "product": "Vay kinh doanh",
+    "product": "Vay kinh doanh hộ cá thể",
     "principal": 800000000,
     "outstanding": 612000000,
     "interestRate": 10.5,
@@ -42,7 +42,7 @@
     "rateType": "Cố định 24 tháng",
     "termMonths": 72,
     "startDate": "2024-03-10",
-    "nextPaymentDate": "2026-12-10",
+    "nextPaymentDate": "2027-01-10",
     "nextPaymentAmount": 8150000,
     "status": "Đúng hạn",
     "daysPastDue": 0,

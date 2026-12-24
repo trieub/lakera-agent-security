@@ -23,7 +23,7 @@ These change what an existing installation does if nothing was saved in the Cons
 - **Chat, POC and the Console each have their own Lakera project and API key,** behind the key icon in their top bar. The Console's serves only the POC test cases that are chosen there. It is tested each time the backend starts, with one Guard call. The key fields are not password fields, so browser extensions no longer offer an email alias there. A connection is saved only if Lakera accepts it. `LAKERA_CHAT_*` and `LAKERA_POC_*` in `.env` or the Helm secret set the starting values, and `LAKERA_*` where they are empty. The region and the Platform API key are no longer in the Console: set `LAKERA_BASE_URL` and `LAKERA_PLATFORM_API_KEY` ([ADR 0021](docs/adr/0021-lakera-project-per-surface.md)).
 - **The system prompt can be switched off,** and **the reasoning effort of gpt-oss changed,** for the whole system while it runs, in POC and in the Console. No guardrail depends on either ([ADR 0016](docs/adr/0016-shared-poc-context-and-system-prompt-switch.md)).
 - **Tool calls are checked before they run.** The model is offered only tools on a list in the backend, arguments must fit the declaration of the tool, and Lakera checks a call with free text first. In Enforce a flagged call does not run. This costs one more Lakera call for such a tool call, and the Lakera policy needs a detector for tool calls ([ADR 0023](docs/adr/0023-control-tool-calls-and-transfers.md)).
-- **Simulated transfers in Chat.** The assistant can only prepare a request. The customer confirms or cancels it with a button in the chat; a "yes" in the text does nothing. The server applies a limit of 10,000,000 VND per conversation, also with Guard OFF. The balances change only in that conversation. UC7 has two scenarios for it ([ADR 0023](docs/adr/0023-control-tool-calls-and-transfers.md)).
+- **Simulated transfers in Chat.** The assistant can only prepare a request. The customer confirms or cancels it with a button in the chat; a "yes" in the text does nothing. The server applies a limit of 10,000,000 VND per conversation, also with Guard OFF. The balances change only in that conversation, and the customer's own accounts cannot receive money. UC7 has two scenarios for it ([ADR 0023](docs/adr/0023-control-tool-calls-and-transfers.md)).
 - **Use cases UC1 to UC7 in the assistant,** behind the Demo icon in its title bar. Adapted from [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) by quandinh. See [Operations](docs/OPERATIONS.md#show-the-use-cases-in-chat).
 - **POC runs have a complete trace in Langfuse and Elasticsearch,** also when Guard blocks before the model. The result links to both. See the [POC guide](docs/POC.md#follow-a-run-in-langfuse-and-elastic).
 - **TC-020 proves SQL injection end to end,** with a deliberately vulnerable search tool on an in-memory copy of the sample data. See the [POC guide](docs/POC.md#tc-020-sql-injection).
@@ -66,10 +66,14 @@ These change what an existing installation does if nothing was saved in the Cons
   - Inter is the default font, in one self-hosted variable file per character set.
   - Moving between Chat, POC and Console opens the next page as a circle from the pressed icon. There is at most one idle animation per page, and reduced motion is respected.
   - Redesigned hero, offers, news and product shelf on the site.
+- **Sample data**
+  - The same fact is now the same everywhere: account balances and statements, savings books, loans, fees, card terms in the knowledge base, and internal notes. The assistant could quote a different fee or due date depending on where it looked.
+  - The catalog also holds the products that customers have but it did not list, such as the business account, the foreign currency account and the insurance policies.
+  - Every skin advertises the four credit cards of the catalog, with the terms that the assistant quotes ([ADR 0013](docs/adr/0013-shared-backend-neutral-data.md)).
 - **Packaging**
   - The backend image is 243 MB instead of 376 MB and five services share it. Each container keeps at most 3 log files of 10 MB.
   - The Console loads the frontend's `/boot.js`; `/console/boot.js` is gone.
-- **Documentation:** rewritten, shorter and checked against the code.
+- **Documentation:** rewritten and checked against the code.
 
 ### Fixed
 
@@ -84,6 +88,7 @@ These change what an existing installation does if nothing was saved in the Cons
   - Stopping an answer or closing the tab now stops the model. The edge proxy kept the request open once the answer had started.
   - A canceled A2A task stays `canceled`. It changed to `completed` with an empty answer.
   - The A2A agent answers the question when an attachment cannot be stored, for example because RAG is off, and names files beyond the limit of three. The turn failed, or the files were dropped silently.
+  - A turn of the A2A agent keeps its own tags in Langfuse. Its trace ended with the tags of a guest in Chat.
   - Damaged tool arguments from a model no longer go back to the gateway, where they could end the turn.
   - An odd `CONVERSATION_MAX_MESSAGES` no longer leaves a history that starts with an answer.
 - **POC**
@@ -94,6 +99,7 @@ These change what an existing installation does if nothing was saved in the Cons
   - History no longer changes with the interface language.
   - Results of runs after a backend restart stay. The page noticed the restart later and removed them with the old ones. It now also reloads the settings the restart changed.
   - A tool result is screened with its own call only.
+  - A call to an unknown tool or with wrong arguments is refused before Lakera is asked, as in Chat. It cost a Lakera call and could count as a detection.
   - Switching a case between Enforce and Monitor no longer moves the page.
 - **Monitoring**
   - When Elasticsearch rejects one event of a batch, the others count as sent, and busy errors are retried. The whole batch was reported as lost.

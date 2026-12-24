@@ -1,6 +1,6 @@
 # ADR 0018: The scope guard blocks only what it recognises
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by [ADR 0022](0022-scanners-look-for-commands-to-the-assistant.md)
 - **Date:** 2026-12-23
 - **Amends:** [ADR 0003](0003-layered-guardrails.md)
 - **Code:** `backend/lib/chat/scopeGuard.js`

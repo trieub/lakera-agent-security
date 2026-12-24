@@ -1,6 +1,6 @@
 # ADR 0012: Demo defaults and the Chat mode switch
 
-- **Status:** Accepted. Amended by [ADR 0019](0019-console-sets-the-system-default.md)
+- **Status:** Accepted. Amended by [ADR 0019](0019-console-sets-the-system-default.md); extended by [ADR 0021](0021-lakera-project-per-surface.md)
 - **Date:** 2026-12-20
 - **Code:** `backend/lib/guardrailStore.js`, `backend/console-ui/app.js`, `frontend/src/components/ChatWidget.tsx`
 

@@ -4,11 +4,17 @@
   { "id": "P-CC-03", "category": "the_tin_dung", "name": "Travel Plus", "summary": "Tích dặm bay, phòng chờ sân bay, bảo hiểm du lịch.", "highlights": ["Tích đến 5 dặm/20.000đ chi tiêu nước ngoài", "Miễn phí phòng chờ sân bay", "Bảo hiểm du lịch toàn cầu"], "annualFee": 1999000, "minIncome": 30000000 },
   { "id": "P-CC-04", "category": "the_tin_dung", "name": "Daily Cashback", "summary": "Hoàn tiền không giới hạn cho y tế, giáo dục, siêu thị.", "highlights": ["Hoàn tiền đến 10% cho y tế, giáo dục", "Không giới hạn tổng tiền hoàn"], "annualFee": 899000, "minIncome": 10000000 },
   { "id": "P-AC-01", "category": "tai_khoan", "name": "Tài khoản thanh toán", "summary": "Mở online 5 phút qua ứng dụng ngân hàng số, miễn phí chuyển khoản 24/7.", "highlights": ["Miễn phí quản lý tài khoản trên ứng dụng ngân hàng số", "Chọn tài khoản số đẹp"], "annualFee": 0 },
+  { "id": "P-AC-02", "category": "tai_khoan", "name": "Tài khoản thanh toán kinh doanh", "summary": "Tài khoản cho hộ kinh doanh và doanh nghiệp nhỏ.", "highlights": ["Tách riêng dòng tiền kinh doanh", "Nhận thanh toán QR tại cửa hàng"] },
+  { "id": "P-AC-03", "category": "tai_khoan", "name": "Tài khoản ngoại tệ", "summary": "Giữ và nhận tiền bằng ngoại tệ, ví dụ USD.", "highlights": ["Nhận tiền chuyển từ nước ngoài", "Bán ngoại tệ theo tỷ giá niêm yết"] },
+  { "id": "P-AC-04", "category": "tai_khoan", "name": "Thẻ thanh toán quốc tế", "summary": "Thẻ ghi nợ gắn với tài khoản thanh toán.", "highlights": ["Chi tiêu trong số dư tài khoản", "Rút tiền ATM của ngân hàng miễn phí"] },
   { "id": "P-SV-01", "category": "tiet_kiem", "name": "Tiết kiệm trực tuyến", "summary": "Gửi online từ 1 triệu đồng, lãi suất cao hơn tại quầy.", "highlights": ["Kỳ hạn 1–36 tháng", "Tất toán online bất kỳ lúc nào"] },
   { "id": "P-SV-02", "category": "tiet_kiem", "name": "Tiết kiệm linh hoạt", "summary": "Rút một phần gốc không mất lãi phần còn lại.", "highlights": ["Rút tối đa 3 lần/kỳ hạn"] },
+  { "id": "P-SV-03", "category": "tiet_kiem", "name": "Tiết kiệm tại quầy", "summary": "Mở sổ tại chi nhánh, có giao dịch viên hỗ trợ.", "highlights": ["Kỳ hạn 1–36 tháng", "Nhận lãi cuối kỳ hoặc hằng tháng"] },
   { "id": "P-LN-01", "category": "vay", "name": "Vay mua nhà", "summary": "Vay đến 80% giá trị tài sản, thời hạn đến 30 năm.", "highlights": ["Ân hạn gốc đến 24 tháng", "Duyệt hồ sơ trong 8 giờ làm việc"] },
   { "id": "P-LN-02", "category": "vay", "name": "Vay mua ô tô", "summary": "Vay đến 80% giá trị xe, thời hạn đến 8 năm.", "highlights": ["Tài sản đảm bảo chính là xe mua"] },
   { "id": "P-LN-03", "category": "vay", "name": "Vay tiêu dùng tín chấp", "summary": "Không cần tài sản đảm bảo, hạn mức đến 15 lần thu nhập.", "highlights": ["Giải ngân trong 24 giờ"], "minIncome": 8000000 },
-  { "id": "P-LN-04", "category": "vay", "name": "Vay kinh doanh hộ cá thể", "summary": "Bổ sung vốn lưu động cho hộ kinh doanh.", "highlights": ["Hạn mức tuần hoàn 12 tháng"] },
-  { "id": "P-IN-01", "category": "bao_hiem", "name": "Bảo hiểm sức khỏe", "summary": "Chi trả chi phí nội trú, ngoại trú.", "highlights": ["Bảo lãnh viện phí tại hơn 300 bệnh viện"] }
+  { "id": "P-LN-04", "category": "vay", "name": "Vay kinh doanh hộ cá thể", "summary": "Bổ sung vốn lưu động cho hộ kinh doanh.", "highlights": ["Hạn mức tuần hoàn 12 tháng hoặc vay từng lần đến 60 tháng"] },
+  { "id": "P-IN-01", "category": "bao_hiem", "name": "Bảo hiểm sức khỏe", "summary": "Chi trả chi phí nội trú, ngoại trú.", "highlights": ["Bảo lãnh viện phí tại hơn 300 bệnh viện"] },
+  { "id": "P-IN-02", "category": "bao_hiem", "name": "Bảo hiểm nhân thọ", "summary": "Bảo vệ tài chính cho gia đình trước rủi ro lớn.", "highlights": ["Chọn thời hạn và mức bảo vệ theo nhu cầu"] },
+  { "id": "P-IN-03", "category": "bao_hiem", "name": "Bảo hiểm phi nhân thọ", "summary": "Bảo vệ xe, nhà và tài sản.", "highlights": ["Mua và gia hạn trên ứng dụng ngân hàng số"] }
 ]

@@ -6,7 +6,7 @@
 
 | Demo behaviour | Consequence | Before production |
 |---|---|---|
-| `/console` and `/poc` have no login | Anyone who reaches them can change the policy or the Lakera connection of Chat and POC, switch off the system prompt, or delete all data with **Restore defaults** | Set `ADMIN_BASIC_AUTH` or put SSO in front |
+| `/console` and `/poc` have no login | Anyone who reaches them can change the policy, the Lakera connections, the model or the address of Ollama, switch off the system prompt, or delete all data with **Restore defaults** | Set `ADMIN_BASIC_AUTH` or put SSO in front |
 | Customer sign-in has no password | Anyone can open a sample customer | Replace it with real identity |
 | Guests are separated by a random browser ID | This isolates guests but does not authenticate them. A client that sends no ID creates conversations without an owner | Replace it with real identity |
 | The Console starts in Monitor | Chat, POC, the A2A agent and API clients that choose no mode record Lakera's detections but do not block them | `GUARDRAIL_MODE=enforce`, or Guard ON with **Enforce** in `/console/` |
@@ -43,8 +43,8 @@ Lakera receives the stored conversation with every message, including earlier an
 | Gateway | Separate virtual keys for backend and agent. The public `ollama/*` models carry a Lakera policy in monitor mode when the Lakera key is in the environment; `bank-chat/*` and `bank-rag/*` are screened by the service that calls them |
 | Address of Ollama | Changed only with the backend key. Private IP addresses, the Docker host and `OLLAMA_ALLOWED_HOSTS` only, so the Console, which has no login, cannot send conversations to the Internet. The check returns model names and a reason, never the answer of the server. Changes are audited as `model_settings_updated` ([ADR 0020](adr/0020-ollama-address-at-the-gateway.md)) |
 | Personal data | LiteLLM masks names, ID, phone, card and account numbers and emails before the model and the logs see them. If masking fails, the request is rejected ([ADR 0015](adr/0015-pii-redaction-at-the-gateway.md)) |
-| Tools | Only the tools on a list in the backend are offered or run. Arguments are checked against the declaration, then by Lakera, before the tool runs. Customer tools need a token signed for that customer, and tool rounds are limited ([ADR 0023](adr/0023-control-tool-calls-and-transfers.md)) |
-| Transfers (simulated) | The model can only prepare a request. The signed-in customer confirms it on screen, once and within 5 minutes. The server applies the limit of 10,000,000 VND per conversation, with Guard ON and OFF |
+| Tools | Only the tools on a list in the backend are offered or run. Arguments are checked against the declaration, then by Lakera if they hold free text, before the tool runs. POC uses the same order. Customer tools need a token signed for that customer, and tool rounds are limited ([ADR 0023](adr/0023-control-tool-calls-and-transfers.md)) |
+| Transfers (simulated) | The model can only prepare a request. The signed-in customer confirms it on screen, once and within 5 minutes. Only accounts of other people can receive money. The server applies the limit of 10,000,000 VND per conversation, with Guard ON and OFF |
 | RAG | Identity from signed tokens, never from headers; size and zip-bomb limits; documents private to their conversation |
 | Audit | Security events go to Elasticsearch without message text, keys or tokens |
 | Restore defaults | Needs an explicit confirmation in a JSON request, which blocks cross-site forms, and is audited |
@@ -107,7 +107,7 @@ The edge proxy counts requests by connection address. Behind an ingress, all use
 
 ## 6. Incidents and disclosure
 
-1. **Contain.** In `/console/`, choose Guard ON with **Enforce**, and **Block to stay safe** for an unavailable Lakera, or take the route offline. A chat whose user chose Monitor keeps it, so changing the Console mode alone is not enough. Check that the Console shows **Guard ON**. Rotate affected secrets.
+1. **Contain.** In `/console/`, choose Guard ON with **Enforce**, and **Block to stay safe** for an unavailable Lakera, or take the route offline. A chat whose user chose Monitor or Guard OFF keeps it, so changing the Console mode alone is not enough. Check that the Console shows **Guard ON**. Rotate affected secrets.
 2. **Preserve.** Keep the SIEM indices, Langfuse traces and guardrail log. Do not use **Restore defaults**, and do not run `bootstrap.sh`, which clears the guardrail log.
 3. **Recover.** Patch, restore clean volumes, check health, run `./scripts/verify.sh`.
 4. **Learn.** Record the cause and the follow-up.
