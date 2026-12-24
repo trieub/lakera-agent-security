@@ -407,6 +407,12 @@ The document was uploaded with Guard OFF, or Lakera didn't answer. Turn on
 Guard. Lakera then screens the content when the assistant reads it. You can also
 upload the file again.
 
+### The assistant can't read a part of a document
+
+The part contains a command to the assistant. Monitor stores such a document,
+but the model doesn't get the passage. A short document can consist of one
+passage. Remove the command, and upload the file again.
+
 ### Enforce refuses a document that Monitor accepted
 
 Lakera flagged the document. Monitor stores such a document, and Enforce screens

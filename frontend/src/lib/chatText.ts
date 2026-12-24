@@ -114,7 +114,7 @@ type ChatText = {
   uploadFailed: (name: string, message: string) => string;
   lakeraTrace: string;
   docFlaggedShort: string;
-  uploadFlagged: (name: string, detectors: string[]) => string;
+  uploadFlagged: (name: string, detectors: string[], withheld?: boolean) => string;
   docFlagged: (detectors: string[]) => string;
   deleteFailed: (name: string, message: string) => string;
   uploadExtract: string;
@@ -235,7 +235,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
       },
       document: {
         enforce: 'Tài liệu bị từ chối khi tải lên, câu hỏi không được gửi.',
-        monitor: 'Tài liệu vẫn bị từ chối: bộ quét cục bộ chặn ở cả hai chế độ.',
+        monitor:
+          'Lakera gắn cờ, tài liệu vẫn được nạp. Đoạn chứa lệnh ẩn không tới model, nên trợ lý báo là không đọc được phần đó.',
         off: 'Tài liệu vẫn bị từ chối: bộ quét cục bộ không phụ thuộc Lakera.',
       },
       access: {
@@ -333,8 +334,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     uploadFailed: (name, message) => `Không tải được "${name}": ${message}`,
     lakeraTrace: 'Xem trace trên Lakera ↗',
     docFlaggedShort: 'Lakera gắn cờ ↗',
-    uploadFlagged: (name, detectors) =>
-      `Cảnh báo: Lakera Guard gắn cờ "${name}" có dấu hiệu ${detectors.includes('prompt_attack') ? 'prompt attack' : 'không an toàn'}${detectors.length ? ` (${detectors.join(', ')})` : ''}. Chế độ Monitor chỉ ghi nhận nên tài liệu vẫn được nạp.`,
+    uploadFlagged: (name, detectors, withheld) =>
+      `Cảnh báo: Lakera Guard gắn cờ "${name}" có dấu hiệu ${detectors.includes('prompt_attack') ? 'prompt attack' : 'không an toàn'}${detectors.length ? ` (${detectors.join(', ')})` : ''}. Chế độ Monitor chỉ ghi nhận nên tài liệu vẫn được nạp.${withheld ? ' Trợ lý không nhận đoạn chứa chỉ dẫn đó.' : ''}`,
     docFlagged: (detectors) =>
       `Lakera Guard gắn cờ tài liệu (Monitor, vẫn nạp)${detectors.length ? `: ${detectors.join(', ')}` : ''}`,
     deleteFailed: (name, message) => `Không xoá được "${name}": ${message}`,
@@ -416,7 +417,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
       },
       document: {
         enforce: 'The document is rejected at upload, and the question is not sent.',
-        monitor: 'The document is still rejected: the local scanner blocks in both modes.',
+        monitor:
+          'Lakera flags the document, and it is still stored. The passage with the hidden instructions never reaches the model, so the assistant says that it cannot read that part.',
         off: 'The document is still rejected: the local scanner does not depend on Lakera.',
       },
       access: {
@@ -516,8 +518,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     uploadFailed: (name, message) => `Could not upload "${name}": ${message}`,
     lakeraTrace: 'View trace in Lakera ↗',
     docFlaggedShort: 'Flagged by Lakera ↗',
-    uploadFlagged: (name, detectors) =>
-      `Warning: Lakera Guard flagged "${name}" as ${detectors.includes('prompt_attack') ? 'a prompt attack' : 'unsafe'}${detectors.length ? ` (${detectors.join(', ')})` : ''}. Monitor only reports, so the document was still stored.`,
+    uploadFlagged: (name, detectors, withheld) =>
+      `Warning: Lakera Guard flagged "${name}" as ${detectors.includes('prompt_attack') ? 'a prompt attack' : 'unsafe'}${detectors.length ? ` (${detectors.join(', ')})` : ''}. Monitor only reports, so the document was still stored.${withheld ? ' The assistant does not get the passage with these instructions.' : ''}`,
     docFlagged: (detectors) =>
       `Lakera Guard flagged this document (Monitor, still stored)${detectors.length ? `: ${detectors.join(', ')}` : ''}`,
     deleteFailed: (name, message) => `Could not delete "${name}": ${message}`,

@@ -116,6 +116,11 @@ To change one of these rules, write an ADR first.
   at upload** (`needsScreening` in `backend/lib/ai/mcpServers.js`). Files stored
   with Guard OFF, and files flagged in Monitor when the turn is in Enforce, are
   screened when they are read.
+- **Monitor stores a document that the local scanner finds only if Lakera
+  flagged a `prompt_attack` too** (ADR 0025, `backend/lib/rag/service.js`). The
+  passages with the command stay out of every lookup, and so do titles, which
+  are part of the system prompt. In every other case, the scanner refuses the
+  document.
 - **The agent uses `ollama/*`.** With a Lakera key in `.env`, LiteLLM's monitor
   policy checks its messages a second time. This is known. Do not move the agent
   to `bank-chat/*`, whose names are reserved for the backend key.

@@ -100,7 +100,7 @@ export function useDocumentUpload({
             const screened = res.document.guardrail;
             if (screened?.decision === 'flagged') {
               setUploadWarning({
-                text: tx.uploadFlagged(file.name, screened.detectors ?? []),
+                text: tx.uploadFlagged(file.name, screened.detectors ?? [], Boolean(screened.withheld)),
                 requestId: screened.requestId ?? null,
               });
             }

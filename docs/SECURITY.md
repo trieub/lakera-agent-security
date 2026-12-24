@@ -107,7 +107,9 @@ Prompt Attack detector, Lakera doesn't flag prompt attacks.
 - The scope guard blocks known attack patterns and restricted topics before the
   model call.
 - The local scanner checks each document on upload and each passage on
-  retrieval.
+  retrieval. In Monitor, a document that Lakera flagged too is stored, but its
+  passages with a command are never returned
+  ([ADR 0025](adr/0025-monitor-stores-reported-documents.md)).
 - Lakera screens a stored document again if it never passed: a document stored
   with Guard OFF, stored while Lakera didn't answer, or flagged in Monitor and
   read in Enforce ([ADR 0019](adr/0019-console-sets-the-system-default.md)).

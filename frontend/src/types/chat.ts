@@ -49,8 +49,8 @@ export type ChatDocument = {
   pages?: number | null;
   chunks?: number | null;
   createdAt?: string;
-  /** Screening result at ingestion; `flagged` = Lakera flagged it in Monitor and it was still stored. */
-  guardrail?: { decision?: string; detectors?: string[]; requestId?: string } | null;
+  /** Screening result at ingestion; `flagged` = Lakera flagged it in Monitor and it was still stored; `withheld` = passages with a command, which no lookup returns. */
+  guardrail?: { decision?: string; detectors?: string[]; requestId?: string; withheld?: number } | null;
 };
 
 // Trích dẫn nguồn mà tool RAG trả về cho câu trả lời.

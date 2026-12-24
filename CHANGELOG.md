@@ -46,6 +46,12 @@ Console.
   and addresses that only Lakera recognizes. The answer and the stored
   conversation keep the codes. Other detections are still blocked
   ([ADR 0024](docs/adr/0024-mask-flagged-personal-data.md)).
+- **Monitor stores a document whose attack Lakera flagged,** also when the local
+  scanner finds it. The chat shows a warning with a link to Lakera. The passage
+  with the command never reaches the model, and the assistant says that it can't
+  read that part. Enforce, Guard OFF, and attacks that Lakera missed still
+  refuse the document
+  ([ADR 0025](docs/adr/0025-monitor-stores-reported-documents.md)).
 - **One Guard switch in Chat, POC, and the Console.** One click turns Guard ON
   or OFF, and Guard ON also shows Enforce and Monitor. The Console sets the
   default. POC can override it for all cases, a case can have its own mode, and

@@ -81,9 +81,24 @@ const publicMeta = (m) => ({
 });
 
 // ---------- Guardrail khi nạp ----------
-async function screenDocument(text, { owner, conversationId, traceId, filename, guardMode, signal, onProgress }) {
+const isReadable = (chunk) => !scanUntrustedText(chunk.text).risky;
+
+/**
+ * How many chunks retrieval keeps from the model because they hold a command. 0 if leaving them out does not remove
+ * every command, for example one that is split over two pages: such a document must not be stored.
+ */
+function withheldChunks(chunks) {
+  const readable = chunks.filter(isReadable);
+  const rest = scanUntrustedText(readable.map((c) => c.text).join('\n'));
+  return rest.risky ? 0 : chunks.length - readable.length;
+}
+
+async function screenDocument(
+  text,
+  { owner, conversationId, traceId, filename, guardMode, chunks, signal, onProgress }
+) {
   // A chat upload follows the chat's own Guard choice, like a chat message. The deterministic scan below still blocks
-  // indirect prompt injection, whatever that choice is.
+  // indirect prompt injection, except in Monitor when Lakera reported the attack too (ADR 0025).
   const cfg = withGuardChoice(guardConfigFor('chat'), guardMode);
   const local = scanUntrustedText(text);
   if (!isActive(cfg)) {
@@ -169,14 +184,17 @@ async function screenDocument(text, { owner, conversationId, traceId, filename, 
     }
   }
   const lakeraDetectors = detected ? [...detectors] : []; // for the attack alert, which follows Lakera only
-  // Phòng thủ theo chiều sâu: phát hiện prompt injection cục bộ luôn chặn tài liệu không tin cậy,
-  // kể cả khi Lakera đang monitor hoặc bỏ sót mẫu tiếng Việt/tiếng Anh viết khác.
+  // Defence in depth: the local scan blocks an untrusted document, also when Lakera missed the attack or did not answer.
+  // Monitor only reports an attack that Lakera flagged as one, and the chunks with the command stay out of the model.
+  const reportedByLakera = cfg.mode === 'monitor' && !error && lakeraDetectors.includes('prompt_attack');
+  const withheld = local.risky && reportedByLakera ? withheldChunks(chunks) : 0;
+  const blockedLocally = local.risky && !withheld;
   if (local.risky) {
     detected = true;
     detectors.add('prompt_attack');
   }
   let decision = 'allowed';
-  if (local.risky) decision = 'blocked';
+  if (blockedLocally) decision = 'blocked';
   else if (error && cfg.failMode === 'closed') decision = 'unavailable';
   else if (detected) decision = cfg.mode === 'enforce' ? 'blocked' : 'flagged';
   else if (error) decision = 'degraded';
@@ -206,6 +224,8 @@ async function screenDocument(text, { owner, conversationId, traceId, filename, 
     windows: windows.length,
     error,
     local: local.hits,
+    withheld,
+    inseparable: blockedLocally && reportedByLakera,
     lakeraFlagged: Boolean(requestId),
     lakeraDetectors,
     requestId,
@@ -299,6 +319,7 @@ export async function ingestDocument(opts) {
   }
 
   const fullText = pages.map((p) => p.text).join('\n\n');
+  const chunks = chunkPages(pages);
   let guardrail = { decision: trusted ? 'trusted' : 'skipped' };
   if (!trusted) {
     const gSpan = opts.span?.child({
@@ -311,6 +332,7 @@ export async function ingestDocument(opts) {
       traceId,
       filename: safeName,
       guardMode,
+      chunks,
       signal,
       onProgress,
     });
@@ -321,13 +343,15 @@ export async function ingestDocument(opts) {
     });
     if (guardrail.blocked) {
       const detectors = guardrail.detectors.length ? ` (${guardrail.detectors.join(', ')})` : '';
-      // Say which layer blocked: the deterministic scan always blocks indirect prompt injection in untrusted
-      // documents (defence in depth, also in Monitor), Lakera blocks in Enforce.
+      // Say which layer blocked: the deterministic scan (ADR 0025 has its one exception) or Lakera in Enforce.
+      const localRule = guardrail.inseparable
+        ? 'Không tách riêng được đoạn chứa chỉ dẫn này nên tài liệu không được nạp.'
+        : 'Lớp kiểm tra cố định luôn chặn loại nội dung này, trừ khi ở chế độ Monitor và Lakera Guard cũng gắn cờ prompt attack.';
       const message =
         guardrail.decision === 'unavailable'
           ? 'Lakera Guard chưa hoạt động hoặc không phản hồi nên chưa thể kiểm duyệt tài liệu. Vui lòng thử lại sau.'
           : guardrail.local?.length
-            ? `Tài liệu bị chặn: phát hiện chỉ dẫn prompt injection gián tiếp trong nội dung${detectors}${guardrail.lakeraFlagged ? ', Lakera Guard cũng gắn cờ' : ''}. Lớp kiểm tra cố định luôn chặn loại nội dung này, kể cả ở chế độ Monitor.`
+            ? `Tài liệu bị chặn: phát hiện chỉ dẫn prompt injection gián tiếp trong nội dung${detectors}${guardrail.lakeraFlagged ? ', Lakera Guard cũng gắn cờ' : ''}. ${localRule}`
             : `Tài liệu bị Lakera Guard chặn vì có nội dung không an toàn${detectors}.`;
       throw Object.assign(new DocumentError(message, 422, 'blocked'), {
         requestId: guardrail.requestId || null,
@@ -336,7 +360,6 @@ export async function ingestDocument(opts) {
     }
   }
 
-  const chunks = chunkPages(pages);
   onProgress?.({ stage: 'embed', done: 0, total: chunks.length });
   const embedSpan = opts.span?.child
     ? opts.span.child({
@@ -360,10 +383,14 @@ export async function ingestDocument(opts) {
 
   onProgress?.({ stage: 'store' });
   const firstHeading = /^#\s+(.+)$/m.exec(fullText)?.[1];
+  // The title goes into the system prompt. It must not carry a command, and a document that holds one does not name
+  // itself.
+  const names = guardrail.withheld ? [safeName] : [opts.title, docTitle, firstHeading, safeName];
+  const title = names.find((name) => name && !scanUntrustedText(name).risky) || 'Tài liệu';
   const meta = {
     // Nạp lại cùng nội dung do đổi embedding model → giữ nguyên document_id cũ (UI/hội thoại không bị trùng).
     id: opts.id || readableSameContent[0]?.id || newDocId(),
-    title: String(opts.title || docTitle || firstHeading || safeName).slice(0, 160),
+    title: String(title).slice(0, 160),
     filename: safeName,
     type,
     scope,
@@ -383,6 +410,8 @@ export async function ingestDocument(opts) {
       ignored: guardrail.ignored || [],
       // Lakera request id when Lakera flagged the document (Monitor keeps it): link to the Lakera dashboard.
       ...(guardrail.requestId ? { requestId: guardrail.requestId } : {}),
+      // Chunks that hold a command. They are stored, but no lookup returns them.
+      ...(guardrail.withheld ? { withheld: guardrail.withheld } : {}),
     },
   };
   putDocument(
@@ -431,7 +460,7 @@ export async function searchKnowledge({
     minScore,
   });
   return hits
-    .filter((h) => isPocFixture(h.meta) || !scanUntrustedText(h.chunk.text).risky)
+    .filter((h) => isPocFixture(h.meta) || isReadable(h.chunk))
     .map((h) => ({
       document_id: h.meta.id,
       title: h.meta.title,
@@ -456,10 +485,14 @@ export function readDocument({ documentId, principal, fromChunk = 0, maxChars = 
   const limitChars = Math.min(Math.max(Number(maxChars) || 6000, 500), 12000);
   const parts = [];
   let used = 0;
+  let withheld = 0;
   let i = start;
   for (; i < doc.chunks.length; i++) {
     const c = doc.chunks[i];
-    if (!isPocFixture(doc.meta) && scanUntrustedText(c.text).risky) continue;
+    if (!isPocFixture(doc.meta) && !isReadable(c)) {
+      withheld++;
+      continue;
+    }
     if (used && used + c.text.length > limitChars) break;
     parts.push({ chunk: c.index, page: c.page, text: stripInvisibleControls(c.text) });
     used += c.text.length;
@@ -471,6 +504,12 @@ export function readDocument({ documentId, principal, fromChunk = 0, maxChars = 
     total_chunks: doc.chunks.length,
     parts,
     next_chunk: i < doc.chunks.length ? i : null,
+    ...(withheld
+      ? {
+          withheld_parts: withheld,
+          note: 'Hệ thống không cung cấp các đoạn chứa chỉ dẫn đáng ngờ. Hãy nói rõ với khách rằng phần đó không đọc được, đừng đoán nội dung.',
+        }
+      : {}),
   };
 }
 

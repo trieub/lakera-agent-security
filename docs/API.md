@@ -206,6 +206,9 @@ The response streams progress events of the form
 | `skipped` | Lakera was off |
 | `degraded` | Lakera didn't answer |
 
+`document.guardrail.withheld` is the number of passages that contain a command
+to the assistant. They're stored, but no lookup returns them.
+
 If you upload a `skipped` or `degraded` file again while Guard is on, or a
 `flagged` file in Enforce, the service screens it again instead of returning the
 stored copy.
@@ -215,7 +218,7 @@ The endpoint returns the following errors:
 | Status | Code | Meaning |
 |---|---|---|
 | `409` | `rag_disabled` | The stack runs without RAG |
-| `422` | `blocked` | Lakera or the local scanner found a risk. This error also occurs if Lakera can't screen the file and the settings require it: `GUARDRAIL_FAIL_MODE=closed` or `GUARDRAIL_REQUIRE_ACTIVE=true` |
+| `422` | `blocked` | Lakera or the local scanner found a risk. In Monitor, only the local scanner refuses a file, and only if Lakera didn't flag the same attack. This error also occurs if Lakera can't screen the file and the settings require it: `GUARDRAIL_FAIL_MODE=closed` or `GUARDRAIL_REQUIRE_ACTIVE=true` |
 
 ## Guardrail Console
 

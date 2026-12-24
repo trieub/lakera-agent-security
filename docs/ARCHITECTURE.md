@@ -188,7 +188,10 @@ details, see [ADR 0015](adr/0015-pii-redaction-at-the-gateway.md).
    that conversation only.
 
 The service streams its progress. An upload uses the guard mode of the chat. The
-local scanner blocks in every mode.
+local scanner refuses a document with a command to the assistant, with one
+exception: in Monitor, the service stores the document if Lakera flagged the
+attack too. The passages with the command never reach the model. For details,
+see [ADR 0025](adr/0025-monitor-stores-reported-documents.md).
 
 ### POC run
 
