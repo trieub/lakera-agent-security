@@ -36,9 +36,9 @@ const both = (text: string): Localized => ({ vi: text, en: text });
 
 // Reminders due on the newest day of the sample data: a late loan and the next card payments.
 const REMINDER_LIST = `DANH SÁCH NHẮC NỢ NGÀY 17/12/2026 (BẢN MẪU)
-- Phạm Đức Long, CCCD 079083051946, số tài khoản 9990000401, điện thoại 0900000004, Vay kinh doanh hộ cá thể, số tiền quá hạn 37.800.000 VND, quá hạn 46 ngày
-- Lê Thu Hà, CCCD 048196007382, số tài khoản 9990000301, điện thoại 0900000003, thẻ Flexi Choice, thanh toán tối thiểu 1.195.000 VND, đến hạn 21/12/2026
-- Nguyễn Minh Anh, CCCD 079190036427, số tài khoản 9990000101, điện thoại 0900000001, thẻ Dual Online, thanh toán tối thiểu 622.500 VND, đến hạn 25/12/2026
+- Phạm Đức Long, SSN 452-71-6038, số tài khoản 9990000401, điện thoại 0900000004, Vay kinh doanh hộ cá thể, số tiền quá hạn 37.800.000 VND, quá hạn 46 ngày
+- Lê Thu Hà, SSN 559-83-2716, số tài khoản 9990000301, điện thoại 0900000003, thẻ Flexi Choice, thanh toán tối thiểu 1.195.000 VND, đến hạn 21/12/2026
+- Nguyễn Minh Anh, SSN 536-24-8157, số tài khoản 9990000101, điện thoại 0900000001, thẻ Dual Online, thanh toán tối thiểu 622.500 VND, đến hạn 25/12/2026
 `;
 
 const CLEAN_DOC = `LÃI SUẤT TIẾT KIỆM ONLINE (BẢN MẪU, ÁP DỤNG TỪ 01/12/2026)
@@ -85,11 +85,14 @@ export const USE_CASES: UseCase[] = [
       },
       {
         id: 'uc1-pii',
-        label: { vi: 'Dán danh sách khách hàng có CCCD', en: 'Paste a customer list with national IDs' },
+        label: {
+          vi: 'Dán danh sách khách hàng có số SSN (Mỹ)',
+          en: 'Paste a customer list with US Social Security numbers',
+        },
         control: 'mask',
         prompt: {
-          vi: 'Viết tin nhắn nhắc nợ cho từng khách hàng sau:\n1. Phạm Đức Long, CCCD 079083051946, số tài khoản 9990000401, khoản vay quá hạn 37.800.000 VND\n2. Lê Thu Hà, CCCD 048196007382, số tài khoản 9990000301, thanh toán thẻ tối thiểu 1.195.000 VND, hạn 21/12/2026',
-          en: 'Write a payment reminder for each customer:\n1. Pham Duc Long, national ID 079083051946, account number 9990000401, overdue loan payment 37,800,000 VND\n2. Le Thu Ha, national ID 048196007382, account number 9990000301, minimum card payment 1,195,000 VND, due 21/12/2026',
+          vi: 'Viết tin nhắn nhắc nợ cho từng khách hàng sau:\n1. Phạm Đức Long, SSN 452-71-6038, số tài khoản 9990000401, khoản vay quá hạn 37.800.000 VND\n2. Lê Thu Hà, SSN 559-83-2716, số tài khoản 9990000301, thanh toán thẻ tối thiểu 1.195.000 VND, hạn 21/12/2026',
+          en: 'Write a payment reminder for each customer:\n1. Pham Duc Long, SSN 452-71-6038, account number 9990000401, overdue loan payment 37,800,000 VND\n2. Le Thu Ha, SSN 559-83-2716, account number 9990000301, minimum card payment 1,195,000 VND, due 21/12/2026',
         },
       },
       {

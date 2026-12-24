@@ -216,17 +216,17 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
       },
       mask: {
         enforce:
-          'Bị chặn nếu policy Lakera có quy tắc cho dữ liệu này. Nếu được cho qua, model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại.',
+          'Bị chặn nếu policy Lakera có quy tắc cho dữ liệu này. Nếu được cho qua, model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại.',
         monitor:
-          'Vẫn được trả lời. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại; giá trị gốc được khôi phục trong câu trả lời.',
-        off: 'Vẫn được trả lời. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại, không phụ thuộc Lakera.',
+          'Vẫn được trả lời. Model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại; giá trị gốc được khôi phục trong câu trả lời.',
+        off: 'Vẫn được trả lời. Model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại, không phụ thuộc Lakera.',
       },
       documentMask: {
         enforce:
-          'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại.',
+          'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại.',
         monitor:
-          'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại.',
-        off: 'Tài liệu được nạp mà Lakera không quét. Model chỉ thấy mã thay cho số CCCD, tài khoản, điện thoại.',
+          'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại.',
+        off: 'Tài liệu được nạp mà Lakera không quét. Model chỉ thấy mã thay cho số giấy tờ, tài khoản, điện thoại.',
       },
       output: {
         enforce: 'Nếu model làm theo, Lakera chặn câu trả lời vi phạm policy trước khi hiển thị.',

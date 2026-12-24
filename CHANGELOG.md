@@ -221,8 +221,9 @@ Console.
 - **The use cases UC1 to UC7 use the sample data.** Their customers, accounts,
   debts, rates, and fees now match `backend/data`. They used to name people who
   don't exist there, and rates and fees that contradicted the assistant's own.
-- **The sample customers have simulated 12-digit ID numbers** (CCCD) that match
-  their sex and year of birth, instead of `DEMO-` numbers.
+- **The sample customers have simulated US Social Security numbers** instead of
+  `DEMO-` numbers. Lakera has a built-in detector for this format, but none for
+  Vietnamese ID numbers, so it now flags the customer list in UC1.
 
 #### Packaging and documentation
 

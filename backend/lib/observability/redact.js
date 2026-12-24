@@ -13,7 +13,7 @@ const S = String.raw`(?:[ \t]{0,3}[.\-_/][ \t]{0,3}|[ \t]{1,3}|\n)?`;
 const NOT_MONEY = String.raw`(?! ?(?:vnd|dong\b|usd|trieu|ty\b|nghin|d\b|%))`;
 const ID_WORD =
   '(?:cccd|cmnd|cmt\\b|can cuoc|chung minh nhan dan|chung minh thu|dinh danh|ho chieu|passport|id card|id number|' +
-  'idnumber|id_number|national id)';
+  'idnumber|id_number|national id|\\bssn\\b|social security|an sinh xa hoi)';
 const JSON_VALUE = String.raw`\\?"\s*:\s*\\?"`;
 const NAME_KEY =
   '(?:fullname|full_name|customername|customer_name|accountname|account_name|beneficiaryname|beneficiary_name|' +
@@ -28,6 +28,8 @@ const PATTERNS = [
     'IDCARD',
     re(String.raw`${ID_WORD}[^0-9\n]{0,24}?(\d(?:${S}\d){11}|\d(?:${S}\d){8}|\b[a-z]\d{7})(?!\d)${NOT_MONEY}`),
   ],
+  // US Social Security number: written with dashes it needs no keyword.
+  ['IDCARD', re(String.raw`(?<!\d)(?<!\d-)(\d{3}-\d{2}-\d{4})(?!-?\d)`)],
   [
     'IDCARD',
     re(

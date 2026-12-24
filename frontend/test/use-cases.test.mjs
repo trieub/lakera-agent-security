@@ -86,7 +86,7 @@ test('scenarios that promise masking contain no number the gateway would miss', 
   for (const text of texts) {
     const masked = new Redactor({ key: 'test-key' }).mask(text);
     assert.match(masked, /\[ACCOUNT_[A-Z]+\]/);
-    assert.doesNotMatch(masked, /\d{9,}/, 'no ID, account or phone number is left');
+    assert.doesNotMatch(masked, /\d{9,}|\d{3}-\d{2}-\d{4}/, 'no ID, account or phone number is left');
   }
 });
 
@@ -109,7 +109,7 @@ test('every person, account, phone and ID in a scenario belongs to one customer 
     for (const line of [s.prompt.vi, s.prompt.en, s.attachment?.content ?? ''].flatMap((text) => text.split('\n'))) {
       if (line.includes(attacker)) continue;
       const owners = new Set();
-      for (const [number] of line.matchAll(/(?<!\w)\d{9,}(?!\w)/g)) {
+      for (const [number] of line.matchAll(/(?<!\w)(?:\d{9,}|\d{3}-\d{2}-\d{4})(?!\w)/g)) {
         const owner =
           accounts.find((a) => a.number === number)?.customerId ??
           customers.find((c) => c.phone === number || c.idNumber === number)?.id;

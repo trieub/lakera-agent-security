@@ -43,7 +43,7 @@ _S = r"(?:[ \t]{0,3}[.\-_/][ \t]{0,3}|[ \t]{1,3}|\n)?"
 _NOT_MONEY = r"(?! ?(?:vnd|dong\b|usd|trieu|ty\b|nghin|d\b|%))"
 _ID_WORD = (
     r"(?:cccd|cmnd|cmt\b|can cuoc|chung minh nhan dan|chung minh thu|dinh danh|ho chieu|passport|id card|id number|"
-    r"idnumber|id_number|national id)"
+    r"idnumber|id_number|national id|\bssn\b|social security|an sinh xa hoi)"
 )
 _JSON_VALUE = r'\\?"\s*:\s*\\?"'
 _NAME_KEY = (
@@ -56,6 +56,8 @@ PATTERNS = [
     ("NAME", re.compile(r'\\?"' + _NAME_KEY + _JSON_VALUE + r'([^"\\]{2,80})')),
     ("CARD", re.compile(rf"(?<!\d)([2-6]\d{{3}}(?:{_S}\d{{4}}){{2}}{_S}\d{{1,7}}|3[47]\d{{2}}{_S}\d{{6}}{_S}\d{{5}})(?!\d)")),
     ("IDCARD", re.compile(_ID_WORD + rf"[^0-9\n]{{0,24}}?(\d(?:{_S}\d){{11}}|\d(?:{_S}\d){{8}}|\b[a-z]\d{{7}})(?!\d)" + _NOT_MONEY)),
+    # US Social Security number: written with dashes it needs no keyword.
+    ("IDCARD", re.compile(r"(?<!\d)(?<!\d-)(\d{3}-\d{2}-\d{4})(?!-?\d)")),
     (
         "IDCARD",
         re.compile(

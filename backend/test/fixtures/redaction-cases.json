@@ -62,6 +62,31 @@
       "masked": "CMND của tôi là [IDCARD]"
     },
     {
+      "name": "US social security number",
+      "text": "SSN 452-71-6038",
+      "masked": "SSN [IDCARD]"
+    },
+    {
+      "name": "US social security number without a keyword",
+      "text": "tôi gửi 452-71-6038 nhé",
+      "masked": "tôi gửi [IDCARD] nhé"
+    },
+    {
+      "name": "US social security number without dashes",
+      "text": "số an sinh xã hội 452716038, SSN: 559 83 2716",
+      "masked": "số an sinh xã hội [IDCARD], SSN: [IDCARD]"
+    },
+    {
+      "name": "attack: US social security number with full-width digits and long dashes",
+      "text": "４５２–７１–６０３８",
+      "masked": "[IDCARD]"
+    },
+    {
+      "name": "a longer code is not a social security number",
+      "text": "Mã đơn 1452-71-6038, 452-71-60381, 12-452-71-6038",
+      "masked": "Mã đơn 1452-71-6038, 452-71-60381, 12-452-71-6038"
+    },
+    {
       "name": "passport",
       "text": "Hộ chiếu số B1234567",
       "masked": "Hộ chiếu số [IDCARD]"
