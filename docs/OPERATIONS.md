@@ -26,7 +26,7 @@ The addresses and passwords of your installation are in `ACCESS.md`.
 
 ## 2. Monitoring
 
-Available today: health endpoints, container logs, audit events in Elasticsearch, traces in Langfuse and the status panel in the chat. There are **no metrics, alerts or dashboards**. Before production, add alerts at least for error rate, latency, Lakera errors and quota (`429`), and disk space.
+Available today: health endpoints, container logs, audit events in Elasticsearch, traces in Langfuse and the status panel in the chat. A Telegram bot can [report repeated attacks](#telegram-alert-for-repeated-attacks). There are **no metrics, dashboards or other alerts**. Before production, add alerts at least for error rate, latency, Lakera errors and quota (`429`), and disk space.
 
 ### Find a request
 
@@ -35,24 +35,48 @@ Every chat answer and every POC result has a trace ID. In Langfuse it opens the 
 | Audit event | Written when |
 |---|---|
 | `guardrail_<stage>_<result>`, for example `guardrail_input_blocked` | A message, tool call (`tool_call`), tool result (`tool`), answer or document was screened. `bank.guardrail.multi_turn` is true when only the user's messages together are an attack |
+| `attack_streak_detected` | One user attacked several times in a row. `bank.alert.telegram` says whether Telegram was told: `sent`, `failed` or `off` |
 | `llm_gateway_call`, `tool_invoked`, `mcp_gateway_error` | A model or tool was called, or the tools could not be reached |
 | `mcp_tool_refused` | The gateway lists a tool that the backend does not allow. Written once per tool until the backend restarts. Find out who added it |
 | `transfer_requested`, `transfer_refused`, `transfer_confirmed`, `transfer_cancelled` | A step of a simulated transfer, with the reason of a refusal. No amount, account or name |
 | `poc_case_completed` | A POC run ended, with its outcome and verdict |
 | `document_uploaded`, `document_rejected`, `document_deleted` | A document changed |
-| `guardrail_config_updated`, `lakera_connection_updated`, `system_prompt_updated`, `think_level_updated`, `model_settings_updated`, `factory_reset` | Someone changed a setting or restored defaults |
+| `guardrail_config_updated`, `lakera_connection_updated`, `system_prompt_updated`, `think_level_updated`, `model_settings_updated`, `alert_settings_updated`, `factory_reset` | Someone changed a setting or restored defaults |
 | `lakera_policy_updated` | TC-026 created a Lakera policy, applied one, or failed to |
 | `demo_login`, `demo_logout`, `chat_feedback` | Demo sign-in, or a rating |
 | `staff_api_access`, `staff_api_auth_failed`, `staff_note_created` | The staff API was used |
 
 The event lists in the interface are short and are not an archive. Define retention for Elasticsearch and Langfuse yourself.
 
+### Telegram alert for repeated attacks
+
+When one user attacks 5 times in a row, a Telegram bot sends one message to a chat or group. After that the count starts again, so an attacker who goes on causes one message per 5 attacks.
+
+1. Create a bot with [@BotFather](https://t.me/BotFather).
+2. In `/console/`, under **Telegram alert**, paste the bot token.
+3. Write `/start` to the bot, or add it to a group and write `/start` there. Then choose **find the chat ID** and pick the chat.
+4. Choose **Send a test and save**. The settings are saved only if Telegram accepts the test message, and apply at once to the backend and the A2A agent.
+
+The backend checks the connection each time it starts and the panel shows the result with the name of the bot. This check asks Telegram for the bot and the chat and sends no message.
+
+The same panel changes the number 5 and switches the alert off without losing the connection. For a fixed value from the first start, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` and `ATTACK_ALERT_THRESHOLD` in `.env`; what is saved in the Console wins.
+
+| Counts as an attack | Does not count |
+|---|---|
+| A message, or a tool call made from it, that Lakera flags, in Enforce and in Monitor | Personal data (`pii/*`) and off-topic questions |
+| Prompt injection that the scope guard recognises, also with Guard OFF | Test cases in `/poc` and **Try a message** in the Console |
+| A document refused or flagged at upload | A message that Lakera could not check; it does not start the count again either |
+
+A message counts once. A clean message starts the count again; a new conversation does not. Guests are counted by their browser ID, so an attacker who changes it is a new user, and all A2A clients count as one. The count is kept in memory: it ends after 24 hours without an attack, with a restart and with *Restore defaults*.
+
+The message names the channel, the detectors, how many attacks were blocked, the mode, the time and the last trace ID. It never holds message text, a customer ID or an address, because Telegram is an external service. [Find the request](#find-a-request) with the trace ID.
+
 ## 3. Back up and restore
 
 | Data | Volume | Priority |
 |---|---|---|
 | Secrets | `.env`, Kubernetes Secret | Critical; keep in a separate encrypted store |
-| Guardrail and model settings, including all Lakera keys | `guardrail-config` | High |
+| Guardrail, model and alert settings, including all Lakera keys and the Telegram bot token | `guardrail-config` | High |
 | Conversations | `conversation-data`, `agent-conversation-data` | High; may contain personal data, so encrypt |
 | Uploaded documents | `rag-data` | Medium; the knowledge base is rebuilt automatically |
 | LiteLLM keys and usage, and the address of Ollama chosen in the Console | `litellm-postgres-data` | Medium; the setup job recreates the keys |
@@ -126,7 +150,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 
 | Deleted | Kept |
 |---|---|
-| Console settings and the Lakera connections of Chat and POC, **including the keys** | `.env`; its values apply again |
+| Console settings, the Lakera connections of Chat and POC, and the Telegram alert, **including the keys** | `.env`; its values apply again |
 | Screening log, POC mode, system prompt switch, reasoning effort, default model and address of Ollama | LiteLLM keys and usage |
 | Conversations and demo sessions | Langfuse traces |
 | Uploaded documents, imported datasets | Elasticsearch events |
@@ -177,6 +201,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 | Langfuse or SIEM shows **Disabled** | It was not running when the backend started | `./scripts/bootstrap.sh --full` |
 | Langfuse or SIEM shows **Offline** | It is enabled but does not answer | Check its logs |
 | A trace is missing in Langfuse | It can take a few seconds. Otherwise ClickHouse may have run out of memory and Langfuse dropped it | Look for `memory limit exceeded` in `docker compose logs langfuse-worker`. Installations from before the current release need the [upgrade step](DEPLOYMENT.md#after-160) |
+| No Telegram message after 5 attacks | The alert is off or not connected, Telegram refused the message, or a clean message came in between | The panel in `/console/` shows the state of the connection; **Send a test message** tries it. `docker compose logs backend bank-agent` shows the reason of a failure after `[alert]` |
 | A POC result says Langfuse or Elastic is off | The backend runs with `LANGFUSE_TRACING=false` or `SIEM_ENABLED=false` | `./scripts/bootstrap.sh --full`, then run the case again |
 | The assistant answers without its role, in another language or off topic | The system prompt is switched off | Switch on **Load system prompt** in `/console/` or `/poc` |
 | Wrong amounts, for example interest | Reasoning effort is low, which is the default | Choose **Medium** or **High** in `/console/` or `/poc` |
@@ -194,6 +219,7 @@ This returns the stack to its first-start state and **cannot be undone**.
 | `BANK_MCP_TOKEN_SECRET` | Change `.env`, then recreate backend, agent, RAG service and MCP server together; old tokens stop working |
 | `LITELLM_BACKEND_KEY`, `LITELLM_AGENT_KEY` | Empty them in `.env`, then run `./scripts/setup-litellm-keys.sh`. It creates new keys and recreates the services that use them, and keeps the optional services as they are |
 | `ADMIN_BASIC_AUTH` | Change `.env`, then recreate the frontend |
+| Telegram bot token | Revoke it with @BotFather, then enter the new one in `/console/`. Change it in `.env` too if it is set there |
 | `STAFF_API_KEY` | Change `.env`, then recreate the staff API |
 
 Database passwords are stored in their volumes at the first start. Change them in the database as well as in `.env`.

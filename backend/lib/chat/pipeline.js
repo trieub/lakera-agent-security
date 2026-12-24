@@ -23,6 +23,7 @@ import {
   guardrailLangfuseTags,
   langfuseMetadata,
 } from '../observability/context.js';
+import { attackDetectors, recordForAlert } from '../observability/attackAlert.js';
 import { auditMcpGatewayError, auditToolInvocation, auditTransfer } from '../observability/audit.js';
 import { startTrace } from '../observability/langfuseTracer.js';
 import { redactionContext } from '../observability/redact.js';
@@ -186,6 +187,8 @@ export async function* runChatPipeline({
     },
   });
   const outcome = { output: null, finished: false, tags: null, metadata: {} };
+  // What this turn means for the alert about repeated attacks. `unknown` when Lakera did not answer.
+  const attack = { detectors: [], blocked: false, unknown: false };
 
   async function* turn() {
     // ---------- LiteLLM MCP Gateway: discovery tool (chạy song song với guardrail đầu vào) ----------
@@ -309,6 +312,12 @@ export async function* runChatPipeline({
         ...toolFields,
       });
       const who = `customer=${ctx.userId}${tool ? ` tool=${tool}` : ''}`;
+      if (stage === 'input' && !r.ok) attack.unknown = true;
+      if (detected && (stage === 'input' || stage === 'tool_call')) {
+        const found = attackDetectors(activeNames);
+        attack.detectors.push(...found);
+        if (found.length && blocked) attack.blocked = true;
+      }
       if (!r.ok) console.warn(`[guardrail] ${stage} error ${who} failMode=${guardCfg.failMode}: ${r.error}`);
       else if (detected)
         console.log(`[guardrail] ${stage} flagged ${who} mode=${guardCfg.mode} detectors=${names.join(',')}`);
@@ -373,6 +382,10 @@ export async function* runChatPipeline({
         latencyMs: 0,
         error: null,
       });
+      if (scope.reason === 'prompt_injection') {
+        attack.detectors.push(scope.detector);
+        attack.blocked = true;
+      }
       console.log(
         `[scope] blocked reason=${scope.reason}${scope.category ? ` category=${scope.category}` : ''} customer=${ctx.userId}`
       );
@@ -804,6 +817,20 @@ export async function* runChatPipeline({
   } finally {
     // Đóng trace ở MỌI lối ra: hoàn tất, bị chặn, lỗi gateway, hoặc khách đóng chat giữa chừng.
     const aborted = Boolean(signal?.aborted) && !outcome.finished;
+    // An attack counts also when its turn was cancelled or failed; only a finished, checked turn is a clean one.
+    if (attack.detectors.length || (outcome.finished && !attack.unknown))
+      recordForAlert({
+        channel,
+        owner: storeOwner,
+        customerId: ctx.customerId,
+        userId: ctx.userId,
+        conversationId,
+        sourceIp,
+        traceId: ctx.traceId,
+        mode: appliedGuardMode,
+        detectors: [...new Set(attack.detectors)],
+        blocked: attack.blocked,
+      });
     try {
       trace.end({
         output: outcome.output,

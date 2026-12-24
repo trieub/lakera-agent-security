@@ -40,6 +40,7 @@ Resources are named `<release>-bank-ai-guardrail-<component>`. Set `fullnameOver
 | Edge proxy | `frontendProxy.basicAuth`, `.hsts`, `.maxUploadBytes`, `.proxyTimeoutMs`, `.rateLimitPerMinute` (0 switches it off) |
 | Lakera | `secrets.lakeraApiKey`, `.lakeraProjectId`, `.lakeraChatApiKey`, `.lakeraChatProjectId`, `.lakeraPocApiKey`, `.lakeraPocProjectId`, `.lakeraPlatformApiKey`, `.lakeraApiBase` |
 | Guardrail defaults | `guardrail.mode`, `.failMode`, `.requireActive`, `.timeoutMs`; used until settings are saved in `/console/`, except `.requireActive`, which always applies |
+| Telegram alert | `secrets.telegramBotToken`, `secrets.telegramChatId`, `guardrail.attackAlertThreshold`; starting values until something is saved in `/console/` |
 | LiteLLM Lakera policy | `gateway.guardrails.enabled`, `.mode`, `.onFlagged`; covers the public `ollama/*` models only |
 | RAG | `rag.maxUploadBytes`, `.maxChars`, `.maxDocsPerConversation`, `.ingestAllowPii`, `.seedKnowledge` |
 | Storage | `persistence.enabled`, `.storageClass`, and one size per volume |

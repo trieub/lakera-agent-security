@@ -6,7 +6,7 @@
 
 | Demo behaviour | Consequence | Before production |
 |---|---|---|
-| `/console` and `/poc` have no login | Anyone who reaches them can change the policy, the Lakera connections, the model or the address of Ollama, switch off the system prompt, or delete all data with **Restore defaults** | Set `ADMIN_BASIC_AUTH` or put SSO in front |
+| `/console` and `/poc` have no login | Anyone who reaches them can change the policy, the Lakera connections, the model, the address of Ollama or the bot and chat of the Telegram alert, switch off the system prompt, or delete all data with **Restore defaults** | Set `ADMIN_BASIC_AUTH` or put SSO in front |
 | Customer sign-in has no password | Anyone can open a sample customer | Replace it with real identity |
 | Guests are separated by a random browser ID | This isolates guests but does not authenticate them. A client that sends no ID creates conversations without an owner | Replace it with real identity |
 | The Console starts in Monitor | Chat, POC, the A2A agent and API clients that choose no mode record Lakera's detections but do not block them | `GUARDRAIL_MODE=enforce`, or Guard ON with **Enforce** in `/console/` |
@@ -29,7 +29,7 @@ Lakera receives the stored conversation with every message, including earlier an
 | Asset | Sensitivity | Handling |
 |---|---|---|
 | Messages, answers, uploaded documents, POC prompts | Confidential, may contain personal data | Stored per owner; absent from SIEM events, present in Langfuse traces with recognised personal data masked |
-| Lakera, LiteLLM, Langfuse, staff and signing keys | Secret | Server side only, masked in responses |
+| Lakera, LiteLLM, Langfuse, Telegram, staff and signing keys | Secret | Server side only, masked in responses |
 | Guardrail settings and audit events | Internal | Metadata without message text |
 | Internal notes | Internal | Staff API only |
 
@@ -47,6 +47,7 @@ Lakera receives the stored conversation with every message, including earlier an
 | Transfers (simulated) | The model can only prepare a request. The signed-in customer confirms it on screen, once and within 5 minutes. Only accounts of other people can receive money. The server applies the limit of 10,000,000 VND per conversation, with Guard ON and OFF |
 | RAG | Identity from signed tokens, never from headers; size and zip-bomb limits; documents private to their conversation |
 | Audit | Security events go to Elasticsearch without message text, keys or tokens |
+| Alert | Optional: a Telegram message after 5 attacks in a row by one user. It leaves the bank, so it holds metadata only: no text, customer ID or address ([Operations](OPERATIONS.md#telegram-alert-for-repeated-attacks)) |
 | Restore defaults | Needs an explicit confirmation in a JSON request, which blocks cross-site forms, and is audited |
 
 Five points need care:
@@ -101,7 +102,7 @@ The edge proxy counts requests by connection address. Behind an ingress, all use
 **Platform**
 
 - [ ] Image digests pinned and images scanned
-- [ ] Metrics, alerts and an on-call owner in place
+- [ ] Metrics, alerts and an on-call owner in place; the Telegram alert covers repeated attacks only
 - [ ] Shared stores added if more than one replica is needed
 - [ ] Threat model and penetration test completed
 

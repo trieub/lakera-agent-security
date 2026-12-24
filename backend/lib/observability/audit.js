@@ -68,6 +68,31 @@ export function auditGuardrailDecision(event = {}) {
   });
 }
 
+/** One user attacked several times in a row. `telegram` says whether the operator was told: sent, failed or off. */
+export function auditAttackStreak({
+  count,
+  blocked,
+  detectors,
+  channel,
+  mode,
+  traceId,
+  userId,
+  conversationId,
+  telegram,
+}) {
+  return emitSiemEvent({
+    action: 'attack_streak_detected',
+    category: ['intrusion_detection'],
+    outcome: telegram === 'failed' ? 'failure' : 'success',
+    severity: 8,
+    message: `${count} lần tấn công liên tiếp · Telegram ${telegram}`,
+    userId,
+    sessionId: conversationId,
+    traceId,
+    fields: { alert: { count, blocked, detectors, channel, mode, telegram } },
+  });
+}
+
 export function auditGatewayCall(event = {}) {
   const severity = event.status === 'error' ? 7 : 2;
   return emitSiemEvent({
@@ -369,6 +394,19 @@ export function auditModelSettingsChange({ ollamaUrl, defaultModel, updatedBy = 
     message: ollamaUrl ? `Địa chỉ Ollama: ${ollamaUrl}` : `Model mặc định: ${defaultModel}`,
     sourceIp,
     fields: { configuration: { ollama_url: ollamaUrl, default_model: defaultModel, updated_by: updatedBy } },
+  });
+}
+
+/** The Telegram alert was changed in the Console. Only which fields, never the token or the chat. */
+export function auditAlertSettingsChange({ fields, active, threshold, updatedBy = null, sourceIp = null }) {
+  return emitSiemEvent({
+    action: 'alert_settings_updated',
+    category: ['configuration'],
+    outcome: 'success',
+    severity: 4,
+    message: `Cảnh báo Telegram ${active ? 'bật' : 'tắt'} · sau ${threshold} lần tấn công liên tiếp`,
+    sourceIp,
+    fields: { configuration: { changed: fields, active, threshold, updated_by: updatedBy } },
   });
 }
 

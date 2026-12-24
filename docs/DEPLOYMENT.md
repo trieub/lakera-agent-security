@@ -27,6 +27,7 @@ Use Docker Compose for a demo or a single host, and the [Helm chart](../charts/b
 | Own Lakera project of Chat and of POC (optional) | `LAKERA_CHAT_API_KEY`, `LAKERA_CHAT_PROJECT_ID`, `LAKERA_POC_API_KEY`, `LAKERA_POC_PROJECT_ID`. Starting values: what is saved behind the key icon wins, and Restore defaults returns to them. They are not checked with Lakera at the start |
 | Lakera Platform (optional) | `LAKERA_PLATFORM_API_KEY` for the TC-026 policy panel and Lakera's own latency figures. Needs an Enterprise account at Lakera; a key of another account works for Guard but gets `401` here. Only here, the Console does not show it |
 | Guardrail | `GUARDRAIL_MODE`, `GUARDRAIL_FAIL_MODE`, `GUARDRAIL_REQUIRE_ACTIVE`, `GUARDRAIL_IGNORED_DETECTORS` |
+| Telegram alert (optional) | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `ATTACK_ALERT_THRESHOLD` (5). Starting values of the panel in `/console/`. See [Operations](OPERATIONS.md#telegram-alert-for-repeated-attacks) |
 | Limits | `RATE_LIMIT_PER_MINUTE` (600 per IP; 0 switches it off), `RAG_MAX_UPLOAD_BYTES` (5 MB), `FRONTEND_MAX_UPLOAD_BYTES` (8 MB), `CONVERSATION_TTL_MS` (7 days) |
 | Personal data in documents | `RAG_INGEST_ALLOW_PII` (`true` records it without blocking) |
 | Base image | `NODE_IMAGE`, for a private registry or mirror |
@@ -52,7 +53,7 @@ These have safe defaults and are read directly by the Node services. Compose and
 
 | Service | Variable (default) |
 |---|---|
-| Backend, agent | `AI_GATEWAY_STREAM_IDLE_TIMEOUT_MS` (60000), `AI_GATEWAY_MAX_STREAM_BYTES` (2 MB), `AI_GATEWAY_MAX_OUTPUT_CHARS` (100000), `AI_GATEWAY_MAX_TOOL_CALLS` (8), `RAG_UPLOAD_TIMEOUT_MS` (180000), `RAG_DELETE_TIMEOUT_MS` (10000), `AGENT_MAX_BODY_BYTES` (8 MB) |
+| Backend, agent | `AI_GATEWAY_STREAM_IDLE_TIMEOUT_MS` (60000), `AI_GATEWAY_MAX_STREAM_BYTES` (2 MB), `AI_GATEWAY_MAX_OUTPUT_CHARS` (100000), `AI_GATEWAY_MAX_TOOL_CALLS` (8), `RAG_UPLOAD_TIMEOUT_MS` (180000), `RAG_DELETE_TIMEOUT_MS` (10000), `AGENT_MAX_BODY_BYTES` (8 MB), `TELEGRAM_API_URL` (`https://api.telegram.org`) |
 | POC | `POC_IMPORT_MAX_BYTES` (4 MB), `POC_ORG_MAX_DATASETS` (5), `POC_ORG_MAX_SAMPLES` (2000), `POC_ORG_MAX_PROMPT_CHARS` (20000), `POC_ORG_TTL_MS` (4 h), `POC_UPLOAD_MAX_TOTAL_BYTES` (32 MB) |
 | Lakera Platform | `LAKERA_PLATFORM_ALLOWED_HOSTS`, `LAKERA_PLATFORM_TIMEOUT_MS` (8000), `LAKERA_PLATFORM_LOGS_TIMEOUT_MS` (4000), `LAKERA_PLATFORM_LOGS_RETRY_MS` |
 

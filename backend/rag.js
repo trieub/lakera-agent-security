@@ -272,6 +272,7 @@ async function handleUpload(req, res) {
       status,
       traceId,
       ...(err.requestId ? { requestId: err.requestId } : {}),
+      ...(err.detectors?.length ? { detectors: err.detectors } : {}),
     });
   }
   res.end();

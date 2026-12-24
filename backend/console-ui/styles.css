@@ -948,15 +948,15 @@ textarea {
   font-size: 12.5px;
   line-height: 1.45;
 }
-.ollama-form {
+.action-form {
   display: grid;
   gap: 12px;
   padding: 0 20px 16px;
 }
-.ollama-form .field {
+.action-form .field {
   max-width: 420px;
 }
-.ollama-form .btn {
+.action-form .btn {
   justify-self: start;
 }
 .field-error {
@@ -1022,6 +1022,9 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+#chat-choices:empty {
+  display: none;
 }
 .examples button {
   height: 30px;

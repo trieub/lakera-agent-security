@@ -10,6 +10,8 @@ import { resetSystemPromptSetting } from './chat/systemPromptSetting.js';
 import { resetThinkLevelSetting } from './chat/thinkLevelSetting.js';
 import { clearEvents, publicConfig, resetConfig, statusOf } from './guardrailStore.js';
 import { guardConfigFor, resetConnections } from './lakeraConnection.js';
+import { resetAlertSettings } from './observability/alertSettings.js';
+import { clearAttackStreaks } from './observability/attackAlert.js';
 import { auditFactoryReset } from './observability/audit.js';
 import { withTimeout } from './http.js';
 import { ragEnabled } from './rag/client.js';
@@ -49,6 +51,7 @@ const STEPS = {
     resetPocMode();
     resetSystemPromptSetting();
     resetThinkLevelSetting();
+    resetAlertSettings();
   },
   model: resetModelSettings,
   events: () => {
@@ -60,6 +63,7 @@ const STEPS = {
   conversations: () => {
     resetConversationStore();
     clearSessions();
+    clearAttackStreaks();
   },
   poc: () => {
     clearOrgDatasets();

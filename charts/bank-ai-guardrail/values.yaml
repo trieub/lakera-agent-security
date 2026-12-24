@@ -124,6 +124,10 @@ secrets:
   lakeraPocProjectId: ''
   lakeraApiBase: https://api.lakera.ai
   guardrailIgnoredDetectors: pii/name
+  # Telegram bot that reports repeated attacks; empty means no message.
+  # Quote the chat ID (or use --set-string): Helm rounds long numbers.
+  telegramBotToken: ''
+  telegramChatId: ''
 
 gateway:
   models:
@@ -165,6 +169,7 @@ guardrail:
   allowedHosts: ''
   allowHttpBaseUrl: false
   platformUrl: 'https://platform.lakera.ai'
+  attackAlertThreshold: 5 # attacks in a row by one user before Telegram is told
 
 # Tinh chỉnh RAG service (kho kiến thức + tài liệu khách tải lên)
 rag:

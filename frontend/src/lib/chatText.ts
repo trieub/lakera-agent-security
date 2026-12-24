@@ -705,6 +705,7 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     demo_logout: 'Đăng xuất demo',
     tool_invoked: 'Gọi tool',
     mcp_tool_refused: 'Tool ngoài danh sách cho phép',
+    attack_streak_detected: 'Tấn công liên tiếp',
     transfer_requested: 'Yêu cầu chuyển tiền',
     transfer_refused: 'Từ chối chuyển tiền',
     transfer_confirmed: 'Khách xác nhận chuyển tiền',
@@ -748,6 +749,7 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     think_level_updated: 'Đổi mức suy luận',
     model_settings_updated: 'Đổi model hoặc địa chỉ Ollama',
     lakera_policy_updated: 'Đổi policy của project Lakera',
+    alert_settings_updated: 'Đổi cảnh báo Telegram',
   },
   en: {
     llm_gateway_call: 'AI Gateway call',
@@ -755,6 +757,7 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     demo_logout: 'Demo logout',
     tool_invoked: 'Tool call',
     mcp_tool_refused: 'Tool not on the allowed list',
+    attack_streak_detected: 'Repeated attacks',
     transfer_requested: 'Transfer requested',
     transfer_refused: 'Transfer refused',
     transfer_confirmed: 'Transfer confirmed by the customer',
@@ -798,6 +801,7 @@ export const SIEM_ACTION_LABELS: Record<UiLanguage, Record<string, string>> = {
     think_level_updated: 'Reasoning effort changed',
     model_settings_updated: 'Model or Ollama address changed',
     lakera_policy_updated: 'Lakera project policy changed',
+    alert_settings_updated: 'Telegram alert changed',
   },
 };
 

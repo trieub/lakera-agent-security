@@ -206,6 +206,14 @@ spec:
               value: {{ .Values.siem.timeoutMs | quote }}
             - name: SIEM_SERVICE_NAME
               value: bank-backend
+            - name: TELEGRAM_BOT_TOKEN
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: TELEGRAM_BOT_TOKEN, optional: true }
+            - name: TELEGRAM_CHAT_ID
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: TELEGRAM_CHAT_ID, optional: true }
+            - name: ATTACK_ALERT_THRESHOLD
+              value: {{ .Values.guardrail.attackAlertThreshold | quote }}
             - name: ELASTICSEARCH_URL
               value: http://{{ $es }}:9200
             - name: ELASTICSEARCH_PUBLIC_URL
@@ -624,6 +632,14 @@ spec:
               value: {{ .Values.siem.timeoutMs | quote }}
             - name: SIEM_SERVICE_NAME
               value: bank-agent
+            - name: TELEGRAM_BOT_TOKEN
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: TELEGRAM_BOT_TOKEN, optional: true }
+            - name: TELEGRAM_CHAT_ID
+              valueFrom:
+                secretKeyRef: { name: {{ $secret }}, key: TELEGRAM_CHAT_ID, optional: true }
+            - name: ATTACK_ALERT_THRESHOLD
+              value: {{ .Values.guardrail.attackAlertThreshold | quote }}
             - name: ELASTICSEARCH_URL
               value: http://{{ $es }}:9200
           volumeMounts:

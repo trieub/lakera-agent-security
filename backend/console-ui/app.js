@@ -70,6 +70,30 @@
       'prompt.on': 'Áp dụng ngay cho toàn hệ thống: Chat, POC và agent A2A.',
       'prompt.off':
         'Chat, POC và agent A2A đang gọi model mà không kèm chỉ dẫn nào. Các lớp bảo vệ khác không thay đổi.',
+      'alert.title': 'Cảnh báo Telegram',
+      'alert.enabled': 'Báo khi một người dùng tấn công liên tiếp',
+      'alert.note': 'Tính Chat, tài liệu tải lên và agent A2A, không tính POC. Tin nhắn sạch đưa số đếm về 0.',
+      'alert.threshold': 'Số lần tấn công liên tiếp',
+      'alert.times': 'lần',
+      'alert.token': 'Token bot',
+      'alert.tokenNote': 'Tạo bot với @BotFather rồi dán token vào đây.',
+      'alert.chat': 'Chat ID',
+      'alert.chatNote': 'Nhắn /start cho bot hoặc trong nhóm có bot, rồi',
+      'alert.find': 'tìm chat ID',
+      'alert.noChats': 'Bot chưa nhận tin nào. Hãy nhắn /start rồi tìm lại.',
+      'alert.notSet': 'Chưa kết nối',
+      'alert.off': 'Đang tắt',
+      'alert.checking': 'Đang kiểm tra…',
+      'alert.connected': 'Đã kết nối {bot}',
+      'alert.failed': 'Lỗi kết nối',
+      'alert.test': 'Gửi tin thử',
+      'alert.saveTest': 'Gửi tin thử và lưu',
+      'alert.save': 'Lưu',
+      'alert.busy': 'Đang gửi…',
+      'alert.tested': 'Telegram đã nhận tin thử',
+      'alert.saved': 'Đã lưu cảnh báo Telegram',
+      'alert.turnedOn': 'Đã bật cảnh báo Telegram',
+      'alert.turnedOff': 'Đã tắt cảnh báo Telegram',
       'lakera.title': 'Lakera của Console',
       'lakera.save': 'Kiểm tra và lưu',
       'lakera.saved': 'Đã lưu kết nối Lakera của Console',
@@ -136,7 +160,7 @@
       'events.emptyFiltered': 'Không có sự kiện khớp bộ lọc.',
       'reset.action': 'Xóa dữ liệu và khôi phục mặc định',
       'reset.confirm':
-        'Xóa toàn bộ và đưa hệ thống về trạng thái ban đầu?\n\n• Cấu hình Lakera và model đã lưu, gồm cả các API key đã nhập\n• Nhật ký, lịch sử chat, phiên đăng nhập, tài liệu đã tải lên\n• Kết quả POC, bộ dữ liệu đã nhập, cài đặt POC và ngôn ngữ\n\nGiữ nguyên thương hiệu đang chọn. Không thể hoàn tác.',
+        'Xóa toàn bộ và đưa hệ thống về trạng thái ban đầu?\n\n• Cấu hình Lakera, model và cảnh báo Telegram đã lưu, gồm cả các key đã nhập\n• Nhật ký, lịch sử chat, phiên đăng nhập, tài liệu đã tải lên\n• Kết quả POC, bộ dữ liệu đã nhập, cài đặt POC và ngôn ngữ\n\nGiữ nguyên thương hiệu đang chọn. Không thể hoàn tác.',
       'reset.partial': 'Chưa xóa được: {parts}. Các phần còn lại đã sạch; hãy kiểm tra dịch vụ rồi thử lại.',
       'reset.part.settings': 'cài đặt',
       'reset.part.model': 'địa chỉ Ollama',
@@ -252,6 +276,30 @@
       'prompt.on': 'Applies at once to the whole system: Chat, POC and the A2A agent.',
       'prompt.off':
         'Chat, POC and the A2A agent call the model without any instructions. The other protection layers are unchanged.',
+      'alert.title': 'Telegram alert',
+      'alert.enabled': 'Report repeated attacks by one user',
+      'alert.note': 'Counts Chat, uploads and the A2A agent, not POC. A clean message starts the count again.',
+      'alert.threshold': 'Attacks in a row',
+      'alert.times': 'times',
+      'alert.token': 'Bot token',
+      'alert.tokenNote': 'Create a bot with @BotFather and paste its token here.',
+      'alert.chat': 'Chat ID',
+      'alert.chatNote': 'Send /start to the bot, or in a group with the bot, then',
+      'alert.find': 'find the chat ID',
+      'alert.noChats': 'The bot has no messages yet. Send /start, then search again.',
+      'alert.notSet': 'Not connected',
+      'alert.off': 'Off',
+      'alert.checking': 'Checking…',
+      'alert.connected': 'Connected {bot}',
+      'alert.failed': 'Connection error',
+      'alert.test': 'Send a test message',
+      'alert.saveTest': 'Send a test and save',
+      'alert.save': 'Save',
+      'alert.busy': 'Sending…',
+      'alert.tested': 'Telegram received the test message',
+      'alert.saved': 'Telegram alert saved',
+      'alert.turnedOn': 'Telegram alert switched on',
+      'alert.turnedOff': 'Telegram alert switched off',
       'lakera.title': 'Lakera of the Console',
       'lakera.save': 'Check and save',
       'lakera.saved': 'Lakera connection of the Console saved',
@@ -318,7 +366,7 @@
       'events.emptyFiltered': 'No events match the current filter.',
       'reset.action': 'Delete data and restore defaults',
       'reset.confirm':
-        'Delete everything and return the system to its initial state?\n\n• Saved Lakera and model settings, including the API keys entered\n• Logs, chat history, sign-in sessions and uploaded documents\n• POC results, imported datasets, POC settings and language\n\nThe selected brand is kept. This cannot be undone.',
+        'Delete everything and return the system to its initial state?\n\n• Saved Lakera, model and Telegram alert settings, including the keys entered\n• Logs, chat history, sign-in sessions and uploaded documents\n• POC results, imported datasets, POC settings and language\n\nThe selected brand is kept. This cannot be undone.',
       'reset.partial': 'Could not clear: {parts}. Everything else is clean; check the service and try again.',
       'reset.part.settings': 'settings',
       'reset.part.model': 'Ollama address',
@@ -383,6 +431,8 @@
     thinkLevel: 'low',
     model: null,
     ollamaBusy: false,
+    alert: null,
+    alertBusy: false,
     lastTest: null,
     lastTestFingerprint: null,
     lastScreen: null,
@@ -668,6 +718,7 @@
     renderFlow();
     renderSystemPrompt();
     renderModel();
+    renderAlert();
     renderOverview();
     if (state.cases.length) void loadCases();
     renderLakeraButton();
@@ -832,6 +883,7 @@
     try {
       await loadConfig();
       void loadModel(); // waits for Ollama, so the page does not wait for it
+      void loadAlertConnection();
       setView(location.hash === '#events' ? 'events' : 'config');
     } finally {
       window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.__guardlabRevealPage?.()));
@@ -1305,6 +1357,10 @@
     state.systemPrompt = data.systemPrompt;
     state.thinkLevel = $('f-thinkLevel').value = data.thinkLevel;
     state.connections = data.connections;
+    const keepAlert = state.alertBusy || (state.alert && alertChanged());
+    state.alert = data.alert;
+    if (keepAlert) renderAlert();
+    else fillAlert();
     // The backend tests the connection each time it starts; the newer of its result and the one of this browser counts.
     const [own, server] = [loadStoredConnectionTest(), data.connectionTest];
     if (server && !(own?.testedAt > server.testedAt)) setLastTest(server);
@@ -1442,6 +1498,131 @@
       renderLakeraButton();
       if (state.view === 'events') void loadEvents({ silent: true });
     }
+  });
+
+  // ---------- Telegram alert for repeated attacks. The switch applies at once, the rest with the button. ----------
+  function alertPatch() {
+    const a = state.alert || {};
+    const patch = {};
+    const [botToken, chatId] = [$('f-botToken').value.trim(), $('f-chatId').value.trim()];
+    if (botToken) patch.botToken = botToken;
+    if (chatId !== (a.chatId || '')) patch.chatId = chatId;
+    if ($('f-alertThreshold').value !== String(a.threshold)) patch.threshold = $('f-alertThreshold').valueAsNumber;
+    return patch;
+  }
+  const alertChanged = () => Object.keys(alertPatch()).length > 0;
+  function showAlertError(message) {
+    $('alert-error').textContent = message || '';
+    $('alert-error').hidden = !message;
+  }
+  function renderAlert() {
+    const a = state.alert;
+    const status = $('alert-status');
+    const link = a?.connection;
+    const [tone, label] = !a?.configured
+      ? ['gray', 'alert.notSet']
+      : link && !link.ok
+        ? ['red', 'alert.failed']
+        : !a.active
+          ? ['gray', 'alert.off']
+          : link
+            ? ['green', 'alert.connected']
+            : ['gray', 'alert.checking'];
+    status.className = `badge ${tone}`;
+    status.textContent = a ? t(label, { bot: link?.bot ? `@${link.bot}` : '' }).trim() : '';
+    $('f-alertEnabled').checked = Boolean(a?.active);
+    $('f-alertEnabled').disabled = !a?.configured || state.alertBusy;
+    $('f-botToken').placeholder = a?.botTokenMasked || '';
+    const patch = alertPatch();
+    const connection = 'botToken' in patch || 'chatId' in patch;
+    const changed = connection || 'threshold' in patch;
+    const button = $('alert-btn');
+    button.classList.toggle('primary', changed);
+    button.disabled = state.alertBusy || !a || (!changed && !a.configured);
+    button.textContent = t(
+      state.alertBusy ? 'alert.busy' : connection ? 'alert.saveTest' : changed ? 'alert.save' : 'alert.test'
+    );
+    $('find-chats').disabled = state.alertBusy || !(patch.botToken || a?.botTokenMasked);
+  }
+  function fillAlert() {
+    if (!state.alert) return;
+    $('f-botToken').value = '';
+    $('f-chatId').value = state.alert.chatId || '';
+    $('f-alertThreshold').value = state.alert.threshold;
+    $('chat-choices').replaceChildren();
+    showAlertError(state.alert.connection?.error);
+    renderAlert();
+  }
+  // The backend checks the connection when it starts. This waits for the answer if it is not there yet.
+  async function loadAlertConnection() {
+    if (!state.alert?.configured || state.alert.connection) return;
+    try {
+      const { connection } = await api('/alert');
+      if (state.alertBusy) return;
+      state.alert.connection = connection;
+      if (!alertChanged()) showAlertError(connection?.error);
+      renderAlert();
+    } catch {
+      /* the badge keeps saying that the check is running; the next load of the page asks again */
+    }
+  }
+  /** Runs one request of this card. What was typed stays when it fails. */
+  async function alertRequest(run) {
+    state.alertBusy = true;
+    showAlertError('');
+    renderAlert();
+    try {
+      await run();
+    } catch (err) {
+      showAlertError(err.message);
+    } finally {
+      state.alertBusy = false;
+      renderAlert();
+    }
+  }
+  $('alert-form').addEventListener('input', (event) => {
+    if (event.target.id === 'f-alertEnabled') return;
+    showAlertError('');
+    renderAlert();
+  });
+  $('f-alertEnabled').addEventListener('change', (event) => {
+    const enabled = event.currentTarget.checked;
+    void alertRequest(async () => {
+      state.alert = await api('/alert', { method: 'PUT', body: JSON.stringify({ enabled }) });
+      showToast(t(enabled ? 'alert.turnedOn' : 'alert.turnedOff'));
+    });
+  });
+  $('find-chats').addEventListener('click', () => {
+    const { botToken } = alertPatch();
+    void alertRequest(async () => {
+      const { chats } = await api('/alert/chats', { method: 'POST', body: JSON.stringify({ botToken }) });
+      $('chat-choices').replaceChildren(
+        ...(chats.length
+          ? chats.map(({ id, name }) => el('button', { type: 'button', title: id, 'data-chat': id, text: name }))
+          : [el('span', { class: 'note', text: t('alert.noChats') })])
+      );
+    });
+  });
+  $('chat-choices').addEventListener('click', ({ target }) => {
+    if (!target.dataset.chat) return;
+    $('f-chatId').value = target.dataset.chat;
+    $('chat-choices').replaceChildren();
+    renderAlert();
+    $('alert-btn').focus();
+  });
+  $('alert-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if ($('alert-btn').disabled) return;
+    const patch = alertPatch();
+    const saving = Object.keys(patch).length > 0;
+    void alertRequest(async () => {
+      state.alert = await api(saving ? '/alert' : '/alert/test', {
+        method: saving ? 'PUT' : 'POST',
+        body: JSON.stringify(patch),
+      });
+      fillAlert();
+      showToast(t(saving ? 'alert.saved' : 'alert.tested'));
+    });
   });
 
   // ---------- Overview ----------

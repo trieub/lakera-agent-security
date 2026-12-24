@@ -588,7 +588,7 @@
                     >
                   </div>
                 </div>
-                <div class="ollama-form">
+                <div class="action-form">
                   <div class="field" id="ollama-address" hidden>
                     <label class="set-title" for="f-ollamaUrl" data-i18n="ollama.address">Địa chỉ IP và cổng</label>
                     <input
@@ -619,6 +619,86 @@
                   <p id="ollama-missing" class="note" hidden></p>
                 </div>
               </section>
+              <form class="card" id="alert-form" autocomplete="off">
+                <div class="card-head">
+                  <h2 data-i18n="alert.title">Cảnh báo Telegram</h2>
+                  <span id="alert-status" class="badge gray" role="status"></span>
+                </div>
+                <div class="set-row">
+                  <div class="set-copy">
+                    <label class="set-title" for="f-alertEnabled" data-i18n="alert.enabled"
+                      >Báo khi một người dùng tấn công liên tiếp</label
+                    >
+                    <p id="alert-note" data-i18n="alert.note">
+                      Tính Chat, tài liệu tải lên và agent A2A, không tính POC. Tin nhắn sạch đưa số đếm về 0.
+                    </p>
+                  </div>
+                  <label class="switch"
+                    ><input id="f-alertEnabled" type="checkbox" aria-describedby="alert-note" /><span
+                      class="slider"
+                    ></span
+                  ></label>
+                </div>
+                <div class="set-row">
+                  <div class="set-copy">
+                    <label class="set-title" for="f-alertThreshold" data-i18n="alert.threshold"
+                      >Số lần tấn công liên tiếp</label
+                    >
+                  </div>
+                  <span class="unit"
+                    ><input id="f-alertThreshold" type="number" min="1" max="100" step="1" /><span
+                      data-i18n="alert.times"
+                      >lần</span
+                    ></span
+                  >
+                </div>
+                <div class="field-grid">
+                  <div class="field">
+                    <label class="set-title" for="f-botToken" data-i18n="alert.token">Token bot</label>
+                    <input
+                      autocomplete="off"
+                      data-1p-ignore="true"
+                      data-bwignore="true"
+                      data-lpignore="true"
+                      data-protonpass-ignore="true"
+                      data-form-type="other"
+                      id="f-botToken"
+                      type="text"
+                      class="secret-input"
+                      maxlength="120"
+                      spellcheck="false"
+                      aria-describedby="token-note"
+                    />
+                    <p id="token-note" data-i18n="alert.tokenNote">Tạo bot với @BotFather rồi dán token vào đây.</p>
+                  </div>
+                  <div class="field">
+                    <label class="set-title" for="f-chatId" data-i18n="alert.chat">Chat ID</label>
+                    <input
+                      autocomplete="off"
+                      data-1p-ignore="true"
+                      data-bwignore="true"
+                      data-lpignore="true"
+                      data-protonpass-ignore="true"
+                      data-form-type="other"
+                      id="f-chatId"
+                      type="text"
+                      maxlength="40"
+                      placeholder="-1001234567890"
+                      spellcheck="false"
+                      aria-describedby="chat-note"
+                    />
+                    <p id="chat-note">
+                      <span data-i18n="alert.chatNote">Nhắn /start cho bot hoặc trong nhóm có bot, rồi</span>
+                      <button id="find-chats" type="button" class="link-btn" data-i18n="alert.find">tìm chat ID</button>
+                    </p>
+                    <div id="chat-choices" class="examples" role="status"></div>
+                  </div>
+                </div>
+                <div class="action-form">
+                  <button id="alert-btn" type="submit" class="btn"></button>
+                  <p id="alert-error" class="field-error" role="alert" hidden></p>
+                </div>
+              </form>
             </div>
 
             <div class="side">

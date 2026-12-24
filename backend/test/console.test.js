@@ -36,6 +36,27 @@ const mockGateway = await startMock((req, res, body) => {
   return reply(200, { url: gateway.url, local: LOCAL_OLLAMA, check, saved: req.method === 'PUT' && ok });
 });
 process.env.AI_GATEWAY_URL = mockGateway.url;
+const BOT = '123456789:TEST-token_abcdefghijklmnopqrstuvwx';
+const telegram = { calls: [], chats: ['-1001', '-1003'] };
+const mockTelegram = await startMock((req, res, body) => {
+  telegram.calls.push({ url: req.url, body });
+  const reply = (status, data) => {
+    res.writeHead(status, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(data));
+  };
+  if (!req.url.startsWith(`/bot${BOT}/`)) return reply(401, { ok: false, description: 'Unauthorized' });
+  if (req.url.endsWith('/getUpdates')) {
+    const chat = { id: -1001, type: 'group', title: 'SOC' };
+    return reply(200, {
+      ok: true,
+      result: [{ message: { chat, text: 'private text' } }, { my_chat_member: { chat } }, {}],
+    });
+  }
+  if (req.url.endsWith('/getMe')) return reply(200, { ok: true, result: { username: 'guard_bot' } });
+  if (!telegram.chats.includes(body.chat_id)) return reply(400, { ok: false, description: 'chat not found' });
+  reply(200, { ok: true, result: {} });
+});
+process.env.TELEGRAM_API_URL = mockTelegram.url;
 // The gateway module reads its address when it is loaded.
 const { createConsoleHandler } = await import('../lib/consoleServer.js');
 const { loadConfig, recentEvents } = await import('../lib/guardrailStore.js');
@@ -48,6 +69,7 @@ const { getPocGuardMode, getPocMode, setPocGuardMode, setPocMode } = await impor
 const { createOrgDataset, hasOrgDataset } = await import('../lib/poc/orgDatasets.js');
 const { getPocSessionId } = await import('../lib/poc/session.js');
 const { createSession, sessionFromRequest } = await import('../lib/sessions.js');
+const { alertSettings } = await import('../lib/observability/alertSettings.js');
 const { defaultModel } = await import('../lib/chat/defaultModelSetting.js');
 const { resolveModel } = await import('../lib/chat/messages.js');
 
@@ -100,6 +122,7 @@ after(async () => {
   if (consoleServer) await new Promise((r) => consoleServer.close(r));
   await mockLakera?.close();
   await mockGateway.close();
+  await mockTelegram.close();
   rmSync(configDir, { recursive: true, force: true });
 });
 
@@ -645,4 +668,86 @@ test('khôi phục mặc định: xoá mọi kho dữ liệu, báo đúng phần
     }
     rmSync(conversations, { recursive: true, force: true });
   }
+});
+
+test('Telegram alert: saved only after a test message arrived, and the token never leaves the server', async () => {
+  const alert = (body, method = 'PUT', where = '') => jsonReq(`/console/api/alert${where}`, { method, body });
+  assert.deepEqual((await jsonReq('/console/api/config')).data.alert, {
+    chatId: '',
+    threshold: 5,
+    configured: false,
+    active: false,
+    botTokenMasked: '',
+    connection: null,
+  });
+  for (const body of [
+    { botToken: 'not a token', chatId: '-1001' },
+    { botToken: `${BOT}/../x`, chatId: '-1001' },
+    { botToken: BOT },
+    { botToken: BOT, chatId: 'https://example.com' },
+    { threshold: 0 },
+    { threshold: '5' },
+    { threshold: null },
+    { enabled: 'yes' },
+  ])
+    assert.equal((await alert(body)).status, 400, JSON.stringify(body));
+  assert.equal((await alert({}, 'POST', '/test')).status, 400);
+  assert.equal(telegram.calls.length, 0, 'nothing invalid reaches Telegram');
+
+  const wrongBot = await alert({ botToken: BOT.replace('TEST', 'EVIL'), chatId: '-1001' });
+  assert.equal(wrongBot.status, 400);
+  assert.match(wrongBot.data.error, /không nhận token/);
+  assert.match((await alert({ botToken: BOT, chatId: '-2002' })).data.error, /\/start/);
+  assert.equal(alertSettings().configured, false, 'a refused connection is not saved');
+
+  const found = await alert({ botToken: BOT }, 'POST', '/chats');
+  assert.deepEqual(found.data, { chats: [{ id: '-1001', name: 'SOC' }] });
+  const saved = await alert({ botToken: BOT, chatId: '-1001' });
+  assert.equal(saved.status, 200);
+  assert.deepEqual([saved.data.configured, saved.data.active, saved.data.connection.ok], [true, true, true]);
+
+  // The number and the switch need no test message, and an empty token keeps the one in use.
+  const before = telegram.calls.length;
+  await alert({ threshold: 3 });
+  const off = await alert({ enabled: false, botToken: '' });
+  assert.deepEqual([off.data.threshold, off.data.active, off.data.configured], [3, false, true]);
+  assert.equal(telegram.calls.length, before);
+  assert.equal(alertSettings().botToken, BOT);
+  assert.equal((await alert({}, 'POST', '/test')).status, 200, 'a test works while the alert is off');
+  const config = await jsonReq('/console/api/config');
+  assert.ok(!JSON.stringify([saved.data, off.data, config.data]).includes(BOT));
+
+  await jsonReq('/console/api/reset', { method: 'POST', body: { confirm: 'RESET' } });
+  assert.deepEqual([alertSettings().botToken, alertSettings().threshold], ['', 5]);
+});
+
+test('Telegram alert: the check asks for the bot and the chat, sends nothing, and names what is wrong', async (t) => {
+  const { checkAlertAtStart } = await import('../lib/observability/alertSettings.js');
+  const use = (bot, chat) => Object.assign(process.env, { TELEGRAM_BOT_TOKEN: bot, TELEGRAM_CHAT_ID: chat });
+  t.after(() => ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'].forEach((name) => delete process.env[name]));
+  const state = async (where = '/alert') => {
+    const { data } = await jsonReq(`/console/api${where}`);
+    return (data.alert || data).connection;
+  };
+  telegram.calls = [];
+  await checkAlertAtStart();
+  assert.equal(telegram.calls.length, 0, 'nothing is asked while there is no bot');
+
+  use(BOT, '-1003');
+  assert.equal(await state('/config'), null, 'not known yet, and the page does not wait for it');
+  const connection = await state();
+  assert.deepEqual([connection.ok, connection.bot, connection.error], [true, 'guard_bot', null]);
+  await state();
+  assert.deepEqual(
+    telegram.calls.map(({ url }) => url.split('/').at(-1)),
+    ['getMe', 'getChat'],
+    'asked once'
+  );
+
+  use(BOT, '-2002');
+  await checkAlertAtStart();
+  assert.match((await state('/config')).error, /\/start/);
+  use(BOT.replace('TEST', 'EVIL'), '-1001');
+  await checkAlertAtStart();
+  assert.match((await state('/config')).error, /không nhận token/);
 });

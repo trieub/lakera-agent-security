@@ -29,6 +29,13 @@ import {
   saveConsoleCases,
   selectableCases,
 } from './lakeraConnection.js';
+import {
+  checkedAlertSettings,
+  findChats,
+  publicAlertSettings,
+  saveAlertSettings,
+  testAlert,
+} from './observability/alertSettings.js';
 import { auditConfigChange } from './observability/audit.js';
 import { clientIp, readJson as readJsonBody, sendJson as sendJsonBase } from './http.js';
 import { normalizeLanguage, uiText } from './uiText.js';
@@ -79,6 +86,7 @@ export function createConsoleHandler() {
         thinkLevel: thinkLevel(),
         connections: publicConnections(),
         connectionTest: lastConsoleTest(language),
+        alert: publicAlertSettings(language),
       });
     }
     if (req.method === 'PUT' && apiPath === '/config') {
@@ -138,6 +146,15 @@ export function createConsoleHandler() {
       const options = { language, updatedBy: 'console', sourceIp: clientIp(req) || null };
       return sendJson(res, 200, { ok: true, defaultModel: await setDefaultModel(body?.defaultModel, options) });
     }
+    // Telegram alert for repeated attacks. A new bot or chat is saved only after a test message arrived.
+    if (apiPath === '/alert' && req.method === 'GET') return sendJson(res, 200, await checkedAlertSettings(language));
+    if (apiPath === '/alert' && req.method === 'PUT') {
+      const options = { language, updatedBy: 'console', sourceIp: clientIp(req) || null };
+      return sendJson(res, 200, await saveAlertSettings(await readJson(req), options));
+    }
+    if (apiPath === '/alert/test' && req.method === 'POST') return sendJson(res, 200, await testAlert(language));
+    if (apiPath === '/alert/chats' && req.method === 'POST')
+      return sendJson(res, 200, await findChats(await readJson(req), language));
     if (req.method === 'POST' && apiPath === '/test') {
       const body = await readJson(req);
       let cfg;

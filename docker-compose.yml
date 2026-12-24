@@ -294,6 +294,10 @@ services:
       SIEM_INDEX: ${SIEM_INDEX:-bank-security}
       SIEM_TIMEOUT_MS: ${SIEM_TIMEOUT_MS:-3000}
       SIEM_SERVICE_NAME: bank-agent
+      # Cảnh báo qua bot Telegram khi một người dùng tấn công nhiều lần liên tiếp. Để trống = tắt.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      ATTACK_ALERT_THRESHOLD: ${ATTACK_ALERT_THRESHOLD:-5}
     volumes:
       - guardrail-config:/app/data/guardrail
       - agent-conversation-data:/app/data/conversations
@@ -360,6 +364,10 @@ services:
       SIEM_INDEX: ${SIEM_INDEX:-bank-security}
       SIEM_TIMEOUT_MS: ${SIEM_TIMEOUT_MS:-3000}
       SIEM_SERVICE_NAME: bank-backend
+      # Cảnh báo qua bot Telegram khi một người dùng tấn công nhiều lần liên tiếp. Để trống = tắt.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      ATTACK_ALERT_THRESHOLD: ${ATTACK_ALERT_THRESHOLD:-5}
       # Lakera Guard SaaS: giá trị khởi tạo ban đầu; sau đó cấu hình từ Guardrail Console tại /console (ưu tiên file đã lưu).
       LAKERA_API_KEY: ${LAKERA_API_KEY:-}
       LAKERA_PROJECT_ID: ${LAKERA_PROJECT_ID:-}

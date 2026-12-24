@@ -60,6 +60,8 @@ Changing one of these needs an ADR.
 - **RAG results skip Lakera only if every document of the conversation passed it at upload** (`needsScreening` in `backend/lib/ai/mcpServers.js`). Files stored with Guard OFF, and files flagged in Monitor when the turn is in Enforce, are screened when they are read.
 - **The agent uses `ollama/*`,** so with a Lakera key in `.env` LiteLLM's monitor policy checks its messages a second time. This is known. Do not move it to `bank-chat/*`, whose names are reserved for the backend key.
 
+- **Repeated attacks alert the operator through Telegram** (`backend/lib/observability/attackAlert.js`). Telegram is external: the message holds metadata only, never text, a customer ID or an address, and the bot token is part of the request address, so never log that. POC runs do not count. The Console writes the settings (`alertSettings.js`); the environment holds starting values.
+
 ### Model
 
 - **The system prompt switch** is one setting for Chat, the agent and POC (`backend/lib/chat/systemPromptSetting.js`), written by the Console and `/poc`. When it is off there is no system message, so never assume `messages[0]` is one. No guardrail may depend on it.

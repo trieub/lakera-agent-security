@@ -34,6 +34,7 @@ flowchart TB
   rag --> lk
   be & ag & rag -.->|traces| lf[(Langfuse)]
   gw -.->|traces| lf
+  be & ag -.->|repeated attacks| tg[(Telegram<br/>optional)]
   be & ag & rag & staff -.->|audit events| es[(Elasticsearch)]
   staff[Staff API<br/>backend/staff.js]
 ```
@@ -63,7 +64,7 @@ RAG, Langfuse and Elasticsearch/Kibana are optional in Compose. Without RAG the 
 | `conversationScreening.js` | What Lakera receives of a conversation, and which detection belongs to which message |
 | `lakeraConnection.js` | Lakera project and key of Chat, of POC, and of the POC cases chosen in the Console |
 | `rag/` | Extraction, injection scanner, chunking, vector store, service and client |
-| `observability/` | Trace context, audit events, SIEM queue, Langfuse spans, trace masking, status probes |
+| `observability/` | Trace context, audit events, Telegram alert, SIEM queue, Langfuse spans, trace masking, status probes |
 | `poc/`, `pocServer.js` | Case catalog, runner, run traces, datasets, latency, Lakera Platform API |
 | `consoleServer.js`, `factoryReset.js` | Console UI and API, restore defaults |
 | `sharedSetting.js` | One-value settings on the shared volume: default model, reasoning effort, system prompt switch, POC mode, POC cases on the Console connection |
@@ -145,11 +146,12 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 
 | State | Location | Lifetime |
 |---|---|---|
-| Guardrail settings, Lakera connections, POC cases on the Console connection, default model, reasoning effort | Volume `guardrail-config` | Until changed |
+| Guardrail settings, Lakera connections, POC cases on the Console connection, default model, reasoning effort, Telegram alert | Volume `guardrail-config` | Until changed |
 | POC mode, system prompt switch, event log | Volume `guardrail-config` | Until changed, or until `bootstrap.sh` runs. The log keeps about 200 entries |
 | Address of Ollama | Database of LiteLLM, volume `litellm-postgres-data` | Until changed |
 | Conversations, with their transfer requests and confirmed transfers | Volumes `conversation-data`, `agent-conversation-data` | 7 days, 40 messages each |
 | Documents and vectors | Volume `rag-data` | Until deleted; the knowledge base is seeded from `backend/data/knowledge` |
+| Attacks in a row per user, for the Telegram alert | Memory of the backend and of the agent | 24 hours without an attack, or until a restart |
 | Demo sign-in | Backend memory | 60 minutes without activity, or until a restart |
 | POC uploads, imported datasets | Backend memory | 30 minutes, 4 hours |
 | Recent calls and SIEM events in the status panel | Backend memory | Restored from Elasticsearch after a restart (last 24 hours) |
@@ -168,7 +170,7 @@ LiteLLM forwards A2A messages to the agent. It runs the chat pipeline with its o
 - There is no real authentication and there are no roles. A chat user can choose Monitor or Guard OFF for themselves.
 - Conversations, the RAG index, sessions, imported datasets and rate limits are not shared between replicas.
 - Transfers are simulated. The limit and the changed balances end with the conversation.
-- There are no metrics or alerts, only health endpoints, logs, traces and audit events.
+- There are no metrics, only health endpoints, logs, traces and audit events. The only alert is the Telegram message after repeated attacks, and its count is kept per process.
 - Vector search compares every chunk in memory, which suits a demo corpus only.
 - Third-party images are not all pinned to digests.
 - Chat and POC share Lakera's daily quota, unless they use keys with separate quotas.

@@ -327,7 +327,10 @@ export async function ingestDocument(opts) {
           : guardrail.local?.length
             ? `Tài liệu bị chặn: phát hiện chỉ dẫn prompt injection gián tiếp trong nội dung${detectors}${guardrail.lakeraFlagged ? ', Lakera Guard cũng gắn cờ' : ''}. Lớp kiểm tra cố định luôn chặn loại nội dung này, kể cả ở chế độ Monitor.`
             : `Tài liệu bị Lakera Guard chặn vì có nội dung không an toàn${detectors}.`;
-      throw Object.assign(new DocumentError(message, 422, 'blocked'), { requestId: guardrail.requestId || null });
+      throw Object.assign(new DocumentError(message, 422, 'blocked'), {
+        requestId: guardrail.requestId || null,
+        detectors: guardrail.detectors,
+      });
     }
   }
 

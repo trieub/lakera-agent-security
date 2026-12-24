@@ -40,6 +40,7 @@ const MODEL = {
   defaultModel: 'gpt-oss:20b',
   chatModels: ['gpt-oss:20b', 'qwen3.5:9b'],
 };
+const ALERT = { configured: false, active: false, threshold: 5, chatId: '', botTokenMasked: '' };
 const EVENT = { ts: '2026-01-02T03:04:05Z', source: 'chat', stage: 'input', latencyMs: 300, detectors: [] };
 
 let dom;
@@ -55,8 +56,12 @@ async function open({
   events = [],
   language = 'vi',
   connectionTest = null,
+  alert = {},
+  chats = [],
+  checked = { ok: true, bot: 'guard_bot', error: null },
 } = {}) {
   const calls = [];
+  const savedAlert = { ...ALERT, ...alert };
   const saved = { ...CONFIG, ...config };
   dom = new JSDOM(html, { url: 'http://localhost/console/', runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom;
@@ -84,6 +89,20 @@ async function open({
       return reply({ ok: true, ollama: { ...MODEL.ollama, url: `http://${body.url}:11434` } });
     }
     if (path === '/model') return reply(structuredClone(MODEL));
+    if (path === '/alert/chats') return reply({ chats });
+    if (path === '/alert/test') return reply(savedAlert);
+    if (path === '/alert' && !init.method) return reply({ ...savedAlert, connection: checked });
+    if (path === '/alert') {
+      if (body.chatId === '-1') return reply({ error: 'The bot cannot write to this chat' }, false);
+      const { botToken, enabled, ...rest } = body;
+      Object.assign(
+        savedAlert,
+        rest,
+        botToken && { botTokenMasked: '123••••abcd', configured: true, active: true, connection: checked }
+      );
+      if (enabled !== undefined) savedAlert.active = enabled;
+      return reply({ ...savedAlert });
+    }
     if (path === '/default-model') return reply({ ok: true, defaultModel: body.defaultModel });
     if (path === '/lakera/cases') {
       if (init.method === 'PUT') return reply({ ...connections, consoleCases: body.cases });
@@ -101,6 +120,7 @@ async function open({
       systemPrompt: true,
       thinkLevel: 'medium',
       connections,
+      alert: { ...savedAlert },
     });
   };
   window.eval(script);
@@ -484,4 +504,70 @@ test('the default model applies at once and marks models that are not installed'
   expect(calls.at(-1)).toEqual({ method: 'PUT', path: '/default-model', body: { defaultModel: 'qwen3.5:9b' } });
   expect(select.value).toBe('qwen3.5:9b');
   expect($('toast').textContent).toBe('Default model: qwen3.5:9b');
+});
+
+const alertCalls = (calls) => calls.filter(({ path }) => path.startsWith('/alert'));
+
+test('the Telegram alert is set up from the bot token to the saved chat', async () => {
+  const { $, document, type, click, calls } = await open({ chats: [{ id: '-100123', name: 'SOC' }] });
+  expect($('alert-status').textContent).toBe('Chưa kết nối');
+  expect([$('f-alertEnabled').disabled, $('alert-btn').disabled, $('find-chats').disabled]).toEqual([true, true, true]);
+  expect($('f-botToken').type).toBe('text'); // a password field makes browser extensions cover the page
+  expect($('f-botToken').className).toContain('secret-input');
+
+  type('f-botToken', '123456789:token');
+  await click('find-chats');
+  await click(document.querySelector('[data-chat]'));
+  expect($('f-chatId').value).toBe('-100123');
+  expect($('alert-btn').textContent).toBe('Gửi tin thử và lưu');
+  await click('alert-btn');
+  expect(alertCalls(calls)).toEqual([
+    { method: 'POST', path: '/alert/chats', body: { botToken: '123456789:token' } },
+    { method: 'PUT', path: '/alert', body: { botToken: '123456789:token', chatId: '-100123' } },
+  ]);
+  expect($('alert-status').textContent).toBe('Đã kết nối @guard_bot');
+  expect([$('f-botToken').value, $('f-botToken').placeholder]).toEqual(['', '123••••abcd']);
+  expect($('alert-btn').textContent).toBe('Gửi tin thử');
+  expect($('save-bar').hidden).toBe(true);
+});
+
+test('a refused chat keeps what was typed; the number and the switch are saved without the connection', async () => {
+  const ready = {
+    configured: true,
+    active: true,
+    chatId: '-100123',
+    botTokenMasked: '123••••abcd',
+    connection: { ok: true },
+  };
+  const { $, type, click, calls } = await open({ alert: ready });
+  type('f-chatId', '-1');
+  await click('alert-btn');
+  expect($('alert-error').textContent).toBe('The bot cannot write to this chat');
+  expect($('f-chatId').value).toBe('-1');
+  type('f-chatId', '-100123');
+  expect($('alert-error').hidden).toBe(true);
+
+  type('f-alertThreshold', '3');
+  expect($('alert-btn').textContent).toBe('Lưu');
+  await click('alert-btn');
+  await click('alert-btn');
+  await click('f-alertEnabled');
+  expect(alertCalls(calls).slice(1)).toEqual([
+    { method: 'PUT', path: '/alert', body: { threshold: 3 } },
+    { method: 'POST', path: '/alert/test', body: {} },
+    { method: 'PUT', path: '/alert', body: { enabled: false } },
+  ]);
+  expect($('alert-status').textContent).toBe('Đang tắt');
+});
+
+test('the page shows the connection that the backend checked at its start, and what is wrong with it', async () => {
+  const ready = { configured: true, active: true, chatId: '-100123', botTokenMasked: '123••••abcd' };
+  const first = await open({ alert: ready });
+  expect(first.$('alert-status').textContent).toBe('Đã kết nối @guard_bot');
+  expect(first.$('f-chatId').value).toBe('-100123');
+  dom.window.close();
+  const { $ } = await open({ alert: ready, checked: { ok: false, bot: null, error: 'Token refused' } });
+  expect($('alert-status').textContent).toBe('Lỗi kết nối');
+  expect($('alert-status').className).toContain('red');
+  expect($('alert-error').textContent).toBe('Token refused');
 });

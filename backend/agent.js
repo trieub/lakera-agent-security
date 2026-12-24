@@ -15,6 +15,7 @@ import { runChatPipeline } from './lib/chat/pipeline.js';
 import { uploadToRag } from './lib/rag/client.js';
 import { addConversationDocument, ensureConversation, resetConversationStore } from './lib/chat/conversationStore.js';
 import { flushLangfuseTraces } from './lib/observability/langfuseTracer.js';
+import { flushAttackAlerts, recordUploadForAlert } from './lib/observability/attackAlert.js';
 import { drainSiemQueue } from './lib/observability/siem.js';
 
 const PORT = Number(process.env.AGENT_PORT || 8201);
@@ -191,6 +192,13 @@ async function ingestFiles(files, { conversationId, traceId, signal, onProgress 
       if (signal.aborted) throw err;
       last = { error: err.message };
     }
+    recordUploadForAlert(last, {
+      channel: 'a2a',
+      owner: OWNER,
+      userId: OWNER,
+      conversationId,
+      traceId,
+    });
     if (last.document) {
       addConversationDocument({ conversationId, customerId: OWNER, document: last.document });
       out.push({ name, ok: true, document: last.document });
@@ -465,5 +473,5 @@ server.listen(PORT, () => {
 });
 handleShutdown(server, {
   name: 'bank-agent',
-  onClose: () => Promise.allSettled([flushLangfuseTraces(), drainSiemQueue()]),
+  onClose: () => flushAttackAlerts().then(() => Promise.allSettled([flushLangfuseTraces(), drainSiemQueue()])),
 });

@@ -163,6 +163,10 @@ Call it through LiteLLM at `/a2a/bank-agent`. The agent has the public bank tool
 | `PUT /console/api/lakera/chat`, `/lakera/poc` | `{projectId, apiKey}`; the connection of Chat or POC. Both are needed; an empty key keeps the one in use. Saved only if Lakera accepts it, otherwise `400` |
 | `GET /console/api/lakera/cases` | `{cases: [{id, name}]}`; the POC cases that can be chosen |
 | `PUT /console/api/lakera/cases` | `{cases: ["TC-001"]}`; the POC cases that use the connection of the Console. Replaces the whole choice. `400` for an unknown case, for TC-026, which follows TC-025, and while the Console has no connection |
+| `GET /console/api/alert` | The Telegram alert as below, with a known `connection`: asks Telegram if that did not happen since the start |
+| `PUT /console/api/alert` | `{botToken?, chatId?, threshold?, enabled?}`; the Telegram alert. Answers `{configured, active, threshold, chatId, botTokenMasked, connection}`, where `connection` is `{ok, bot, error, checkedAt}` or `null` before the first check, which `GET /console/api/config` also returns as `alert`. A new token or chat is saved only if Telegram accepts a test message, otherwise `400`; an empty token keeps the one in use |
+| `POST /console/api/alert/test` | Send a test message with the saved settings |
+| `POST /console/api/alert/chats` | `{botToken?}`; `{chats: [{id, name}]}`, the chats that wrote to the bot lately |
 | `POST /console/api/test` | Test the Lakera connection, optionally with unsaved settings |
 | `POST /console/api/screen` | Screen one message of up to 4,000 characters with the saved settings |
 | `GET /console/api/events` | Recent screening events (`?limit=50`, at most 200) |

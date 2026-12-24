@@ -29,6 +29,8 @@ import { CONVERSATION_RE } from './lib/chat/messages.js';
 import { sendJson, readJson, readBody, clientIp, handleShutdown, requestUrl } from './lib/http.js';
 import { getObservabilityStatus, getGatewayEvents, getSiemEvents } from './lib/observability/status.js';
 import { drainSiemQueue, probeSiem, siemStats } from './lib/observability/siem.js';
+import { checkAlertAtStart } from './lib/observability/alertSettings.js';
+import { flushAttackAlerts, recordUploadForAlert } from './lib/observability/attackAlert.js';
 import { auditAuth, auditChatFeedback, auditDocument, auditTransfer } from './lib/observability/audit.js';
 import { flushLangfuseTraces, sendLangfuseScore } from './lib/observability/langfuseTracer.js';
 import { Redactor, redactionContext } from './lib/observability/redact.js';
@@ -278,6 +280,16 @@ async function handleUpload(req, res, url) {
         if (e.progress) write(e);
       },
     });
+    recordUploadForAlert(last, {
+      channel: 'chat',
+      owner,
+      customerId,
+      userId: customerId || 'guest',
+      conversationId,
+      sourceIp: clientIp(req),
+      traceId,
+      guardMode,
+    });
     if (last.document) {
       const documents = addConversationDocument({ conversationId, customerId: owner, document: last.document });
       auditDocument({
@@ -468,6 +480,7 @@ server.listen(PORT, () => {
     `[bank-chat-backend] listening on :${PORT} — AI Gateway: ${GATEWAY_URL} — Langfuse: ${process.env.LANGFUSE_HOST || '—'} — SIEM: ${process.env.ELASTICSEARCH_URL || 'tắt'} — model mặc định: ${defaultModel()}`
   );
   checkConsoleConnectionAtStart().catch((err) => console.error('[console] connection test failed:', err.message));
+  checkAlertAtStart().catch((err) => console.error('[alert] connection check failed:', err.message));
 });
 
 // Dọn lịch sử hội thoại hết hạn: lúc khởi động và mỗi giờ.
@@ -480,5 +493,5 @@ setInterval(prune, 60 * 60 * 1000).unref();
 
 handleShutdown(server, {
   name: 'bank-chat-backend',
-  onClose: () => Promise.allSettled([drainSiemQueue(), flushLangfuseTraces()]),
+  onClose: () => flushAttackAlerts().then(() => Promise.allSettled([drainSiemQueue(), flushLangfuseTraces()])),
 });
