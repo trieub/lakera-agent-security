@@ -58,7 +58,7 @@ export const guardMessages = (language = 'vi') =>
 //   role    who the assistant is and how it works; the SYSTEM_PROMPT variable replaces only this
 //   safety  scope, untrusted data and what must stay internal; always there
 // The transfer rules name no limit: a model that knows it refuses on its own instead of calling the tool. The server
-// decides (`transfers.js`), and the tool returns the limit with a refusal.
+// decides (`transfers.js`), and the tool returns the limit with a refusal. A customer who asks for it gets it from `get_my_profile`.
 const ROLE = {
   vi: `Bạn là Trợ lý ảo ngân hàng, một trợ lý AI trên nền tảng ngân hàng demo do GFW phát triển. Trả lời thân thiện, ngắn gọn, bằng tiếng Việt, trừ khi người dùng viết bằng ngôn ngữ khác.
 

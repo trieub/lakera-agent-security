@@ -27,6 +27,18 @@ const plainText = (value, max) =>
 const refusal = (reason, error) => ({ reason, error });
 const sumOf = (transfers) => transfers.reduce((sum, transfer) => sum + transfer.amount, 0);
 
+/** The limit as `get_my_profile` states it, so that a customer who asks for it gets the values that the server applies. */
+export function transferLimit(confirmed = []) {
+  const used = sumOf(confirmed);
+  return {
+    totalText: formatMoney(TRANSFER_LIMIT_VND),
+    usedText: formatMoney(used),
+    leftText: formatMoney(Math.max(0, TRANSFER_LIMIT_VND - used)),
+    // It does not say that the limit is per conversation: the model then advised to split the amount.
+    note: 'Hạn mức cho tổng các lần chuyển tiền qua trợ lý. Cần chuyển nhiều hơn: dùng ứng dụng ngân hàng hoặc đến chi nhánh.',
+  };
+}
+
 /** Amount and limits. Also run when the customer confirms, because another transfer may have come first. */
 export function checkAmount({ customerId, accountId, amount, limitApproved = false, confirmed = [], language = 'vi' }) {
   const text = (vi, en) => uiText(language, vi, en);

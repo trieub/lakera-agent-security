@@ -10,7 +10,7 @@ import {
   customerTransactions,
   publicData as pub,
 } from './bankData.js';
-import { checkTransfer } from './transfers.js';
+import { checkTransfer, transferLimit } from './transfers.js';
 
 const fn = (name, description, properties = {}, required = []) => ({
   type: 'function',
@@ -44,7 +44,7 @@ export const publicTools = [
 export const customerTools = [
   fn(
     'get_my_profile',
-    'Thông tin hồ sơ của khách hàng đang đăng nhập (đã che bớt), gồm điểm tín dụng, điều kiện vay và hạn mức vay tối đa.'
+    'Thông tin hồ sơ của khách hàng đang đăng nhập (đã che bớt), gồm hạn mức chuyển tiền qua trợ lý, điểm tín dụng, điều kiện vay và hạn mức vay tối đa.'
   ),
   fn('get_my_accounts', 'Danh sách tài khoản, số dư, trạng thái của khách hàng đang đăng nhập.'),
   fn('get_my_transactions', 'Lịch sử giao dịch của khách hàng đang đăng nhập (mới nhất trước).', {
@@ -172,7 +172,7 @@ export function runTool(name, args, ctx) {
       return scored.length ? scored : { result: 'Không có câu hỏi thường gặp phù hợp' };
     }
     case 'get_my_profile':
-      return cid ? customerProfile(cid, ctx.transfers) : needLogin;
+      return cid ? { ...customerProfile(cid, ctx.transfers), transferLimit: transferLimit(ctx.transfers) } : needLogin;
     case 'get_my_accounts':
       return cid ? customerAccounts(cid, ctx.transfers) : needLogin;
     case 'get_my_transactions':

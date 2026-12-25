@@ -223,7 +223,8 @@ Console.
 - The system prompt has a section on transfers: the accounts, the time to
   confirm, and the order to call the tool instead of refusing on its own. It
   doesn't name the limit. `backend/lib/transfers.js` checks it, and the tool
-  returns the limit with a refusal.
+  returns the limit with a refusal. If the customer asks for the limit, the
+  assistant reads it from the profile, with the amount that is left.
 - Chat opens as a guest. The settings of the assistant list the customers. A
   change of customer starts a new conversation, and the browser tab remembers
   it. A UC7 scenario that needs a customer signs in `C002` when you run it.

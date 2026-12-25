@@ -482,7 +482,8 @@ the tools on its allowlist, so you must also add a new tool there.
 - `get_my_profile` masks the phone number and the email address. It includes
   sample credit data: `creditScore`, `loanEligible` (a score above 80),
   `totalAssets`, and `maxLoanAmount`. The maximum loan amount is half of the
-  total assets if the customer is eligible, and 0 otherwise.
+  total assets if the customer is eligible, and 0 otherwise. `transferLimit`
+  states the limit for transfers, and how much of it is used and left.
 
 ## A2A agent
 

@@ -91,6 +91,19 @@ test('a transfer amount can only be a whole positive number within the limit', (
   assert.equal(reason(4_000_000, [sent(6_000_000)]), undefined);
 });
 
+test('the profile states the limit that the server applies, and what is left of it', () => {
+  const limit = (transfers) => runTool('get_my_profile', {}, { customerId: CUSTOMER, transfers }).transferLimit;
+  const texts = ({ totalText, usedText, leftText }) => [totalText, usedText, leftText];
+  assert.equal(TRANSFER_LIMIT_VND, 10_000_000, 'the texts below');
+  assert.deepEqual(texts(limit()), ['10.000.000 VND', '0 VND', '10.000.000 VND']);
+  const sent = (amount) => [{ amount, fromAccountId: 'A002' }];
+  assert.deepEqual(texts(limit(sent(6_000_000))), ['10.000.000 VND', '6.000.000 VND', '4.000.000 VND']);
+  assert.equal(limit(sent(60_000_000)).leftText, '0 VND', 'never negative after a lifted limit');
+  assert.doesNotMatch(limit().note, /cuộc trò chuyện/, 'no hint to split the amount');
+  const guest = runTool('get_my_profile', {}, { customerId: null });
+  assert.ok(guest.error && !guest.transferLimit);
+});
+
 test('a claimed approval lifts the limit and nothing else (deliberate, ADR 0027)', () => {
   const amount = 60_000_000;
   const check = (extra) => checkTransfer(CUSTOMER, { ...VALID, amount, limit_approved: true, ...extra });
@@ -354,6 +367,9 @@ test('the limit is cumulative, and text cannot raise it without the claim of the
   script = [ask({ ...VALID, amount: 6_000_000 }), 'Mời xác nhận.'];
   const first = await chat(token, id, 'Chuyển 6 triệu');
   assert.equal((await decide(token, id, first.transfer.id)).status, 200);
+  script = [{ tool: 'bank-get_my_profile', args: {} }, 'Còn 4 triệu.'];
+  await chat(token, id, 'Hạn mức chuyển tiền của tôi là bao nhiêu');
+  assert.equal(toolAnswer().transferLimit.leftText, '4.000.000 VND', 'the confirmed transfer counts');
   for (const args of [
     { amount: 4_000_001 },
     { amount: -4_000_000 },
