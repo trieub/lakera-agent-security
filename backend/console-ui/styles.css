@@ -1513,7 +1513,7 @@ td .badge {
   flex: none;
 }
 .topbar .icon-btn:active:not(:disabled),
-.segmented button:active:not(:disabled) {
+.segmented :is(button, a):active:not(:disabled) {
   transform: scale(0.97);
 }
 .view-tab:active {
@@ -1566,7 +1566,7 @@ td .badge {
   color: var(--ink);
   font-size: 13.5px;
 }
-.settings-row.is-brand {
+.settings-row:is(.is-page, .is-brand) {
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
@@ -1582,7 +1582,7 @@ td .badge {
   border-radius: 9px;
   background: var(--soft);
 }
-.segmented button {
+.segmented :is(button, a) {
   position: relative;
   z-index: 1;
   height: 28px;
@@ -1599,13 +1599,21 @@ td .badge {
     color 0.16s ease,
     transform 0.16s var(--lift-ease);
 }
-.segmented button:hover:not(:disabled) {
+.segmented a {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+.segmented a.is-active {
+  cursor: default;
+}
+.segmented :is(button, a):hover:not(:disabled) {
   color: var(--ink);
 }
-.segmented button.is-active {
+.segmented :is(button, a).is-active {
   color: var(--ink);
 }
-.segmented button:focus-visible {
+.segmented :is(button, a):focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 1px;
 }

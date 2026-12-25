@@ -571,3 +571,15 @@ test('the page shows the connection that the backend checked at its start, and w
   expect($('alert-status').className).toContain('red');
   expect($('alert-error').textContent).toBe('Token refused');
 });
+
+test('the Page control follows the language, and the display options close when the page is left', async () => {
+  const { window, document, $ } = await open({ language: 'en' });
+  const menu = $('settings-menu');
+  const row = menu.querySelector('.is-page');
+  expect(row.querySelector('span').textContent).toBe('Page');
+  expect(row.querySelector('[role="group"]').getAttribute('aria-label')).toBe('Switch page');
+  menu.open = true;
+  window.dispatchEvent(new window.Event('pagehide'));
+  expect(menu.open).toBe(false);
+  expect(document.querySelectorAll('.is-page [aria-current="page"]').length).toBe(1);
+});

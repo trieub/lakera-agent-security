@@ -16,6 +16,7 @@ import type {
 const vi = {
   language: 'Ngôn ngữ giao diện và prompt',
   brandGroup: 'Chọn thương hiệu',
+  pageGroup: 'Chuyển trang',
   navigation: 'Điều hướng',
   guardOff: 'Guard chưa bật',
   retry: 'Thử lại',
@@ -32,6 +33,7 @@ const vi = {
     chat: 'Mở trang Chat',
     docs: 'Tài liệu Lakera',
     settings: 'Tuỳ chọn hiển thị',
+    page: 'Trang',
     brand: 'Thương hiệu',
     language: 'Ngôn ngữ',
     llm: { checking: 'Đang kiểm tra LLM', online: 'LLM Online', offline: 'LLM Offline' } as Record<
@@ -744,6 +746,7 @@ export type PocText = typeof vi;
 const en: PocText = {
   language: 'Interface and prompt language',
   brandGroup: 'Choose a brand',
+  pageGroup: 'Switch page',
   navigation: 'Navigation',
   guardOff: 'Guard is off',
   retry: 'Retry',
@@ -760,6 +763,7 @@ const en: PocText = {
     chat: 'Open Chat',
     docs: 'Lakera docs',
     settings: 'Display options',
+    page: 'Page',
     brand: 'Brand',
     language: 'Language',
     llm: { checking: 'Checking the LLM', online: 'LLM Online', offline: 'LLM Offline' },

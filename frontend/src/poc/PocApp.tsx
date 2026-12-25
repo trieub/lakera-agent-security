@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { defaultManualText } from '../lib/pocManual';
 import { Icon } from '../components/Icon';
 import { LakeraMenu } from '../components/LakeraMenu';
+import { PageLinks } from '../components/PageLinks';
 import { BRANDS } from '../data';
 import { usePocCatalog } from '../hooks/usePocCatalog';
 import { GuardSwitch } from '../components/GuardSwitch';
@@ -808,6 +809,12 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   const settingsLocked = running || busyIds.size > 0 || modeSaving;
   const settingsMenu = (
     <PocMenu label={t.nav.settings} icon="sliders">
+      <div className="poc-menu-row is-page">
+        <span>{t.nav.page}</span>
+        <PocSegmented label={t.pageGroup} activeKey="poc">
+          <PageLinks current="poc" />
+        </PocSegmented>
+      </div>
       <div className="poc-menu-row is-brand">
         <span>{t.nav.brand}</span>
         <PocSegmented label={t.brandGroup} activeKey={brand}>

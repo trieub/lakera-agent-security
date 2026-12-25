@@ -137,7 +137,8 @@ Console.
   either
   ([ADR 0016](docs/adr/0016-shared-poc-context-and-system-prompt-switch.md)).
 - **Links between Chat, POC, and the Console,** with the same icons in the top
-  bar, also on a phone.
+  bar, also on a phone. The display options of all three pages also have a
+  **Page** control beside **Brand** and **Language**.
 
 ### Changed
 

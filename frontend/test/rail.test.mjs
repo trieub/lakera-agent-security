@@ -248,6 +248,28 @@ test('chat display options reuse the POC/Console brand and language popover patt
   assert.match(chatText, /settings: 'Display options'/);
 });
 
+test('the display options of all three pages start with the same Page control, and it uses real links', () => {
+  const pages = read('../src/lib/pages.ts');
+  const options = [...pages.matchAll(/label: '([^']+)', href: '([^']+)'/g)].map(([, label, href]) => [label, href]);
+  assert.deepEqual(options, [
+    ['Chat', '/'],
+    ['POC', '/poc'],
+    ['Console', '/console/'],
+  ]);
+  const menu = consoleHtml.match(/id="settings-menu"[\s\S]*?<\/details>/)[0];
+  const row = menu.match(/class="settings-row is-page"[\s\S]*?(?=<div class="settings-row is-brand">)/)[0];
+  assert.deepEqual(
+    [...row.matchAll(/<a([^>]*)>([^<]+)<\/a>/g)].map(([, attributes, label]) => [label, attributes.trim()]),
+    [
+      ['Chat', 'href="/"'],
+      ['POC', 'href="/poc"'],
+      ['Console', 'class="is-active" aria-current="page"'],
+    ]
+  );
+  assert.match(siteMenu, /is-page[\s\S]*?<PageLinks current="chat" \/>[\s\S]*?is-brand/);
+  assert.match(pocApp, /is-page[\s\S]*?<PageLinks current="poc" \/>[\s\S]*?is-brand/);
+});
+
 test('assistant panel keeps a compact layout and text scale matching the site', () => {
   const chatCss = read('../src/styles/chat.css');
   assert.match(chatCss, /\.chat-panel\s*\{[^}]*width:\s*408px/);

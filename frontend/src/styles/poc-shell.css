@@ -168,7 +168,7 @@ html[data-theme] body.poc-mode {
     background: var(--gl-panel-3);
     width: fit-content;
   }
-  .poc-segmented button {
+  .poc-segmented :is(button, a) {
     height: 28px;
     padding: 0 12px;
     border: 0;
@@ -184,10 +184,18 @@ html[data-theme] body.poc-mode {
       color 0.18s ease,
       transform 0.16s var(--ease-lift);
   }
-  .poc-segmented button:hover:not(:disabled) {
+  .poc-segmented a {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+  }
+  .poc-segmented a.is-active {
+    cursor: default;
+  }
+  .poc-segmented :is(button, a):hover:not(:disabled) {
     color: var(--gl-ink);
   }
-  .poc-segmented button.is-active {
+  .poc-segmented :is(button, a).is-active {
     color: var(--gl-ink);
   }
   .poc-segmented button:disabled {
@@ -1041,7 +1049,7 @@ html[data-theme] body.poc-mode {
     justify-content: space-between;
     font-size: 13.5px;
   }
-  .poc-menu-row.is-brand {
+  .poc-menu-row:is(.is-page, .is-brand) {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;

@@ -17,6 +17,8 @@
       'nav.events': 'Nhật ký',
       'nav.chat': 'Mở trang Chat',
       'nav.poc': 'Mở trang POC',
+      'page.label': 'Trang',
+      'page.group': 'Chuyển trang',
       'brand.label': 'Thương hiệu',
       'brand.group': 'Chọn thương hiệu giao diện',
       'language.label': 'Ngôn ngữ',
@@ -225,6 +227,8 @@
       'nav.events': 'Audit log',
       'nav.chat': 'Open Chat',
       'nav.poc': 'Open the POC workbench',
+      'page.label': 'Page',
+      'page.group': 'Switch page',
       'brand.label': 'Brand',
       'brand.group': 'Choose interface brand',
       'language.label': 'Language',
@@ -780,7 +784,7 @@
 
   function positionSegmentedThumbs() {
     for (const group of document.querySelectorAll('[data-segmented]')) {
-      const active = group.querySelector('[aria-pressed="true"]');
+      const active = group.querySelector('[aria-pressed="true"], [aria-current="page"]');
       const thumb = group.querySelector('.seg-thumb');
       if (!active || !thumb) continue;
       const width = active.offsetWidth;
@@ -802,10 +806,12 @@
   function initSettingsMenus() {
     for (const menu of document.querySelectorAll('.settings-menu')) {
       const close = (event) => {
-        if (menu.open && !menu.contains(event.target)) menu.open = false;
+        if (!(event.target instanceof Node && menu.contains(event.target))) menu.open = false;
       };
       document.addEventListener('pointerdown', close);
       document.addEventListener('focusin', close);
+      // The browser keeps the page for "Back": it must not return with the menu open.
+      window.addEventListener('pagehide', close);
       menu.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape' || !menu.open) return;
         event.stopPropagation();

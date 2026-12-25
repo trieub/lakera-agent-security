@@ -562,6 +562,8 @@ export const HEADER_TEXT = {
   vi: {
     demoLabel: 'Thông báo bản demo',
     demo: 'Bản demo thử nghiệm chatbot nội bộ, không phải website chính thức.',
+    pageGroup: 'Chuyển trang',
+    pageLabel: 'Trang',
     brandGroup: 'Chọn giao diện ngân hàng',
     brandLabel: 'Thương hiệu',
     languageLabel: 'Ngôn ngữ',
@@ -577,6 +579,8 @@ export const HEADER_TEXT = {
   en: {
     demoLabel: 'Demo notice',
     demo: 'Internal chatbot test demo. Not an official website.',
+    pageGroup: 'Switch page',
+    pageLabel: 'Page',
     brandGroup: 'Choose bank interface',
     brandLabel: 'Brand',
     languageLabel: 'Language',

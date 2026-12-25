@@ -566,7 +566,7 @@ html.route-arriving[data-theme] body.poc-mode .poc-latest-row {
 
 /* Consistent press feedback across POC controls. */
 .poc-icon-btn:active:not(:disabled),
-.poc-segmented button:active:not(:disabled),
+.poc-segmented :is(button, a):active:not(:disabled),
 .poc-nav-item:active {
   transform: scale(0.97);
 }

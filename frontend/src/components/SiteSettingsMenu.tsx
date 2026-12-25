@@ -5,9 +5,10 @@ import { BRAND_OPTIONS } from '../lib/brand';
 import { HEADER_TEXT } from '../lib/chatText';
 import { revealFrom } from '../lib/viewTransition';
 import { Icon } from './Icon';
+import { PageLinks } from './PageLinks';
 import { Segmented } from './Segmented';
 
-/** Display options popover for the customer site: interface brand and language, mirroring /poc and /console. */
+/** Display options popover for the customer site: page, interface brand and language, mirroring /poc and /console. */
 export function SiteSettingsMenu() {
   const { brand, setBrand } = useBrand();
   const { language, setLanguage } = useUiLanguage();
@@ -20,6 +21,12 @@ export function SiteSettingsMenu() {
         <Icon name="sliders" size={16} />
       </summary>
       <div className="site-settings-panel">
+        <div className="site-settings-row is-page">
+          <span className="site-settings-label">{tx.pageLabel}</span>
+          <Segmented label={tx.pageGroup} activeKey="chat" open={open}>
+            <PageLinks current="chat" />
+          </Segmented>
+        </div>
         <div className="site-settings-row is-brand">
           <span className="site-settings-label">{tx.brandLabel}</span>
           <Segmented label={tx.brandGroup} activeKey={brand} open={open}>

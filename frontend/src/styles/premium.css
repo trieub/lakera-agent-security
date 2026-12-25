@@ -2167,7 +2167,7 @@
   }
 }
 
-/* ── Display options popover (brand + language), mirroring /poc and /console ── */
+/* ── Display options popover (page + brand + language), mirroring /poc and /console ── */
 .site-settings,
 .site[data-brand] .guard-menu {
   position: relative;
@@ -2211,7 +2211,7 @@
   font-size: 13.5px;
   line-height: 1.5;
 }
-.site-settings-row.is-brand {
+.site-settings-row:is(.is-page, .is-brand) {
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
@@ -2230,7 +2230,7 @@
   border-radius: 9px;
   background: color-mix(in srgb, var(--pr-ink) 6%, transparent);
 }
-.site-segmented button {
+.site-segmented :is(button, a) {
   position: relative;
   z-index: 1;
   height: 28px;
@@ -2247,11 +2247,18 @@
     color 0.16s ease,
     transform 0.16s var(--ease-out-quart);
 }
-.site-segmented button:hover,
-.site-segmented button.is-active {
+.site-segmented a {
+  display: flex;
+  align-items: center;
+}
+.site-segmented a.is-active {
+  cursor: default;
+}
+.site-segmented :is(button, a):hover,
+.site-segmented :is(button, a).is-active {
   color: var(--pr-ink);
 }
-.site-segmented button:focus-visible {
+.site-segmented :is(button, a):focus-visible {
   outline: 2px solid var(--pr-bright);
   outline-offset: 1px;
 }
@@ -2406,7 +2413,7 @@
   }
 }
 .site[data-brand] .tabs button:active,
-.site-segmented button:active {
+.site-segmented :is(button, a):active {
   transform: scale(0.97);
 }
 .site[data-brand] .site-header .icon-btn:active {

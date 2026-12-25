@@ -12,7 +12,7 @@ export function Segmented({ label, activeKey, open, children }: SegmentedProps) 
       setThumb(null);
       return;
     }
-    const active = root.querySelector<HTMLElement>('[aria-pressed="true"]');
+    const active = root.querySelector<HTMLElement>('[aria-pressed="true"], [aria-current="page"]');
     if (!active) {
       setThumb(null);
       return;
