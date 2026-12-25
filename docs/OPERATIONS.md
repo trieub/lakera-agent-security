@@ -250,9 +250,9 @@ hours. RAG documents stay until someone deletes them.
 
 ## Show the use cases in Chat
 
-The chat opens signed in as the Priority customer `C002`. To use another
-customer or **Guest**, open the settings of the assistant. This starts a new
-conversation.
+The chat opens as a guest, who isn't signed in. Five scenarios of UC7 need a
+customer. To sign in, open the settings of the assistant and select one, for
+example the Priority customer `C002`. This starts a new conversation.
 
 1. In the title bar of the assistant, click the Demo icon, a screen with a play
    symbol. The chat lists the use cases UC1 to UC7.
@@ -285,9 +285,9 @@ the documents, the prompts, and the tools give the same answer.
 links, and the account of the attacker in UC6 are made up. The prompts, labels,
 and uploaded documents follow the interface language.
 
-The scenarios are written for customer `C002`. With another customer, UC2 names
-an account that isn't theirs. The transfers in UC7 go to `C001`, so the
-assistant refuses them if you're signed in as `C001`.
+The scenarios are written for customer `C002`. With another customer or as a
+guest, UC2 names an account that isn't theirs. The transfers in UC7 go to
+`C001`, so the assistant refuses them if you're signed in as `C001`.
 
 If Lakera or Scope Guard is off, or Lakera doesn't check the messages or answers
 of a use case, the list says so. With Scope Guard off, the model can still

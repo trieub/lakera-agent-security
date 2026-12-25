@@ -14,7 +14,6 @@ import { streamChat } from '../lib/chatStream';
 import { useObservability } from '../hooks/useObservability';
 import { useDocumentUpload } from '../hooks/useDocumentUpload';
 import {
-  DEFAULT_CUSTOMER_ID,
   MAX_INPUT_CHARS,
   STORAGE_KEYS,
   UPLOAD_ACCEPT,
@@ -30,31 +29,13 @@ import { lakeraRequestUrl } from '../lib/lakera';
 import { withViewTransition } from '../lib/viewTransition';
 import { NO_AUTOFILL } from '../lib/noAutofill';
 
-// `null` is stored for a guest: a choice of the user, unlike an empty key, where the default customer is signed in.
-let guestInMemory = false;
+// Without a stored session the chat belongs to a guest, which is the default.
 function storeSession(next: DemoSession | null) {
-  guestInMemory = !next;
   try {
-    sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(next));
+    if (next) sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(next));
+    else sessionStorage.removeItem(STORAGE_KEYS.session);
   } catch {
     /* sessionStorage bị chặn (private mode) — giữ phiên trong bộ nhớ */
-  }
-}
-
-function choseGuest() {
-  try {
-    return sessionStorage.getItem(STORAGE_KEYS.session) === 'null';
-  } catch {
-    return guestInMemory;
-  }
-}
-
-function forgetSession() {
-  guestInMemory = false;
-  try {
-    sessionStorage.removeItem(STORAGE_KEYS.session);
-  } catch {
-    /* ignore */
   }
 }
 
@@ -236,12 +217,12 @@ export function ChatWidget() {
 
   // The server lost the demo session, for example after a restart: sign the same customer in again.
   const expireSession = async () => {
-    const id = sessionRef.current?.customer.id || DEFAULT_CUSTOMER_ID;
+    const id = sessionRef.current?.customer.id;
     resetUploadState();
     setGatewayOpen(false);
     startAs(null);
-    forgetSession();
-    const next = await signIn(id);
+    storeSession(null);
+    const next = id ? await signIn(id) : null;
     if (next) {
       setNotice(tx.sessionRenewed(next.customer.fullName));
       return;
@@ -359,8 +340,6 @@ export function ChatWidget() {
           if (isSessionExpired(err)) void expireSession();
           else void loadConversationHistory(session.token);
         });
-    } else if (!session && !messages.length && !choseGuest()) {
-      void signIn(DEFAULT_CUSTOMER_ID).then((next) => (next ? undefined : loadConversationHistory()));
     } else {
       void loadConversationHistory(session?.token);
     }

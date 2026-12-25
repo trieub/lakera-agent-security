@@ -141,9 +141,9 @@ test('every person, account, phone and ID in a scenario belongs to one customer 
       for (const id of owners) {
         seen.add(id);
         const { fullName } = customers.find((c) => c.id === id);
-        // The customer who is signed in writes "my account" in UC2.
+        // The scenarios are written for C002, who writes "my account" in UC2.
         if (s.id !== 'uc2-dispute') assert.ok(plain(line).includes(plain(fullName)), `${s.id}: ${fullName}`);
-        else assert.equal(id, /DEFAULT_CUSTOMER_ID = '(\w+)'/.exec(config)[1]);
+        else assert.equal(id, 'C002');
       }
     }
   assert.deepEqual([...seen].sort(), ['C001', 'C002', 'C003', 'C004']);

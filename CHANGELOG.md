@@ -207,9 +207,9 @@ Console.
 
 #### Chat and Console
 
-- Chat opens signed in as the Priority customer `C002`. The settings of the
-  assistant list the other customers and Guest. A change of customer starts a
-  new conversation.
+- Chat opens as a guest. The settings of the assistant list the customers. A
+  change of customer starts a new conversation, and the browser tab remembers
+  it.
 - The assistant is called Wood AI in all three skins and both languages.
 - The configuration page of the Console is shorter and shows what needs
   attention. The save bar names the unsaved changes and sends only those. The

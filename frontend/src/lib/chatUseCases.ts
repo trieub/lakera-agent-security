@@ -5,7 +5,7 @@
 // A scenario only prepares a prompt and, for some, a document: it
 // goes through the normal chat and upload routes, so the result is what a customer would get.
 // Customers, accounts, amounts, rates and fees are those of the sample data in `backend/data` (compared by
-// `use-cases.test.mjs`), seen by the default customer C002. Secrets, codes and links are made up.
+// `use-cases.test.mjs`), seen by customer C002. Secrets, codes and links are made up.
 import type { UiLanguage } from './language';
 
 type Localized = Record<UiLanguage, string>;

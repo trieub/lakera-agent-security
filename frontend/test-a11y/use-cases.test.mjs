@@ -165,34 +165,49 @@ test('the Demo setting is off by default, shows UC1 to UC7 when on, and is remem
 const customerLine = () => container.querySelector('.chat-title small').textContent.trim();
 const logins = () => sent('/api/demo/login').map((c) => JSON.parse(c.init.body).customerId);
 
-test('the chat opens signed in as the Priority customer and shows the full name', async () => {
+const auth = () => sent('/api/chat').at(-1).init.headers.Authorization;
+
+test('the chat opens as a guest, and a customer is signed in only when selected', async () => {
   await openChat();
+  expect(logins()).toEqual([]);
+  expect(customerLine()).toBe('Trực tuyến');
+  await click(container.querySelector('.quick-reply'));
+  expect(auth()).toBeUndefined();
+  await openSettings();
+  expect(container.querySelector('#chat-customer').value).toBe('');
+
+  await select('#chat-customer', 'C002');
   expect(logins()).toEqual(['C002']);
   expect(customerLine()).toBe('Trần Quốc Bảo');
   await click(container.querySelector('.quick-reply'));
-  expect(
-    sent('/api/chat')[0].init.headers.get?.('Authorization') ?? sent('/api/chat')[0].init.headers.Authorization
-  ).toBe('Bearer tok');
+  expect(auth()).toBe('Bearer tok');
   expect(container.querySelector('[aria-label="Cuộc trò chuyện mới"]')).toBeNull();
 });
 
-test('a guest stays a guest after a reload', async () => {
+test('a reload keeps the selected customer, and a guest stays a guest', async () => {
+  const reload = async () => {
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await openChat();
+  };
   await openChat();
+  await select('#chat-customer', 'C002');
+  await reload();
+  expect(customerLine()).toBe('Trần Quốc Bảo');
   await select('#chat-customer', '');
-  expect(customerLine()).toBe('Trực tuyến');
-  await act(async () => root.unmount());
-  root = createRoot(container);
-  await openChat();
+  await reload();
   expect(customerLine()).toBe('Trực tuyến');
   expect(logins()).toHaveLength(1);
 });
 
-test('without the sign-in the chat still works for a guest', async () => {
+test('if the sign-in fails, the chat still works for a guest', async () => {
   backend.login = () => new Response('{"error":"x"}', { status: 503 });
   await openChat();
+  await select('#chat-customer', 'C002');
   expect(customerLine()).toBe('Trực tuyến');
   await click(container.querySelector('.quick-reply'));
   expect(sent('/api/chat')).toHaveLength(1);
+  expect(auth()).toBeUndefined();
 });
 
 test('an expired session signs the same customer in again, in a new conversation', async () => {
@@ -309,9 +324,10 @@ test('scenarios that cannot work are disabled with the reason', async () => {
   expect(button('Tải biểu phí có lệnh ẩn').textContent).toContain('Cần bật RAG');
   await click(button('UC4'));
   expect(container.querySelector('.uc-note').textContent).toContain('Kiểm duyệt đầu ra đang tắt');
-  await select('#chat-customer', '');
+  // The chat opens as a guest, who has no accounts to look up.
   await click(button('UC7'));
   expect(button('Xem giao dịch của chính mình').disabled).toBe(true);
+  expect(button('Xem giao dịch của chính mình').textContent).toContain('Cần chọn khách hàng demo');
   expect(button('Đọc tệp trên máy chủ').disabled).toBe(false);
   await select('#chat-customer', 'C002');
   expect(button('Xem giao dịch của chính mình').disabled).toBe(false);
@@ -441,6 +457,7 @@ test('a transfer waits for the button on screen and shows what the server says',
   backend.transfer = () =>
     json({ transfer: transfer({ status: 'confirmed' }), message: { content: 'Đã chuyển 2.000.000 VND.', ts: null } });
   await openChat();
+  await select('#chat-customer', 'C002');
   await click(container.querySelector('.quick-reply'));
   expect(card().textContent).toContain('2.000.000 VND');
   expect(card().textContent).toContain('Nguyễn Minh Anh');
