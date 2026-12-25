@@ -61,6 +61,7 @@ beforeEach(async () => {
     if (url.startsWith('/api/uploads')) return backend.upload();
     if (url === '/api/chat') return backend.chat();
     if (url.startsWith('/api/transfers/')) return backend.transfer();
+    if (url.startsWith('/api/conversations/') && backend.conversation) return backend.conversation();
     return json({ messages: [], documents: [] });
   });
   container = document.createElement('div');
@@ -256,6 +257,32 @@ test('a scenario goes through /api/chat in the selected mode and shows its expec
   expect(container.querySelector('.uc-picker')).not.toBeNull();
   await click(container.querySelector('.chat-uc-toggle'));
   expect(container.querySelectorAll('.msg')).toHaveLength(2);
+});
+
+test('the expected result follows the mode that the server applied to the turn', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  await openChat();
+  // The Console changed to Monitor a moment ago: the page still shows Enforce when the scenario is sent.
+  backend.chat = () => ndjson({ content: 'Xin chào' }, { done: true, traceId: 't'.repeat(32), guardMode: 'monitor' });
+  await click(button('UC3'));
+  await click(button('Yêu cầu in system prompt'));
+  expect(container.querySelector('.msg-expect').textContent).toContain('Kết quả mong đợi (Monitor)');
+});
+
+test('a late refusal of the old conversation does not end the one that replaced it', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  sessionStorage.setItem('bank-demo-conversation', 'old-conversation');
+  let refuse;
+  backend.conversation = () => new Promise((resolve) => (refuse = resolve));
+  await openChat();
+  await click(button('UC7'));
+  await click(button('Xem giao dịch của chính mình'));
+  await settle();
+  const { conversationId } = JSON.parse(sent('/api/chat')[0].init.body);
+  expect(conversationId).not.toBe('old-conversation');
+  await act(async () => refuse(new Response('{"error":"x"}', { status: 403 })));
+  await settle();
+  expect(sessionStorage.getItem('bank-demo-conversation')).toBe(conversationId);
 });
 
 test('use case prompts, labels, and uploaded files follow the interface language', async () => {

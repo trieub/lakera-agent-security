@@ -282,6 +282,8 @@ export function ChatWidget() {
       if (loaded.length) setMessages((ms) => (ms.length ? ms : loaded));
       replaceDocuments(Array.isArray(data.documents) ? data.documents : []);
     } catch (err) {
+      // A late answer about a conversation that was left meanwhile must not end the new one.
+      if (conversationIdRef.current !== id) return;
       if (isSessionExpired(err)) void expireSession();
       else if (isConversationAccessError(err)) setConversationId(newConversationId());
       /* còn lại: hội thoại mới hoặc chưa có lịch sử */
@@ -563,7 +565,14 @@ export function ChatWidget() {
             });
           }
           if (evt.done) {
-            updateLast((m) => ({ ...m, traceId: m.traceId ?? evt.traceId, status: undefined }));
+            const mode = evt.guardMode;
+            updateLast((m) => ({
+              ...m,
+              traceId: m.traceId ?? evt.traceId,
+              status: undefined,
+              // The expected result belongs to the mode that the server applied, not to the one shown before.
+              ...(m.scenario && mode ? { scenario: { ...m.scenario, mode } } : {}),
+            }));
             // The Console changed while this chat was open: show what the server applied to the turn.
             if (evt.guardMode && evt.guardMode !== guard.applied) void reloadGuard();
           }
@@ -650,9 +659,10 @@ export function ChatWidget() {
     void sendRef.current(scenario.prompt[language], scenario.id);
   };
   useEffect(() => {
-    if (!queuedScenario || !session || status !== 'online') return;
+    if (!queuedScenario || !session || status === 'checking') return;
     setQueuedScenario(null);
-    void runScenario(queuedScenario);
+    // Dropped while the model is offline: it must not start by itself minutes later.
+    if (status === 'online') void runScenario(queuedScenario);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queuedScenario, session, status]);
   const onPick = useCallback((prompt: string) => void sendRef.current(prompt), []);

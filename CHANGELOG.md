@@ -278,6 +278,11 @@ Console.
   scope guard also answers questions about such clauses. Both still block
   attacks that are hidden in a contract. Upload a refused document again
   ([ADR 0022](docs/adr/0022-scanners-look-for-commands-to-the-assistant.md)).
+- **Personal data in long documents is masked again.** RAG could split a
+  document inside an email address, an ID number, or an account number. The parts
+  matched no pattern and reached the model unmasked, and amounts could be cut,
+  too. A document is now split only between words. This applies to new uploads:
+  delete and upload a document again to split it anew.
 - An answer no longer cites a document whose content Lakera blocked.
 - In Monitor, an answer is no longer flagged because of the question before it.
 - Chat no longer claims Lakera protection while the Console is on Guard OFF.
@@ -286,6 +291,10 @@ Console.
 
 #### Chat and agent
 
+- The expected result of a Demo scenario follows the guard mode that the server
+  applied, also if the Console changed a moment before.
+- A late answer about the previous conversation no longer replaces the new one,
+  which made the assistant forget its first messages.
 - Text that the assistant writes before a tool call is part of the stored
   conversation and the trace, and is separated from the rest of the answer.
 - When you stop an answer or close the tab, the model stops. The edge proxy kept

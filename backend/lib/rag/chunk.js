@@ -1,29 +1,55 @@
 // Chia văn bản thành các đoạn (chunk) cho RAG: ưu tiên ranh giới đoạn văn/câu, có chồng lấn (overlap)
 // để câu trả lời không mất ngữ cảnh ở biên. PDF chia theo từng trang để trích dẫn được số trang.
 
+// A passage may only start and end between words. The gateway masks each passage on its own, so half an email address, SSN
+// or account number would not match a pattern and would reach the model. Digits that are separated by a space can be one
+// number ("9990 0002 01"), so there is no cut between them either.
+const BOUNDARIES = [
+  /(?=\S)(?<=[.!?…]\s+|\n)/g, // sentence or line
+  /(?=\S)(?<=[,;]\s+)/g, // clause
+  /(?=\S)(?<=\s)(?!(?<=\d\s+)\d)/g, // word
+];
+const positions = (text, boundary) => Array.from(text.matchAll(boundary), (match) => match.index);
+
+/** The last good place to end a passage of at most `size` characters. Only a single longer word is cut anywhere. */
+function cutPoint(text, size) {
+  const head = text.slice(0, size + 1);
+  for (const boundary of BOUNDARIES) {
+    const at = positions(head, boundary).at(-1);
+    if (at >= size / 2) return at;
+  }
+  return positions(head, BOUNDARIES.at(-1)).at(-1) || size;
+}
+
 function splitLong(text, size) {
-  // Đoạn văn quá dài → tách theo câu, cuối cùng mới cắt cứng.
-  const sentences = text.match(/[^.!?…\n]+[.!?…]*\s*|\n+/g) || [text];
+  // Đoạn văn quá dài → tách theo câu; câu quá dài → tách theo vế câu, rồi theo từ.
   const out = [];
   let cur = '';
-  for (const s of sentences) {
-    if ((cur + s).length > size && cur) {
+  for (let sentence of text.split(BOUNDARIES[0])) {
+    if (cur && (cur + sentence).length > size) {
       out.push(cur.trim());
       cur = '';
     }
-    if (s.length > size) {
-      for (let i = 0; i < s.length; i += size) out.push(s.slice(i, i + size).trim());
-    } else cur += s;
+    while (sentence.length > size) {
+      const at = cutPoint(sentence, size);
+      out.push(sentence.slice(0, at).trim());
+      sentence = sentence.slice(at);
+    }
+    cur += sentence;
   }
   if (cur.trim()) out.push(cur.trim());
   return out.filter(Boolean);
 }
 
+/** The end of a passage, repeated at the start of the next one. */
 function tail(text, overlap) {
   if (!overlap || text.length <= overlap) return '';
-  const t = text.slice(-overlap);
-  const cut = t.search(/[.!?…\n]\s/);
-  return (cut >= 0 ? t.slice(cut + 1) : t).trim();
+  const from = text.length - overlap;
+  for (const boundary of BOUNDARIES) {
+    const at = positions(text, boundary).find((index) => index >= from);
+    if (at) return text.slice(at).trim();
+  }
+  return '';
 }
 
 /**

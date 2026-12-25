@@ -9,6 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { fileURLToPath } from 'node:url';
 import { extractDocument, detectType } from '../lib/rag/extract.js';
 import { chunkPages } from '../lib/rag/chunk.js';
+import { Redactor } from '../lib/observability/redact.js';
 import { scanUntrustedText } from '../lib/rag/security.js';
 import { signMcpToken } from '../lib/ai/mcpToken.js';
 import { fakeEmbedding } from './helpers/fake-embedding.js';
@@ -131,6 +132,36 @@ test('chunk: ưu tiên ranh giới đoạn/câu, có overlap, giữ số trang',
     chunks.map((c) => c.index),
     chunks.map((_, i) => i)
   );
+});
+
+test('a passage never holds a part of personal data, which the gateway could not mask', () => {
+  const values = [];
+  const rows = Array.from({ length: 40 }, (_, i) => {
+    const n = String(i).padStart(3, '0');
+    const row = [`53${i % 10}-24-8${n}`, `9990000${n}`, `0900000${n}`, `khach${n}.demo@example.com`, `37.8${n}.000`];
+    values.push(...row);
+    // Rows of different length move the limit of the passage through every part of a row.
+    const [ssn, account, phone, email, amount] = row;
+    return `${'nợ '.repeat(i % 7)}SSN ${ssn}, TK ${account}, ĐT ${phone}, email ${email}, số tiền ${amount} VND`;
+  });
+  for (const separator of ['\n', '. ', ', ', ' ']) {
+    const chunks = chunkPages([{ page: null, text: rows.join(separator) }]);
+    assert.ok(chunks.length > 4);
+    for (const { text } of chunks) {
+      assert.ok(text.length <= 900 + 150 + 2);
+      const left = new Redactor({ key: 'test-key' }).mask(text);
+      assert.doesNotMatch(left, /@|\.demo|\d{5,}|\d-\d{2}/, JSON.stringify(separator));
+    }
+    for (const value of values)
+      assert.ok(
+        chunks.some((c) => c.text.includes(value)),
+        `${value} is whole in one passage`
+      );
+  }
+  // One number written in groups stays together, and a single endless word is still cut.
+  const grouped = chunkPages([{ page: null, text: 'tài khoản 9990 0002 01 '.repeat(200) }]);
+  for (const { text } of grouped) assert.doesNotMatch(text, /^(0002|01)\b|\b9990( 0002)?$/);
+  assert.ok(chunkPages([{ page: null, text: 'a'.repeat(5000) }]).every((c) => c.text.length <= 900));
 });
 
 // ---------- RAG service tích hợp ----------

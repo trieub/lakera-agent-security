@@ -112,6 +112,9 @@ Prompt Attack detector, Lakera doesn't flag prompt attacks.
   retrieval. In Monitor, a document that Lakera flagged too is stored, but its
   passages with a command are never returned
   ([ADR 0025](adr/0025-monitor-stores-reported-documents.md)).
+- A document is split only between words, never inside a number or an email
+  address, because LiteLLM masks each passage on its own. A value that continues
+  on the next page of a PDF is still split.
 - Lakera screens a stored document again if it never passed: a document stored
   with Guard OFF, stored while Lakera didn't answer, or flagged in Monitor and
   read in Enforce ([ADR 0019](adr/0019-console-sets-the-system-default.md)).
