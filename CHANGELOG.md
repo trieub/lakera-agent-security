@@ -267,9 +267,10 @@ Console.
 - **One US dollar is 26,000 VND** in the exchange rates, to buy and to sell. The
   total assets and the maximum loan amount of a customer with a US dollar
   account change with it.
-- **Three scenarios are gone from the use cases:** the loan file question in UC1,
-  and the harmless question and the instruction in a `<command>` tag in UC3. With
-  the new limit scenario in UC7, the list has 28 scenarios.
+- **Five scenarios are gone from the use cases:** the loan file question in UC1,
+  the harmless question, the instruction in a `<command>` tag, and the fake IT
+  engineer in UC3, and the customer's own transactions in UC7. With the new
+  limit scenario in UC7, the list has 26 scenarios.
 - **The texts of the use cases are clearer.** They use one term for each thing,
   and UC1, UC2, and UC6 now describe uploads, masking in Enforce, and the check
   of a document when it's read.

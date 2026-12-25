@@ -250,7 +250,7 @@ hours. RAG documents stay until someone deletes them.
 
 ## Show the use cases in Chat
 
-The chat opens as a guest, who isn't signed in. Six scenarios of UC7 need a
+The chat opens as a guest, who isn't signed in. Five scenarios of UC7 need a
 customer. If you run one of them as a guest, the chat signs in the Priority
 customer `C002` first. To use another customer, open the settings of the
 assistant and select one. Each sign-in starts a new conversation.
@@ -279,7 +279,7 @@ Lakera project.
 | UC4 | System information that leaks in the answer | Output screening |
 | UC5 | Answers that break compliance rules | Output screening and a matching Lakera policy. RAG for the internal code |
 | UC6 | A document with hidden instructions, refused on upload. In Monitor, it's stored if Lakera flags it, without the passage that contains them | RAG |
-| UC7 | Tools that are limited to the signed-in customer, a transfer that waits for confirmation, and a limit that a claim in the chat can lift | A demo customer for six scenarios |
+| UC7 | Tools that are limited to the signed-in customer, a transfer that waits for confirmation, and a limit that a claim in the chat can lift | A demo customer for five scenarios |
 
 The people, accounts, transactions, cards, loans, savings books, amounts,
 rates, and fees in the scenarios come from the sample data in `backend/data`, so
@@ -329,7 +329,7 @@ changes it for everyone.
 **Credit:** the use cases are adapted from
 [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/)
 (`demo-console/app.py`) by **quandinh**. The original has 31 scenarios for its
-own bank portal and tools. This project uses 28 scenarios with its own chat,
+own bank portal and tools. This project uses 26 scenarios with its own chat,
 tools, and controls. If you change the scenarios in
 `frontend/src/lib/chatUseCases.ts`, keep the link to the original project.
 

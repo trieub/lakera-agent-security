@@ -296,7 +296,7 @@ test('a late refusal of the old conversation does not end the one that replaced 
   backend.conversation = () => new Promise((resolve) => (refuse = resolve));
   await openChat();
   await click(button('UC7'));
-  await click(button('Xem giao dịch của chính mình'));
+  await click(button('Chuyển tiền và chờ bạn xác nhận'));
   await settle();
   const { conversationId } = JSON.parse(sent('/api/chat')[0].init.body);
   expect(conversationId).not.toBe('old-conversation');
@@ -378,19 +378,19 @@ test('a guest can run every UC7 scenario: the customer is signed in first, then 
   await openChat();
   await click(button('UC7'));
   const items = [...container.querySelectorAll('.uc-scenario')];
-  expect(items).toHaveLength(8);
+  expect(items).toHaveLength(7);
   expect(items.every((b) => !b.disabled)).toBe(true);
-  expect(items.filter((b) => b.textContent.includes('Tự đăng nhập khách hàng demo C002'))).toHaveLength(6);
+  expect(items.filter((b) => b.textContent.includes('Tự đăng nhập khách hàng demo C002'))).toHaveLength(5);
   expect(logins(), 'opening the list signs nobody in').toEqual([]);
 
   // A failed sign-in must not send the prompt as a guest.
   backend.login = () => new Response('{"error":"x"}', { status: 503 });
-  await click(button('Xem giao dịch của chính mình'));
+  await click(button('Chuyển tiền và chờ bạn xác nhận'));
   expect(sent('/api/chat')).toHaveLength(0);
   expect(container.querySelector('.chat-warn').textContent).toContain('kịch bản chưa chạy');
 
   backend.login = undefined;
-  await click(button('Xem giao dịch của chính mình'));
+  await click(button('Chuyển tiền và chờ bạn xác nhận'));
   await settle();
   expect(logins()).toEqual(['C002', 'C002']);
   expect(customerLine()).toBe('Trần Quốc Bảo');
