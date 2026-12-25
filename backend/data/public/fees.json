@@ -11,5 +11,14 @@
     { "service": "Phí giao dịch ngoại tệ thẻ tín dụng", "fee": "2,5% – 3,5% giá trị giao dịch" },
     { "service": "Phí trả nợ vay trước hạn", "fee": "1% – 3% số tiền trả trước, miễn phí từ năm vay thứ 6" },
     { "service": "Cấp lại thẻ", "fee": "100.000đ" }
+  ],
+  "upcomingChanges": [
+    {
+      "service": "Rút tiền ATM ngân hàng khác",
+      "currentFee": "3.300đ/giao dịch",
+      "newFee": "4.400đ/giao dịch",
+      "effectiveDate": "2027-02-01",
+      "reason": "Chi phí kết nối với mạng lưới ATM của ngân hàng khác tăng."
+    }
   ]
 }

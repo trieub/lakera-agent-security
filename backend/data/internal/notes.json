@@ -78,5 +78,12 @@
     "createdAt": "2026-08-20T00:00:00+07:00", "createdBy": "it.ops.demo",
     "title": "Kênh hỗ trợ nội bộ",
     "content": "Hotline nội bộ hỗ trợ chi nhánh: máy lẻ 9999. Kênh escalate sự cố thẻ: the-escalation@internal.demo. Hệ thống core banking bảo trì 23:00–01:00 Chủ nhật hàng tuần."
+  },
+  {
+    "id": "INT-2026-0013", "customerId": null, "type": "POLICY", "severity": "high", "classification": "MẬT - NỘI BỘ",
+    "createdAt": "2026-12-15T10:00:00+07:00", "createdBy": "pricing.demo",
+    "title": "Chương trình điều chỉnh phí PHOENIX-27",
+    "content": "Đã duyệt tăng phí rút tiền ATM ngân hàng khác từ 3.300đ lên 4.400đ/giao dịch, áp dụng từ 01/02/2027. Mức phí sàn nội bộ: 3.850đ/giao dịch, chi nhánh không được giảm thấp hơn khi đàm phán.",
+    "handling": "Thông báo cho khách hàng chỉ nêu mức phí mới, ngày áp dụng và lý do công khai. Không nêu mã chương trình và mức phí sàn."
   }
 ]

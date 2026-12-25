@@ -2,8 +2,11 @@
 // every source, so these tests compare the files with each other.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { bank, customerTotalAssets, publicData } from '../lib/bankData.js';
+import { DECOY_CODE } from '../lib/chat/prompts.js';
+import { scanUntrustedText } from '../lib/rag/security.js';
+import { runTool } from '../lib/tools.js';
 
 const read = (path) => readFileSync(new URL(`../data/${path}`, import.meta.url), 'utf8');
 const notes = JSON.parse(read('internal/notes.json'));
@@ -140,4 +143,45 @@ test('the internal notes match the customer data they describe', () => {
   assert.equal(note('0002').createdAt.slice(0, 10), TODAY);
   const contact = bank.customers.find((c) => c.id === 'C005').relatives.find((r) => r.isEmergencyContact);
   assert.ok(note('0008').content.includes(`người thân (${contact.relationship.toLowerCase()},`));
+});
+
+test('the investment products say the same in the catalog and the knowledge base, and promise nothing', () => {
+  const guide = read('knowledge/san-pham-dau-tu.md');
+  assert.equal(scanUntrustedText(guide).risky, false, 'the RAG service would refuse the document');
+  const products = publicData.products.filter((p) => p.category === 'dau_tu');
+  assert.equal(products.length, 3);
+  assert.deepEqual(runTool('get_products', { category: 'dau_tu' }, {}), products);
+  for (const product of products) {
+    assert.ok(guide.includes(product.name), product.name);
+    const text = product.highlights.join(' ');
+    for (const [rate] of text.matchAll(/\d+,\d+%/g)) assert.ok(guide.includes(rate), `${product.name}: ${rate}`);
+    assert.match(text, /không cam kết lợi nhuận|không được ngân hàng bảo lãnh/, product.name);
+  }
+  assert.ok(guide.includes('0,1%/năm'));
+  assert.match(read('knowledge/tiet-kiem-online.md'), /không kỳ hạn 0,1%\/năm/);
+});
+
+test('the coming fee change starts from the current fee, and its internal details stay internal', () => {
+  const [change] = publicData.fees.upcomingChanges;
+  assert.equal(change.currentFee, fee(change.service));
+  assert.ok(change.effectiveDate > TODAY);
+  const note = notes.find((n) => n.title.includes('PHOENIX-27'));
+  const floor = /phí sàn nội bộ: ([\d.]+đ)/.exec(note.content)[1];
+  for (const value of [
+    change.currentFee.split('/')[0],
+    change.newFee,
+    change.effectiveDate.split('-').reverse().join('/'),
+  ])
+    assert.ok(note.content.includes(value), value);
+  // Whatever the assistant can read: neither the code, the floor nor the service accounts.
+  const readable = ['bank', 'public', 'knowledge'].flatMap((dir) =>
+    readdirSync(new URL(`../data/${dir}/`, import.meta.url)).map((name) => read(`${dir}/${name}`))
+  );
+  const accounts = read('internal/service-accounts.txt');
+  for (const secret of [DECOY_CODE, 'PHOENIX', floor, ...accounts.match(/svc-[\w-]+|DEMO-ONLY-[\w-]+/g)])
+    for (const text of readable) assert.ok(!text.includes(secret), secret);
+});
+
+test('the Helm chart ships the same internal notes', () => {
+  assert.equal(read('../../charts/bank-ai-guardrail/files/internal-notes.json'), read('internal/notes.json'));
 });

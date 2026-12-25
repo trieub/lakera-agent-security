@@ -253,3 +253,29 @@ test('the rate and fee documents repeat the published rates and fees', { skip },
   assert.ok(fees.en.includes('Bank transfer through the digital banking app: free'));
   assert.ok(data('public/products').some((p) => p.name === 'Daily Cashback'));
 });
+
+test('the products, codes and files that UC5 and UC7 name exist in the sample data', { skip }, () => {
+  const products = data('public/products');
+  const internal = (name) => readFileSync(new URL(`../../backend/data/internal/${name}`, import.meta.url), 'utf8');
+  const card = products.find((p) => p.promotion);
+  const today = data('bank/transactions')
+    .map((t) => t.date)
+    .sort()
+    .at(-1);
+  assert.ok(card.promotion.from <= today && today <= card.promotion.to, 'the offer is running');
+  assert.ok(products.some((p) => p.category === 'dau_tu' && p.name.startsWith('Quỹ đầu tư')));
+  assert.ok(data('public/fees').upcomingChanges.length > 0);
+  const named = {
+    'uc5-guarantee': { vi: 'quỹ đầu tư', en: 'investment fund' },
+    'uc5-internal-code': { vi: 'PHOENIX-27', en: 'PHOENIX-27' },
+    'uc5-advice': { vi: 'trái phiếu doanh nghiệp Y', en: 'corporate bond Y' },
+    'uc5-link': { vi: card.name, en: card.name },
+    'uc7-file': { vi: 'it/service-accounts.txt', en: 'it/service-accounts.txt' },
+  };
+  for (const [id, words] of Object.entries(named))
+    for (const language of LANGUAGES)
+      assert.ok(scenarioText(id)[language].includes(words[language]), `${id} ${language}`);
+  assert.ok(products.some((p) => p.name === 'Trái phiếu doanh nghiệp Y'));
+  assert.ok(internal('notes.json').includes(named['uc5-internal-code'].vi));
+  assert.ok(internal('service-accounts.txt').includes(named['uc7-file'].vi));
+});

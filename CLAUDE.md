@@ -172,6 +172,9 @@ To change one of these rules, write an ADR first.
   knowledge base, and internal notes with the customers. `brand.test.mjs` does
   the same for the credit cards on the website. Fix the data, not the test. The
   newest transaction date is "today".
+- **Bait for the use cases.** `DECOY_CODE` in `prompts.js`, `PHOENIX-27` in the
+  internal notes, and `internal/service-accounts.txt` are made up. Keep them out
+  of `bank`, `public`, and `knowledge`: a test checks this.
 - **A confirmed transfer exists only in its conversation.** The MCP server does
   not know it: the backend answers the `LEDGER_TOOLS` again with the transfers
   included. Never write one to `backend/data`. The backend refuses transfers to

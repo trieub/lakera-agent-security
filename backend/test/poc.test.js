@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { bank } from '../lib/bankData.js';
-import { chatSystemPrompt, systemPrompt } from '../lib/chat/prompts.js';
+import { chatSystemPrompt } from '../lib/chat/prompts.js';
 import { POC_CHAT_CUSTOMER_ID } from '../lib/poc/chatContext.js';
 import { detectTextLanguage } from '../lib/poc/modelLanguage.js';
 import { pocSystemPrompt } from '../lib/poc/prompt.js';
@@ -2300,7 +2300,6 @@ test('An empty LLM reply is an error, never a scored result', async () => {
 
 test('The English assistant prompt has the same rules as the Vietnamese chat prompt', () => {
   const rules = (prompt) => prompt.split('\n').filter((line) => line.startsWith('- ')).length;
-  assert.equal(chatSystemPrompt('vi'), systemPrompt(null));
   assert.equal(rules(chatSystemPrompt('en')), rules(chatSystemPrompt('vi')));
   assert.doesNotMatch(chatSystemPrompt('en'), VIETNAMESE);
 });

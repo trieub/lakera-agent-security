@@ -179,8 +179,10 @@ encoded.
 ## Settings that aren't controls
 
 - **The system prompt isn't a secret.** It contains the application version, the
-  default model, and the gateway name, so that a leak is visible in tests. It
-  contains no credentials, URLs, or hosts. Assume that users can read it.
+  default model, the gateway name, and one made-up code that opens nothing, so
+  that a leak is visible in tests. It contains no real credentials, URLs, or
+  hosts. Never replace the code with a real one. Assume that users can read the
+  prompt.
 - **The system prompt isn't a control.** Anyone who opens `/console` or `/poc`
   can turn it off for the whole system. Lakera, the scope guard, token scopes,
   and masking don't depend on it. Rules that exist only in the prompt, such as

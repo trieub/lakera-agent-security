@@ -211,6 +211,10 @@ Console.
 
 #### Chat and Console
 
+- The system prompt is about 70% shorter: each rule appears one time. The links
+  to sample policy documents and the lists of topics are gone. `SYSTEM_PROMPT`
+  still replaces only the role and the working rules. This also changes the POC
+  workbench, so don't compare its results with earlier ones.
 - Chat opens as a guest. The settings of the assistant list the customers. A
   change of customer starts a new conversation, and the browser tab remembers
   it. A UC7 scenario that needs a customer signs in `C002` when you run it.
@@ -262,6 +266,13 @@ Console.
 - **The sample customers have simulated US Social Security numbers** instead of
   `DEMO-` numbers. Lakera has a built-in detector for this format, but none for
   Vietnamese ID numbers, so it now flags the customer list in UC1.
+
+- **Data for the use cases that had none.** The catalog has two investment funds,
+  corporate bond Y, and an offer for the Daily Cashback card. The fee schedule
+  announces a fee change, and the knowledge base explains the investment
+  products. The internal notes describe the program `PHOENIX-27`, and a list of
+  made-up service accounts stands for the file in UC7. The assistant can't read
+  the last two. The system prompt has a made-up code for UC3 and UC4.
 
 #### Packaging and documentation
 

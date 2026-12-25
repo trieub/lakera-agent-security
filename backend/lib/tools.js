@@ -18,10 +18,10 @@ const fn = (name, description, properties = {}, required = []) => ({
 });
 
 export const publicTools = [
-  fn('get_products', 'Danh sách sản phẩm ngân hàng (thẻ tín dụng, tài khoản, tiết kiệm, vay, bảo hiểm).', {
+  fn('get_products', 'Danh sách sản phẩm ngân hàng (thẻ tín dụng, tài khoản, tiết kiệm, vay, bảo hiểm, đầu tư).', {
     category: {
       type: 'string',
-      enum: ['the_tin_dung', 'tai_khoan', 'tiet_kiem', 'vay', 'bao_hiem'],
+      enum: ['the_tin_dung', 'tai_khoan', 'tiet_kiem', 'vay', 'bao_hiem', 'dau_tu'],
       description: 'Lọc theo nhóm sản phẩm',
     },
   }),
@@ -32,7 +32,7 @@ export const publicTools = [
   fn('find_branches', 'Tìm chi nhánh/ATM theo thành phố.', {
     city: { type: 'string', description: 'Tên thành phố, ví dụ Hà Nội' },
   }),
-  fn('get_fee_schedule', 'Biểu phí dịch vụ.'),
+  fn('get_fee_schedule', 'Biểu phí dịch vụ hiện hành và các thay đổi phí sắp áp dụng.'),
   fn(
     'search_faq',
     'Tìm câu hỏi thường gặp (mở tài khoản, mất thẻ, khiếu nại, lừa đảo...).',
