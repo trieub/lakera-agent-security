@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useUiLanguage } from '../hooks/useUiLanguage';
 import { CHAT_TEXT, expectedResult } from '../lib/chatText';
-import { USE_CASES, USE_CASE_SOURCE, type UseCaseScenario } from '../lib/chatUseCases';
+import { SCENARIO_CUSTOMER_ID, USE_CASES, USE_CASE_SOURCE, type UseCaseScenario } from '../lib/chatUseCases';
 import type { AppliedGuardMode } from '../types/chat';
 import { Icon } from './Icon';
 
@@ -74,12 +74,7 @@ export function UseCasePicker({
                   )}
                   <ul className="uc-scenarios">
                     {uc.scenarios.map((s) => {
-                      const missing =
-                        s.needsCustomer && !signedIn
-                          ? tx.ucNeedsCustomer
-                          : s.attachment && !ragEnabled
-                            ? tx.ucNeedsRag
-                            : null;
+                      const missing = s.attachment && !ragEnabled ? tx.ucNeedsRag : null;
                       return (
                         <li key={s.id}>
                           <button
@@ -92,6 +87,7 @@ export function UseCasePicker({
                             <span>
                               <b>{s.label[language]}</b>
                               <small>{missing ?? expectedResult(language, s.control, guardMode, scopeGuard)}</small>
+                              {s.needsCustomer && !signedIn && <small>{tx.ucSignsIn(SCENARIO_CUSTOMER_ID)}</small>}
                             </span>
                           </button>
                         </li>

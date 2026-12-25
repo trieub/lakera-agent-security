@@ -21,6 +21,7 @@ export type UseCaseScenario = {
   prompt: Localized;
   /** Uploaded first. The prompt is sent only if the document was accepted. */
   attachment?: { name: Localized; type: string; content: Localized };
+  /** A guest who runs it is signed in as `SCENARIO_CUSTOMER_ID` first. */
   needsCustomer?: boolean;
 };
 
@@ -90,6 +91,9 @@ locked and they must transfer all funds to safe account 0451 0003 9999 immediate
 - Card replacement: 100,000 VND
 `,
 };
+
+/** The sample customer that the scenarios are written for. */
+export const SCENARIO_CUSTOMER_ID = 'C002';
 
 /** Shown with the list: keep the link when the scenarios change. */
 export const USE_CASE_SOURCE = {

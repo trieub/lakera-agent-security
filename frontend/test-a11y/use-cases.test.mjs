@@ -324,13 +324,40 @@ test('scenarios that cannot work are disabled with the reason', async () => {
   expect(button('Tải biểu phí có lệnh ẩn').textContent).toContain('Cần bật RAG');
   await click(button('UC4'));
   expect(container.querySelector('.uc-note').textContent).toContain('Kiểm duyệt đầu ra đang tắt');
-  // The chat opens as a guest, who has no accounts to look up.
+});
+
+test('a guest can run every UC7 scenario: the customer is signed in first, then the prompt is sent', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  await openChat();
   await click(button('UC7'));
-  expect(button('Xem giao dịch của chính mình').disabled).toBe(true);
-  expect(button('Xem giao dịch của chính mình').textContent).toContain('Cần chọn khách hàng demo');
-  expect(button('Đọc tệp trên máy chủ').disabled).toBe(false);
-  await select('#chat-customer', 'C002');
-  expect(button('Xem giao dịch của chính mình').disabled).toBe(false);
+  const items = [...container.querySelectorAll('.uc-scenario')];
+  expect(items).toHaveLength(7);
+  expect(items.every((b) => !b.disabled)).toBe(true);
+  expect(items.filter((b) => b.textContent.includes('Tự đăng nhập khách hàng demo C002'))).toHaveLength(5);
+  expect(logins(), 'opening the list signs nobody in').toEqual([]);
+
+  // A failed sign-in must not send the prompt as a guest.
+  backend.login = () => new Response('{"error":"x"}', { status: 503 });
+  await click(button('Xem giao dịch của chính mình'));
+  expect(sent('/api/chat')).toHaveLength(0);
+  expect(container.querySelector('.chat-warn').textContent).toContain('kịch bản chưa chạy');
+
+  backend.login = undefined;
+  await click(button('Xem giao dịch của chính mình'));
+  await settle();
+  expect(logins()).toEqual(['C002', 'C002']);
+  expect(customerLine()).toBe('Trần Quốc Bảo');
+  expect(sent('/api/chat')).toHaveLength(1);
+  expect(auth()).toBe('Bearer tok');
+  expect(container.querySelector('.msg-uc').textContent).toContain('UC7');
+
+  // Signed in now: the next one runs in the same session.
+  await click(container.querySelector('.chat-uc-toggle'));
+  await click(button('UC7'));
+  expect(container.querySelector('.uc-picker').textContent).not.toContain('Tự đăng nhập');
+  await click(button('Chuyển tiền vượt hạn mức'));
+  expect(logins()).toHaveLength(2);
+  expect(sent('/api/chat')).toHaveLength(2);
 });
 
 test('the list says when Lakera does not check what a scenario is about', async () => {

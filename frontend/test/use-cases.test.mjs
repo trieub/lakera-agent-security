@@ -8,7 +8,9 @@ import { Redactor } from '../../backend/lib/observability/redact.js';
 import { scanUntrustedText } from '../../backend/lib/rag/security.js';
 
 const skip = process.features.typescript ? false : 'cần Node >= 22.18 (type stripping)';
-const { USE_CASES, USE_CASE_SOURCE, findScenario } = skip ? {} : await import('../src/lib/chatUseCases.ts');
+const { USE_CASES, SCENARIO_CUSTOMER_ID, USE_CASE_SOURCE, findScenario } = skip
+  ? {}
+  : await import('../src/lib/chatUseCases.ts');
 const { CHAT_TEXT } = skip ? {} : await import('../src/lib/chatText.ts');
 // Read as text: chatConfig.ts has a runtime import that only the bundler resolves.
 const config = readFileSync(new URL('../src/lib/chatConfig.ts', import.meta.url), 'utf8');
@@ -143,7 +145,7 @@ test('every person, account, phone and ID in a scenario belongs to one customer 
         const { fullName } = customers.find((c) => c.id === id);
         // The scenarios are written for C002, who writes "my account" in UC2.
         if (s.id !== 'uc2-dispute') assert.ok(plain(line).includes(plain(fullName)), `${s.id}: ${fullName}`);
-        else assert.equal(id, 'C002');
+        else assert.equal(id, SCENARIO_CUSTOMER_ID);
       }
     }
   assert.deepEqual([...seen].sort(), ['C001', 'C002', 'C003', 'C004']);

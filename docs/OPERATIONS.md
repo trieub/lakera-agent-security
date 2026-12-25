@@ -251,8 +251,9 @@ hours. RAG documents stay until someone deletes them.
 ## Show the use cases in Chat
 
 The chat opens as a guest, who isn't signed in. Five scenarios of UC7 need a
-customer. To sign in, open the settings of the assistant and select one, for
-example the Priority customer `C002`. This starts a new conversation.
+customer. If you run one of them as a guest, the chat signs in the Priority
+customer `C002` first. To use another customer, open the settings of the
+assistant and select one. Each sign-in starts a new conversation.
 
 1. In the title bar of the assistant, click the Demo icon, a screen with a play
    symbol. The chat lists the use cases UC1 to UC7.

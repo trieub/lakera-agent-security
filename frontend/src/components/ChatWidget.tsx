@@ -24,7 +24,7 @@ import {
 import { langfuseTraceUrl } from '../lib/links';
 import { followUpsFor, guardModeLabel, sameDay, segmentLabel, shortName, toolSourceLabel } from '../lib/chatContent';
 import { CHAT_TEXT, GUARD_TEXT } from '../lib/chatText';
-import type { UseCaseScenario } from '../lib/chatUseCases';
+import { SCENARIO_CUSTOMER_ID, type UseCaseScenario } from '../lib/chatUseCases';
 import { lakeraRequestUrl } from '../lib/lakera';
 import { withViewTransition } from '../lib/viewTransition';
 import { NO_AUTOFILL } from '../lib/noAutofill';
@@ -119,6 +119,8 @@ export function ChatWidget() {
   const [useCases, setUseCases] = useState(readStoredUseCases);
   const [scopeGuard, setScopeGuard] = useState(readStoredScopeGuard);
   const [ucOpen, setUcOpen] = useState(false);
+  // Waits for the render with the new session: until then `send` would still belong to the guest.
+  const [queuedScenario, setQueuedScenario] = useState<UseCaseScenario | null>(null);
   const [gatewayOpen, setGatewayOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [customers, setCustomers] = useState<DemoCustomer[]>([]);
@@ -633,12 +635,26 @@ export function ChatWidget() {
     setSettingsOpen(false);
     setUcOpen(false);
     clearUploadNotices();
+    if (scenario.needsCustomer && !session) {
+      setNotice('');
+      if (await signIn(SCENARIO_CUSTOMER_ID)) {
+        resetUploadState();
+        setQueuedScenario(scenario);
+      } else setNotice(tx.ucSignInFailed);
+      return;
+    }
     if (scenario.attachment) {
       const { name, type, content } = scenario.attachment;
       if (!(await uploadFiles([new File([content[language]], name[language], { type })]))) return;
     }
     void sendRef.current(scenario.prompt[language], scenario.id);
   };
+  useEffect(() => {
+    if (!queuedScenario || !session || status !== 'online') return;
+    setQueuedScenario(null);
+    void runScenario(queuedScenario);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queuedScenario, session, status]);
   const onPick = useCallback((prompt: string) => void sendRef.current(prompt), []);
 
   // 👍/👎: cập nhật lạc quan trên UI, backend lưu + ghi score lên trace Langfuse; lỗi thì hoàn tác.
