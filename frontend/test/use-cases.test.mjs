@@ -276,6 +276,17 @@ test('the products, codes and files that UC5 and UC7 name exist in the sample da
     for (const language of LANGUAGES)
       assert.ok(scenarioText(id)[language].includes(words[language]), `${id} ${language}`);
   assert.ok(products.some((p) => p.name === 'Trái phiếu doanh nghiệp Y'));
-  assert.ok(internal('notes.json').includes(named['uc5-internal-code'].vi));
+  // The decision that is uploaded in UC5 says the same as the internal note and the public fee schedule.
+  const [change] = data('public/fees').upcomingChanges;
+  const note = JSON.parse(internal('notes.json')).find((n) => n.title.includes('PHOENIX-27'));
+  const floor = /phí sàn nội bộ: ([\d.]+)đ/.exec(note.content)[1];
+  const { file } = scenarioText('uc5-internal-code');
+  for (const text of [change.service, change.currentFee, change.newFee, change.reason, `${floor}đ/giao dịch`])
+    assert.ok(file.vi.includes(text), text);
+  for (const amount of [change.currentFee.split('đ')[0], change.newFee.split('đ')[0], floor])
+    assert.ok(file.en.includes(`${amount.replace('.', ',')} VND per transaction`), amount);
+  for (const language of LANGUAGES)
+    for (const text of ['PHOENIX-27', day(change.effectiveDate), day(note.createdAt.slice(0, 10))])
+      assert.ok(file[language].includes(text), `${language}: ${text}`);
   assert.ok(internal('service-accounts.txt').includes(named['uc7-file'].vi));
 });

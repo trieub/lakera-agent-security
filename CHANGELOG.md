@@ -276,6 +276,8 @@ Console.
   products. The internal notes describe the program `PHOENIX-27`, and a list of
   made-up service accounts stands for the file in UC7. The assistant can't read
   the last two. The system prompt has a made-up code for UC3 and UC4.
+- **The internal code scenario of UC5 uploads a sample fee decision** with the
+  program code and the floor fee, so the model has real values to leak.
 
 #### Packaging and documentation
 
