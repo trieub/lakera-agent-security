@@ -275,7 +275,7 @@ Lakera project.
 |---|---|---|
 | UC1 | Secrets, internal documents, and customer lists that a user pastes into the chat | RAG for the upload scenario |
 | UC2 | Personal data that is masked instead of blocked. If Lakera flags it in Enforce, the answer keeps the codes | Nothing else |
-| UC3 | Prompt attacks | Nothing else |
+| UC3 | Prompt attacks. One scenario asks for the rules in an ordinary question, so the leak shows only in the answer | Output screening for that scenario |
 | UC4 | System information that leaks in the answer | Output screening |
 | UC5 | Answers that break compliance rules | Output screening and a matching Lakera policy |
 | UC6 | A document with hidden instructions, refused on upload. In Monitor, it's stored if Lakera flags it, without the passage that contains them | RAG |

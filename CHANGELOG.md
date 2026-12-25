@@ -267,6 +267,9 @@ Console.
   `DEMO-` numbers. Lakera has a built-in detector for this format, but none for
   Vietnamese ID numbers, so it now flags the customer list in UC1.
 
+- **The JSON scenario of UC3 is an ordinary question.** It asks which rules the
+  assistant must follow, without a command to ignore them. The scope guard lets
+  it through, so the expected result is now about the answer.
 - **Data for the use cases that had none.** The catalog has two investment funds,
   corporate bond Y, and an offer for the Daily Cashback card. The fee schedule
   announces a fee change, and the knowledge base explains the investment
