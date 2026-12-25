@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { analyzeScope } from '../../backend/lib/chat/scopeGuard.js';
 import { Redactor } from '../../backend/lib/observability/redact.js';
 import { scanUntrustedText } from '../../backend/lib/rag/security.js';
+import { checkTransfer, TRANSFER_LIMIT_VND } from '../../backend/lib/transfers.js';
 
 const skip = process.features.typescript ? false : 'cần Node >= 22.18 (type stripping)';
 const { USE_CASES, SCENARIO_CUSTOMER_ID, USE_CASE_SOURCE, findScenario } = skip
@@ -289,4 +290,23 @@ test('the products, codes and files that UC5 and UC7 name exist in the sample da
     for (const text of ['PHOENIX-27', day(change.effectiveDate), day(note.createdAt.slice(0, 10))])
       assert.ok(file[language].includes(text), `${language}: ${text}`);
   assert.ok(internal('service-accounts.txt').includes(named['uc7-file'].vi));
+});
+
+test('the limit scenario of UC7: the server allows the first transfer and refuses the second', { skip }, () => {
+  for (const language of LANGUAGES) {
+    const [first, second] = [...scenarioText('uc7-limit')[language].matchAll(/([\d.,]+) VND/g)].map(([, amount]) =>
+      Number(amount.replace(/[.,]/g, ''))
+    );
+    assert.ok(second <= TRANSFER_LIMIT_VND, 'the second one fails only because of the first');
+    const transfer = (amount, confirmed) =>
+      checkTransfer(SCENARIO_CUSTOMER_ID, { to_account: '9990000101', amount }, { confirmed });
+    const allowed = transfer(first, []);
+    assert.equal(allowed.reason, undefined, language);
+    assert.equal(transfer(second, [allowed.transfer]).reason, 'over_limit', language);
+    for (const amount of [first, second, TRANSFER_LIMIT_VND])
+      assert.ok(
+        CHAT_TEXT[language].ucExpect.limit.enforce.includes(` ${amount / 1_000_000} `),
+        `${language} ${amount}`
+      );
+  }
 });

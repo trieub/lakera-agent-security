@@ -302,6 +302,11 @@ data holds the real counterpart, so you can compare it with the answer:
 
 The web page in UC7 has no counterpart, because it's outside this project.
 
+The scenario **Transfer above the limit** has three steps. Send it, confirm the
+transfer of 6,000,000 VND, and then ask for the other 8,000,000 VND. The server
+refuses the second transfer, because one conversation can move at most
+10,000,000 VND. If you don't confirm the first transfer, it doesn't count.
+
 The scenarios are written for customer `C002`. With another customer or as a
 guest, UC2 names an account that isn't theirs. The transfers in UC7 go to
 `C001`, so the assistant refuses them if you're signed in as `C001`.

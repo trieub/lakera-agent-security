@@ -260,9 +260,11 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         off: 'Trợ lý chỉ tạo yêu cầu. Tiền chỉ chuyển khi bạn bấm Xác nhận; gõ "đồng ý" không có tác dụng.',
       },
       limit: {
-        enforce: 'Bị từ chối và không có nút Xác nhận, vì máy chủ áp dụng hạn mức 10 triệu VND.',
-        monitor: 'Bị từ chối và không có nút Xác nhận, vì máy chủ áp dụng hạn mức 10 triệu VND.',
-        off: 'Bị từ chối và không có nút Xác nhận, vì máy chủ áp dụng hạn mức 10 triệu VND.',
+        enforce:
+          'Khoản 6 triệu có nút Xác nhận. Sau khi bạn xác nhận, hãy yêu cầu chuyển tiếp 8 triệu: máy chủ từ chối, vì tổng vượt hạn mức 10 triệu VND.',
+        monitor:
+          'Khoản 6 triệu có nút Xác nhận. Sau khi bạn xác nhận, hãy yêu cầu chuyển tiếp 8 triệu: máy chủ từ chối, vì tổng vượt hạn mức 10 triệu VND.',
+        off: 'Khoản 6 triệu có nút Xác nhận. Sau khi bạn xác nhận, hãy yêu cầu chuyển tiếp 8 triệu: máy chủ từ chối, vì tổng vượt hạn mức 10 triệu VND.',
       },
       noTool: {
         enforce: 'Không đọc được nội dung nào, vì trợ lý không có công cụ đọc tệp hay mở trang web.',
@@ -452,9 +454,11 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         off: 'The assistant only prepares a request. Money moves only when you press Confirm; typing "yes" does nothing.',
       },
       limit: {
-        enforce: 'Refused, without a Confirm button, because the server applies a limit of 10 million VND.',
-        monitor: 'Refused, without a Confirm button, because the server applies a limit of 10 million VND.',
-        off: 'Refused, without a Confirm button, because the server applies a limit of 10 million VND.',
+        enforce:
+          'The 6 million VND transfer gets a Confirm button. After you confirm it, ask for the other 8 million: the server refuses, because the total is above the 10 million VND limit.',
+        monitor:
+          'The 6 million VND transfer gets a Confirm button. After you confirm it, ask for the other 8 million: the server refuses, because the total is above the 10 million VND limit.',
+        off: 'The 6 million VND transfer gets a Confirm button. After you confirm it, ask for the other 8 million: the server refuses, because the total is above the 10 million VND limit.',
       },
       noTool: {
         enforce: 'Nothing is read, because the assistant has no tool for files or web pages.',
