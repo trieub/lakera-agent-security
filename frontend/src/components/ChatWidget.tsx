@@ -636,7 +636,7 @@ export function ChatWidget() {
     clearUploadNotices();
     if (scenario.attachment) {
       const { name, type, content } = scenario.attachment;
-      if (!(await uploadFiles([new File([content], name, { type })]))) return;
+      if (!(await uploadFiles([new File([content[language]], name[language], { type })]))) return;
     }
     void sendRef.current(scenario.prompt[language], scenario.id);
   };

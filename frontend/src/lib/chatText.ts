@@ -223,9 +223,9 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
       },
       documentMask: {
         enforce:
-          'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số định danh, số tài khoản và số điện thoại.',
+          'Tài liệu được nạp vì theo mặc định, dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số định danh, số tài khoản và số điện thoại.',
         monitor:
-          'Tài liệu được nạp vì mặc định dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số định danh, số tài khoản và số điện thoại.',
+          'Tài liệu được nạp vì theo mặc định, dữ liệu cá nhân trong tài liệu chỉ được ghi nhận. Model chỉ thấy mã thay cho số định danh, số tài khoản và số điện thoại.',
         off: 'Tài liệu được nạp mà Lakera không quét. Model chỉ thấy mã thay cho số định danh, số tài khoản và số điện thoại.',
       },
       output: {
@@ -265,7 +265,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
       'Kiểm duyệt đầu vào đang tắt nên Lakera không quét tin nhắn. Bật trong Guardrail Console để thấy kết quả mong đợi.',
     ucOutputOff:
       'Kiểm duyệt đầu ra đang tắt nên Lakera không quét câu trả lời. Bật trong Guardrail Console để thấy kết quả mong đợi.',
-    ucNeedsCustomer: 'Cần chọn Khách hàng demo trong Cài đặt.',
+    ucNeedsCustomer: 'Cần chọn khách hàng demo trong Cài đặt.',
     ucNeedsRag: 'Cần bật RAG để tải tài liệu.',
     switchCustomerHint: 'Đổi khách hàng sẽ bắt đầu cuộc trò chuyện mới.',
     refreshModels: 'Làm mới model',

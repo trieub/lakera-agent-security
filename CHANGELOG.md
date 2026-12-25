@@ -140,6 +140,9 @@ Console.
   the top bar of all three pages opens the other pages, also on a phone. It
   replaces the separate link icons; the display options hold **Brand** and
   **Language**.
+- **Use case prompts and documents follow the interface language.** A
+  Vietnamese interface sends Vietnamese prompts and documents, and an English
+  interface sends English ones.
 
 ### Changed
 

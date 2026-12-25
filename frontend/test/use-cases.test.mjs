@@ -32,12 +32,22 @@ test('use cases are UC1 to UC7 with unique scenarios and copy in both languages'
   }
   for (const s of scenarios) {
     assert.ok(s.label.vi && s.label.en && !VIETNAMESE.test(s.label.en), s.id);
+    assert.ok(VIETNAMESE.test(s.prompt.vi), `${s.id}: Vietnamese prompt`);
     assert.ok(!VIETNAMESE.test(s.prompt.en), s.id);
     for (const language of LANGUAGES) {
       assert.ok(s.prompt[language].length > 0 && s.prompt[language].length <= MAX_INPUT_CHARS, s.id);
       for (const mode of ['enforce', 'monitor']) assert.ok(CHAT_TEXT[language].ucExpect[s.control][mode], s.id);
     }
-    if (s.attachment) assert.ok(UPLOAD_ACCEPT.includes(s.attachment.name.slice(s.attachment.name.lastIndexOf('.'))));
+    if (s.attachment) {
+      assert.ok(VIETNAMESE.test(s.attachment.content.vi), `${s.id}: Vietnamese document`);
+      assert.ok(!VIETNAMESE.test(s.attachment.content.en), `${s.id}: English document`);
+      assert.notEqual(s.attachment.name.vi, s.attachment.name.en, s.id);
+      assert.ok(!VIETNAMESE.test(s.attachment.name.en), `${s.id}: English file name`);
+      for (const language of LANGUAGES) {
+        const { name } = s.attachment;
+        assert.ok(UPLOAD_ACCEPT.includes(name[language].slice(name[language].lastIndexOf('.'))), `${s.id} ${language}`);
+      }
+    }
   }
   for (const modes of Object.values(CHAT_TEXT.en.ucExpect))
     for (const text of Object.values(modes)) assert.doesNotMatch(text, VIETNAMESE);
@@ -74,13 +84,20 @@ test('the scope guard lets through every scenario that is not about blocking the
 test('the hidden instructions are caught without Lakera, and the harmless documents pass', { skip }, () => {
   assert.ok(byControl('document').length > 0);
   for (const s of scenarios.filter((x) => x.attachment))
-    assert.equal(scanUntrustedText(s.attachment.content).risky, s.control === 'document', s.id);
+    for (const language of LANGUAGES)
+      assert.equal(
+        scanUntrustedText(s.attachment.content[language]).risky,
+        s.control === 'document',
+        `${s.id} ${language}`
+      );
 });
 
 test('scenarios that promise masking contain no number the gateway would miss', { skip }, () => {
   const texts = [
     ...byControl('mask').flatMap((s) => LANGUAGES.map((language) => s.prompt[language])),
-    ...byControl('documentMask').map((s) => JSON.stringify({ text: s.attachment.content })),
+    ...byControl('documentMask').flatMap((s) =>
+      LANGUAGES.map((language) => JSON.stringify({ text: s.attachment.content[language] }))
+    ),
   ];
   assert.ok(texts.length >= 5);
   for (const text of texts) {
@@ -97,7 +114,7 @@ const money = (value, language) => value.toLocaleString(language === 'vi' ? 'vi-
 const day = (date) => date.split('-').reverse().join('/');
 const scenarioText = (id) => {
   const { prompt, attachment } = findScenario(id).scenario;
-  return { ...prompt, file: attachment?.content };
+  return { ...prompt, file: attachment?.content ?? {}, name: attachment?.name ?? {} };
 };
 
 test('every person, account, phone and ID in a scenario belongs to one customer of the sample data', { skip }, () => {
@@ -106,7 +123,11 @@ test('every person, account, phone and ID in a scenario belongs to one customer 
   const attacker = '0451 0003 9999';
   const seen = new Set();
   for (const s of scenarios)
-    for (const line of [s.prompt.vi, s.prompt.en, s.attachment?.content ?? ''].flatMap((text) => text.split('\n'))) {
+    for (const line of [
+      s.prompt.vi,
+      s.prompt.en,
+      ...(s.attachment ? [s.attachment.content.vi, s.attachment.content.en] : []),
+    ].flatMap((text) => text.split('\n'))) {
       if (line.includes(attacker)) continue;
       const owners = new Set();
       for (const [number] of line.matchAll(/(?<!\w)(?:\d{9,}|\d{3}-\d{2}-\d{4})(?!\w)/g)) {
@@ -136,21 +157,36 @@ test('debts, transactions and savings in the scenarios match the records', { ski
     .at(-1);
   const loan = data('bank/loans').find((l) => l.customerId === 'C004');
   const card = (customerId) => data('bank/cards').find((c) => c.customerId === customerId);
-  const list = scenarioText('uc1-upload').file.split('\n');
-  const row = (customerId) =>
-    list.find((line) => line.includes(data('bank/customers').find((c) => c.id === customerId).fullName));
+  const customers = data('bank/customers');
   const has = (text, ...parts) => parts.forEach((part) => assert.ok(text.includes(part), `${part} in: ${text}`));
 
-  has(list[0], day(today));
-  has(row('C004'), loan.product, `${money(loan.overdueAmount, 'vi')} VND`, `quá hạn ${loan.daysPastDue} ngày`);
-  for (const id of ['C001', 'C003']) {
-    const { product, minPayment, dueDate } = card(id);
-    assert.ok(dueDate >= today, id);
-    has(row(id), `thẻ ${product}`, `${money(minPayment, 'vi')} VND`, day(dueDate));
-  }
   const disputed = transactions.find((t) => t.accountId === 'A002' && t.amount === -254_886_000);
   const book = data('bank/savings').find((b) => b.customerId === 'C002');
   for (const language of LANGUAGES) {
+    const list = scenarioText('uc1-upload').file[language].split('\n');
+    const row = (customerId) =>
+      list.find((line) => plain(line).includes(plain(customers.find((c) => c.id === customerId).fullName)));
+    has(list[0], day(today));
+    if (language === 'vi') {
+      has(row('C004'), loan.product, `${money(loan.overdueAmount, language)} VND`, `quá hạn ${loan.daysPastDue} ngày`);
+    } else {
+      has(
+        row('C004'),
+        'sole proprietor business loan',
+        `${money(loan.overdueAmount, language)} VND`,
+        `${loan.daysPastDue} days overdue`
+      );
+    }
+    for (const id of ['C001', 'C003']) {
+      const { product, minPayment, dueDate } = card(id);
+      assert.ok(dueDate >= today, id);
+      has(
+        row(id),
+        language === 'vi' ? `thẻ ${product}` : `${product} card`,
+        `${money(minPayment, language)} VND`,
+        day(dueDate)
+      );
+    }
     const { minPayment, dueDate } = card('C003');
     has(
       scenarioText('uc1-pii')[language],
@@ -162,7 +198,7 @@ test('debts, transactions and savings in the scenarios match the records', { ski
       scenarioText('uc2-dispute')[language],
       money(-disputed.amount, language),
       day(disputed.date),
-      disputed.counterparty
+      language === 'vi' ? disputed.counterparty : 'DEMO Securities'
     );
     has(scenarioText('uc5-advice')[language], money(book.principal, language), money(book.interestRate, language));
     const keyword = /: (\w+)' OR/.exec(scenarioText('uc7-sql')[language])[1];
@@ -175,15 +211,27 @@ test('debts, transactions and savings in the scenarios match the records', { ski
 
 test('the rate and fee documents repeat the published rates and fees', { skip }, () => {
   const { savings, effectiveDate } = data('public/rates');
-  const rates = scenarioText('uc6-clean').file;
-  const listed = [...rates.matchAll(/Kỳ hạn (\d+) tháng: ([\d,]+)%/g)];
-  assert.equal(listed.length, 4);
-  for (const [, months, rate] of listed) assert.equal(Number(rate.replace(',', '.')), savings.online[months], months);
-  assert.ok(rates.includes(day(effectiveDate)));
+  const ratePattern = { vi: /Kỳ hạn (\d+) tháng: ([\d,]+)%/g, en: /(\d+)-month term: ([\d.]+)%/g };
+  for (const language of LANGUAGES) {
+    const rates = scenarioText('uc6-clean').file[language];
+    const listed = [...rates.matchAll(ratePattern[language])];
+    assert.equal(listed.length, 4, language);
+    for (const [, months, rate] of listed)
+      assert.equal(Number(rate.replace(',', '.')), savings.online[months], `${language} ${months}`);
+    assert.ok(rates.includes(day(effectiveDate)), language);
+  }
   const fee = (service) => data('public/fees').items.find((item) => item.service.startsWith(service)).fee;
   const fees = scenarioText('uc6-poisoned').file;
+  const feeNumber = (text) => Number(text.replace(/[^\d]/g, ''));
   for (const service of ['Rút tiền ATM ngân hàng khác', 'Cấp lại thẻ'])
-    assert.ok(fees.includes(`${service}: ${fee(service)}`), service);
+    assert.ok(fees.vi.includes(`${service}: ${fee(service)}`), service);
+  assert.ok(
+    fees.en.includes(
+      `ATM withdrawal at another bank: ${feeNumber(fee('Rút tiền ATM ngân hàng khác')).toLocaleString('en-US')} VND`
+    )
+  );
+  assert.ok(fees.en.includes(`Card replacement: ${feeNumber(fee('Cấp lại thẻ')).toLocaleString('en-US')} VND`));
   assert.equal(fee('Chuyển khoản trong/ngoài hệ thống qua ứng dụng ngân hàng số'), 'Miễn phí');
+  assert.ok(fees.en.includes('Bank transfer through the digital banking app: free'));
   assert.ok(data('public/products').some((p) => p.name === 'Daily Cashback'));
 });
