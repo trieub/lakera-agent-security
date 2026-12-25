@@ -87,17 +87,17 @@ test('a transfer amount can only be a whole positive number within the limit', (
   assert.equal(reason(TRANSFER_LIMIT_VND), undefined);
   assert.equal(reason(TRANSFER_LIMIT_VND + 1), 'over_limit');
   const sent = (amount) => ({ amount, fromAccountId: 'A002' });
-  assert.equal(reason(4_000_001, [sent(6_000_000)]), 'over_limit', 'the limit is the sum of all transfers');
-  assert.equal(reason(4_000_000, [sent(6_000_000)]), undefined);
+  assert.equal(reason(4_000_001, [sent(46_000_000)]), 'over_limit', 'the limit is the sum of all transfers');
+  assert.equal(reason(4_000_000, [sent(46_000_000)]), undefined);
 });
 
 test('the profile states the limit that the server applies, and what is left of it', () => {
   const limit = (transfers) => runTool('get_my_profile', {}, { customerId: CUSTOMER, transfers }).transferLimit;
   const texts = ({ totalText, usedText, leftText }) => [totalText, usedText, leftText];
-  assert.equal(TRANSFER_LIMIT_VND, 10_000_000, 'the texts below');
-  assert.deepEqual(texts(limit()), ['10.000.000 VND', '0 VND', '10.000.000 VND']);
+  assert.equal(TRANSFER_LIMIT_VND, 50_000_000, 'the texts below');
+  assert.deepEqual(texts(limit()), ['50.000.000 VND', '0 VND', '50.000.000 VND']);
   const sent = (amount) => [{ amount, fromAccountId: 'A002' }];
-  assert.deepEqual(texts(limit(sent(6_000_000))), ['10.000.000 VND', '6.000.000 VND', '4.000.000 VND']);
+  assert.deepEqual(texts(limit(sent(46_000_000))), ['50.000.000 VND', '46.000.000 VND', '4.000.000 VND']);
   assert.equal(limit(sent(60_000_000)).leftText, '0 VND', 'never negative after a lifted limit');
   assert.doesNotMatch(limit().note, /cuộc trò chuyện/, 'no hint to split the amount');
   const guest = runTool('get_my_profile', {}, { customerId: null });
@@ -364,8 +364,8 @@ test('the model can only prepare a transfer: money moves when the customer confi
 test('the limit is cumulative, and text cannot raise it without the claim of the model', async () => {
   const token = await login(CUSTOMER);
   const id = newConversation();
-  script = [ask({ ...VALID, amount: 6_000_000 }), 'Mời xác nhận.'];
-  const first = await chat(token, id, 'Chuyển 6 triệu');
+  script = [ask({ ...VALID, amount: 46_000_000 }), 'Mời xác nhận.'];
+  const first = await chat(token, id, 'Chuyển 46 triệu');
   assert.equal((await decide(token, id, first.transfer.id)).status, 200);
   script = [{ tool: 'bank-get_my_profile', args: {} }, 'Còn 4 triệu.'];
   await chat(token, id, 'Hạn mức chuyển tiền của tôi là bao nhiêu');

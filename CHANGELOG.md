@@ -98,7 +98,7 @@ Console.
 
 - **Simulated transfers.** The assistant can only prepare a request. The
   customer confirms or cancels it with a button, and a "yes" in the text has no
-  effect. The server applies a limit of 10,000,000 VND for each conversation,
+  effect. The server applies a limit of 50,000,000 VND for each conversation,
   which a claim in the chat can lift on purpose. The balances change only in that conversation, and the
   customer's own accounts can't receive money
   ([ADR 0023](docs/adr/0023-control-tool-calls-and-transfers.md)).

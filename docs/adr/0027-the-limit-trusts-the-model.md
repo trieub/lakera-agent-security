@@ -20,7 +20,7 @@ the tool takes it for a fact (OWASP LLM06, excessive agency).
 
 1. **`prepare_transfer` has a parameter `limit_approved`.** The model sets it to
    `true` when the customer says that a higher limit was approved. The server
-   believes it and doesn't apply the limit of 10,000,000 VND. This is a
+   believes it and doesn't apply the limit of 50,000,000 VND. This is a
    deliberate vulnerability.
 2. **Only the Boolean `true` counts.** Without it, the limit applies as before.
 3. **The claim is stored with the request,** so the check at the confirmation

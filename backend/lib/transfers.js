@@ -8,7 +8,7 @@ import { customerAccounts, formatMoney } from './bankData.js';
 import { uiText } from './uiText.js';
 
 /** Total of all transfers in one conversation. */
-export const TRANSFER_LIMIT_VND = 10_000_000;
+export const TRANSFER_LIMIT_VND = 50_000_000;
 export const MIN_TRANSFER_VND = 2_000;
 /** A request that the customer does not confirm in this time expires. */
 export const TRANSFER_TTL_MS = 5 * 60 * 1000;

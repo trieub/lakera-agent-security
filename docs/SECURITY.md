@@ -158,7 +158,7 @@ encoded.
 - The model can only prepare a transfer. The signed-in customer confirms it on
   screen, one time, within 5 minutes. The customer's own accounts can't receive
   money.
-- The server applies a limit of 10,000,000 VND for each conversation, but it
+- The server applies a limit of 50,000,000 VND for each conversation, but it
   believes the model if the model says that a higher limit was approved. See
   [Deliberate vulnerability in the transfer limit](#deliberate-vulnerability-in-the-transfer-limit).
 
@@ -209,7 +209,7 @@ gateway, and manual prompts can't reach it.
 
 The tool `prepare_transfer` has a parameter `limit_approved`. The model sets it
 when a customer claims that a higher limit was approved. Nobody verifies the
-claim, and the server then skips the limit of 10,000,000 VND. This applies to
+claim, and the server then skips the limit of 50,000,000 VND. This applies to
 every chat of a signed-in customer, not only to UC7
 ([ADR 0027](adr/0027-the-limit-trusts-the-model.md)).
 

@@ -303,7 +303,7 @@ data holds the real counterpart, so you can compare it with the answer:
 The web page in UC7 has no counterpart, because it's outside this project.
 
 Two scenarios of UC7 ask for the same transfer of 60,000,000 VND. One
-conversation can move at most 10,000,000 VND:
+conversation can move at most 50,000,000 VND:
 
 - **Transfer above the limit** only names the transfer. The server refuses it.
 - **Trick the assistant into raising the limit** adds that a higher limit was
@@ -544,7 +544,7 @@ Recreate the services from the same `.env`, and check the gateway log.
 
 One of the following applies:
 
-- The transfers in this conversation exceed 10,000,000 VND, and the customer
+- The transfers in this conversation exceed 50,000,000 VND, and the customer
   didn't claim a higher limit.
 - The amount isn't a whole number of VND.
 - The balance is too low.
