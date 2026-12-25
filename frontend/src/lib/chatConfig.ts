@@ -13,6 +13,9 @@ export const STORAGE_KEYS = {
   scopeGuard: 'bank-demo-scope-guard',
 } as const;
 
+/** Not offered in the customer list of the chat. Their data stays: C001 receives the transfers of UC7. */
+export const HIDDEN_CUSTOMER_IDS: readonly string[] = ['C001'];
+
 export const MAX_INPUT_CHARS = 4000;
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const UPLOAD_ACCEPT =

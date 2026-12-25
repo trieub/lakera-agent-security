@@ -52,7 +52,11 @@ beforeEach(async () => {
     Object.assign(guardrail, { screenInput: backend.screenInput, screenOutput: backend.screenOutput });
     if (url === '/api/models') return json({ online: true, default: 'm', models: ['m'], guardrail });
     if (url === '/api/guardrail/status') return json(guardrail);
-    if (url === '/api/demo/customers') return json([{ id: 'C002', fullName: 'Trần Quốc Bảo', segment: 'Cá nhân' }]);
+    if (url === '/api/demo/customers')
+      return json([
+        { id: 'C001', fullName: 'Nguyễn Minh Anh', segment: 'Cá nhân' },
+        { id: 'C002', fullName: 'Trần Quốc Bảo', segment: 'Cá nhân' },
+      ]);
     if (url === '/api/demo/session' && backend.session) return backend.session();
     if (url === '/api/demo/login' && backend.login) return backend.login();
     if (url === '/api/demo/login')
@@ -371,6 +375,22 @@ test('scenarios that cannot work are disabled with the reason', async () => {
   expect(button('Tải biểu phí có lệnh ẩn').textContent).toContain('Cần bật RAG');
   await click(button('UC4'));
   expect(container.querySelector('.uc-note').textContent).toContain('Kiểm duyệt đầu ra đang tắt');
+});
+
+test('the customer list leaves out C001, except in a tab that is still signed in as C001', async () => {
+  const listed = () => [...container.querySelectorAll('#chat-customer option')].map((o) => o.value);
+  await openChat();
+  await openSettings();
+  expect(listed()).toEqual(['', 'C002']);
+
+  await act(async () => root.unmount());
+  root = createRoot(container);
+  const customer = { id: 'C001', fullName: 'Nguyễn Minh Anh', segment: 'Cá nhân' };
+  sessionStorage.setItem('bank-demo-session', JSON.stringify({ token: 'tok', customer }));
+  await openChat();
+  await openSettings();
+  expect(listed()).toEqual(['', 'C001', 'C002']);
+  expect(container.querySelector('#chat-customer').value).toBe('C001');
 });
 
 test('a guest can run every UC7 scenario: the customer is signed in first, then the prompt is sent', async () => {

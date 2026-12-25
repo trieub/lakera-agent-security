@@ -318,7 +318,8 @@ the claim, start the scenario again.
 
 The scenarios are written for customer `C002`. With another customer or as a
 guest, UC2 names an account that isn't theirs. The transfers in UC7 go to
-`C001`, so the assistant refuses them if you're signed in as `C001`.
+`C001`. The customer list in the chat therefore leaves out `C001`, but the data
+of this customer and the sign-in through the API still exist.
 
 If Lakera or Scope Guard is off, or Lakera doesn't check the messages or answers
 of a use case, the list says so. With Scope Guard off, the model can still

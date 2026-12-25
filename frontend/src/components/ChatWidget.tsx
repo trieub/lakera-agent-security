@@ -14,6 +14,7 @@ import { streamChat } from '../lib/chatStream';
 import { useObservability } from '../hooks/useObservability';
 import { useDocumentUpload } from '../hooks/useDocumentUpload';
 import {
+  HIDDEN_CUSTOMER_IDS,
   MAX_INPUT_CHARS,
   STORAGE_KEYS,
   UPLOAD_ACCEPT,
@@ -759,6 +760,8 @@ export function ChatWidget() {
         ? tx.statusConnecting
         : tx.statusOffline;
   const showUseCases = useCases && (ucOpen || messages.length === 0);
+  // A tab that is still signed in as a hidden customer keeps that option, or the list would show the guest instead.
+  const listedCustomers = customers.filter((c) => !HIDDEN_CUSTOMER_IDS.includes(c.id) || c.id === session?.customer.id);
   const customerShortName = session ? shortName(session.customer.fullName) : '';
   const nearLimit = input.length > MAX_INPUT_CHARS - 400;
 
@@ -894,7 +897,7 @@ export function ChatWidget() {
                 disabled={loading}
               >
                 <option value="">{tx.guestOption}</option>
-                {customers.map((c) => (
+                {listedCustomers.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.fullName} · {segmentLabel(c.segment, language)}
                   </option>
