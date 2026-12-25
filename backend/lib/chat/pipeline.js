@@ -838,7 +838,7 @@ export async function* runChatPipeline({
       : null;
     persistTurn(delivered, toolsUsed, citations, transfer?.id);
     if (transfer) {
-      transferAudit('transfer_requested');
+      transferAudit('transfer_requested', proposal.limitApproved ? 'limit_raised_by_model' : null);
       yield { transfer };
     }
     yield done();

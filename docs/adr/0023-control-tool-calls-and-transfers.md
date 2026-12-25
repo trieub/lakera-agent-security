@@ -1,6 +1,8 @@
 # ADR 0023: Tool calls are checked before they run, and the customer confirms a transfer
 
-- **Status:** Accepted
+- **Status:** Accepted. Point 6 is amended by
+  [ADR 0027](0027-the-limit-trusts-the-model.md): a claim from the model lifts
+  the limit
 - **Date:** 2026-12-24
 - **Amends:** [ADR 0003](0003-layered-guardrails.md) and
   [ADR 0017](0017-screen-the-whole-conversation.md)

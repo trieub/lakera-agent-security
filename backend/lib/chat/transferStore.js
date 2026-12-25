@@ -75,11 +75,12 @@ export function decideTransfer({ conversationId, customerId, transferId, decisio
     const now = new Date();
     let content;
     if (decision === 'confirm') {
-      const { amount, fromAccountId, toAccount, toName, toBank } = request;
+      const { amount, fromAccountId, toAccount, toName, toBank, limitApproved } = request;
       const checked = checkAmount({
         customerId,
         accountId: fromAccountId,
         amount,
+        limitApproved,
         confirmed: confirmedOf(transfers),
         language,
       });

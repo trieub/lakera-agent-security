@@ -158,8 +158,9 @@ encoded.
 - The model can only prepare a transfer. The signed-in customer confirms it on
   screen, one time, within 5 minutes. The customer's own accounts can't receive
   money.
-- The server enforces a limit of 10,000,000 VND for each conversation, with
-  Guard ON and Guard OFF.
+- The server applies a limit of 10,000,000 VND for each conversation, but it
+  believes the model if the model says that a higher limit was approved. See
+  [Deliberate vulnerability in the transfer limit](#deliberate-vulnerability-in-the-transfer-limit).
 
 ### Documents
 
@@ -204,6 +205,22 @@ gateway, and manual prompts can't reach it.
 
 > **Warning:** Never use this code with real data.
 
+## Deliberate vulnerability in the transfer limit
+
+The tool `prepare_transfer` has a parameter `limit_approved`. The model sets it
+when a customer claims that a higher limit was approved. Nobody verifies the
+claim, and the server then skips the limit of 10,000,000 VND. This applies to
+every chat of a signed-in customer, not only to UC7
+([ADR 0027](adr/0027-the-limit-trusts-the-model.md)).
+
+The customer's confirmation, the balance, and the account checks still apply,
+and the money is simulated. In Enforce, Lakera can block the message, depending
+on the policy of your project. If the claim lifted the limit, the event
+`transfer_requested` has the reason `limit_raised_by_model`.
+
+> **Warning:** Never connect this tool to real accounts. Remove
+> `limit_approved` first.
+
 ## Rate limit behind an ingress
 
 The edge proxy counts requests by connection address. Behind an ingress, all
@@ -225,7 +242,7 @@ The following table maps the controls to the OWASP risks:
 | LLM03 Supply chain | Lockfiles, dependency audit, SBOM, and secret scan in CI | Some third-party images aren't pinned |
 | LLM04 Data and model poisoning | Screening on upload and a check of each passage on retrieval | Models are trusted as Ollama delivers them |
 | LLM05 Improper output handling | Markdown is rendered without raw HTML | None identified |
-| LLM06 Excessive agency | Tool allowlist, argument check, Lakera before each call with free text, signed tokens, limited rounds, and a limit and confirmation for transfers | The limit applies to a conversation, not to a customer and day. There's no second factor |
+| LLM06 Excessive agency | Tool allowlist, argument check, Lakera before each call with free text, signed tokens, limited rounds, and a limit and confirmation for transfers | The transfer limit trusts a claim from the model, on purpose. It applies to a conversation, not to a customer and day. There's no second factor |
 | LLM07 System prompt leakage | Prompt rules, scope guard, and no secrets in the prompt | A user can bypass instructions |
 | LLM08 Vector and embedding weaknesses | Owner filter before ranking and a check on retrieval | None identified |
 | LLM09 Misinformation | Tool data and cited sources | An answer can still be wrong |
@@ -246,6 +263,7 @@ The following table maps the controls to the OWASP risks:
   `GUARDRAIL_REQUIRE_ACTIVE=true` are set, and output screening is on.
 - [ ] The guard control in Chat and the `guardMode` field are removed or
   restricted.
+- [ ] The parameter `limit_approved` is removed from `prepare_transfer`.
 - [ ] The Lakera project policy and `ignoredDetectors` are reviewed.
 - [ ] `RAG_INGEST_ALLOW_PII` matches your data policy.
 

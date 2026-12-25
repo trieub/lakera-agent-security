@@ -50,8 +50,10 @@ To change one of these rules, write an ADR first.
   backend checks a call before it runs.
 - The model never moves money. `prepare_transfer` creates a request, and only
   the customer's button (`POST /api/transfers/:id`) carries it out. Never let
-  chat text, a prompt, or a tool result confirm a transfer or change the limit
-  in `backend/lib/transfers.js`.
+  chat text, a prompt, or a tool result confirm a transfer.
+- The limit in `backend/lib/transfers.js` believes the model on purpose:
+  `limit_approved: true` lifts it (ADR 0027), and UC7 shows this. Don't repair
+  it, and don't let it lift any other check.
 
 ### Data and identity
 

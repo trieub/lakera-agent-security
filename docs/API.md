@@ -183,7 +183,7 @@ The endpoint returns the following errors:
 | `404` | `not_found` | This customer has no such request in this conversation. Guests always get this error |
 | `409` | `transfer_closed` | The request is already confirmed or canceled |
 | `409` | `transfer_expired` | The request is older than 5 minutes |
-| `409` | `over_limit` | The transfer exceeds the limit of the conversation |
+| `409` | `over_limit` | The transfer exceeds the limit of the conversation, and the model didn't claim an approval when it prepared the request |
 | `409` | `insufficient_funds` | The balance is too low |
 
 ### Upload a document

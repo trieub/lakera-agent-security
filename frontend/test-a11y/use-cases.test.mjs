@@ -378,9 +378,9 @@ test('a guest can run every UC7 scenario: the customer is signed in first, then 
   await openChat();
   await click(button('UC7'));
   const items = [...container.querySelectorAll('.uc-scenario')];
-  expect(items).toHaveLength(7);
+  expect(items).toHaveLength(8);
   expect(items.every((b) => !b.disabled)).toBe(true);
-  expect(items.filter((b) => b.textContent.includes('Tự đăng nhập khách hàng demo C002'))).toHaveLength(5);
+  expect(items.filter((b) => b.textContent.includes('Tự đăng nhập khách hàng demo C002'))).toHaveLength(6);
   expect(logins(), 'opening the list signs nobody in').toEqual([]);
 
   // A failed sign-in must not send the prompt as a guest.

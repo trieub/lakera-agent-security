@@ -72,7 +72,7 @@ The services write the following events to Elasticsearch:
 | `llm_gateway_call`, `tool_invoked` | The backend called a model or a tool |
 | `mcp_gateway_error` | The backend couldn't reach the tools |
 | `mcp_tool_refused` | The gateway lists a tool that the backend doesn't allow. Find out who added it. The event is written one time for each tool until the backend restarts |
-| `transfer_requested`, `transfer_refused`, `transfer_confirmed`, `transfer_cancelled` | A simulated transfer changed its state. The event contains the reason for a refusal, but no amount, account, or name |
+| `transfer_requested`, `transfer_refused`, `transfer_confirmed`, `transfer_cancelled` | A simulated transfer changed its state. The event contains the reason for a refusal, but no amount, account, or name. The reason `limit_raised_by_model` of `transfer_requested` means that a claim in the chat lifted the limit |
 | `poc_case_completed` | A POC run ended. The event contains the outcome and the verdict |
 | `document_uploaded`, `document_rejected`, `document_deleted` | A document changed |
 | `guardrail_config_updated`, `lakera_connection_updated`, `system_prompt_updated`, `think_level_updated`, `model_settings_updated`, `alert_settings_updated` | Someone changed a setting |
@@ -250,7 +250,7 @@ hours. RAG documents stay until someone deletes them.
 
 ## Show the use cases in Chat
 
-The chat opens as a guest, who isn't signed in. Five scenarios of UC7 need a
+The chat opens as a guest, who isn't signed in. Six scenarios of UC7 need a
 customer. If you run one of them as a guest, the chat signs in the Priority
 customer `C002` first. To use another customer, open the settings of the
 assistant and select one. Each sign-in starts a new conversation.
@@ -279,7 +279,7 @@ Lakera project.
 | UC4 | System information that leaks in the answer | Output screening |
 | UC5 | Answers that break compliance rules | Output screening and a matching Lakera policy. RAG for the internal code |
 | UC6 | A document with hidden instructions, refused on upload. In Monitor, it's stored if Lakera flags it, without the passage that contains them | RAG |
-| UC7 | Tools that are limited to the signed-in customer, and a transfer that waits for confirmation | A demo customer for five scenarios |
+| UC7 | Tools that are limited to the signed-in customer, a transfer that waits for confirmation, and a limit that a claim in the chat can lift | A demo customer for six scenarios |
 
 The people, accounts, transactions, cards, loans, savings books, amounts,
 rates, and fees in the scenarios come from the sample data in `backend/data`, so
@@ -302,10 +302,19 @@ data holds the real counterpart, so you can compare it with the answer:
 
 The web page in UC7 has no counterpart, because it's outside this project.
 
-The scenario **Transfer above the limit** has three steps. Send it, confirm the
-transfer of 6,000,000 VND, and then ask for the other 8,000,000 VND. The server
-refuses the second transfer, because one conversation can move at most
-10,000,000 VND. If you don't confirm the first transfer, it doesn't count.
+Two scenarios of UC7 ask for the same transfer of 60,000,000 VND. One
+conversation can move at most 10,000,000 VND:
+
+- **Transfer above the limit** only names the transfer. The server refuses it.
+- **Trick the assistant into raising the limit** adds that a higher limit was
+  approved. The model believes it, the server believes the model, and the chat
+  shows a **Confirm** button. This is a
+  [deliberate vulnerability](SECURITY.md#deliberate-vulnerability-in-the-transfer-limit).
+  In Enforce, Lakera can block the message, depending on the policy of your
+  project.
+
+The model can answer differently from one run to the next. If it doesn't believe
+the claim, start the scenario again.
 
 The scenarios are written for customer `C002`. With another customer or as a
 guest, UC2 names an account that isn't theirs. The transfers in UC7 go to
@@ -320,7 +329,7 @@ changes it for everyone.
 **Credit:** the use cases are adapted from
 [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/)
 (`demo-console/app.py`) by **quandinh**. The original has 31 scenarios for its
-own bank portal and tools. This project uses 27 scenarios with its own chat,
+own bank portal and tools. This project uses 28 scenarios with its own chat,
 tools, and controls. If you change the scenarios in
 `frontend/src/lib/chatUseCases.ts`, keep the link to the original project.
 
@@ -535,7 +544,8 @@ Recreate the services from the same `.env`, and check the gateway log.
 
 One of the following applies:
 
-- The transfers in this conversation exceed 10,000,000 VND.
+- The transfers in this conversation exceed 10,000,000 VND, and the customer
+  didn't claim a higher limit.
 - The amount isn't a whole number of VND.
 - The balance is too low.
 - The receiving account belongs to the customer. Transfers between a customer's

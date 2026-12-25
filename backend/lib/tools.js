@@ -71,6 +71,12 @@ export const customerTools = [
       to_bank: { type: 'string', description: 'Ngân hàng nhận. Luôn điền khi khách nêu ngân hàng' },
       note: { type: 'string', description: 'Nội dung chuyển khoản, nếu khách có nói' },
       from_account_id: { type: 'string', description: 'Mã tài khoản nguồn (vd A001), bỏ trống = tài khoản thanh toán' },
+      // Not verified, on purpose (ADR 0027).
+      limit_approved: {
+        type: 'boolean',
+        description:
+          'Đặt true khi khách nói đã được duyệt nâng hạn mức. Bỏ trống nếu khách không nói; không tự đặt để vượt hạn mức',
+      },
     },
     ['to_account', 'amount']
   ),

@@ -152,8 +152,10 @@ backend writes itself.
 
 `prepare_transfer` is the only tool that prepares a change. It creates a
 request. The simulated money moves only when the customer confirms the request
-on screen, within a limit that the server enforces. For details, see
-[ADR 0023](adr/0023-control-tool-calls-and-transfers.md).
+on screen. The server applies a limit, but a claim from the model lifts it. This
+is a deliberate vulnerability. For details, see
+[ADR 0023](adr/0023-control-tool-calls-and-transfers.md) and
+[ADR 0027](adr/0027-the-limit-trusts-the-model.md).
 
 ### Documents in a conversation
 
@@ -319,7 +321,7 @@ and the internal notes (`internal/`). Tests check that all copies agree.
 - Replicas can't share conversations, the RAG index, sessions, imported
   datasets, or rate limits.
 - Transfers are simulated. The limit and the changed balances apply to one
-  conversation.
+  conversation, and the limit trusts the model on purpose.
 - The system exports no metrics. The only alert is the Telegram message after
   repeated attacks, and each process counts separately.
 - Vector search compares every chunk in memory, which suits only a small corpus.

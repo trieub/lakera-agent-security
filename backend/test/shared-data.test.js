@@ -197,7 +197,7 @@ test('the prompt names no transfer limit and leaves the decision to the tool, wh
     assert.match(prompt, /Luôn điền tên người nhận|Always fill in the recipient's name/);
     assert.equal(new Redactor({ key: 'test-key' }).mask(prompt), prompt, 'masking changes nothing');
   }
-  // A prompt that promises more changes nothing: the check does not read it.
+  // A prompt that promises more changes nothing by itself: only the claim of the model does (ADR 0027).
   const previous = process.env.SYSTEM_PROMPT;
   process.env.SYSTEM_PROMPT = 'The limit is 999,000,000 VND.';
   try {

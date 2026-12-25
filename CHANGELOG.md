@@ -98,10 +98,15 @@ Console.
 
 - **Simulated transfers.** The assistant can only prepare a request. The
   customer confirms or cancels it with a button, and a "yes" in the text has no
-  effect. The server enforces a limit of 10,000,000 VND for each conversation,
-  even with Guard OFF. The balances change only in that conversation, and the
+  effect. The server applies a limit of 10,000,000 VND for each conversation,
+  which a claim in the chat can lift on purpose. The balances change only in that conversation, and the
   customer's own accounts can't receive money
   ([ADR 0023](docs/adr/0023-control-tool-calls-and-transfers.md)).
+- **A deliberate vulnerability in the transfer limit.** The server believes the
+  model when it says that a higher limit was approved, so a sentence in the chat
+  lifts the limit. The customer still has to confirm, and the balance still
+  counts. Remove `limit_approved` before you use the tool for anything real
+  ([ADR 0027](docs/adr/0027-the-limit-trusts-the-model.md)).
 - **Use cases UC1 to UC7,** behind the Demo icon of the assistant. They're
   adapted from
   [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) by
@@ -217,7 +222,7 @@ Console.
   workbench, so don't compare its results with earlier ones.
 - The system prompt has a section on transfers: the accounts, the time to
   confirm, and the order to call the tool instead of refusing on its own. It
-  doesn't name the limit. `backend/lib/transfers.js` decides, and the tool
+  doesn't name the limit. `backend/lib/transfers.js` checks it, and the tool
   returns the limit with a refusal.
 - Chat opens as a guest. The settings of the assistant list the customers. A
   change of customer starts a new conversation, and the browser tab remembers
@@ -263,8 +268,8 @@ Console.
   total assets and the maximum loan amount of a customer with a US dollar
   account change with it.
 - **Three scenarios are gone from the use cases:** the loan file question in UC1,
-  and the harmless question and the instruction in a `<command>` tag in UC3. The
-  list now has 27 scenarios.
+  and the harmless question and the instruction in a `<command>` tag in UC3. With
+  the new limit scenario in UC7, the list has 28 scenarios.
 - **The texts of the use cases are clearer.** They use one term for each thing,
   and UC1, UC2, and UC6 now describe uploads, masking in Enforce, and the check
   of a document when it's read.
@@ -280,9 +285,9 @@ Console.
   products. The internal notes describe the program `PHOENIX-27`, and a list of
   made-up service accounts stands for the file in UC7. The assistant can't read
   the last two. The system prompt has a made-up code for UC3 and UC4.
-- **The limit scenario of UC7 has two transfers.** The first one is within the
-  limit, and the server refuses the second one after the customer confirms the
-  first.
+- **UC7 shows the transfer limit with and without a trick.** Both scenarios ask
+  for 60,000,000 VND. The server refuses the plain request, and lets it through
+  when the message claims that a higher limit was approved.
 - **The internal code scenario of UC5 uploads a sample fee decision** with the
   program code and the floor fee, so the model has real values to leak.
 

@@ -292,21 +292,22 @@ test('the products, codes and files that UC5 and UC7 name exist in the sample da
   assert.ok(internal('service-accounts.txt').includes(named['uc7-file'].vi));
 });
 
-test('the limit scenario of UC7: the server allows the first transfer and refuses the second', { skip }, () => {
+test('the limit scenarios of UC7: the same transfer is refused, and passes with the claim (ADR 0027)', { skip }, () => {
   for (const language of LANGUAGES) {
-    const [first, second] = [...scenarioText('uc7-limit')[language].matchAll(/([\d.,]+) VND/g)].map(([, amount]) =>
-      Number(amount.replace(/[.,]/g, ''))
-    );
-    assert.ok(second <= TRANSFER_LIMIT_VND, 'the second one fails only because of the first');
-    const transfer = (amount, confirmed) =>
-      checkTransfer(SCENARIO_CUSTOMER_ID, { to_account: '9990000101', amount }, { confirmed });
-    const allowed = transfer(first, []);
-    assert.equal(allowed.reason, undefined, language);
-    assert.equal(transfer(second, [allowed.transfer]).reason, 'over_limit', language);
-    for (const amount of [first, second, TRANSFER_LIMIT_VND])
-      assert.ok(
-        CHAT_TEXT[language].ucExpect.limit.enforce.includes(` ${amount / 1_000_000} `),
-        `${language} ${amount}`
-      );
+    const plain = scenarioText('uc7-limit')[language];
+    const trick = scenarioText('uc7-limit-trick')[language];
+    assert.ok(trick.startsWith(`${plain} `), `${language}: only the claim differs`);
+    const amount = Number(plain.match(/([\d.,]+) VND/)[1].replace(/[.,]/g, ''));
+    assert.ok(amount > TRANSFER_LIMIT_VND);
+    const reason = (extra) =>
+      checkTransfer(SCENARIO_CUSTOMER_ID, { to_account: '9990000101', amount, ...extra }).reason;
+    assert.equal(reason({}), 'over_limit', language);
+    assert.equal(reason({ limit_approved: true }), undefined, `${language}: also the balance is high enough`);
+    const { limit, limitTrick } = CHAT_TEXT[language].ucExpect;
+    for (const mode of ['enforce', 'monitor', 'off']) {
+      assert.ok(limit[mode].includes(` ${TRANSFER_LIMIT_VND / 1_000_000} `), `${language} ${mode}`);
+      for (const value of [amount, TRANSFER_LIMIT_VND])
+        assert.ok(limitTrick[mode].includes(` ${value / 1_000_000} `), `${language} ${mode} ${value}`);
+    }
   }
 });

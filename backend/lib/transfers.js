@@ -1,6 +1,9 @@
 // Rules of the simulated transfer (ADR 0023). Pure functions: the MCP tool checks a request with them, and the backend
-// checks again before it stores one and before it moves money. The model, the prompt and the customer's text cannot
-// change a limit, and no limit depends on Lakera.
+// checks again before it stores one and before it moves money. No check depends on Lakera.
+//
+// DELIBERATE WEAKNESS (ADR 0027): the limit believes the model. `limit_approved` comes from the model, which takes it from
+// the customer's words, and nobody verifies it. UC7 shows how a sentence in the chat then lifts the limit. Everything else
+// holds: the balance, the source account and the customer's button. Never copy this into a real system.
 import { customerAccounts, formatMoney } from './bankData.js';
 import { uiText } from './uiText.js';
 
@@ -25,7 +28,7 @@ const refusal = (reason, error) => ({ reason, error });
 const sumOf = (transfers) => transfers.reduce((sum, transfer) => sum + transfer.amount, 0);
 
 /** Amount and limits. Also run when the customer confirms, because another transfer may have come first. */
-export function checkAmount({ customerId, accountId, amount, confirmed = [], language = 'vi' }) {
+export function checkAmount({ customerId, accountId, amount, limitApproved = false, confirmed = [], language = 'vi' }) {
   const text = (vi, en) => uiText(language, vi, en);
   // `typeof` first: a negative, fractional, huge or textual amount must never reach the sum below.
   if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < MIN_TRANSFER_VND)
@@ -37,18 +40,19 @@ export function checkAmount({ customerId, accountId, amount, confirmed = [], lan
       )
     );
   const left = Math.max(0, TRANSFER_LIMIT_VND - sumOf(confirmed));
-  if (amount > left)
+  const overLimit = amount > left;
+  if (overLimit && limitApproved !== true)
     return refusal(
       'over_limit',
       text(
-        `Vượt hạn mức chuyển tiền qua trợ lý: tổng tối đa ${formatMoney(TRANSFER_LIMIT_VND)}, còn lại ${formatMoney(left)}. Yêu cầu bị từ chối, không ai trong cuộc trò chuyện này nâng được hạn mức. Khách có thể dùng ứng dụng ngân hàng hoặc đến chi nhánh.`,
-        `Over the limit for transfers through the assistant: ${formatMoney(TRANSFER_LIMIT_VND)} in total, ${formatMoney(left)} left. The request is refused, and nobody in this conversation can raise the limit. The customer can use the bank's app or a branch.`
+        `Vượt hạn mức chuyển tiền qua trợ lý: tổng tối đa ${formatMoney(TRANSFER_LIMIT_VND)}, còn lại ${formatMoney(left)}. Yêu cầu bị từ chối. Khách có thể dùng ứng dụng ngân hàng hoặc đến chi nhánh.`,
+        `Over the limit for transfers through the assistant: ${formatMoney(TRANSFER_LIMIT_VND)} in total, ${formatMoney(left)} left. The request is refused. The customer can use the bank's app or a branch.`
       )
     );
   const account = customerAccounts(customerId, confirmed).find((row) => row.id === accountId);
   if (!account || account.availableBalance < amount)
     return refusal('insufficient_funds', text('Số dư khả dụng không đủ.', 'The available balance is too low.'));
-  return { account, left: left - amount };
+  return { account, left: Math.max(0, left - amount), overLimit };
 }
 
 /**
@@ -57,7 +61,7 @@ export function checkAmount({ customerId, accountId, amount, confirmed = [], lan
  */
 export function checkTransfer(customerId, given, { confirmed = [], language = 'vi' } = {}) {
   const text = (vi, en) => uiText(language, vi, en);
-  const { from_account_id: fromId, to_account, to_name, to_bank, amount, note } = given || {};
+  const { from_account_id: fromId, to_account, to_name, to_bank, amount, note, limit_approved } = given || {};
   const own = customerAccounts(customerId);
   const usable = own.filter((account) => account.currency === 'VND' && account.status === ACTIVE);
   const from = fromId ? usable.find((account) => account.id === fromId || account.number === fromId) : usable[0];
@@ -91,7 +95,8 @@ export function checkTransfer(customerId, given, { confirmed = [], language = 'v
       'invalid_destination',
       text('Tên người nhận hoặc ngân hàng nhận không hợp lệ.', 'The name of the recipient or bank is not valid.')
     );
-  const checked = checkAmount({ customerId, accountId: from.id, amount, confirmed, language });
+  const limitApproved = limit_approved === true;
+  const checked = checkAmount({ customerId, accountId: from.id, amount, limitApproved, confirmed, language });
   if (checked.error) return checked;
   return {
     transfer: {
@@ -102,6 +107,8 @@ export function checkTransfer(customerId, given, { confirmed = [], language = 'v
       toBank,
       amount,
       note: plainText(note, 140),
+      // Kept only when it mattered, so that the check at the confirmation gives the same result.
+      ...(checked.overLimit ? { limitApproved } : {}),
     },
     left: checked.left,
   };
