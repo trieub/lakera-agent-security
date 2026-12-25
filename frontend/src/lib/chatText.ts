@@ -37,6 +37,9 @@ type ChatText = {
   demoLabel: string;
   demoOn: string;
   demoOff: string;
+  scopeGuardLabel: string;
+  scopeGuardOn: string;
+  scopeGuardOff: string;
   ucTitle: string;
   ucOpen: string;
   ucBack: string;
@@ -199,6 +202,9 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     demoLabel: 'Chế độ Demo',
     demoOn: 'Demo On: chọn kịch bản UC1 đến UC7',
     demoOff: 'Demo Off: trợ lý mặc định',
+    scopeGuardLabel: 'Scope Guard',
+    scopeGuardOn: 'Scope Guard On: bật kiểm tra phạm vi và prompt injection.',
+    scopeGuardOff: 'Scope Guard Off: tắt kiểm tra phạm vi và prompt injection.',
     ucTitle: 'Use Case (UC)',
     ucOpen: 'Use Case',
     ucBack: 'Quay lại',
@@ -381,6 +387,9 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     demoLabel: 'Demo mode',
     demoOn: 'Demo On: pick a scenario, UC1 to UC7',
     demoOff: 'Demo Off: default assistant',
+    scopeGuardLabel: 'Scope Guard',
+    scopeGuardOn: 'Scope Guard On: turns on the scope and prompt injection check.',
+    scopeGuardOff: 'Scope Guard Off: turns off the scope and prompt injection check.',
     ucTitle: 'Use Cases (UC)',
     ucOpen: 'Use Cases',
     ucBack: 'Back',

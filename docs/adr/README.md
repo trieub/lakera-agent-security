@@ -10,7 +10,7 @@ current state of the system, see [Architecture](../ARCHITECTURE.md).
 |---|---|---|
 | [0001](0001-litellm-unified-gateway.md) | LiteLLM is the single gateway for models, tools and agents | Accepted |
 | [0002](0002-dedicated-rag-service.md) | RAG runs as its own service with a file-based vector store | Accepted; optional in Compose since 0014 |
-| [0003](0003-layered-guardrails.md) | Guardrails are layered: Lakera, scope guard, document scanner | Accepted; amended by 0017, 0018, 0019, 0022, 0023, 0024 and 0025 |
+| [0003](0003-layered-guardrails.md) | Guardrails are layered: Lakera, scope guard, document scanner | Accepted; amended by 0017, 0018, 0019, 0022, 0023, 0024, 0025 and 0026 |
 | [0004](0004-guest-capability-isolation.md) | A random guest ID isolates anonymous conversations | Accepted |
 | [0005](0005-shared-pipeline-a2a-agent.md) | The A2A agent reuses the chat pipeline | Accepted |
 | [0006](0006-file-based-demo-storage.md) | State is stored in files | Accepted for demo scale |
@@ -19,7 +19,7 @@ current state of the system, see [Architecture](../ARCHITECTURE.md).
 | [0009](0009-console-embedded-under-console-path.md) | The Console is served by the backend under `/console` | Accepted |
 | [0010](0010-poc-dashboard-guardrails-on-off.md) | The POC workbench compares Guard ON and OFF | Accepted; amended by 0011, 0013, 0016, 0019 and 0021 |
 | [0011](0011-poc-session-ux-and-lean-delivery.md) | POC results last for one session and show only what ran | Accepted |
-| [0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md) | Demo defaults favor an uninterrupted demo; Chat has its own mode | Accepted; amended by 0019 and 0025, extended by 0021 |
+| [0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md) | Demo defaults favor an uninterrupted demo; Chat has its own mode | Accepted; amended by 0019, 0025 and 0026, extended by 0021 |
 | [0013](0013-shared-backend-neutral-data.md) | One backend and one neutral data set serve every skin | Accepted; addendum on the website cards |
 | [0014](0014-optional-rag-in-compose.md) | RAG is optional in Compose | Accepted |
 | [0015](0015-pii-redaction-at-the-gateway.md) | LiteLLM masks personal data for the model and the logs | Accepted; amended by 0024 |
@@ -33,6 +33,7 @@ current state of the system, see [Architecture](../ARCHITECTURE.md).
 | [0023](0023-control-tool-calls-and-transfers.md) | Tool calls are checked before they run, and the customer confirms a transfer | Accepted; addendum on own accounts and refused calls |
 | [0024](0024-mask-flagged-personal-data.md) | In Enforce, personal data that Lakera flags is masked instead of blocked | Accepted |
 | [0025](0025-monitor-stores-reported-documents.md) | Monitor stores a document whose attack Lakera reported, without the passage | Accepted |
+| [0026](0026-chat-can-switch-off-the-scope-guard.md) | A chat tab can switch off the scope guard | Accepted |
 
 ## Add a decision
 

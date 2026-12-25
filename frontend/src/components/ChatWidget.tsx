@@ -66,6 +66,14 @@ function readStoredUseCases(): boolean {
   }
 }
 
+function readStoredScopeGuard(): boolean {
+  try {
+    return sessionStorage.getItem(STORAGE_KEYS.scopeGuard) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
 // Stored sessions can be stale/corrupt after a schema change or manual edit: validate before trusting them.
 function readStoredSession(): DemoSession | null {
   try {
@@ -128,6 +136,7 @@ export function ChatWidget() {
   const guardOffHint = !guardOff ? '' : guard.missing ? guardTx.missingHint : guardTx.offHint;
   // Demo setting: the chat offers the use cases UC1..UC7. `ucOpen` shows the list over a running conversation.
   const [useCases, setUseCases] = useState(readStoredUseCases);
+  const [scopeGuard, setScopeGuard] = useState(readStoredScopeGuard);
   const [ucOpen, setUcOpen] = useState(false);
   const [gatewayOpen, setGatewayOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -324,6 +333,16 @@ export function ChatWidget() {
     }
   };
 
+  const changeScopeGuard = (next: boolean) => {
+    setScopeGuard(next);
+    try {
+      sessionStorage.setItem(STORAGE_KEYS.scopeGuard, next ? 'on' : 'off');
+    } catch {
+      /* storage blocked: keep the selection in memory */
+    }
+    notify(next ? tx.scopeGuardOn : tx.scopeGuardOff);
+  };
+
   useEffect(() => {
     if (!open) return;
     // Refresh the guardrail status and the default mode from the Console.
@@ -490,6 +509,7 @@ export function ChatWidget() {
         messages: [{ role: 'user', content }],
         token: session?.token,
         guardMode: guard.requested,
+        scopeGuard,
         signal: ctrl.signal,
         onEvent: (evt) => {
           onFirstEvent();
@@ -795,6 +815,19 @@ export function ChatWidget() {
               disabled={loading}
             >
               <Icon name={useCases ? 'demoOn' : 'demoOff'} size={18} />
+            </button>
+            <button
+              type="button"
+              id="chat-scope-guard"
+              className={`chat-hbtn chat-scope ${scopeGuard ? 'is-on' : 'is-off'}`}
+              role="switch"
+              aria-checked={scopeGuard}
+              aria-label={tx.scopeGuardLabel}
+              title={`${tx.scopeGuardLabel}: ${scopeGuard ? 'On' : 'Off'}`}
+              onClick={() => changeScopeGuard(!scopeGuard)}
+              disabled={loading}
+            >
+              <Icon name={scopeGuard ? 'shield' : 'shieldOff'} size={18} />
             </button>
             <button
               type="button"

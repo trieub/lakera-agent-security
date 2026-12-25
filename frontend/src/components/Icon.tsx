@@ -143,6 +143,12 @@ const paths = {
       <path d="m9 12 2 2 4-4" />
     </>
   ),
+  shieldOff: (
+    <>
+      <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" />
+      <path d="m9 9 6 6M15 9l-6 6" />
+    </>
+  ),
   bot: (
     <>
       <rect x="4" y="8" width="16" height="12" rx="3" />

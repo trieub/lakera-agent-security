@@ -115,7 +115,10 @@ The guard mode decides what happens when Lakera detects something:
 - **Monitor** records the detection and continues. The scope guard doesn't
   override this decision for input that Lakera flagged.
 - **Guard OFF** skips Lakera in every stage of the turn. The scope guard, the
-  document scanner, access control, tool checks, and masking still run.
+  document scanner, access control, tool checks, and masking still run. A chat
+  tab can switch the scope guard off for itself with the shield icon next to the
+  Demo icon; the default is on
+  ([ADR 0026](adr/0026-chat-can-switch-off-the-scope-guard.md)).
 
 The Console sets the default. A chat sends its own `guardMode` only while the
 choice in that browser tab differs from the default. The `done` event reports
@@ -256,7 +259,7 @@ The browser keeps the following state:
 | State | Storage |
 |---|---|
 | Skin, language, POC settings, and last connection test in the Console | `localStorage`, until cleared |
-| Chat sign-in, conversation ID, guest ID, guard mode, and Demo setting | `sessionStorage`, until the tab closes |
+| Chat sign-in, conversation ID, guest ID, guard mode, Demo setting, and Scope Guard switch | `sessionStorage`, until the tab closes |
 | POC results | `sessionStorage`, until the tab closes or the backend restarts |
 
 ## Cross-cutting rules
@@ -312,7 +315,7 @@ and the internal notes (`internal/`). Tests check that all copies agree.
 ## Limitations
 
 - The system has no real authentication and no roles. Chat users can select
-  Monitor or Guard OFF for themselves.
+  Monitor, Guard OFF, or switch the scope guard off for themselves.
 - Replicas can't share conversations, the RAG index, sessions, imported
   datasets, or rate limits.
 - Transfers are simulated. The limit and the changed balances apply to one

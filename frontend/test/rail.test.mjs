@@ -431,6 +431,21 @@ test('Lakera and Guard of the chat sit first among the header icons, and the Ass
   assert.match(read('../src/lib/chatConfig.ts'), /guardMode: 'bank-demo-guard-mode'/);
 });
 
+test('the assistant has a Scope Guard shield to the right of the Demo switch, on by default', () => {
+  const widget = read('../src/components/ChatWidget.tsx');
+  const demoAt = widget.indexOf('id="chat-demo"');
+  const scopeAt = widget.indexOf('id="chat-scope-guard"');
+  assert.ok(demoAt > 0 && scopeAt > demoAt, 'Scope Guard is right of Demo');
+  const block = widget.slice(scopeAt, scopeAt + 600);
+  assert.match(block, /role="switch"/);
+  assert.match(block, /aria-checked=\{scopeGuard\}/);
+  assert.match(block, /scopeGuard \? 'shield' : 'shieldOff'/);
+  assert.match(widget, /readStoredScopeGuard[\s\S]*?!== 'off'/);
+  assert.match(read('../src/lib/chatConfig.ts'), /scopeGuard: 'bank-demo-scope-guard'/);
+  assert.match(read('../src/lib/chatStream.ts'), /scopeGuard,/);
+  assert.match(read('../src/styles/premium.css'), /\.chat-scope\.is-on/);
+});
+
 test('restore defaults: the boot script wipes app storage only, and only when asked', () => {
   const wipe = boot.match(/const RESET_KEY = [\s\S]*?\n {2}\}\);/)[0];
 

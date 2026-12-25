@@ -32,6 +32,7 @@ type ChatStreamRequest = {
   messages: { role: 'user' | 'assistant'; content: string }[];
   token?: string | null;
   guardMode?: AppliedGuardMode;
+  scopeGuard?: boolean;
   signal?: AbortSignal;
   onEvent: (event: ChatStreamEvent) => void;
 };
@@ -43,6 +44,7 @@ export async function streamChat({
   messages,
   token,
   guardMode,
+  scopeGuard = true,
   signal,
   onEvent,
 }: ChatStreamRequest) {
@@ -59,6 +61,7 @@ export async function streamChat({
       language: language || 'vi',
       messages,
       ...(guardMode ? { guardMode } : {}),
+      scopeGuard,
     }),
     signal,
   });

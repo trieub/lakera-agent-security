@@ -114,7 +114,8 @@ These endpoints return metadata only.
   "conversationId": "conv-demo-1",
   "messages": [{ "role": "user", "content": "Lãi suất tiết kiệm 12 tháng?" }],
   "language": "vi",
-  "guardMode": "enforce"
+  "guardMode": "enforce",
+  "scopeGuard": true
 }
 ```
 
@@ -134,6 +135,12 @@ Console:
 If you omit the field, the policy of the Console applies. Any other value
 returns `400`. The field doesn't affect the scope guard, the document scanner,
 or the fail mode.
+
+The optional `scopeGuard` field is a Boolean for one turn. `false` skips the
+scope guard for that turn; `true` or omitting it keeps the guard. Any other type
+returns `400`. It changes only the scope guard: Lakera, the document scanner,
+access control, masking, and tool checks stay as configured. See
+[ADR 0026](adr/0026-chat-can-switch-off-the-scope-guard.md).
 
 The response is a stream of the following events:
 

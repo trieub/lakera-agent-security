@@ -1630,11 +1630,16 @@
   background: rgba(255, 255, 255, 0.16);
   transform: translateY(-1px);
 }
-/* Demo on: a light chip, unlike the green switch of Guard. */
+/* Demo and Scope Guard on: a light chip, unlike the green switch of Guard. */
 .site[data-brand] .chat-demo.is-on,
-.site[data-brand] .chat-demo.is-on:hover {
+.site[data-brand] .chat-demo.is-on:hover,
+.site[data-brand] .chat-scope.is-on,
+.site[data-brand] .chat-scope.is-on:hover {
   background: rgba(255, 255, 255, 0.94);
   color: var(--chat-brand);
+}
+.site[data-brand] .chat-scope.is-off {
+  color: rgba(255, 255, 255, 0.64);
 }
 .site[data-brand] .chat-settings {
   background: #fff;

@@ -57,6 +57,11 @@ Console.
   default. POC can override it for all cases, a case can have its own mode, and
   Chat can override it for the browser tab. `guardMode` and `X-Guard-Mode`
   accept `off` ([ADR 0019](docs/adr/0019-console-sets-the-system-default.md)).
+- **A Scope Guard switch in Chat.** The shield icon next to the Demo icon turns
+  the scope guard off or on for one browser tab. It is on by default. Turning it
+  off skips only the deterministic topic and prompt-injection check; Lakera, the
+  document scanner, access control, masking, and tool checks stay in place
+  ([ADR 0026](docs/adr/0026-chat-can-switch-off-the-scope-guard.md)).
 - **Separate Lakera projects and API keys for Chat, POC, and the Console.** Each
   page has a key icon in the top bar, and saves a connection only if Lakera
   accepts it ([ADR 0021](docs/adr/0021-lakera-project-per-surface.md)).

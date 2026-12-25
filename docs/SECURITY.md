@@ -105,7 +105,9 @@ Prompt Attack detector, Lakera doesn't flag prompt attacks.
   messages as one text to find attacks that are split over several messages
   ([ADR 0017](adr/0017-screen-the-whole-conversation.md)).
 - The scope guard blocks known attack patterns and restricted topics before the
-  model call.
+  model call. In Chat, the shield icon next to the Demo icon switches it off for
+  that browser tab; the default is on, and other surfaces always run it
+  ([ADR 0026](adr/0026-chat-can-switch-off-the-scope-guard.md)).
 - The local scanner checks each document on upload and each passage on
   retrieval. In Monitor, a document that Lakera flagged too is stored, but its
   passages with a command are never returned

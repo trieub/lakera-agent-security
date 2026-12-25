@@ -390,6 +390,12 @@ The Console or this browser tab is on Guard OFF. Click the Guard icon in the
 page header, or in the Console to change it for everyone. An open chat follows
 the Console when its window gets the focus or after the next answer.
 
+### Chat answers an off-topic question
+
+The scope guard is off in that browser tab. Click the shield icon next to the
+Demo icon in the assistant header to turn it back on. Lakera still screens
+messages when Guard is on, so it may also have allowed the question.
+
 ### The POC workbench doesn't follow the Console
 
 The workbench has its own guard setting. The tooltip of the Guard icon shows the

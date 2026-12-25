@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   guest: 'bank-demo-guest',
   guardMode: 'bank-demo-guard-mode',
   useCases: 'bank-demo-use-cases',
+  scopeGuard: 'bank-demo-scope-guard',
 } as const;
 
 /** Signed in when the chat opens: the Priority customer, the same one the POC cases use. */

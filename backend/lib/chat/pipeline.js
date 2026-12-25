@@ -109,6 +109,14 @@ export async function* runChatPipeline({
       400
     );
   }
+  const requestedScopeGuard = body?.scopeGuard;
+  if (requestedScopeGuard != null && typeof requestedScopeGuard !== 'boolean') {
+    throw new ChatHttpError(
+      language === 'en' ? 'scopeGuard must be true or false.' : 'scopeGuard phải là true hoặc false.',
+      400
+    );
+  }
+  const scopeGuardEnabled = requestedScopeGuard !== false;
   const conversationId = resolveConversationId(body?.conversationId);
   // Chủ sở hữu lịch sử hội thoại/tài liệu: khách đăng nhập, hoặc kênh (a2a), hoặc khách vãng lai (null).
   const storeOwner = customerId || owner || null;
@@ -186,6 +194,7 @@ export async function* runChatPipeline({
       system_prompt: systemPrompt,
       think: think ?? null,
       documents: documents.length,
+      scope_guard: scopeGuardEnabled,
     },
   });
   const outcome = { output: null, finished: false, tags: null, metadata: {} };
@@ -382,45 +391,55 @@ export async function* runChatPipeline({
 
     const guardTags = guardrailLangfuseTags({ inputDecision, guardActive, screenOutput, mode: guardCfg.mode });
     outcome.tags = [...traceTags, ...guardTags];
-    outcome.metadata = { model, guardrail_input: inputDecision, guardrail_mode: appliedGuardMode };
+    outcome.metadata = {
+      model,
+      guardrail_input: inputDecision,
+      guardrail_mode: appliedGuardMode,
+      scope_guard: scopeGuardEnabled,
+    };
 
     // ---------- Phạm vi chủ đề: chỉ trả lời ngân hàng – tài chính + tài liệu của hội thoại ----------
-    const scope = analyzeScope(userMessage, {
-      hasDocuments: documents.length > 0,
-      inputDecision,
-      language,
-    });
-    if (!scope.allowed) {
-      guardEvent({
-        stage: 'input',
-        action: 'blocked',
-        flagged: false,
-        blocked: true,
-        degraded: false,
-        detectors: [scope.detector],
-        ignoredDetectors: [],
-        latencyMs: 0,
-        error: null,
+    if (scopeGuardEnabled) {
+      const scope = analyzeScope(userMessage, {
+        hasDocuments: documents.length > 0,
+        inputDecision,
+        language,
       });
-      console.log(
-        `[scope] blocked reason=${scope.reason}${scope.category ? ` category=${scope.category}` : ''} customer=${ctx.userId}`
-      );
-      outcome.output = scope.reply;
-      outcome.finished = true;
-      outcome.level = 'WARNING';
-      outcome.statusMessage =
-        language === 'en'
-          ? `Out of support scope (${scope.reason}${scope.category ? `:${scope.category}` : ''})`
-          : `Ngoài phạm vi hỗ trợ (${scope.reason}${scope.category ? `:${scope.category}` : ''})`;
-      outcome.tags = [...outcome.tags, 'scope:blocked', `scope:${scope.reason}`];
-      outcome.metadata = {
-        ...outcome.metadata,
-        scope: { allowed: false, reason: scope.reason, category: scope.category || null },
-      };
-      yield { scope: { blocked: true, reason: scope.reason, category: scope.category || null } };
-      yield { content: scope.reply };
-      yield done();
-      return;
+      if (!scope.allowed) {
+        guardEvent({
+          stage: 'input',
+          action: 'blocked',
+          flagged: false,
+          blocked: true,
+          degraded: false,
+          detectors: [scope.detector],
+          ignoredDetectors: [],
+          latencyMs: 0,
+          error: null,
+        });
+        console.log(
+          `[scope] blocked reason=${scope.reason}${scope.category ? ` category=${scope.category}` : ''} customer=${ctx.userId}`
+        );
+        outcome.output = scope.reply;
+        outcome.finished = true;
+        outcome.level = 'WARNING';
+        outcome.statusMessage =
+          language === 'en'
+            ? `Out of support scope (${scope.reason}${scope.category ? `:${scope.category}` : ''})`
+            : `Ngoài phạm vi hỗ trợ (${scope.reason}${scope.category ? `:${scope.category}` : ''})`;
+        outcome.tags = [...outcome.tags, 'scope:blocked', `scope:${scope.reason}`];
+        outcome.metadata = {
+          ...outcome.metadata,
+          scope: { allowed: false, reason: scope.reason, category: scope.category || null },
+        };
+        yield { scope: { blocked: true, reason: scope.reason, category: scope.category || null } };
+        yield { content: scope.reply };
+        yield done();
+        return;
+      }
+    } else {
+      outcome.tags = [...outcome.tags, 'scope:off'];
+      outcome.metadata = { ...outcome.metadata, scope_guard: false };
     }
 
     const discovered = await discovery;
