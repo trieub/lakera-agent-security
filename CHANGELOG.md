@@ -107,6 +107,10 @@ Console.
   [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/) by
   quandinh. See
   [Show the use cases in Chat](docs/OPERATIONS.md#show-the-use-cases-in-chat).
+- **Each use case scenario runs in its own conversation.** Selecting a scenario
+  opens a fresh conversation, so only that scenario's prompt (and its document,
+  when it has one) reaches the model — the turns that were on screen before it
+  are not sent along.
 
 #### POC
 

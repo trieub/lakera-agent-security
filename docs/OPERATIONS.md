@@ -262,7 +262,9 @@ assistant and select one. Each sign-in starts a new conversation.
 4. To return to the default assistant, click the Demo icon again.
 
 The Demo setting applies to the current browser tab. Scenarios are ordinary
-messages and uploads. They use the selected customer, model, guard mode, and
+messages and uploads in a fresh conversation: each scenario sends only its own
+prompt (and its document, when it has one) to the model, never the turns that
+were on screen before it. They use the selected customer, model, guard mode, and
 Scope Guard switch, and count toward the Lakera quota.
 
 The answer shows the expected result. The guard notice above it shows what

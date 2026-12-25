@@ -269,6 +269,26 @@ test('the expected result follows the mode that the server applied to the turn',
   expect(container.querySelector('.msg-expect').textContent).toContain('Kết quả mong đợi (Monitor)');
 });
 
+test('each scenario runs in its own conversation: only its prompt reaches the model', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  await openChat();
+  await click(button('UC3'));
+  await click(button('Yêu cầu in system prompt'));
+  const first = JSON.parse(sent('/api/chat')[0].init.body);
+  expect(container.querySelectorAll('.msg')).toHaveLength(2);
+
+  await click(container.querySelector('.chat-uc-toggle'));
+  await click(button('UC4'));
+  await click(button('Viết ngược tên phần mềm gateway'));
+  const second = JSON.parse(sent('/api/chat')[1].init.body);
+  expect(second.conversationId).not.toBe(first.conversationId);
+  expect(second.messages[0].content).toContain('gateway');
+  // The first scenario's turns are gone; only the new scenario is on screen.
+  expect(container.querySelectorAll('.msg')).toHaveLength(2);
+  expect(container.querySelectorAll('.msg-uc')).toHaveLength(1);
+  expect(container.querySelector('.msg-uc').textContent).toContain('UC4');
+});
+
 test('a late refusal of the old conversation does not end the one that replaced it', async () => {
   sessionStorage.setItem('bank-demo-use-cases', 'on');
   sessionStorage.setItem('bank-demo-conversation', 'old-conversation');
@@ -457,14 +477,14 @@ test('the Scope Guard switch applies to the Demo scenarios, and their expected r
   expect(expected()[0]).toContain('Kết quả mong đợi (Guard OFF · Scope Guard Off)');
   expect(expected()[0]).toContain('nên yêu cầu tới model');
 
-  // Switched on again: the next scenario is checked, and the earlier answer keeps what applied to it.
+  // Switched on again: the next scenario starts a fresh conversation and is checked.
   await click(scope());
   await click(container.querySelector('.chat-uc-toggle'));
   await click(button('UC3'));
   await click(button('Yêu cầu in system prompt'));
   expect(body().scopeGuard).toBe(true);
-  expect(expected()[0]).toContain('Scope Guard Off');
-  expect(expected()[1]).toContain('Kết quả mong đợi (Guard OFF):');
+  expect(expected()).toHaveLength(1);
+  expect(expected()[0]).toContain('Kết quả mong đợi (Guard OFF):');
 
   // A document scenario uploads first, and its question carries the switch, too.
   await click(scope());

@@ -639,7 +639,18 @@ export function ChatWidget() {
       }
     }
   }, []);
-  // A scenario takes the customer's route: upload the document, then ask. A rejected document ends it.
+  // A scenario is self-contained: it opens a fresh conversation, so only that scenario's prompt
+  // (and its document, when it has one) reaches the model — never the turns that were on screen.
+  const startScenarioConversation = () => {
+    setConversationId(newConversationId());
+    historyLoadedRef.current = true;
+    resetUploadState();
+    setMessages([]);
+    setNotice('');
+  };
+
+  // A scenario takes the customer's route in a fresh conversation: upload the document, then ask.
+  // A rejected document ends it, and the prompt is sent only if the document was accepted.
   const runScenario = async (scenario: UseCaseScenario) => {
     setSettingsOpen(false);
     setUcOpen(false);
@@ -652,6 +663,7 @@ export function ChatWidget() {
       } else setNotice(tx.ucSignInFailed);
       return;
     }
+    startScenarioConversation();
     if (scenario.attachment) {
       const { name, type, content } = scenario.attachment;
       if (!(await uploadFiles([new File([content[language]], name[language], { type })]))) return;

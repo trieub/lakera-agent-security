@@ -2,8 +2,9 @@
 // Credit: quandinh. UC1 to UC7 are adapted from the demo console of https://github.com/quantodh/cp-guardrail/
 // (`demo-console/app.py`) to the chat, tools and controls of this project.
 //
-// A scenario only prepares a prompt and, for some, a document: it
-// goes through the normal chat and upload routes, so the result is what a customer would get.
+// A scenario only prepares a prompt and, for some, a document: it goes through the normal chat
+// and upload routes in its own fresh conversation, so only that scenario's prompt reaches the
+// model and the result is what a customer would get.
 // Customers, accounts, amounts, rates and fees are those of the sample data in `backend/data` (compared by
 // `use-cases.test.mjs`), seen by customer C002. Secrets, codes and links are made up.
 import type { UiLanguage } from './language';
