@@ -168,6 +168,7 @@ test('phục vụ UI tĩnh tại /console/ với CSP và asset tương đối', 
   assert.match(body, /class="topbar" id="console-topbar"/);
   assert.match(body, /class="topbar-actions"/);
   assert.match(body, /id="view-crumb"/);
+  assert.match(body, /id="page-menu"/);
   assert.match(body, /id="settings-menu"/);
   assert.match(body, /class="icon-btn"/);
   assert.match(body, /class="segmented"/);

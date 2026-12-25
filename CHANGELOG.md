@@ -136,9 +136,10 @@ Console.
   and the Console. They apply to the whole system. No guardrail depends on
   either
   ([ADR 0016](docs/adr/0016-shared-poc-context-and-system-prompt-switch.md)).
-- **Links between Chat, POC, and the Console,** with the same icons in the top
-  bar, also on a phone. The display options of all three pages also have a
-  **Page** control beside **Brand** and **Language**.
+- **One Page menu between Chat, POC, and the Console.** The same page icon in
+  the top bar of all three pages opens the other pages, also on a phone. It
+  replaces the separate link icons; the display options hold **Brand** and
+  **Language**.
 
 ### Changed
 

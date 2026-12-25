@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { defaultManualText } from '../lib/pocManual';
 import { Icon } from '../components/Icon';
 import { LakeraMenu } from '../components/LakeraMenu';
-import { PageLinks } from '../components/PageLinks';
+import { PageMenu } from '../components/PageMenu';
 import { BRANDS } from '../data';
 import { usePocCatalog } from '../hooks/usePocCatalog';
 import { GuardSwitch } from '../components/GuardSwitch';
@@ -807,14 +807,24 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
   );
 
   const settingsLocked = running || busyIds.size > 0 || modeSaving;
+  const pageMenu = (
+    <PageMenu
+      current="poc"
+      label={t.pageGroup}
+      rowLabel={t.nav.page}
+      buttonClass="poc-icon-btn"
+      menuClass="poc-menu"
+      panelClass="poc-menu-panel"
+      rowClass="poc-menu-row is-page"
+      segmented={(children) => (
+        <PocSegmented label={t.pageGroup} activeKey="poc">
+          {children}
+        </PocSegmented>
+      )}
+    />
+  );
   const settingsMenu = (
     <PocMenu label={t.nav.settings} icon="sliders">
-      <div className="poc-menu-row is-page">
-        <span>{t.nav.page}</span>
-        <PocSegmented label={t.pageGroup} activeKey="poc">
-          <PageLinks current="poc" />
-        </PocSegmented>
-      </div>
       <div className="poc-menu-row is-brand">
         <span>{t.nav.brand}</span>
         <PocSegmented label={t.brandGroup} activeKey={brand}>
@@ -1005,12 +1015,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
                 </button>
                 {lakeraMenu}
                 {guardSwitch}
-                <a className="poc-icon-btn" href="/" aria-label={t.nav.chat} title={t.nav.chat}>
-                  <Icon name="chat" size={16} />
-                </a>
-                <a className="poc-icon-btn" href="/console/" aria-label={t.nav.console} title={t.nav.console}>
-                  <Icon name="gear" size={16} />
-                </a>
+                {pageMenu}
                 {settingsMenu}
                 <button
                   type="button"

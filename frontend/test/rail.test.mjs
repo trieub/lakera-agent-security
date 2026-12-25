@@ -20,6 +20,7 @@ const header = read('../src/components/Header.tsx');
 const siteMenu = ['components/SiteSettingsMenu.tsx', 'components/Segmented.tsx', 'hooks/useDetailsMenu.ts']
   .map((file) => read(`../src/${file}`))
   .join('\n');
+const pageMenu = read('../src/components/PageMenu.tsx');
 const premiumCss = read('../src/styles/premium.css');
 const chatText = read('../src/lib/chatText.ts');
 const heroTsx = read('../src/components/Hero.tsx');
@@ -205,39 +206,35 @@ test('console settings popover and icon buttons match the POC settings pattern',
   assert.match(consoleHtml, /class="seg-thumb"/);
 });
 
-test('Console and POC link to the other two surfaces with icons beside the display options, not in the rail', () => {
+test('Chat, POC and the Console share one Page menu in the top bar, not in the rail', () => {
   const bar = consoleHtml.slice(
     consoleHtml.indexOf('class="topbar-actions"'),
-    consoleHtml.lastIndexOf('class="settings-panel"')
+    consoleHtml.indexOf('id="settings-menu"')
   );
   assert.match(
     bar,
-    /href="\/"[\s\S]*?data-i18n-title="nav\.chat"[\s\S]*?href="\/poc"[\s\S]*?data-i18n-title="nav\.poc"/
+    /id="page-menu"[\s\S]*?data-i18n-title="page\.group"[\s\S]*?<a href="\/">Chat<\/a>[\s\S]*?<a href="\/poc">POC<\/a>[\s\S]*?<a class="is-active" aria-current="page">Console<\/a>/
   );
-  assert.ok(bar.indexOf('href="/poc"') < bar.indexOf('id="settings-menu"'));
+  assert.ok(bar.indexOf('id="page-menu"') > 0);
   // The Lakera connection is left of the Guard switch on all three surfaces, and nowhere else.
   assert.ok(bar.indexOf('id="lakera-menu"') > 0 && bar.indexOf('id="lakera-menu"') < bar.indexOf('id="guard-menu"'));
-  assert.match(header, /<LakeraMenu[\s\S]*?\/>\s*<GuardMenu \/>/);
-  assert.match(pocApp, /\{lakeraMenu\}\s*\{guardSwitch\}/);
+  assert.match(header, /<LakeraMenu[\s\S]*?\/>\s*<GuardMenu \/>\s*<PageMenu/);
+  assert.match(pocApp, /\{lakeraMenu\}\s*\{guardSwitch\}\s*\{pageMenu\}/);
   assert.equal(consoleHtml.match(/id="f-(?:apiKey|projectId|platformApiKey|baseUrl)"/g).length, 2);
   const rail = consoleHtml.slice(consoleHtml.indexOf('<header class="rail">'), consoleHtml.indexOf('<main'));
   assert.doesNotMatch(rail, /href="\/(?:poc)?"/);
-  assert.match(
-    pocApp,
-    /href="\/" aria-label=\{t\.nav\.chat\}[^>]*>\s*<Icon name="chat"[^>]*>\s*<\/a>\s*<a[^>]*href="\/console\/" aria-label=\{t\.nav\.console\}[^>]*>\s*<Icon name="gear"[^>]*>\s*<\/a>\s*\{settingsMenu\}/
-  );
+  assert.doesNotMatch(header, /href="\/poc"|href="\/console\/"|name="flask"|name="gear"/);
+  assert.doesNotMatch(pocApp, /poc-icon-btn[^>]*href="\/"|href="\/console\/"|name="gear"/);
   assert.doesNotMatch(pocApp, /desktopOnly: true[^\n]*\/console|id: 'console'/);
   // The same tab, so the shared page transition runs (boot.js skips links with a target).
   assert.doesNotMatch(bar, /target=/);
 });
 
 test('chat display options reuse the POC/Console brand and language popover pattern', () => {
-  assert.match(
-    header,
-    /href="\/poc"\s+aria-label=\{tx\.pocLink\}[^>]*>\s*<Icon name="flask" size=\{16\} \/>\s*<\/a>\s*<a[^>]*href="\/console\/"\s+aria-label=\{tx\.consoleLink\}[^>]*>\s*<Icon name="gear" size=\{16\} \/>\s*<\/a>\s*<SiteSettingsMenu \/>/
-  );
+  assert.match(header, /<PageMenu[\s\S]*?\/>\s*<SiteSettingsMenu \/>/);
   assert.doesNotMatch(header, /brand-switch/);
   assert.doesNotMatch(header, /className="lang"/);
+  assert.doesNotMatch(siteMenu, /PageLinks|is-page|pageLabel|pageGroup/);
   assert.match(siteMenu, /site-settings-panel/);
   assert.match(siteMenu, /site-segmented/);
   assert.match(siteMenu, /languageLabel/);
@@ -248,7 +245,7 @@ test('chat display options reuse the POC/Console brand and language popover patt
   assert.match(chatText, /settings: 'Display options'/);
 });
 
-test('the display options of all three pages start with the same Page control, and it uses real links', () => {
+test('the Page menu of all three pages uses the same links outside the display options', () => {
   const pages = read('../src/lib/pages.ts');
   const options = [...pages.matchAll(/label: '([^']+)', href: '([^']+)'/g)].map(([, label, href]) => [label, href]);
   assert.deepEqual(options, [
@@ -256,18 +253,21 @@ test('the display options of all three pages start with the same Page control, a
     ['POC', '/poc'],
     ['Console', '/console/'],
   ]);
-  const menu = consoleHtml.match(/id="settings-menu"[\s\S]*?<\/details>/)[0];
-  const row = menu.match(/class="settings-row is-page"[\s\S]*?(?=<div class="settings-row is-brand">)/)[0];
+  const menu = consoleHtml.match(/id="page-menu"[\s\S]*?<\/details>/)[0];
   assert.deepEqual(
-    [...row.matchAll(/<a([^>]*)>([^<]+)<\/a>/g)].map(([, attributes, label]) => [label, attributes.trim()]),
+    [...menu.matchAll(/<a([^>]*)>([^<]+)<\/a>/g)].map(([, attributes, label]) => [label, attributes.trim()]),
     [
       ['Chat', 'href="/"'],
       ['POC', 'href="/poc"'],
       ['Console', 'class="is-active" aria-current="page"'],
     ]
   );
-  assert.match(siteMenu, /is-page[\s\S]*?<PageLinks current="chat" \/>[\s\S]*?is-brand/);
-  assert.match(pocApp, /is-page[\s\S]*?<PageLinks current="poc" \/>[\s\S]*?is-brand/);
+  assert.match(pageMenu, /<PageLinks current=\{current\} \/>/);
+  assert.match(header, /<PageMenu[\s\S]*?current="chat"/);
+  assert.match(pocApp, /<PageMenu[\s\S]*?current="poc"/);
+  assert.doesNotMatch(consoleHtml.match(/id="settings-menu"[\s\S]*?<\/details>/)[0], /is-page|<a /);
+  assert.doesNotMatch(siteMenu, /is-page|<PageLinks/);
+  assert.doesNotMatch(pocApp.match(/<PocMenu [\s\S]*?<\/PocMenu>/)[0], /is-page|<PageLinks/);
 });
 
 test('assistant panel keeps a compact layout and text scale matching the site', () => {
@@ -407,7 +407,7 @@ test('Chat and POC share one Guard control, the Console has the same one, and a 
   assert.match(guardSwitch, /onMode=\{\(next\) => void changeGuard\(\{ guardMode: next \}\)\}/);
   assert.match(read('../src/components/GuardMenu.tsx'), /<GuardSwitch\s/);
   assert.match(pocApp, /setGuardMode\(caseId, next === pocGuardMode \? null : next\)/);
-  assert.match(pocApp, /\{lakeraMenu\}\s*\{guardSwitch\}\s*<a className="poc-icon-btn" href="\/"/);
+  assert.match(pocApp, /\{lakeraMenu\}\s*\{guardSwitch\}\s*\{pageMenu\}\s*\{settingsMenu\}/);
   assert.match(consoleHtml, /id="guard-menu"[\s\S]*?data-mode-choice="enforce"[\s\S]*?data-mode-choice="monitor"/);
   assert.doesNotMatch(consoleHtml, /name="mode"/, 'one place for the mode');
 });
@@ -424,10 +424,7 @@ test('changing the mode of a POC case moves nothing', () => {
 });
 
 test('Lakera and Guard of the chat sit first among the header icons, and the Assistant has no switch of its own', () => {
-  assert.match(
-    header,
-    /className="site-tools">\s*<LakeraMenu\s+surface="chat"[^/]*\/>\s*<GuardMenu \/>\s*<a className="icon-btn" href="\/poc"/
-  );
+  assert.match(header, /className="site-tools">\s*<LakeraMenu\s+surface="chat"[^/]*\/>\s*<GuardMenu \/>\s*<PageMenu/);
   const widget = read('../src/components/ChatWidget.tsx');
   assert.doesNotMatch(widget, /chat-guard-mode|value="enforce"|value="monitor"/);
   assert.equal((widget.match(/guardMode: guard\.requested,/g) || []).length, 2, 'messages and uploads send the choice');

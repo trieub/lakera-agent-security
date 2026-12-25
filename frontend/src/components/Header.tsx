@@ -7,7 +7,9 @@ import { GuardMenu } from './GuardMenu';
 import { Icon } from './Icon';
 import { LakeraMenu } from './LakeraMenu';
 import { Logo } from './Logo';
+import { PageMenu } from './PageMenu';
 import { RestoreDefaultsButton } from './RestoreDefaultsButton';
+import { Segmented } from './Segmented';
 import { SiteSettingsMenu } from './SiteSettingsMenu';
 import { useNotify } from './Toast';
 
@@ -90,12 +92,21 @@ export function Header() {
                   onChange={() => void guard.reload()}
                 />
                 <GuardMenu />
-                <a className="icon-btn" href="/poc" aria-label={tx.pocLink} title={tx.pocLink}>
-                  <Icon name="flask" size={16} />
-                </a>
-                <a className="icon-btn" href="/console/" aria-label={tx.consoleLink} title={tx.consoleLink}>
-                  <Icon name="gear" size={16} />
-                </a>
+                <PageMenu
+                  current="chat"
+                  label={tx.pageGroup}
+                  rowLabel={tx.pageLabel}
+                  buttonClass="icon-btn"
+                  menuClass="site-settings"
+                  panelClass="site-settings-panel"
+                  rowClass="site-settings-row is-page"
+                  labelClass="site-settings-label"
+                  segmented={(children, open) => (
+                    <Segmented label={tx.pageGroup} activeKey="chat" open={open}>
+                      {children}
+                    </Segmented>
+                  )}
+                />
                 <SiteSettingsMenu />
                 <RestoreDefaultsButton />
               </div>

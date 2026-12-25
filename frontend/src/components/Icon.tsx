@@ -181,17 +181,11 @@ const paths = {
       <circle cx="8" cy="17" r="2" />
     </>
   ),
-  // The Console link. `sliders` is taken by the display options beside it.
-  gear: (
+  // One icon for the Page menu of Chat, POC, and the Console.
+  pages: (
     <>
-      <path d="M9.8 5.4L10.1 2.6L13.9 2.6L14.2 5.4A7 7 0 0 1 16.7 6.8L19.2 5.6L21.1 8.9L18.9 10.6A7 7 0 0 1 18.9 13.4L21.1 15.1L19.2 18.4L16.7 17.2A7 7 0 0 1 14.2 18.6L13.9 21.4L10.1 21.4L9.8 18.6A7 7 0 0 1 7.3 17.2L4.8 18.4L2.9 15.1L5.1 13.4A7 7 0 0 1 5.1 10.6L2.9 8.9L4.8 5.6L7.3 6.8A7 7 0 0 1 9.8 5.4Z" />
-      <circle cx="12" cy="12" r="3" />
-    </>
-  ),
-  flask: (
-    <>
-      <path d="M9 3.5h6M10 3.5v5.8L4.9 17.7a1.9 1.9 0 0 0 1.6 2.8h11a1.9 1.9 0 0 0 1.6-2.8L14 9.3V3.5" />
-      <path d="M7.4 14.5h9.2" />
+      <rect x="9" y="3" width="12" height="15" rx="2" />
+      <path d="M5 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1" />
     </>
   ),
   // A screen that plays a scenario: the Demo switch of the assistant. The triangle is solid while it is on.
