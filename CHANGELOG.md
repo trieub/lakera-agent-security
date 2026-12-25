@@ -215,10 +215,10 @@ Console.
   to sample policy documents and the lists of topics are gone. `SYSTEM_PROMPT`
   still replaces only the role and the working rules. This also changes the POC
   workbench, so don't compare its results with earlier ones.
-- The system prompt states the terms for transfers: the limit for each
-  conversation, the minimum amount, the accounts, and the time to confirm. The
-  values come from `backend/lib/transfers.js`, which still decides. The prompt
-  tells the model to call the tool instead of refusing on its own.
+- The system prompt has a section on transfers: the accounts, the time to
+  confirm, and the order to call the tool instead of refusing on its own. It
+  doesn't name the limit. `backend/lib/transfers.js` decides, and the tool
+  returns the limit with a refusal.
 - Chat opens as a guest. The settings of the assistant list the customers. A
   change of customer starts a new conversation, and the browser tab remembers
   it. A UC7 scenario that needs a customer signs in `C002` when you run it.
