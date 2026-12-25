@@ -24,7 +24,8 @@ records the limit of that control.
 1. The header of the assistant has a shield icon to the right of the Demo icon.
    It switches the scope guard on or off for that browser tab. The default is
    on, and the choice lives in `sessionStorage` under
-   `bank-demo-scope-guard`. Restoring the defaults clears it.
+   `bank-demo-scope-guard`. Restoring the defaults clears it. It applies to
+   typed messages and to the Demo scenarios, whose expected results follow it.
 2. `POST /api/chat` accepts an optional Boolean `scopeGuard` field. When it is
    omitted or `true`, the turn runs the scope guard. When it is `false`, the
    turn skips only `analyzeScope`. Any other value returns `400` before Lakera

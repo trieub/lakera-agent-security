@@ -96,8 +96,8 @@ export type ChatMessage = {
   steps?: ChatStep[];
   streaming?: boolean;
   feedback?: Feedback;
-  /** Demo scenario this turn came from, with the Guardrails mode it was sent in. Not stored on the server. */
-  scenario?: { id: string; mode: AppliedGuardMode };
+  /** Demo scenario this turn came from, with the Guardrails mode and Scope Guard it was sent with. Not stored on the server. */
+  scenario?: { id: string; mode: AppliedGuardMode; scopeGuard: boolean };
   // Tin nhắn khách
   delivery?: 'sent' | 'seen';
 };

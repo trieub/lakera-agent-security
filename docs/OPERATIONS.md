@@ -261,8 +261,8 @@ conversation.
 4. To return to the default assistant, click the Demo icon again.
 
 The Demo setting applies to the current browser tab. Scenarios are ordinary
-messages and uploads. They use the selected customer, model, and guard mode, and
-count toward the Lakera quota.
+messages and uploads. They use the selected customer, model, guard mode, and
+Scope Guard switch, and count toward the Lakera quota.
 
 The answer shows the expected result. The guard notice above it shows what
 happened. The two can differ, because the result depends on the policy of your
@@ -289,8 +289,11 @@ The scenarios are written for customer `C002`. With another customer, UC2 names
 an account that isn't theirs. The transfers in UC7 go to `C001`, so the
 assistant refuses them if you're signed in as `C001`.
 
-If Lakera is off, or doesn't check the messages or answers of a use case, the
-list says so.
+If Lakera or Scope Guard is off, or Lakera doesn't check the messages or answers
+of a use case, the list says so. With Scope Guard off, the model can still
+refuse a request because of its system prompt. To compare without these rules,
+also turn off **Load system prompt** in the Console or the POC workbench. This
+changes it for everyone.
 
 **Credit:** the use cases are adapted from
 [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/)

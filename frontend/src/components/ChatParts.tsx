@@ -6,7 +6,7 @@ import { Icon } from './Icon';
 import { Markdown } from './Markdown';
 import { TransferCard } from './TransferCard';
 import { shortTrace } from '../lib/links';
-import { CHAT_TEXT } from '../lib/chatText';
+import { CHAT_TEXT, expectedResult } from '../lib/chatText';
 import { dayLabel, formatTime, guardModeLabel, guardText, shortName, toolSourceLabel } from '../lib/chatContent';
 import { findScenario } from '../lib/chatUseCases';
 import type { ChatMessage, ChatStep, DemoSession, Feedback, TransferDecision } from '../types/chat';
@@ -225,8 +225,8 @@ export const MessageRow = memo(function MessageRow({
 
           {demo && m.scenario && finished && (
             <p className="msg-expect">
-              <b>{tx.ucExpected(guardModeLabel(m.scenario.mode))}:</b>{' '}
-              {tx.ucExpect[demo.scenario.control][m.scenario.mode]}
+              <b>{tx.ucExpected(guardModeLabel(m.scenario.mode), m.scenario.scopeGuard)}:</b>{' '}
+              {expectedResult(language, demo.scenario.control, m.scenario.mode, m.scenario.scopeGuard)}
             </p>
           )}
 

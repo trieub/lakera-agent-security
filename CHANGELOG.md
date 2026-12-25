@@ -60,7 +60,8 @@ Console.
 - **A Scope Guard switch in Chat.** The shield icon next to the Demo icon turns
   the scope guard off or on for one browser tab. It is on by default. Turning it
   off skips only the deterministic topic and prompt-injection check; Lakera, the
-  document scanner, access control, masking, and tool checks stay in place
+  document scanner, access control, masking, and tool checks stay in place. It
+  also applies to the Demo scenarios, whose list and expected results show it
   ([ADR 0026](docs/adr/0026-chat-can-switch-off-the-scope-guard.md)).
 - **Separate Lakera projects and API keys for Chat, POC, and the Console.** Each
   page has a key icon in the top bar, and saves a connection only if Lakera

@@ -452,7 +452,7 @@ export function ChatWidget() {
     stickToBottomRef.current = true;
     setAtBottom(true);
     const now = new Date().toISOString();
-    const scenario = scenarioId ? { id: scenarioId, mode: guard.applied } : undefined;
+    const scenario = scenarioId ? { id: scenarioId, mode: guard.applied, scopeGuard } : undefined;
     setSettingsOpen(false);
     setUcOpen(false);
     setNotice('');
@@ -957,6 +957,7 @@ export function ChatWidget() {
                 {showUseCases ? (
                   <UseCasePicker
                     guardMode={guard.applied}
+                    scopeGuard={scopeGuard}
                     signedIn={Boolean(session)}
                     ragEnabled={ragStatus?.enabled !== false}
                     guardNote={guardOffHint}

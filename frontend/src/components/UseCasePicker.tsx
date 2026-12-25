@@ -2,13 +2,14 @@
 // Credit for the use cases: quandinh, https://github.com/quantodh/cp-guardrail/ (see lib/chatUseCases.ts).
 import { useState } from 'react';
 import { useUiLanguage } from '../hooks/useUiLanguage';
-import { CHAT_TEXT } from '../lib/chatText';
+import { CHAT_TEXT, expectedResult } from '../lib/chatText';
 import { USE_CASES, USE_CASE_SOURCE, type UseCaseScenario } from '../lib/chatUseCases';
 import type { AppliedGuardMode } from '../types/chat';
 import { Icon } from './Icon';
 
 export function UseCasePicker({
   guardMode,
+  scopeGuard,
   signedIn,
   ragEnabled,
   guardNote,
@@ -19,6 +20,7 @@ export function UseCasePicker({
 }: {
   /** The mode that applies now; `off` when Lakera screens nothing. */
   guardMode: AppliedGuardMode;
+  scopeGuard: boolean;
   signedIn: boolean;
   ragEnabled: boolean;
   guardNote: string;
@@ -41,6 +43,7 @@ export function UseCasePicker({
         </a>
       </p>
       {guardNote && <p className="uc-note">{guardNote}</p>}
+      {!scopeGuard && <p className="uc-note">{tx.ucScopeOff}</p>}
       <ul className="uc-list">
         {USE_CASES.map((uc) => {
           const expanded = openId === uc.id;
@@ -88,7 +91,7 @@ export function UseCasePicker({
                             <Icon name={s.attachment ? 'paperclip' : 'play'} size={14} />
                             <span>
                               <b>{s.label[language]}</b>
-                              <small>{missing ?? tx.ucExpect[s.control][guardMode]}</small>
+                              <small>{missing ?? expectedResult(language, s.control, guardMode, scopeGuard)}</small>
                             </span>
                           </button>
                         </li>

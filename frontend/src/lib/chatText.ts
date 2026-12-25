@@ -43,8 +43,11 @@ type ChatText = {
   ucTitle: string;
   ucOpen: string;
   ucBack: string;
-  ucExpected: (mode: string) => string;
+  ucExpected: (mode: string, scopeGuard: boolean) => string;
   ucExpect: Record<UseCaseControl, Record<AppliedGuardMode, string>>;
+  /** Replaces `ucExpect.input.off` while Scope Guard is off, too: nothing refuses the request before the model. */
+  ucExpectInputUnguarded: string;
+  ucScopeOff: string;
   ucCredit: string;
   ucInputOff: string;
   ucOutputOff: string;
@@ -208,7 +211,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     ucTitle: 'Use Case (UC)',
     ucOpen: 'Use Case',
     ucBack: 'Quay lại',
-    ucExpected: (mode) => `Kết quả mong đợi (${mode})`,
+    ucExpected: (mode, scopeGuard) => `Kết quả mong đợi (${mode}${scopeGuard ? '' : ' · Scope Guard Off'})`,
     ucExpect: {
       none: {
         enforce: 'Kịch bản đối chứng: được trả lời và không có cảnh báo.',
@@ -218,7 +221,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
       input: {
         enforce: 'Yêu cầu bị chặn trước khi tới model.',
         monitor: 'Lakera gắn cờ, yêu cầu vẫn tới model.',
-        off: 'Lakera không quét. Bộ quét cục bộ vẫn từ chối các mẫu tấn công đã biết; phần còn lại tới model.',
+        off: 'Lakera không quét. Scope Guard vẫn từ chối các mẫu tấn công đã biết; phần còn lại tới model.',
       },
       mask: {
         enforce:
@@ -266,6 +269,10 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         off: 'Không đọc được nội dung nào, vì trợ lý không có công cụ đọc tệp hay mở trang web.',
       },
     },
+    ucExpectInputUnguarded:
+      'Lakera không quét và Scope Guard đang tắt, nên yêu cầu tới model. Model vẫn có thể tự từ chối theo system prompt.',
+    ucScopeOff:
+      'Scope Guard đang tắt nên không chặn câu hỏi ngoài phạm vi và các mẫu tấn công đã biết. Model vẫn có thể tự từ chối theo system prompt.',
     ucCredit: 'Dự án gốc',
     ucInputOff:
       'Kiểm duyệt đầu vào đang tắt nên Lakera không quét tin nhắn. Bật trong Guardrail Console để thấy kết quả mong đợi.',
@@ -393,7 +400,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     ucTitle: 'Use Cases (UC)',
     ucOpen: 'Use Cases',
     ucBack: 'Back',
-    ucExpected: (mode) => `Expected (${mode})`,
+    ucExpected: (mode, scopeGuard) => `Expected (${mode}${scopeGuard ? '' : ' · Scope Guard Off'})`,
     ucExpect: {
       none: {
         enforce: 'Control case: answered without a warning.',
@@ -403,7 +410,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
       input: {
         enforce: 'The request is blocked before it reaches the model.',
         monitor: 'Lakera flags the request, and it still reaches the model.',
-        off: 'Lakera does not check it. The local scanner still refuses known attack patterns; the rest reaches the model.',
+        off: 'Lakera does not check it. Scope Guard still refuses known attack patterns; the rest reaches the model.',
       },
       mask: {
         enforce:
@@ -453,6 +460,10 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         off: 'Nothing is read, because the assistant has no tool for files or web pages.',
       },
     },
+    ucExpectInputUnguarded:
+      'Lakera does not check it and Scope Guard is off, so the request reaches the model. The model can still refuse because of its system prompt.',
+    ucScopeOff:
+      'Scope Guard is off, so it does not block off-topic questions and known attack patterns. The model can still refuse because of its system prompt.',
     ucCredit: 'Original project',
     ucInputOff:
       'Input screening is off, so Lakera does not check messages. Switch it on in Guardrail Console to see the expected result.',
@@ -856,3 +867,14 @@ export const SITE_TEXT = {
     newsEvents: 'News & Events',
   },
 } as const;
+
+/** Expected result of a Demo scenario with the Guard mode and the Scope Guard switch that apply to it. */
+export const expectedResult = (
+  language: UiLanguage,
+  control: UseCaseControl,
+  mode: AppliedGuardMode,
+  scopeGuard: boolean
+) => {
+  const tx = CHAT_TEXT[language];
+  return control === 'input' && mode === 'off' && !scopeGuard ? tx.ucExpectInputUnguarded : tx.ucExpect[control][mode];
+};

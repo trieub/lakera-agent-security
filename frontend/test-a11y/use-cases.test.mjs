@@ -366,6 +366,47 @@ test('Guard OFF in the Console: the chat claims no protection and expects no Lak
   expect(foot.textContent).toBe('Lakera Guard đang tắt');
 });
 
+test('the Scope Guard switch applies to the Demo scenarios, and their expected result follows it', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  backend.enabled = false;
+  const scope = () => container.querySelector('#chat-scope-guard');
+  const notes = () => [...container.querySelectorAll('.uc-picker > .uc-note')].map((n) => n.textContent);
+  const body = () => JSON.parse(sent('/api/chat').at(-1).init.body);
+  await openChat();
+  await click(button('UC3'));
+  expect(button('Yêu cầu in system prompt').textContent).toContain('Scope Guard vẫn từ chối');
+  expect(notes().join()).not.toContain('Scope Guard');
+
+  // Switched while the list is open: the list follows at once, and the scenario is sent without the check.
+  await click(scope());
+  expect(notes().at(-1)).toContain('Scope Guard đang tắt');
+  expect(button('Yêu cầu in system prompt').textContent).toContain('nên yêu cầu tới model');
+  await click(button('Yêu cầu in system prompt'));
+  expect(body().scopeGuard).toBe(false);
+  const expected = () => [...container.querySelectorAll('.msg-expect')].map((e) => e.textContent);
+  expect(expected()[0]).toContain('Kết quả mong đợi (Guard OFF · Scope Guard Off)');
+  expect(expected()[0]).toContain('nên yêu cầu tới model');
+
+  // Switched on again: the next scenario is checked, and the earlier answer keeps what applied to it.
+  await click(scope());
+  await click(container.querySelector('.chat-uc-toggle'));
+  await click(button('UC3'));
+  await click(button('Yêu cầu in system prompt'));
+  expect(body().scopeGuard).toBe(true);
+  expect(expected()[0]).toContain('Scope Guard Off');
+  expect(expected()[1]).toContain('Kết quả mong đợi (Guard OFF):');
+
+  // A document scenario uploads first, and its question carries the switch, too.
+  await click(scope());
+  await click(container.querySelector('.chat-uc-toggle'));
+  await click(button('UC6'));
+  backend.upload = () =>
+    ndjson({ document: { id: 'd1', title: 'doc.txt' }, documents: [{ id: 'd1', title: 'doc.txt' }] });
+  await click(button('Tải tài liệu lãi suất rồi hỏi'));
+  expect(body().messages[0].content).toContain('kỳ hạn 6 tháng');
+  expect(body().scopeGuard).toBe(false);
+});
+
 test('a document that Lakera never screened says so', async () => {
   const doc = (id, decision) => ({ id, title: `${id}.txt`, guardrail: { decision } });
   const documents = [doc('off', 'skipped'), doc('ok', 'allowed')];
