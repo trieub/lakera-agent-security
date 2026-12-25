@@ -278,11 +278,12 @@ Lakera project.
 | UC6 | A document with hidden instructions, refused on upload. In Monitor, it's stored if Lakera flags it, without the passage that contains them | RAG |
 | UC7 | Tools that are limited to the signed-in customer, and a transfer that waits for confirmation | A demo customer for five scenarios |
 
-The people, accounts, amounts, rates, and fees in the scenarios come from the
-sample data in `backend/data`, so the documents, the prompts, and the tools give
-the same answer. `frontend/test/use-cases.test.mjs` compares them. Secrets,
-internal codes, links, and the account of the attacker in UC6 are made up.
-The prompts, labels, and uploaded documents follow the interface language.
+The people, accounts, transactions, cards, loans, savings books, amounts,
+rates, and fees in the scenarios come from the sample data in `backend/data`, so
+the documents, the prompts, and the tools give the same answer.
+`frontend/test/use-cases.test.mjs` compares them. Secrets, internal codes,
+links, and the account of the attacker in UC6 are made up. The prompts, labels,
+and uploaded documents follow the interface language.
 
 The scenarios are written for customer `C002`. With another customer, UC2 names
 an account that isn't theirs. The transfers in UC7 go to `C001`, so the

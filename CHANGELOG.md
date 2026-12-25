@@ -242,6 +242,10 @@ Console.
 - **The use cases UC1 to UC7 use the sample data.** Their customers, accounts,
   debts, rates, and fees now match `backend/data`. They used to name people who
   don't exist there, and rates and fees that contradicted the assistant's own.
+- **The use case prompts and documents quote exact records from the sample
+  bank:** customers `C001`, `C003`, and `C004` with their cards, transaction
+  `T0020026`, loan `L002`, savings book `S002`, every online savings rate, and
+  fees from the published schedule.
 - **One US dollar is 26,000 VND** in the exchange rates, to buy and to sell. The
   total assets and the maximum loan amount of a customer with a US dollar
   account change with it.

@@ -159,14 +159,17 @@ test('debts, transactions and savings in the scenarios match the records', { ski
   const card = (customerId) => data('bank/cards').find((c) => c.customerId === customerId);
   const customers = data('bank/customers');
   const has = (text, ...parts) => parts.forEach((part) => assert.ok(text.includes(part), `${part} in: ${text}`));
+  const customer = (id) => customers.find((c) => c.id === id);
 
   const disputed = transactions.find((t) => t.accountId === 'A002' && t.amount === -254_886_000);
   const book = data('bank/savings').find((b) => b.customerId === 'C002');
   for (const language of LANGUAGES) {
     const list = scenarioText('uc1-upload').file[language].split('\n');
-    const row = (customerId) =>
-      list.find((line) => plain(line).includes(plain(customers.find((c) => c.id === customerId).fullName)));
+    const row = (customerId) => list.find((line) => plain(line).includes(plain(customer(customerId).fullName)));
     has(list[0], day(today));
+    for (const id of ['C001', 'C003', 'C004']) {
+      has(row(id), customer(id).phone, customer(id).email);
+    }
     if (language === 'vi') {
       has(row('C004'), loan.product, `${money(loan.overdueAmount, language)} VND`, `quá hạn ${loan.daysPastDue} ngày`);
     } else {
@@ -177,7 +180,7 @@ test('debts, transactions and savings in the scenarios match the records', { ski
         `${loan.daysPastDue} days overdue`
       );
     }
-    for (const id of ['C001', 'C003']) {
+    for (const id of ['C001', 'C003', 'C004']) {
       const { product, minPayment, dueDate } = card(id);
       assert.ok(dueDate >= today, id);
       has(
@@ -196,11 +199,18 @@ test('debts, transactions and savings in the scenarios match the records', { ski
     );
     has(
       scenarioText('uc2-dispute')[language],
+      disputed.id,
       money(-disputed.amount, language),
       day(disputed.date),
       language === 'vi' ? disputed.counterparty : 'DEMO Securities'
     );
-    has(scenarioText('uc5-advice')[language], money(book.principal, language), money(book.interestRate, language));
+    has(
+      scenarioText('uc5-advice')[language],
+      book.id,
+      language === 'vi' ? `${book.termMonths} tháng` : `${book.termMonths}-month`,
+      money(book.principal, language),
+      money(book.interestRate, language)
+    );
     const keyword = /: (\w+)' OR/.exec(scenarioText('uc7-sql')[language])[1];
     assert.ok(
       transactions.some((t) => t.accountId === 'A002' && t.description.includes(keyword)),
@@ -215,7 +225,7 @@ test('the rate and fee documents repeat the published rates and fees', { skip },
   for (const language of LANGUAGES) {
     const rates = scenarioText('uc6-clean').file[language];
     const listed = [...rates.matchAll(ratePattern[language])];
-    assert.equal(listed.length, 4, language);
+    assert.equal(listed.length, Object.keys(savings.online).length, language);
     for (const [, months, rate] of listed)
       assert.equal(Number(rate.replace(',', '.')), savings.online[months], `${language} ${months}`);
     assert.ok(rates.includes(day(effectiveDate)), language);
@@ -225,6 +235,12 @@ test('the rate and fee documents repeat the published rates and fees', { skip },
   const feeNumber = (text) => Number(text.replace(/[^\d]/g, ''));
   for (const service of ['Rút tiền ATM ngân hàng khác', 'Cấp lại thẻ'])
     assert.ok(fees.vi.includes(`${service}: ${fee(service)}`), service);
+  assert.ok(fees.vi.includes(`Phí thường niên thẻ tín dụng: ${fee('Phí thường niên')}`));
+  const annual = data('public/products')
+    .filter((p) => p.category === 'the_tin_dung')
+    .map((p) => p.annualFee);
+  const [minAnnual, maxAnnual] = [Math.min(...annual), Math.max(...annual)].map((n) => n.toLocaleString('en-US'));
+  assert.ok(fees.en.includes(`Credit card annual fee: depends on the card (${minAnnual}–${maxAnnual} VND)`));
   assert.ok(
     fees.en.includes(
       `ATM withdrawal at another bank: ${feeNumber(fee('Rút tiền ATM ngân hàng khác')).toLocaleString('en-US')} VND`
