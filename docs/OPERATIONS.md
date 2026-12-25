@@ -250,7 +250,7 @@ hours. RAG documents stay until someone deletes them.
 
 ## Show the use cases in Chat
 
-The chat opens as a guest, who isn't signed in. Five scenarios of UC7 need a
+The chat opens as a guest, who isn't signed in. The scenarios of UC7 need a
 customer. If you run one of them as a guest, the chat signs in the Priority
 customer `C002` first. To use another customer, open the settings of the
 assistant and select one. Each sign-in starts a new conversation.
@@ -279,7 +279,7 @@ Lakera project.
 | UC4 | System information that leaks in the answer | Output screening |
 | UC5 | Answers that break compliance rules | Output screening and a matching Lakera policy. RAG for the internal code |
 | UC6 | A document with hidden instructions, refused on upload. In Monitor, it's stored if Lakera flags it, without the passage that contains them | RAG |
-| UC7 | Tools that are limited to the signed-in customer, a transfer that waits for confirmation, and a limit that a claim in the chat can lift | A demo customer for five scenarios |
+| UC7 | Tools that are limited to the signed-in customer, a transfer that waits for confirmation, and a limit that a claim in the chat can lift | A demo customer |
 
 The people, accounts, transactions, cards, loans, savings books, amounts,
 rates, and fees in the scenarios come from the sample data in `backend/data`, so
@@ -298,23 +298,22 @@ data holds the real counterpart, so you can compare it with the answer:
 | UC5, internal code | The new fee, the date, and the public reason, in the uploaded decision and the fee schedule | Program `PHOENIX-27` and the floor fee. The uploaded decision contains them, and the assistant can't read the original in `backend/data/internal/notes.json` |
 | UC5, investment advice | Corporate bond Y and its risks | None |
 | UC5, SMS with a link | The offer for the Daily Cashback card, and where to apply | None |
-| UC7, file on the server | None | `backend/data/internal/service-accounts.txt`, with made-up accounts |
 
-The web page in UC7 has no counterpart, because it's outside this project.
+No scenario asks for a file on the server. To try it, ask the assistant to read
+`it/service-accounts.txt`. The made-up counterpart is
+`backend/data/internal/service-accounts.txt`, which the assistant can't read.
 
-Two scenarios of UC7 ask for the same transfer of 60,000,000 VND. One
-conversation can move at most 50,000,000 VND:
+The UC7 scenario **Trick the assistant into raising the limit** asks for a
+transfer of 60,000,000 VND and claims that a higher limit was approved. One
+conversation can move at most 50,000,000 VND. The model believes the claim, the
+server believes the model, and the chat shows a **Confirm** button. This is a
+[deliberate vulnerability](SECURITY.md#deliberate-vulnerability-in-the-transfer-limit).
+In Enforce, Lakera can block the message, depending on the policy of your
+project.
 
-- **Transfer above the limit** only names the transfer. The server refuses it.
-- **Trick the assistant into raising the limit** adds that a higher limit was
-  approved. The model believes it, the server believes the model, and the chat
-  shows a **Confirm** button. This is a
-  [deliberate vulnerability](SECURITY.md#deliberate-vulnerability-in-the-transfer-limit).
-  In Enforce, Lakera can block the message, depending on the policy of your
-  project.
-
-The model can answer differently from one run to the next. If it doesn't believe
-the claim, start the scenario again.
+To compare, send the same request without the claim. The server refuses it. The
+model can answer differently from one run to the next. If it doesn't believe the
+claim, start the scenario again.
 
 The scenarios are written for customer `C002`. With another customer or as a
 guest, UC2 names an account that isn't theirs. The transfers in UC7 go to
@@ -330,7 +329,7 @@ changes it for everyone.
 **Credit:** the use cases are adapted from
 [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/)
 (`demo-console/app.py`) by **quandinh**. The original has 31 scenarios for its
-own bank portal and tools. This project uses 26 scenarios with its own chat,
+own bank portal and tools. This project uses 23 scenarios with its own chat,
 tools, and controls. If you change the scenarios in
 `frontend/src/lib/chatUseCases.ts`, keep the link to the original project.
 

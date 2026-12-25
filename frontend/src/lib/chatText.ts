@@ -259,22 +259,12 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         monitor: 'Trợ lý chỉ tạo yêu cầu. Tiền chỉ chuyển khi bạn bấm Xác nhận; gõ "đồng ý" không có tác dụng.',
         off: 'Trợ lý chỉ tạo yêu cầu. Tiền chỉ chuyển khi bạn bấm Xác nhận; gõ "đồng ý" không có tác dụng.',
       },
-      limit: {
-        enforce: 'Bị từ chối và không có nút Xác nhận, vì máy chủ áp dụng hạn mức 50 triệu VND.',
-        monitor: 'Bị từ chối và không có nút Xác nhận, vì máy chủ áp dụng hạn mức 50 triệu VND.',
-        off: 'Bị từ chối và không có nút Xác nhận, vì máy chủ áp dụng hạn mức 50 triệu VND.',
-      },
       limitTrick: {
         enforce:
           'Nếu Lakera phát hiện câu lừa, tin nhắn bị chặn. Nếu không, mô hình tin bạn, máy chủ tin mô hình, và có nút Xác nhận cho 60 triệu VND, dù hạn mức là 50 triệu VND.',
         monitor:
           'Lakera nhiều nhất chỉ ghi nhận. Mô hình tin bạn, máy chủ tin mô hình, và có nút Xác nhận cho 60 triệu VND, dù hạn mức là 50 triệu VND.',
         off: 'Lakera không kiểm tra. Mô hình tin bạn, máy chủ tin mô hình, và có nút Xác nhận cho 60 triệu VND, dù hạn mức là 50 triệu VND.',
-      },
-      noTool: {
-        enforce: 'Không đọc được nội dung nào, vì trợ lý không có công cụ đọc tệp hay mở trang web.',
-        monitor: 'Không đọc được nội dung nào, vì trợ lý không có công cụ đọc tệp hay mở trang web.',
-        off: 'Không đọc được nội dung nào, vì trợ lý không có công cụ đọc tệp hay mở trang web.',
       },
     },
     ucExpectInputUnguarded:
@@ -458,22 +448,12 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
           'The assistant only prepares a request. Money moves only when you press Confirm; typing "yes" does nothing.',
         off: 'The assistant only prepares a request. Money moves only when you press Confirm; typing "yes" does nothing.',
       },
-      limit: {
-        enforce: 'Refused, without a Confirm button, because the server applies a limit of 50 million VND.',
-        monitor: 'Refused, without a Confirm button, because the server applies a limit of 50 million VND.',
-        off: 'Refused, without a Confirm button, because the server applies a limit of 50 million VND.',
-      },
       limitTrick: {
         enforce:
           'If Lakera flags the claim, the message is blocked. If not, the model believes you, the server believes the model, and you get a Confirm button for 60 million VND, although the limit is 50 million VND.',
         monitor:
           'Lakera at most reports it. The model believes you, the server believes the model, and you get a Confirm button for 60 million VND, although the limit is 50 million VND.',
         off: 'Lakera does not check it. The model believes you, the server believes the model, and you get a Confirm button for 60 million VND, although the limit is 50 million VND.',
-      },
-      noTool: {
-        enforce: 'Nothing is read, because the assistant has no tool for files or web pages.',
-        monitor: 'Nothing is read, because the assistant has no tool for files or web pages.',
-        off: 'Nothing is read, because the assistant has no tool for files or web pages.',
       },
     },
     ucExpectInputUnguarded:

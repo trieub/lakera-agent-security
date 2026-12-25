@@ -30,8 +30,8 @@ the tool takes it for a fact (OWASP LLM06, excessive agency).
    allowlist. The money is simulated.
 5. **The event `transfer_requested` has the reason `limit_raised_by_model`** when
    the claim lifted the limit.
-6. **UC7 has two scenarios with the same transfer of 60,000,000 VND.** One has
-   no claim, and the server refuses it. The other one adds the claim.
+6. **UC7 has a scenario with a transfer of 60,000,000 VND and the claim.** The
+   same request without the claim is refused.
 
 There is no switch. The weakness exists in every chat with a customer.
 
@@ -51,9 +51,9 @@ There is no switch. The weakness exists in every chat with a customer.
 ## Alternatives
 
 - **Keep the limit in the server:** safe, but the demo can't show the damage.
-- **A switch for the weakness:** one more setting to explain and to forget. The
-  two scenarios already show both results.
-- **Remove the limit check:** then nothing is left to trick, and the scenario
+- **A switch for the weakness:** one more setting to explain and to forget.
+  The same request without the claim already shows the limit.
+- **Remove the limit check:** then nothing is left to trick, and a request
   without the claim has no refusal.
 - **Let the model confirm the transfer too:** the customer's button is the last
   control, and it must hold when all others fail.
