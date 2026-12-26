@@ -62,9 +62,9 @@ export function useDocumentUpload({
     setUploadWarning(null);
   }, []);
 
-  /** Resolves to true only when every file was stored. */
+  /** Resolves to true only when every file was stored. A use case names the risk itself, so it needs no second warning. */
   const uploadFiles = useCallback(
-    async (fileList: FileList | File[]): Promise<boolean> => {
+    async (fileList: FileList | File[], { useCase = false } = {}): Promise<boolean> => {
       const files = Array.from(fileList);
       if (!files.length) return false;
       let stored = 0;
@@ -103,7 +103,7 @@ export function useDocumentUpload({
                 text: tx.uploadFlagged(file.name, screened.detectors ?? [], Boolean(screened.withheld)),
                 requestId: screened.requestId ?? null,
               });
-            } else if (screened?.decision === 'skipped' && screened.detectors?.length) {
+            } else if (screened?.decision === 'skipped' && screened.detectors?.length && !useCase) {
               // Only the local scanner looked at it, and without Lakera it does not refuse (ADR 0028).
               setUploadWarning({ text: tx.uploadUnprotected(file.name), requestId: null });
             }

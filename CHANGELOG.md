@@ -56,7 +56,8 @@ Console.
   text, and other comments, still pass.
 - **Without Lakera, a document with hidden instructions is stored, and the model
   reads them.** This is a deliberate vulnerability, so that UC6 shows the
-  difference that Lakera makes. The chat shows a warning. With Lakera, nothing
+  difference that Lakera makes. The chat shows a warning for your own documents,
+  but not in the use case, which names the risk itself. With Lakera, nothing
   changes. For real use, set `GUARDRAIL_REQUIRE_ACTIVE=true`
   ([ADR 0028](docs/adr/0028-documents-pass-without-lakera.md)).
 - **One Guard switch in Chat, POC, and the Console.** One click turns Guard ON

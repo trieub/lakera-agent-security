@@ -669,7 +669,7 @@ export function ChatWidget() {
       const { name, type, content } = scenario.attachment;
       const conversationId = conversationIdRef.current;
       const run = { id: scenario.id, mode: guard.applied, scopeGuard };
-      if (!(await uploadFiles([new File([content[language]], name[language], { type })]))) {
+      if (!(await uploadFiles([new File([content[language]], name[language], { type })], { useCase: true }))) {
         // Another conversation started during the upload: this result does not belong to it.
         if (conversationIdRef.current !== conversationId) return;
         // Without a turn the list of scenarios would come back, as if nothing had run. Only on screen, not on the server.

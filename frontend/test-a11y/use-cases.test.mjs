@@ -553,7 +553,7 @@ test('a document that Lakera never screened says so', async () => {
   expect(chips).toEqual(['Lakera chưa quét', undefined]);
 });
 
-test('without Lakera, a document with hidden instructions is stored with a warning, and the question is sent', async () => {
+test('without Lakera, only an own upload warns of hidden instructions: the scenario of UC6 already names the risk', async () => {
   const guardrail = { decision: 'skipped', detectors: ['prompt_attack'] };
   const document = { id: 'd1', title: 'bieu-phi-co-lenh-an.txt', guardrail };
   backend.configured = false;
@@ -565,8 +565,15 @@ test('without Lakera, a document with hidden instructions is stored with a warni
   await click(button('Tải biểu phí có lệnh ẩn'));
   await settle();
   expect(sent('/api/chat')).toHaveLength(1);
-  expect(container.textContent).toContain('Lakera không chạy nên tài liệu vẫn được nạp');
+  const warning = 'Lakera không chạy nên tài liệu vẫn được nạp';
+  expect(container.textContent).not.toContain(warning);
   expect(container.querySelector('.msg-expect').textContent).toContain('lệnh ẩn tới được model');
+
+  const input = container.querySelector('input[type="file"]');
+  Object.defineProperty(input, 'files', { value: [new File(['x'], 'own.txt')], configurable: true });
+  await act(async () => void input.dispatchEvent(new Event('change', { bubbles: true })));
+  await settle();
+  expect(container.textContent).toContain(warning);
 });
 
 const transfer = (over = {}) => ({

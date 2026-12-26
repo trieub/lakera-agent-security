@@ -27,8 +27,8 @@ assistant receives.
    scanner leaves out the passages with a command, and Lakera checks the rest.
 4. The title of such a document is its file name, because the title is part of
    the system prompt.
-5. The chat shows a warning, and the event is `guardrail_document_reported` with
-   the mode `off`.
+5. The chat shows a warning, except in a use case, which names the risk itself.
+   The event is `guardrail_document_reported` with the mode `off`.
 6. **`GUARDRAIL_REQUIRE_ACTIVE=true` still refuses every upload without Lakera.**
    An upload is also refused as before if Lakera runs but doesn't answer.
 

@@ -227,8 +227,8 @@ on the policy of your project. If the claim lifted the limit, the event
 
 If Chat has no Lakera connection, or Guard is off, no layer refuses an uploaded
 document with hidden instructions. The model reads the instructions in turns
-that also run without Lakera. The chat shows a warning, and the event is
-`guardrail_document_reported` with the mode `off`
+that also run without Lakera. The chat shows a warning, except in a use case,
+and the event is `guardrail_document_reported` with the mode `off`
 ([ADR 0028](adr/0028-documents-pass-without-lakera.md)).
 
 With Lakera, the local scanner refuses such a document or leaves out the
