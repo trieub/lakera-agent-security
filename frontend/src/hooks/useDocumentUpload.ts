@@ -103,6 +103,9 @@ export function useDocumentUpload({
                 text: tx.uploadFlagged(file.name, screened.detectors ?? [], Boolean(screened.withheld)),
                 requestId: screened.requestId ?? null,
               });
+            } else if (screened?.decision === 'skipped' && screened.detectors?.length) {
+              // Only the local scanner looked at it, and without Lakera it does not refuse (ADR 0028).
+              setUploadWarning({ text: tx.uploadUnprotected(file.name), requestId: null });
             }
             setDocuments((prev) => {
               if (res.documents?.length) return res.documents;

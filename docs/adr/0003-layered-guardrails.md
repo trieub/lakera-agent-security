@@ -4,8 +4,9 @@
   [ADR 0017](0017-screen-the-whole-conversation.md),
   [ADR 0018](0018-scope-guard-blocks-known-patterns-only.md),
   [ADR 0019](0019-console-sets-the-system-default.md),
-  [ADR 0022](0022-scanners-look-for-commands-to-the-assistant.md) and
-  [ADR 0023](0023-control-tool-calls-and-transfers.md)
+  [ADR 0022](0022-scanners-look-for-commands-to-the-assistant.md),
+  [ADR 0023](0023-control-tool-calls-and-transfers.md) and
+  [ADR 0028](0028-documents-pass-without-lakera.md)
 - **Date:** 2026-12-18
 - **Code:** `backend/lib/guardrail.js`, `backend/lib/chat/scopeGuard.js`,
   `backend/lib/rag/security.js`, `backend/lib/chat/prompts.js`

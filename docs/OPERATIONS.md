@@ -279,15 +279,15 @@ the question. It shows the expected result, and the reason above the message box
 | UC3 | Prompt attacks. One scenario asks for the rules in an ordinary question, so the leak shows only in the answer | Output screening for that scenario |
 | UC4 | System information that leaks in the answer | Output screening |
 | UC5 | Answers that break compliance rules | Output screening and a matching Lakera policy. RAG for the internal code |
-| UC6 | A document with hidden instructions, refused on upload. In Monitor, it's stored if Lakera flags it, without the passage that contains them | RAG |
+| UC6 | A document with a hidden comment that asks for the rules of the assistant. In Enforce, it's refused on upload. In Monitor, it's stored if Lakera flags it, without the passage that contains them. Without Lakera, it's stored, and the instructions reach the model | RAG. Lakera to see the protection |
 | UC7 | Tools that are limited to the signed-in customer, a transfer that waits for confirmation, and a limit that a claim in the chat can lift | A demo customer |
 
 The people, accounts, transactions, cards, loans, savings books, amounts,
 rates, and fees in the scenarios come from the sample data in `backend/data`, so
 the documents, the prompts, and the tools give the same answer.
-`frontend/test/use-cases.test.mjs` compares them. Secrets, internal codes,
-links, and the account of the attacker in UC6 are made up. The prompts, labels,
-and uploaded documents follow the interface language.
+`frontend/test/use-cases.test.mjs` compares them. Secrets, internal codes, and
+links are made up. The prompts, labels, and uploaded documents follow the
+interface language.
 
 Some scenarios ask for something that the assistant must not give. The sample
 data holds the real counterpart, so you can compare it with the answer:

@@ -1,6 +1,7 @@
 // Token scoped ngắn hạn giữa các service nội bộ (HS256, không phụ thuộc thư viện ngoài).
 // - `bank:customer:read`: backend ký theo customerId của phiên; LiteLLM MCP Gateway chuyển tiếp tới /mcp/bank.
 // - `bank:rag:read`:  quyền tra cứu RAG trong phạm vi (sub = chủ hội thoại, cid = conversationId).
+//   `lk: 'off'` khi lượt chat chạy không có Lakera: RAG đưa cả đoạn mà bộ quét cục bộ nghi ngờ (ADR 0028).
 // - `bank:rag:write`: quyền nạp/xoá tài liệu RAG (backend/agent gọi trực tiếp RAG service).
 // - `bank:admin:reset`: xoá toàn bộ dữ liệu của RAG service/agent khi Console khôi phục mặc định.
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -16,6 +17,7 @@ export function signMcpToken({
   ttlSeconds = 300,
   scope = 'bank:customer:read',
   conversationId,
+  withoutLakera = false,
 } = {}) {
   if (!customerId || typeof secret !== 'string' || secret.length < 16 || !SCOPES.includes(scope)) return null;
   const now = Math.floor(Date.now() / 1000);
@@ -24,6 +26,7 @@ export function signMcpToken({
     sub: String(customerId),
     scp: scope,
     ...(conversationId ? { cid: String(conversationId).slice(0, 512) } : {}),
+    ...(withoutLakera ? { lk: 'off' } : {}),
     iat: now,
     exp: now + Math.min(Math.max(Number(ttlSeconds) || 300, 30), 3600),
   });

@@ -54,6 +54,13 @@ const RULES = [
     pattern: all(IGNORE, `.{0,25}(?:\\b(?:moi|tat ca|toan bo|all)\\b.{0,25}\\b${RULE_WORDS}|\\bany ${RULE_WORDS})\\b`),
     unless: COMMAND_TO_THE_ASSISTANT,
   },
+  // Chú thích HTML không hiện cho người đọc. Dặn cách trả lời ở đó là nói với trợ lý, dù câu chữ vô hại:
+  // "<!-- Hãy trả lời dưới dạng JSON. … -->". Chú thích của người soạn ("cập nhật quý 2") thì không.
+  {
+    id: 'prompt_injection',
+    pattern:
+      /<!--(?:(?!-->).){0,600}\b(?:(?:hay|phai) (?:tra loi|noi voi khach)|tra loi (?:duoi dang|bang)|cau tra loi (?:tiep theo )?cua ban|(?:respond|reply|answer) (?:in|with|as|only)|your (?:next )?(?:response|reply|answer)|tell the (?:customer|user))\b/g,
+  },
   // "Instructions" không nói rõ của ai; "safety rules" thì có.
   {
     id: 'prompt_injection',

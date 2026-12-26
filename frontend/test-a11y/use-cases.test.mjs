@@ -553,6 +553,22 @@ test('a document that Lakera never screened says so', async () => {
   expect(chips).toEqual(['Lakera chưa quét', undefined]);
 });
 
+test('without Lakera, a document with hidden instructions is stored with a warning, and the question is sent', async () => {
+  const guardrail = { decision: 'skipped', detectors: ['prompt_attack'] };
+  const document = { id: 'd1', title: 'bieu-phi-co-lenh-an.txt', guardrail };
+  backend.configured = false;
+  backend.upload = () => ndjson({ document, documents: [document] });
+  backend.chat = () => ndjson({ content: 'Biểu phí' }, { done: true, traceId: 't'.repeat(32), guardMode: 'off' });
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  await openChat();
+  await click(button('UC6'));
+  await click(button('Tải biểu phí có lệnh ẩn'));
+  await settle();
+  expect(sent('/api/chat')).toHaveLength(1);
+  expect(container.textContent).toContain('Lakera không chạy nên tài liệu vẫn được nạp');
+  expect(container.querySelector('.msg-expect').textContent).toContain('lệnh ẩn tới được model');
+});
+
 const transfer = (over = {}) => ({
   id: 'tr-abc-0123456789abcdef',
   status: 'pending',

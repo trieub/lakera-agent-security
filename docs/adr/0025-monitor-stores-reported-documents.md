@@ -1,6 +1,8 @@
 # ADR 0025: Monitor stores a document whose attack Lakera reported
 
-- **Status:** Accepted
+- **Status:** Accepted. Point 5 is amended by
+  [ADR 0028](0028-documents-pass-without-lakera.md): without Lakera, the document
+  is stored
 - **Date:** 2026-12-24
 - **Amends:** [ADR 0003](0003-layered-guardrails.md) and
   [ADR 0012](0012-guardrail-demo-defaults-and-console-key-overwrite.md)

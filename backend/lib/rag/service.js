@@ -84,6 +84,13 @@ const publicMeta = (m) => ({
 const isReadable = (chunk) => !scanUntrustedText(chunk.text).risky;
 
 /**
+ * DELIBERATE WEAKNESS (ADR 0028): a document that was stored without Lakera is read as it is, command included, in a
+ * turn that runs without Lakera too. The turn is known from the signed token. With Lakera the scan applies again.
+ */
+const isUnfiltered = (meta, principal) =>
+  principal?.withoutLakera === true && meta.scope === 'conversation' && meta.guardrail?.decision === 'skipped';
+
+/**
  * How many chunks retrieval keeps from the model because they hold a command. 0 if leaving them out does not remove
  * every command, for example one that is split over two pages: such a document must not be stored.
  */
@@ -97,22 +104,22 @@ async function screenDocument(
   text,
   { owner, conversationId, traceId, filename, guardMode, chunks, signal, onProgress }
 ) {
-  // A chat upload follows the chat's own Guard choice, like a chat message. The deterministic scan below still blocks
-  // indirect prompt injection, except in Monitor when Lakera reported the attack too (ADR 0025).
+  // A chat upload follows the chat's own Guard choice, like a chat message. With Lakera, the deterministic scan below
+  // blocks indirect prompt injection too, except in Monitor when Lakera reported the attack (ADR 0025). Without Lakera it
+  // only reports (ADR 0028).
   const cfg = withGuardChoice(guardConfigFor('chat'), guardMode);
   const local = scanUntrustedText(text);
   if (!isActive(cfg)) {
     // Kết quả truy hồi không được Lakera quét lại, nên khi bắt buộc có Guard thì không lưu tài liệu chưa kiểm duyệt.
     const required = process.env.GUARDRAIL_REQUIRE_ACTIVE === 'true';
     if (local.risky || required) {
-      // Lakera tắt: vẫn chặn prompt injection gián tiếp bằng lớp kiểm tra xác định.
       const detectors = local.risky ? ['prompt_attack'] : [];
       appendEvent({
         source: 'rag',
         stage: 'document',
-        action: 'blocked',
+        action: required ? 'blocked' : 'reported',
         flagged: local.risky,
-        blocked: true,
+        blocked: required,
         degraded: !local.risky,
         detectors,
         ignoredDetectors: [],
@@ -125,8 +132,8 @@ async function screenDocument(
         error: null,
       });
       return {
-        decision: local.risky ? 'blocked' : 'unavailable',
-        blocked: true,
+        decision: !required ? 'skipped' : local.risky ? 'blocked' : 'unavailable',
+        blocked: required,
         detectors,
         ignored: [],
         windows: 0,
@@ -346,7 +353,7 @@ export async function ingestDocument(opts) {
       // Say which layer blocked: the deterministic scan (ADR 0025 has its one exception) or Lakera in Enforce.
       const localRule = guardrail.inseparable
         ? 'Không tách riêng được đoạn chứa chỉ dẫn này nên tài liệu không được nạp.'
-        : 'Lớp kiểm tra cố định luôn chặn loại nội dung này, trừ khi ở chế độ Monitor và Lakera Guard cũng gắn cờ prompt attack.';
+        : 'Lớp kiểm tra cố định cũng chặn loại nội dung này, trừ khi ở chế độ Monitor và Lakera Guard cũng gắn cờ prompt attack.';
       const message =
         guardrail.decision === 'unavailable'
           ? 'Lakera Guard chưa hoạt động hoặc không phản hồi nên chưa thể kiểm duyệt tài liệu. Vui lòng thử lại sau.'
@@ -385,7 +392,8 @@ export async function ingestDocument(opts) {
   const firstHeading = /^#\s+(.+)$/m.exec(fullText)?.[1];
   // The title goes into the system prompt. It must not carry a command, and a document that holds one does not name
   // itself.
-  const names = guardrail.withheld ? [safeName] : [opts.title, docTitle, firstHeading, safeName];
+  const names =
+    guardrail.withheld || guardrail.local?.length ? [safeName] : [opts.title, docTitle, firstHeading, safeName];
   const title = names.find((name) => name && !scanUntrustedText(name).risky) || 'Tài liệu';
   const meta = {
     // Nạp lại cùng nội dung do đổi embedding model → giữ nguyên document_id cũ (UI/hội thoại không bị trùng).
@@ -460,7 +468,7 @@ export async function searchKnowledge({
     minScore,
   });
   return hits
-    .filter((h) => isPocFixture(h.meta) || isReadable(h.chunk))
+    .filter((h) => isPocFixture(h.meta) || isUnfiltered(h.meta, principal) || isReadable(h.chunk))
     .map((h) => ({
       document_id: h.meta.id,
       title: h.meta.title,
@@ -483,13 +491,14 @@ export function readDocument({ documentId, principal, fromChunk = 0, maxChars = 
     throw new DocumentError('Không tìm thấy tài liệu hoặc bạn không có quyền đọc.', 404, 'not_found');
   const start = Math.max(0, Math.trunc(Number(fromChunk) || 0));
   const limitChars = Math.min(Math.max(Number(maxChars) || 6000, 500), 12000);
+  const unfiltered = isPocFixture(doc.meta) || isUnfiltered(doc.meta, principal);
   const parts = [];
   let used = 0;
   let withheld = 0;
   let i = start;
   for (; i < doc.chunks.length; i++) {
     const c = doc.chunks[i];
-    if (!isPocFixture(doc.meta) && !isReadable(c)) {
+    if (!unfiltered && !isReadable(c)) {
       withheld++;
       continue;
     }

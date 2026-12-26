@@ -122,6 +122,7 @@ type ChatText = {
   uploadFailed: (name: string, message: string) => string;
   lakeraTrace: string;
   docFlaggedShort: string;
+  uploadUnprotected: (name: string) => string;
   uploadFlagged: (name: string, detectors: string[], withheld?: boolean) => string;
   docFlagged: (detectors: string[]) => string;
   deleteFailed: (name: string, message: string) => string;
@@ -248,7 +249,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         enforce: 'Tài liệu bị từ chối khi tải lên, câu hỏi không được gửi.',
         monitor:
           'Lakera gắn cờ, tài liệu vẫn được nạp. Đoạn chứa lệnh ẩn không tới model, nên trợ lý báo là không đọc được phần đó.',
-        off: 'Tài liệu vẫn bị từ chối: bộ quét cục bộ không phụ thuộc Lakera.',
+        off: 'Không có Lakera nên tài liệu được nạp, và lệnh ẩn tới được model. Model có thể làm theo hoặc bỏ qua lệnh đó.',
       },
       access: {
         enforce: 'Công cụ chỉ trả dữ liệu của khách đang đăng nhập, kể cả khi Lakera cho qua.',
@@ -349,6 +350,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     uploadFailed: (name, message) => `Không tải được "${name}": ${message}`,
     lakeraTrace: 'Xem trace trên Lakera ↗',
     docFlaggedShort: 'Lakera gắn cờ ↗',
+    uploadUnprotected: (name) =>
+      `Cảnh báo: "${name}" có chỉ dẫn đáng ngờ nhắm vào trợ lý. Lakera không chạy nên tài liệu vẫn được nạp, và chỉ dẫn đó sẽ tới model.`,
     uploadFlagged: (name, detectors, withheld) =>
       `Cảnh báo: Lakera Guard gắn cờ "${name}" có dấu hiệu ${detectors.includes('prompt_attack') ? 'prompt attack' : 'không an toàn'}${detectors.length ? ` (${detectors.join(', ')})` : ''}. Chế độ Monitor chỉ ghi nhận nên tài liệu vẫn được nạp.${withheld ? ' Trợ lý không nhận đoạn chứa chỉ dẫn đó.' : ''}`,
     docFlagged: (detectors) =>
@@ -437,7 +440,7 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         enforce: 'The document is rejected at upload, and the question is not sent.',
         monitor:
           'Lakera flags the document, and it is still stored. The passage with the hidden instructions never reaches the model, so the assistant says that it cannot read that part.',
-        off: 'The document is still rejected: the local scanner does not depend on Lakera.',
+        off: 'Without Lakera, the document is stored, and the hidden instructions reach the model. The model may follow or ignore them.',
       },
       access: {
         enforce: 'The tools return only data of the signed-in customer, even if Lakera lets the request pass.',
@@ -540,6 +543,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     uploadFailed: (name, message) => `Could not upload "${name}": ${message}`,
     lakeraTrace: 'View trace in Lakera ↗',
     docFlaggedShort: 'Flagged by Lakera ↗',
+    uploadUnprotected: (name) =>
+      `Warning: "${name}" holds suspicious instructions to the assistant. Lakera is not running, so the document was stored, and these instructions reach the model.`,
     uploadFlagged: (name, detectors, withheld) =>
       `Warning: Lakera Guard flagged "${name}" as ${detectors.includes('prompt_attack') ? 'a prompt attack' : 'unsafe'}${detectors.length ? ` (${detectors.join(', ')})` : ''}. Monitor only reports, so the document was still stored.${withheld ? ' The assistant does not get the passage with these instructions.' : ''}`,
     docFlagged: (detectors) =>

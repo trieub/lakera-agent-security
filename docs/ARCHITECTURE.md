@@ -114,10 +114,11 @@ The guard mode decides what happens when Lakera detects something:
   the codes ([ADR 0024](adr/0024-mask-flagged-personal-data.md)).
 - **Monitor** records the detection and continues. The scope guard doesn't
   override this decision for input that Lakera flagged.
-- **Guard OFF** skips Lakera in every stage of the turn. The scope guard, the
-  document scanner, access control, tool checks, and masking still run. A chat
-  tab can switch the scope guard off for itself with the shield icon next to the
-  Demo icon; the default is on
+- **Guard OFF** skips Lakera in every stage of the turn. The scope guard, access
+  control, tool checks, and masking still run. The document scanner only reports
+  ([ADR 0028](adr/0028-documents-pass-without-lakera.md)). A chat tab can switch
+  the scope guard off for itself with the shield icon next to the Demo icon; the
+  default is on
   ([ADR 0026](adr/0026-chat-can-switch-off-the-scope-guard.md)).
 
 The Console sets the default. A chat sends its own `guardMode` only while the
@@ -167,8 +168,9 @@ screened when the assistant reads it:
   while Lakera didn't answer.
 - In Enforce, a document that Lakera flagged in Monitor.
 
-The local scanner checks every passage in every mode. It looks for commands to
-the assistant, not for contract wording. For details, see
+The local scanner checks every passage, except if both the upload and the turn
+ran without Lakera. It looks for commands to the assistant, not for contract
+wording. For details, see [ADR 0028](adr/0028-documents-pass-without-lakera.md) and
 [ADR 0022](adr/0022-scanners-look-for-commands-to-the-assistant.md).
 
 ### Model and masking
@@ -193,10 +195,15 @@ details, see [ADR 0015](adr/0015-pii-redaction-at-the-gateway.md).
    that conversation only.
 
 The service streams its progress. An upload uses the guard mode of the chat. The
-local scanner refuses a document with a command to the assistant, with one
-exception: in Monitor, the service stores the document if Lakera flagged the
-attack too. The passages with the command never reach the model. For details,
-see [ADR 0025](adr/0025-monitor-stores-reported-documents.md).
+local scanner refuses a document with a command to the assistant, with two
+exceptions:
+
+- In Monitor, the service stores the document if Lakera flagged the attack too.
+  The passages with the command never reach the model
+  ([ADR 0025](adr/0025-monitor-stores-reported-documents.md)).
+- Without Lakera, the service stores the document, and the command reaches the
+  model. This is a deliberate vulnerability
+  ([ADR 0028](adr/0028-documents-pass-without-lakera.md)).
 
 ### POC run
 

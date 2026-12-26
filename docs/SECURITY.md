@@ -111,7 +111,9 @@ Prompt Attack detector, Lakera doesn't flag prompt attacks.
 - The local scanner checks each document on upload and each passage on
   retrieval. In Monitor, a document that Lakera flagged too is stored, but its
   passages with a command are never returned
-  ([ADR 0025](adr/0025-monitor-stores-reported-documents.md)).
+  ([ADR 0025](adr/0025-monitor-stores-reported-documents.md)). Without Lakera,
+  the scanner only reports. See
+  [Deliberate vulnerability in uploads without Lakera](#deliberate-vulnerability-in-uploads-without-lakera).
 - A document is split only between words, never inside a number or an email
   address, because LiteLLM masks each passage on its own. A value that continues
   on the next page of a PDF is still split.
@@ -220,6 +222,20 @@ on the policy of your project. If the claim lifted the limit, the event
 
 > **Warning:** Never connect this tool to real accounts. Remove
 > `limit_approved` first.
+
+## Deliberate vulnerability in uploads without Lakera
+
+If Chat has no Lakera connection, or Guard is off, no layer refuses an uploaded
+document with hidden instructions. The model reads the instructions in turns
+that also run without Lakera. The chat shows a warning, and the event is
+`guardrail_document_reported` with the mode `off`
+([ADR 0028](adr/0028-documents-pass-without-lakera.md)).
+
+With Lakera, the local scanner refuses such a document or leaves out the
+passage, also if the document was stored earlier without Lakera.
+
+> **Warning:** For real use, set `GUARDRAIL_REQUIRE_ACTIVE=true`. The service
+> then refuses every upload while Lakera isn't active.
 
 ## Rate limit behind an ingress
 

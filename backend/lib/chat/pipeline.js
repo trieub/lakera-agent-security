@@ -205,8 +205,17 @@ export async function* runChatPipeline({
     // ---------- LiteLLM MCP Gateway: discovery tool (chạy song song với guardrail đầu vào) ----------
     // Catalog có cache + singleflight; nếu đầu vào bị chặn thì kết quả đơn giản bị bỏ qua.
     const mcpToken = ctx.customerId ? signMcpToken({ customerId: ctx.customerId }) : null;
+    // Guardrail config đọc lại mỗi request (cache theo stat file) để thay đổi từ console có hiệu lực ngay.
+    // Chat có thể chọn Guard OFF hoặc Guard ON (enforce/monitor) cho riêng lượt này; cấu hình của Console giữ nguyên.
+    const guardCfg = withGuardChoice(guardConfigFor('chat'), requestedGuardMode);
+    const guardActive = isActive(guardCfg);
     // Token RAG: chỉ đọc kho kiến thức công khai + tài liệu của chính hội thoại này.
-    const ragToken = signMcpToken({ customerId: ragOwner, scope: 'bank:rag:read', conversationId });
+    const ragToken = signMcpToken({
+      customerId: ragOwner,
+      scope: 'bank:rag:read',
+      conversationId,
+      withoutLakera: !guardActive,
+    });
     const serverHeaders = (server, spanId) => {
       if (server === 'bank') {
         return {
@@ -223,10 +232,6 @@ export async function* runChatPipeline({
     };
     const discovery = settle(discoverMcpTools({ token: mcpToken, traceId: ctx.traceId, signal }));
 
-    // Guardrail config đọc lại mỗi request (cache theo stat file) để thay đổi từ console có hiệu lực ngay.
-    // Chat có thể chọn Guard OFF hoặc Guard ON (enforce/monitor) cho riêng lượt này; cấu hình của Console giữ nguyên.
-    const guardCfg = withGuardChoice(guardConfigFor('chat'), requestedGuardMode);
-    const guardActive = isActive(guardCfg);
     if (guardActive) appliedGuardMode = guardCfg.mode;
     if (!guardActive && process.env.GUARDRAIL_REQUIRE_ACTIVE === 'true') {
       throw new ChatHttpError(

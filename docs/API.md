@@ -133,8 +133,9 @@ Console:
 | `off` | Runs the turn without Lakera. If `GUARDRAIL_REQUIRE_ACTIVE=true`, the turn ends with an error |
 
 If you omit the field, the policy of the Console applies. Any other value
-returns `400`. The field doesn't affect the scope guard, the document scanner,
-or the fail mode.
+returns `400`. The field doesn't affect the scope guard or the fail mode. With
+`off`, the model also reads hidden instructions in documents that were stored
+without Lakera ([ADR 0028](adr/0028-documents-pass-without-lakera.md)).
 
 The optional `scopeGuard` field is a Boolean for one turn. `false` skips the
 scope guard for that turn; `true` or omitting it keeps the guard. Any other type
@@ -225,7 +226,7 @@ The endpoint returns the following errors:
 | Status | Code | Meaning |
 |---|---|---|
 | `409` | `rag_disabled` | The stack runs without RAG |
-| `422` | `blocked` | Lakera or the local scanner found a risk. In Monitor, only the local scanner refuses a file, and only if Lakera didn't flag the same attack. This error also occurs if Lakera can't screen the file and the settings require it: `GUARDRAIL_FAIL_MODE=closed` or `GUARDRAIL_REQUIRE_ACTIVE=true` |
+| `422` | `blocked` | Lakera or the local scanner found a risk. In Monitor, only the local scanner refuses a file, and only if Lakera didn't flag the same attack. Without Lakera, the scanner refuses nothing. This error also occurs if Lakera can't screen the file and the settings require it: `GUARDRAIL_FAIL_MODE=closed` or `GUARDRAIL_REQUIRE_ACTIVE=true` |
 
 ## Guardrail Console
 

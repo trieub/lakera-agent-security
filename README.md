@@ -108,8 +108,9 @@ The design has the following properties:
 - **Single path to the models.** Only LiteLLM calls Ollama. Tools and agents
   also go through LiteLLM.
 - **Layered guardrails.** Lakera Guard, a scope guard, and a document scanner
-  check the content. The scope guard and the scanner are deterministic and work
-  even when Lakera is unavailable.
+  check the content. The scope guard is deterministic and works without Lakera.
+  The scanner also works if Lakera doesn't answer, but only reports if Lakera is
+  off or isn't configured.
 - **Controlled tools.** The model gets only the tools on an allowlist, and the
   backend checks each call before it runs. The model can prepare a transfer, but
   only the customer can confirm it.

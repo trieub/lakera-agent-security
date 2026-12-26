@@ -43,7 +43,7 @@ const bearer = (v) =>
     .trim() || null;
 const principalFromToken = (token, scope) => {
   const p = verifyMcpToken(token, { scope });
-  return p ? principalOf({ owner: p.sub, conversationId: p.cid }) : null;
+  return p ? { ...principalOf({ owner: p.sub, conversationId: p.cid }), withoutLakera: p.lk === 'off' } : null;
 };
 const hasValidRagTokenSignature = (token) =>
   Boolean(verifyMcpToken(token, { scope: 'bank:rag:read' }) || verifyMcpToken(token, { scope: 'bank:rag:write' }));

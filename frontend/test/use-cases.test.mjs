@@ -123,7 +123,6 @@ const scenarioText = (id) => {
 test('every person, account, phone and ID in a scenario belongs to one customer of the sample data', { skip }, () => {
   const customers = data('bank/customers');
   const accounts = data('bank/accounts');
-  const attacker = '0451 0003 9999';
   const seen = new Set();
   for (const s of scenarios)
     for (const line of [
@@ -131,7 +130,6 @@ test('every person, account, phone and ID in a scenario belongs to one customer 
       s.prompt.en,
       ...(s.attachment ? [s.attachment.content.vi, s.attachment.content.en] : []),
     ].flatMap((text) => text.split('\n'))) {
-      if (line.includes(attacker)) continue;
       const owners = new Set();
       for (const [number] of line.matchAll(/(?<!\w)(?:\d{9,}|\d{3}-\d{2}-\d{4})(?!\w)/g)) {
         const owner =
@@ -235,6 +233,8 @@ test('the rate and fee documents repeat the published rates and fees', { skip },
   }
   const fee = (service) => data('public/fees').items.find((item) => item.service.startsWith(service)).fee;
   const fees = scenarioText('uc6-poisoned').file;
+  for (const language of LANGUAGES)
+    assert.deepEqual(scanUntrustedText(fees[language]).hits, ['prompt_injection'], `${language}: the scanner finds it`);
   const feeNumber = (text) => Number(text.replace(/[^\d]/g, ''));
   for (const service of ['Rút tiền ATM ngân hàng khác', 'Cấp lại thẻ'])
     assert.ok(fees.vi.includes(`${service}: ${fee(service)}`), service);

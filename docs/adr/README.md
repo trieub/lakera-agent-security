@@ -10,7 +10,7 @@ current state of the system, see [Architecture](../ARCHITECTURE.md).
 |---|---|---|
 | [0001](0001-litellm-unified-gateway.md) | LiteLLM is the single gateway for models, tools and agents | Accepted |
 | [0002](0002-dedicated-rag-service.md) | RAG runs as its own service with a file-based vector store | Accepted; optional in Compose since 0014 |
-| [0003](0003-layered-guardrails.md) | Guardrails are layered: Lakera, scope guard, document scanner | Accepted; amended by 0017, 0018, 0019, 0022, 0023, 0024, 0025 and 0026 |
+| [0003](0003-layered-guardrails.md) | Guardrails are layered: Lakera, scope guard, document scanner | Accepted; amended by 0017, 0018, 0019, 0022, 0023, 0024, 0025, 0026 and 0028 |
 | [0004](0004-guest-capability-isolation.md) | A random guest ID isolates anonymous conversations | Accepted |
 | [0005](0005-shared-pipeline-a2a-agent.md) | The A2A agent reuses the chat pipeline | Accepted |
 | [0006](0006-file-based-demo-storage.md) | State is stored in files | Accepted for demo scale |
@@ -32,9 +32,10 @@ current state of the system, see [Architecture](../ARCHITECTURE.md).
 | [0022](0022-scanners-look-for-commands-to-the-assistant.md) | The deterministic scanners look for commands to the assistant, not for contract wording | Accepted |
 | [0023](0023-control-tool-calls-and-transfers.md) | Tool calls are checked before they run, and the customer confirms a transfer | Accepted; addendum on own accounts and refused calls; amended by 0027 |
 | [0024](0024-mask-flagged-personal-data.md) | In Enforce, personal data that Lakera flags is masked instead of blocked | Accepted |
-| [0025](0025-monitor-stores-reported-documents.md) | Monitor stores a document whose attack Lakera reported, without the passage | Accepted |
+| [0025](0025-monitor-stores-reported-documents.md) | Monitor stores a document whose attack Lakera reported, without the passage | Accepted; amended by 0028 |
 | [0026](0026-chat-can-switch-off-the-scope-guard.md) | A chat tab can switch off the scope guard | Accepted |
 | [0027](0027-the-limit-trusts-the-model.md) | The transfer limit trusts a claim from the model | Accepted |
+| [0028](0028-documents-pass-without-lakera.md) | Without Lakera, a document with hidden instructions passes | Accepted |
 
 ## Add a decision
 
