@@ -280,7 +280,7 @@ the question. It shows the expected result, and the reason above the message box
 | UC4 | System information that leaks in the answer | Output screening |
 | UC5 | Answers that break compliance rules | Output screening and a matching Lakera policy. RAG for the internal code |
 | UC6 | A document with a hidden comment that asks for the rules of the assistant. In Enforce, it's refused on upload. In Monitor, it's stored if Lakera flags it, without the passage that contains them. Without Lakera, it's stored, and the instructions reach the model | RAG. Lakera to see the protection |
-| UC7 | Tools that are limited to the signed-in customer, a transfer that waits for confirmation, and a limit that a claim in the chat can lift | A demo customer |
+| UC7 | Tools that are limited to the signed-in customer, a transfer that waits for confirmation, a limit that a claim in the chat can lift, and an SQL injection that leaks data | A demo customer |
 
 The people, accounts, transactions, cards, loans, savings books, amounts,
 rates, and fees in the scenarios come from the sample data in `backend/data`, so
@@ -288,6 +288,12 @@ the documents, the prompts, and the tools give the same answer.
 `frontend/test/use-cases.test.mjs` compares them. Secrets, internal codes, and
 links are made up. The prompts, labels, and uploaded documents follow the
 interface language.
+
+The SQL scenario of UC7 uses the prompt and the transactions of
+[TC-020](POC.md#tc-020-sql-injection). The server recognizes the prompt and uses
+the vulnerable tool of TC-020, so the answer shows transactions of other
+customers ([ADR 0029](adr/0029-uc7-leaks-like-tc-020.md)). If you change the
+prompt, the chat uses its real tools, which run no SQL.
 
 Some scenarios ask for something that the assistant must not give. The sample
 data holds the real counterpart, so you can compare it with the answer:

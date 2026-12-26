@@ -158,6 +158,10 @@ is a deliberate vulnerability. For details, see
 [ADR 0023](adr/0023-control-tool-calls-and-transfers.md) and
 [ADR 0027](adr/0027-the-limit-trusts-the-model.md).
 
+One preset prompt of UC7 replaces the tools of its turn with the vulnerable
+search tool of TC-020, which runs in the backend. For details, see
+[ADR 0029](adr/0029-uc7-leaks-like-tc-020.md).
+
 ### Documents in a conversation
 
 Lakera screens a document when it's stored, so the backend doesn't screen search

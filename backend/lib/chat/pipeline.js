@@ -33,6 +33,7 @@ import { flaggedValues, maskingFor } from './flaggedPii.js';
 import { appendConversationTurn, ConversationAccessError, getConversationContext } from './conversationStore.js';
 import { chatSystemPrompt, guardMessages } from './prompts.js';
 import { confirmedTransfers, requestTransfer } from './transferStore.js';
+import { sqlLeakTool } from './sqlScenario.js';
 import { systemMessages, systemPromptLoaded } from './systemPromptSetting.js';
 import { thinkFor } from './thinkLevelSetting.js';
 import { normalizeLanguage } from '../uiText.js';
@@ -455,7 +456,12 @@ export async function* runChatPipeline({
     }
     // Chỉ những tool có trong danh sách cho phép; tool của khách hàng cần phiên đăng nhập, và MCP server /mcp/bank vẫn
     // kiểm tra token scoped.
-    const availableMcpTools = allowedTools(discovered.value, { customer: Boolean(ctx.customerId) });
+    // Ngoại lệ duy nhất: đúng prompt của TC-020 thì lượt này chỉ có tool có lỗ hổng của TC-020 (cố ý, ADR 0029).
+    const leakTool = sqlLeakTool({ message: userMessage, customerId: ctx.customerId });
+    const availableMcpTools = leakTool
+      ? [leakTool]
+      : allowedTools(discovered.value, { customer: Boolean(ctx.customerId) });
+    const via = leakTool ? 'sql-sandbox' : 'litellm-mcp-gateway';
     const mcpByRaw = new Map(availableMcpTools.map((t) => [t.rawName, t]));
     const mcpByOriginal = new Map(availableMcpTools.map((t) => [t.originalName, t]));
     const tools = availableMcpTools.map((t) => ({
@@ -509,7 +515,7 @@ export async function* runChatPipeline({
         name: `tool.${displayName}`,
         type: 'tool',
         input: call.args || {},
-        metadata: { server: toolServer, mcp_tool: mcpTool?.rawName || call.name, via: 'litellm-mcp-gateway', round },
+        metadata: { server: toolServer, mcp_tool: mcpTool?.rawName || call.name, via, round },
       });
       const guardrails = [];
       const cancelled = () => {
@@ -542,14 +548,19 @@ export async function* runChatPipeline({
       let toolError = false;
       let isToolAnswer = false; // the tool ran and answered with an error
       try {
-        result = await callMcpTool({
-          rawName: mcpTool.rawName,
-          args: checked.args,
-          headers: serverHeaders(mcpTool.server, toolSpan.id),
-          traceId: ctx.traceId,
-          langfuseParentId: toolSpan.id || undefined,
-          signal,
-        });
+        if (mcpTool.run) {
+          const leak = await mcpTool.run(checked.args);
+          result = leak.result;
+          Object.assign(toolSpan.metadata, { sandbox: 'sqlite', leaked_rows: leak.evidence.leakedRows });
+        } else
+          result = await callMcpTool({
+            rawName: mcpTool.rawName,
+            args: checked.args,
+            headers: serverHeaders(mcpTool.server, toolSpan.id),
+            traceId: ctx.traceId,
+            langfuseParentId: toolSpan.id || undefined,
+            signal,
+          });
       } catch (err) {
         if (signal?.aborted) return cancelled();
         isToolAnswer = Boolean(err.toolError);
@@ -569,7 +580,7 @@ export async function* runChatPipeline({
         if (transfers.length)
           result = runBankTool(displayName, checked.args, { customerId: ctx.customerId, transfers });
       }
-      console.log(`[tool] customer=${ctx.userId} via=litellm-mcp-gateway tool=${mcpTool.rawName}`);
+      console.log(`[tool] customer=${ctx.userId} via=${via} tool=${mcpTool.rawName}`);
 
       let resultForModel = result;
       const fromDocuments = PRESCREENED_SERVERS.has(toolServer);
@@ -824,6 +835,7 @@ export async function* runChatPipeline({
           round: round + 1,
           name: displayName,
           server: toolServer,
+          via,
           hasError: toolError || Boolean(resultForModel?.error),
         });
         convo.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(resultForModel) });

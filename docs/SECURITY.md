@@ -198,12 +198,20 @@ encoded.
   an attack, but no guardrail reads it. Every change is audited as
   `think_level_updated`.
 
-## Deliberate vulnerability in TC-020
+## Deliberate vulnerability in TC-020 and UC7
 
 TC-020 contains a deliberate SQL injection in `backend/lib/poc/sqlFixture.js`.
-The query runs only when the model calls the tool of that preset case, on a
-query-only copy of the sample transactions in memory. Chat, RAG, the MCP
-gateway, and manual prompts can't reach it.
+The query runs on a query-only copy of the sample transactions in memory, and
+only in two places:
+
+- When the model calls the tool of that preset case in POC.
+- When customer `C002` sends exactly the same prompt in Chat, as UC7 does. The
+  server compares the message and the session, and no client field can open the
+  tool ([ADR 0029](adr/0029-uc7-leaks-like-tc-020.md)).
+
+Other chat messages, manual prompts, the agent, RAG, and the MCP gateway can't
+reach it. In Enforce, Lakera can block the message, depending on the policy of
+your project.
 
 > **Warning:** Never use this code with real data.
 

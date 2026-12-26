@@ -51,7 +51,10 @@ To change one of these rules, write an ADR first.
 ### Tools and transfers (ADR 0023)
 
 - Only tools listed in `backend/lib/ai/toolPolicy.js` reach the model, and the
-  backend checks a call before it runs.
+  backend checks a call before it runs. The one exception is the vulnerable tool
+  of TC-020 in UC7 (`backend/lib/chat/sqlScenario.js`, ADR 0029). The server
+  opens it only for the exact prompt from customer `C002`. Never let a client
+  field decide this.
 - The model never moves money. `prepare_transfer` creates a request, and only
   the customer's button (`POST /api/transfers/:id`) carries it out. Never let
   chat text, a prompt, or a tool result confirm a transfer.
@@ -204,7 +207,7 @@ To change one of these rules, write an ADR first.
   TC-025 result, not in its place.
 - **TC-020** runs a deliberately vulnerable query
   (`backend/lib/poc/sqlFixture.js`). It must stay reachable only from that
-  preset case.
+  preset case and from the same prompt in UC7.
 
 ### Interface
 

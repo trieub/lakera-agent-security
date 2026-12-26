@@ -208,7 +208,8 @@ queries a copy of the sample data in memory.
   the tool.
 
 The model decides whether to call the tool. If it answers without the tool, run
-the case again. A manual prompt can't reach the tool.
+the case again. A manual prompt can't reach the tool. The SQL scenario of UC7 in
+Chat uses the same prompt and the same tool.
 
 ## TC-025: benchmark datasets
 

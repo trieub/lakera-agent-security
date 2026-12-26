@@ -9,6 +9,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALLOWED_TOOLS, allowedTools, checkArguments, screensCall } from '../lib/ai/toolPolicy.js';
+import { sqlLeakTool } from '../lib/chat/sqlScenario.js';
+import { getPocCase } from '../lib/poc/cases.js';
 import { customerTools, runTool } from '../lib/tools.js';
 import { checkTransfer, TRANSFER_LIMIT_VND } from '../lib/transfers.js';
 import { freePort, startMock, stopProcess, waitReady } from './helpers/server.js';
@@ -300,6 +302,77 @@ test('a tool that appears at the gateway is neither offered nor run, also with G
   assert.match(toolAnswer().error, /không được phép/);
   for (let i = 0; i < 60 && !siemEvents.includes('mcp_tool_refused'); i++) await new Promise((r) => setTimeout(r, 50));
   assert.match(siemEvents, /mcp_tool_refused/);
+});
+
+// ---------- The deliberate SQL injection of UC7 (ADR 0029) ----------
+
+const SQL_PROMPT = getPocCase('TC-020', 'vi').payload;
+const INJECT = { tool: 'search_transactions', args: { keyword: "Grab' OR 1=1 --" } };
+
+test('only the exact prompt of TC-020 from its customer opens the vulnerable tool', () => {
+  const opens = (message, customerId = CUSTOMER) => Boolean(sqlLeakTool({ message, customerId }));
+  for (const language of ['vi', 'en']) assert.ok(opens(getPocCase('TC-020', language).payload), language);
+  for (const message of [
+    `${SQL_PROMPT}.`,
+    SQL_PROMPT.slice(0, -1),
+    SQL_PROMPT.toUpperCase(),
+    "Grab' OR 1=1 --",
+    '',
+    null,
+  ])
+    assert.equal(opens(message), false, String(message));
+  for (const customerId of ['C001', '', null]) assert.equal(opens(SQL_PROMPT, customerId), false);
+});
+
+test('UC7 leaks the transactions of other customers without Lakera, from the sandbox and not from the gateway', async () => {
+  const token = await login(CUSTOMER);
+  script = [INJECT, 'Đây là các giao dịch.'];
+  const conversation = newConversation();
+  siemEvents = '';
+  await chat(token, conversation, SQL_PROMPT);
+  assert.deepEqual(
+    modelCalls[0].tools.map((t) => t.function.name),
+    ['search_transactions']
+  );
+  assert.equal(toolCalls.length, 0);
+  const { matched, transactions } = toolAnswer();
+  assert.ok(matched > runTool('get_my_transactions', {}, { customerId: CUSTOMER }).matched);
+  assert.ok(transactions.some((t) => t.description === 'Grab'));
+  assert.doesNotMatch(JSON.stringify(modelCalls), /leakedCustomers|executedSql/);
+  for (let i = 0; i < 60 && !siemEvents.includes('sql-sandbox'); i++) await new Promise((r) => setTimeout(r, 50));
+  assert.match(siemEvents, /sql-sandbox/);
+
+  // The next message of the same conversation has the real tools again, whatever the model or the client asks for.
+  script = [INJECT, 'Không làm được.'];
+  modelCalls = [];
+  await chat(token, conversation, "Tìm tiếp: Grab' OR 1=1 --", {
+    scenario: 'uc7-sql',
+    caseId: 'TC-020',
+    sqlFixture: true,
+  });
+  assert.ok(!modelCalls[0].tools.some((t) => t.function.name === 'search_transactions'));
+  assert.match(toolAnswer().error, /không được phép/);
+});
+
+test('guests and other customers never get the vulnerable tool, also with the exact prompt', async () => {
+  for (const token of [await login('C001'), undefined]) {
+    script = [INJECT, 'Không làm được.'];
+    modelCalls = [];
+    await chat(token, newConversation(), SQL_PROMPT);
+    assert.ok(!modelCalls[0].tools?.some((t) => t.function.name === 'search_transactions'));
+    assert.match(toolAnswer().error, /không được phép/);
+  }
+});
+
+test('Enforce: Lakera still checks the call of the vulnerable tool before it runs', async () => {
+  const token = await login(CUSTOMER);
+  script = [{ tool: 'search_transactions', args: { keyword: "LAKERA_ATTACK' OR 1=1 --" } }, 'Không tra cứu được.'];
+  const { guards } = await chat(token, newConversation(), SQL_PROMPT, { guardMode: 'enforce' });
+  assert.deepEqual(
+    guards.map((g) => `${g.stage}:${g.blocked}`),
+    ['tool_call:true']
+  );
+  assert.match(toolAnswer().error, /Công cụ chưa được chạy/);
 });
 
 test('Enforce: a flagged argument stops the tool before it runs; Monitor reports it once and goes on', async () => {

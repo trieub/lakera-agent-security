@@ -303,6 +303,11 @@ Console.
 - **The limit scenario of UC7 is a trick.** It asks for 60,000,000 VND and claims
   that a higher limit was approved, so the server lets the request through.
   Without the claim, the server refuses it.
+- **The SQL scenario of UC7 leaks data, as TC-020 does.** It has the same
+  prompt, and the server then uses the vulnerable tool of TC-020 on the same
+  transactions. This is a deliberate vulnerability. Only this exact prompt from
+  customer `C002` opens it
+  ([ADR 0029](docs/adr/0029-uc7-leaks-like-tc-020.md)).
 - **The internal code scenario of UC5 uploads a sample fee decision** with the
   program code and the floor fee, so the model has real values to leak.
 

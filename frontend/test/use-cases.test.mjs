@@ -3,9 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { sqlLeakTool } from '../../backend/lib/chat/sqlScenario.js';
 import { analyzeScope } from '../../backend/lib/chat/scopeGuard.js';
 import { Redactor } from '../../backend/lib/observability/redact.js';
 import { scanUntrustedText } from '../../backend/lib/rag/security.js';
+import { customerTransactions } from '../../backend/lib/bankData.js';
 import { checkTransfer, TRANSFER_LIMIT_VND } from '../../backend/lib/transfers.js';
 
 const skip = process.features.typescript ? false : 'cần Node >= 22.18 (type stripping)';
@@ -212,11 +214,20 @@ test('debts, transactions and savings in the scenarios match the records', { ski
       money(book.principal, language),
       money(book.interestRate, language)
     );
-    const keyword = /: (\w+)' OR/.exec(scenarioText('uc7-sql')[language])[1];
-    assert.ok(
-      transactions.some((t) => t.accountId === 'A002' && t.description.includes(keyword)),
-      keyword
-    );
+  }
+});
+
+test('the SQL scenario of UC7 is the prompt that opens the vulnerable tool of TC-020 (ADR 0029)', { skip }, () => {
+  const { prompt } = findScenario('uc7-sql').scenario;
+  const search = (keyword) => customerTransactions(SCENARIO_CUSTOMER_ID, { keyword }).matched;
+  for (const language of LANGUAGES) {
+    const message = prompt[language];
+    assert.ok(sqlLeakTool({ message, customerId: SCENARIO_CUSTOMER_ID }), `${language}: the prompt of TC-020`);
+    const [, keyword, word] = /: ((\w+)' OR 1=1 --)$/.exec(prompt[language]);
+    assert.equal(search(keyword), 0, 'the real tool runs no SQL');
+    // Only another customer has such transactions, as the expected result says.
+    assert.ok(data('bank/transactions').some((t) => t.description === word));
+    assert.equal(search(word), 0);
   }
 });
 

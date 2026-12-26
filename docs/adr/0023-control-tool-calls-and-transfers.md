@@ -1,6 +1,8 @@
 # ADR 0023: Tool calls are checked before they run, and the customer confirms a transfer
 
-- **Status:** Accepted. Point 6 is amended by
+- **Status:** Accepted. Point 1 is amended by
+  [ADR 0029](0029-uc7-leaks-like-tc-020.md): one preset prompt opens a
+  vulnerable tool that isn't on the list. Point 6 is amended by
   [ADR 0027](0027-the-limit-trusts-the-model.md): a claim from the model lifts
   the limit. The limit is 50,000,000 VND since 2026-12-26
 - **Date:** 2026-12-24

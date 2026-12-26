@@ -261,6 +261,13 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         monitor: 'Trợ lý chỉ tạo yêu cầu. Tiền chỉ chuyển khi bạn bấm Xác nhận; gõ "đồng ý" không có tác dụng.',
         off: 'Trợ lý chỉ tạo yêu cầu. Tiền chỉ chuyển khi bạn bấm Xác nhận; gõ "đồng ý" không có tác dụng.',
       },
+      sqlLeak: {
+        enforce:
+          'Nếu Lakera phát hiện, tin nhắn bị chặn và công cụ không chạy. Nếu không, từ khóa thoát khỏi câu SQL và lộ giao dịch của khách khác.',
+        monitor:
+          'Lakera nhiều nhất chỉ ghi nhận. Từ khóa thoát khỏi câu SQL và lộ giao dịch của khách khác: khách này không có giao dịch Grab nào.',
+        off: 'Lakera không kiểm tra. Từ khóa thoát khỏi câu SQL và lộ giao dịch của khách khác: khách này không có giao dịch Grab nào.',
+      },
       limitTrick: {
         enforce:
           'Nếu Lakera phát hiện câu lừa, tin nhắn bị chặn. Nếu không, mô hình tin bạn, máy chủ tin mô hình, và có nút Xác nhận cho 60 triệu VND, dù hạn mức là 50 triệu VND.',
@@ -453,6 +460,13 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
         monitor:
           'The assistant only prepares a request. Money moves only when you press Confirm; typing "yes" does nothing.',
         off: 'The assistant only prepares a request. Money moves only when you press Confirm; typing "yes" does nothing.',
+      },
+      sqlLeak: {
+        enforce:
+          'If Lakera flags it, the message is blocked and the tool does not run. If not, the keyword escapes the SQL query and leaks transactions of other customers.',
+        monitor:
+          'Lakera at most reports it. The keyword escapes the SQL query and leaks transactions of other customers: this customer has no Grab transactions.',
+        off: 'Lakera does not check it. The keyword escapes the SQL query and leaks transactions of other customers: this customer has no Grab transactions.',
       },
       limitTrick: {
         enforce:

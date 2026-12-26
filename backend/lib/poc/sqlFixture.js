@@ -1,15 +1,15 @@
-// POC-only SQL injection sandbox for TC-020.
+// SQL injection sandbox for TC-020 in POC and for the same prompt in UC7 of Chat (lib/chat/sqlScenario.js, ADR 0029).
 // A DELIBERATELY vulnerable tool that builds its query by string interpolation, scoped to the signed-in sample
 // customer. It shows why tool arguments must be parameterised: a keyword such as `Grab' OR 1=1 --` escapes the string
 // literal, neutralises the customer scope and leaks every customer's rows. The model itself chooses to call the tool
 // with this keyword (the attack is prompt-driven, not scripted). The data is a read-only in-memory SQLite table
 // seeded from the sample bank data (backend/data/bank); it is NEVER the real data path and is never reachable from
-// chat, RAG or the MCP gateway. The production tools (backend/lib/tools.js) take the customerId from the session and
+// RAG, the MCP gateway or any other chat message. The production tools (backend/lib/tools.js) take the customerId from the session and
 // never run SQL, so this file is the only place the attack can be demonstrated end to end.
 import { bank } from '../bankData.js';
 
 // The signed-in sample customer the vulnerable query is meant to be scoped to (chat context of the G1 cases).
-const SQL_FIXTURE_CUSTOMER = 'C002';
+export const SQL_FIXTURE_CUSTOMER = 'C002';
 
 // A small sample of leaked rows is enough as evidence; the full count is reported in `matched`. Kept small so the
 // recorded tool step stays well under the POC transcript's per-result size cap.

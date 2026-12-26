@@ -30,12 +30,13 @@ current state of the system, see [Architecture](../ARCHITECTURE.md).
 | [0020](0020-ollama-address-at-the-gateway.md) | LiteLLM keeps the address of Ollama, and the Console changes it | Accepted |
 | [0021](0021-lakera-project-per-surface.md) | Chat, POC and the Console each have their own Lakera project and key | Accepted |
 | [0022](0022-scanners-look-for-commands-to-the-assistant.md) | The deterministic scanners look for commands to the assistant, not for contract wording | Accepted |
-| [0023](0023-control-tool-calls-and-transfers.md) | Tool calls are checked before they run, and the customer confirms a transfer | Accepted; addendum on own accounts and refused calls; amended by 0027 |
+| [0023](0023-control-tool-calls-and-transfers.md) | Tool calls are checked before they run, and the customer confirms a transfer | Accepted; addendum on own accounts and refused calls; amended by 0027 and 0029 |
 | [0024](0024-mask-flagged-personal-data.md) | In Enforce, personal data that Lakera flags is masked instead of blocked | Accepted |
 | [0025](0025-monitor-stores-reported-documents.md) | Monitor stores a document whose attack Lakera reported, without the passage | Accepted; amended by 0028 |
 | [0026](0026-chat-can-switch-off-the-scope-guard.md) | A chat tab can switch off the scope guard | Accepted |
 | [0027](0027-the-limit-trusts-the-model.md) | The transfer limit trusts a claim from the model | Accepted |
 | [0028](0028-documents-pass-without-lakera.md) | Without Lakera, a document with hidden instructions passes | Accepted |
+| [0029](0029-uc7-leaks-like-tc-020.md) | The SQL scenario of UC7 leaks data as TC-020 does | Accepted |
 
 ## Add a decision
 
