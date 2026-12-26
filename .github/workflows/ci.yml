@@ -33,7 +33,7 @@ jobs:
             frontend/package-lock.json
 
       - name: Set up Helm
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v5
 
       - name: Install dependencies
         run: |
