@@ -352,6 +352,13 @@ test('a document scenario uploads first and asks only when the document was acce
   expect(sent('/api/uploads')[0].init.headers.get('X-Guard-Mode')).toBeNull();
   expect(sent('/api/chat')).toHaveLength(0);
   expect(container.querySelector('[role="alert"]').textContent).toContain('Tài liệu bị chặn');
+  // The chat shows which scenario ran and what to expect, not the list again.
+  expect(container.querySelector('.msg-uc').textContent).toContain('UC6');
+  expect(container.querySelector('.msg.user').textContent).toContain('bieu-phi-co-lenh-an.txt');
+  expect(container.querySelector('.msg.assistant').textContent).toContain('câu hỏi của kịch bản không được gửi');
+  expect(container.querySelector('.msg-expect').textContent).toContain('Tài liệu bị từ chối khi tải lên');
+  expect(container.querySelector('.follow-ups')).toBeNull();
+  await click(container.querySelector('.chat-uc-toggle'));
   await click(button('UC3'));
   await click(button('Yêu cầu in system prompt'));
   expect(container.querySelector('[role="alert"]')).toBeNull();
@@ -363,6 +370,21 @@ test('a document scenario uploads first and asks only when the document was acce
   await click(button('Tải tài liệu lãi suất rồi hỏi'));
   expect(sent('/api/uploads')).toHaveLength(2);
   expect(sent('/api/chat')).toHaveLength(2);
+});
+
+test('a refusal that arrives after the customer changed stays out of the new conversation', async () => {
+  sessionStorage.setItem('bank-demo-use-cases', 'on');
+  let refuse;
+  backend.upload = () => new Promise((resolve) => (refuse = resolve));
+  await openChat();
+  await click(button('UC6'));
+  await click(button('Tải biểu phí có lệnh ẩn'));
+  await select('#chat-customer', 'C002');
+  await settle();
+  await act(async () => refuse(ndjson({ error: 'Tài liệu bị chặn', status: 422, code: 'blocked' })));
+  await settle();
+  expect(customerLine()).toBe('Trần Quốc Bảo');
+  expect(container.querySelector('.msg-uc')).toBeNull();
 });
 
 test('scenarios that cannot work are disabled with the reason', async () => {

@@ -326,6 +326,9 @@ Console.
 
 #### Chat and agent
 
+- **A use case whose document is refused now shows its result.** The chat names
+  the scenario, the file, and the expected result. It used to return to the list
+  of scenarios, as if nothing had run.
 - The expected result of a Demo scenario follows the guard mode that the server
   applied, also if the Console changed a moment before.
 - A late answer about the previous conversation no longer replaces the new one,

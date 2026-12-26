@@ -269,7 +269,8 @@ Scope Guard switch, and count toward the Lakera quota.
 
 The answer shows the expected result. The guard notice above it shows what
 happened. The two can differ, because the result depends on the policy of your
-Lakera project.
+Lakera project. If the document of a scenario is refused, the chat doesn't send
+the question. It shows the expected result, and the reason above the message box.
 
 | Use case | Shows | Requires |
 |---|---|---|

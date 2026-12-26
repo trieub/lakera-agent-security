@@ -98,6 +98,8 @@ export type ChatMessage = {
   feedback?: Feedback;
   /** Demo scenario this turn came from, with the Guardrails mode and Scope Guard it was sent with. Not stored on the server. */
   scenario?: { id: string; mode: AppliedGuardMode; scopeGuard: boolean };
+  /** Written by the interface, for a scenario whose document was refused: no model answered. */
+  local?: boolean;
   // Tin nhắn khách
   delivery?: 'sent' | 'seen';
 };

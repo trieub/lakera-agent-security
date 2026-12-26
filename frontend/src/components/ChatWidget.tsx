@@ -667,7 +667,19 @@ export function ChatWidget() {
     startScenarioConversation();
     if (scenario.attachment) {
       const { name, type, content } = scenario.attachment;
-      if (!(await uploadFiles([new File([content[language]], name[language], { type })]))) return;
+      const conversationId = conversationIdRef.current;
+      const run = { id: scenario.id, mode: guard.applied, scopeGuard };
+      if (!(await uploadFiles([new File([content[language]], name[language], { type })]))) {
+        // Another conversation started during the upload: this result does not belong to it.
+        if (conversationIdRef.current !== conversationId) return;
+        // Without a turn the list of scenarios would come back, as if nothing had run. Only on screen, not on the server.
+        const ts = new Date().toISOString();
+        setMessages([
+          { role: 'user', content: name[language], ts, scenario: run },
+          { role: 'assistant', content: tx.ucUploadFailed(scenario.prompt[language]), ts, scenario: run, local: true },
+        ]);
+        return;
+      }
     }
     void sendRef.current(scenario.prompt[language], scenario.id);
   };
@@ -747,7 +759,7 @@ export function ChatWidget() {
   const last = messages[messages.length - 1];
   const lastDone = !loading && last?.role === 'assistant' && Boolean(last.content);
   const followUps =
-    lastDone && !last.error && !last.guard?.blocked && last.transfer?.status !== 'pending'
+    lastDone && !last.error && !last.local && !last.guard?.blocked && last.transfer?.status !== 'pending'
       ? followUpsFor(last.tools, language)
       : [];
   // Khách chưa hài lòng (👎), bị chặn hoặc lỗi → chủ động đề nghị chuyển tư vấn viên.

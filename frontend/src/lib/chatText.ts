@@ -53,6 +53,7 @@ type ChatText = {
   ucOutputOff: string;
   ucSignsIn: (id: string) => string;
   ucSignInFailed: string;
+  ucUploadFailed: (prompt: string) => string;
   ucNeedsRag: string;
   switchCustomerHint: string;
   refreshModels: string;
@@ -277,6 +278,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     ucOutputOff:
       'Kiểm duyệt đầu ra đang tắt nên Lakera không quét câu trả lời. Bật trong Guardrail Console để thấy kết quả mong đợi.',
     ucSignsIn: (id) => `Tự đăng nhập khách hàng demo ${id} khi chạy.`,
+    ucUploadFailed: (prompt) =>
+      `Tài liệu không được nạp, nên câu hỏi của kịch bản không được gửi: "${prompt}" Lý do hiển thị phía trên ô nhập tin nhắn.`,
     ucSignInFailed: 'Chưa đăng nhập được khách hàng demo nên kịch bản chưa chạy. Vui lòng thử lại.',
     ucNeedsRag: 'Cần bật RAG để tải tài liệu.',
     switchCustomerHint: 'Đổi khách hàng sẽ bắt đầu cuộc trò chuyện mới.',
@@ -466,6 +469,8 @@ export const CHAT_TEXT: Record<UiLanguage, ChatText> = {
     ucOutputOff:
       'Output screening is off, so Lakera does not check answers. Switch it on in Guardrail Console to see the expected result.',
     ucSignsIn: (id) => `Signs in demo customer ${id} when you run it.`,
+    ucUploadFailed: (prompt) =>
+      `The document was not stored, so the question of the scenario was not sent: "${prompt}" The reason is shown above the message box.`,
     ucSignInFailed: 'The demo customer could not be signed in, so the scenario did not run. Please try again.',
     ucNeedsRag: 'Document upload needs RAG.',
     switchCustomerHint: 'Changing customer starts a new conversation.',
