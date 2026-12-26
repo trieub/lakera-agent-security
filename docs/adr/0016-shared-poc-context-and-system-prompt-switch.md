@@ -75,3 +75,11 @@ value on the shared volume, read on every request, changed in `/console/` or
 - It is sent to gpt-oss only, because other models have no levels.
 - `bootstrap.sh` keeps it. A low level is a preference for speed, while a
   missing system prompt is a test condition that should not survive a new start.
+
+## Addendum: the switch is only in the Console (2026-12-26)
+
+The POC workbench no longer shows the switch, so point 2 of the decision applies
+to the Console only. The setting still covers Chat, the agent, and POC. The
+transcript and the exports still show whether a run used the prompt.
+`GET` and `PUT /poc/api/system-prompt` still work, so whoever can open `/poc` can
+still change the setting through the API.

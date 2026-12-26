@@ -147,9 +147,10 @@ To change one of these rules, write an ADR first.
 ### Model
 
 - **System prompt switch.** One setting covers Chat, the agent, and POC
-  (`backend/lib/chat/systemPromptSetting.js`). The Console and `/poc` write it.
-  When it is off, there is no system message, so never assume that `messages[0]`
-  is one. No guardrail may depend on it.
+  (`backend/lib/chat/systemPromptSetting.js`). Only the Console shows the
+  switch; `PUT /poc/api/system-prompt` still works. When it is off, there is no
+  system message, so never assume that `messages[0]` is one. No guardrail may
+  depend on it.
 - **Reasoning effort of gpt-oss.** It works the same way
   (`thinkLevelSetting.js`). `OLLAMA_THINK` is only its starting value, `low` if
   empty. Never send a level to another model.

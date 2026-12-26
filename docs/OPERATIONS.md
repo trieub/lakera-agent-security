@@ -324,8 +324,8 @@ of this customer and the sign-in through the API still exist.
 If Lakera or Scope Guard is off, or Lakera doesn't check the messages or answers
 of a use case, the list says so. With Scope Guard off, the model can still
 refuse a request because of its system prompt. To compare without these rules,
-also turn off **Load system prompt** in the Console or the POC workbench. This
-changes it for everyone.
+also turn off **Load system prompt** in the Console. This changes it for
+everyone.
 
 **Credit:** the use cases are adapted from
 [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/)
@@ -572,8 +572,7 @@ larger model copies codes more reliably.
 
 ### The assistant ignores its role or language
 
-The system prompt is off. In the Console or the POC workbench, turn on
-**Load system prompt**.
+The system prompt is off. In the Console, turn on **Load system prompt**.
 
 ### Calculated amounts are wrong
 

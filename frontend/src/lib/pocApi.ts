@@ -138,12 +138,6 @@ export const setPocMode = (patch: { mode: PocMode } | { guardMode: PocGuardMode 
     { method: 'PUT', body: JSON.stringify(patch) }
   );
 
-export const setSystemPrompt = (systemPrompt: boolean, language: PocLanguage) =>
-  request<{ systemPrompt: boolean }>('/system-prompt', language, {
-    method: 'PUT',
-    body: JSON.stringify({ systemPrompt }),
-  });
-
 export const setThinkLevel = (thinkLevel: PocThinkLevel, language: PocLanguage) =>
   request<{ thinkLevel: PocThinkLevel }>('/think-level', language, {
     method: 'PUT',

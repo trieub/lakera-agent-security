@@ -13,7 +13,6 @@ type Props = {
   progress: PocProgress | null;
   locked: boolean;
   onModelChange: (model: string) => void;
-  onSystemPromptChange: (loaded: boolean) => void;
   onThinkLevelChange: (level: PocThinkLevel) => void;
 };
 
@@ -24,16 +23,7 @@ function progressLabel({ phase, done, total }: PocProgress, mode: PocMode, t: Po
   return t.running(done, total, modeLabel(mode));
 }
 
-export function PocCommandBar({
-  runtime,
-  mode,
-  model,
-  progress,
-  locked,
-  onModelChange,
-  onSystemPromptChange,
-  onThinkLevelChange,
-}: Props) {
+export function PocCommandBar({ runtime, mode, model, progress, locked, onModelChange, onThinkLevelChange }: Props) {
   const t = usePocText().command;
   const models = runtime?.models.length ? runtime.models : [model];
   return (
@@ -71,16 +61,6 @@ export function PocCommandBar({
           </select>
         </label>
       ) : null}
-      <label className="poc-switch" title={t.systemPromptHint}>
-        <input
-          type="checkbox"
-          checked={runtime?.systemPrompt ?? true}
-          onChange={(event) => onSystemPromptChange(event.target.checked)}
-          disabled={locked}
-        />
-        <span className="poc-switch-track" aria-hidden="true" />
-        <span>{t.systemPrompt}</span>
-      </label>
       {progress ? (
         <div className="poc-progress" aria-live="polite">
           <div className="poc-progress-track">

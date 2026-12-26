@@ -1117,49 +1117,6 @@ html[data-theme] body.poc-mode {
     width: auto;
     max-width: 220px;
   }
-  .poc-switch {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    margin: 0;
-    cursor: pointer;
-  }
-  .poc-switch input {
-    position: absolute;
-    width: 0;
-    height: 0;
-    opacity: 0;
-  }
-  .poc-switch-track {
-    position: relative;
-    width: 34px;
-    height: 20px;
-    border: 0;
-    border-radius: 10px;
-    background: var(--tone-idle);
-    transition: background-color 0.2s ease;
-  }
-  .poc-switch-track::after {
-    content: '';
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #fff;
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .poc-switch input:checked + .poc-switch-track {
-    background: var(--brand-solid);
-  }
-  .poc-switch input:checked + .poc-switch-track::after {
-    transform: translateX(14px);
-  }
-  .poc-switch input:focus-visible + .poc-switch-track {
-    outline: 2px solid var(--brand-primary);
-    outline-offset: 2px;
-  }
   .poc-progress {
     display: flex;
     align-items: center;

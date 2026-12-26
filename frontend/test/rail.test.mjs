@@ -333,17 +333,16 @@ test('console panels keep full-width radio rows, and the page has no second list
   assert.doesNotMatch(consoleHtml, /readiness-item|id="rd-/);
 });
 
-test('the system prompt switch applies at once, outside the Lakera form, and names its scope on both surfaces', () => {
+test('the system prompt switch applies at once, outside the Lakera form, and only the Console has it', () => {
   const form = consoleHtml.slice(consoleHtml.indexOf('<form id="config-form"'), consoleHtml.indexOf('</form>'));
   assert.doesNotMatch(form, /f-systemPrompt|f-thinkLevel/);
   assert.match(consoleHtml, /id="f-thinkLevel" aria-describedby="think-note"/);
   assert.match(consoleHtml, /id="f-systemPrompt"[\s\S]*?aria-describedby="prompt-note"/);
   const consoleApp = read('../../backend/console-ui/app.js');
   const pocText = read('../src/lib/pocText.ts');
-  for (const text of [consoleApp, pocText]) {
-    assert.match(text, /toàn hệ thống: Chat, POC và agent A2A/);
-    assert.match(text, /whole system: Chat, POC and the A2A agent/);
-  }
+  assert.match(consoleApp, /toàn hệ thống: Chat, POC và agent A2A/);
+  assert.match(consoleApp, /whole system: Chat, POC and the A2A agent/);
+  assert.doesNotMatch(pocText, /Nạp system prompt|Load system prompt/);
 });
 
 test('chat reserves stable text slots so switching language barely shifts layout', () => {

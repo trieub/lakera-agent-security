@@ -257,6 +257,22 @@ test('the reasoning effort is offered for gpt-oss only', async () => {
   expect((await bar('bank-chat/qwen3.5:9b')).querySelectorAll('select')).toHaveLength(1);
 });
 
+test('the system prompt cannot be switched in the workbench, only in the Console', async () => {
+  for (const systemPrompt of [true, false]) {
+    const container = await mount(
+      React.createElement(PocCommandBar, {
+        runtime: { models: ['bank-chat/gpt-oss:20b'], systemPrompt, thinkLevel: 'low', gatewayOnline: true },
+        mode: 'on',
+        model: 'bank-chat/gpt-oss:20b',
+        progress: null,
+        locked: false,
+      })
+    );
+    expect(container.querySelector('input')).toBeNull();
+    expect(container.textContent).not.toContain('system prompt');
+  }
+});
+
 test('a case without Guard offers Enforce and Monitor, and neither is chosen', async () => {
   const chosen = [];
   const render = (guardMode) =>

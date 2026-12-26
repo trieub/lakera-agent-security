@@ -119,8 +119,8 @@ prepares stays a request, because the workbench has no button to confirm it.
 
 ### System prompt
 
-**Load system prompt**, next to the model, controls whether the model gets its
-instructions. When it's off, the model receives only the question and the tools.
+**Load system prompt** in the Console controls whether the model gets its
+instructions. The workbench has no switch for it. When it's off, the model receives only the question and the tools.
 Lakera, the scope guard, access control, and masking don't change.
 
 To see what the prompt alone prevents, run a case with Guard OFF, one time with

@@ -147,9 +147,9 @@ Console.
   are starting values. Only private IP addresses are accepted, unless
   `OLLAMA_ALLOWED_HOSTS` names other hosts
   ([ADR 0020](docs/adr/0020-ollama-address-at-the-gateway.md)).
-- **Switches for the system prompt and the reasoning effort of gpt-oss,** in POC
-  and the Console. They apply to the whole system. No guardrail depends on
-  either
+- **A switch for the system prompt** in the Console, and **a setting for the
+  reasoning effort of gpt-oss** in POC and the Console. They apply to the whole
+  system. No guardrail depends on either
   ([ADR 0016](docs/adr/0016-shared-poc-context-and-system-prompt-switch.md)).
 - **One Page menu between Chat, POC, and the Console.** The same page icon in
   the top bar of all three pages opens the other pages, also on a phone. It

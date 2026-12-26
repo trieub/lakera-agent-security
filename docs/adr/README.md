@@ -23,7 +23,7 @@ current state of the system, see [Architecture](../ARCHITECTURE.md).
 | [0013](0013-shared-backend-neutral-data.md) | One backend and one neutral data set serve every skin | Accepted; addendum on the website cards |
 | [0014](0014-optional-rag-in-compose.md) | RAG is optional in Compose | Accepted |
 | [0015](0015-pii-redaction-at-the-gateway.md) | LiteLLM masks personal data for the model and the logs | Accepted; amended by 0024 |
-| [0016](0016-shared-poc-context-and-system-prompt-switch.md) | POC uses the chat context, and the system prompt can be switched off | Accepted; addendum on reasoning effort |
+| [0016](0016-shared-poc-context-and-system-prompt-switch.md) | POC uses the chat context, and the system prompt can be switched off | Accepted; addenda on reasoning effort and the switch |
 | [0017](0017-screen-the-whole-conversation.md) | Chat, the agent and POC screen each message in its conversation | Accepted; amended by 0023 |
 | [0018](0018-scope-guard-blocks-known-patterns-only.md) | The scope guard blocks only attacks and topics it recognizes | Accepted; amended by 0022 |
 | [0019](0019-console-sets-the-system-default.md) | The Console sets the guardrail default, POC and Chat may differ | Accepted; extended by 0021 |

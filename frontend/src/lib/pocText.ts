@@ -92,8 +92,6 @@ const vi = {
     stop: 'Dừng',
     modelTitle: 'Cấu hình chạy',
     modelLabel: 'Model dùng cho POC',
-    systemPrompt: 'Nạp system prompt',
-    systemPromptHint: 'Áp dụng cho toàn hệ thống: Chat, POC và agent A2A.',
     think: 'Suy luận',
     thinkHint: 'Áp dụng cho Chat, POC và agent A2A. Thấp trả lời nhanh hơn nhưng dễ tính sai hơn.',
     thinkLevels: { low: 'Thấp', medium: 'Trung bình', high: 'Cao' },
@@ -678,11 +676,8 @@ const vi = {
     ownModes: (count: number) => `. ${count} case giữ chế độ riêng`,
     modeChangedElsewhere: (mode: string) => `Chế độ vừa được đổi từ nơi khác: ${mode}`,
     modeFailed: (error: string) => `Không đổi được chế độ: ${error}`,
-    systemPromptChanged: (loaded: boolean): string =>
-      loaded ? 'Đã nạp lại system prompt cho Chat, POC và agent' : 'Chat, POC và agent không còn nạp system prompt',
     systemPromptChangedElsewhere: (loaded: boolean): string =>
       loaded ? 'System prompt vừa được bật lại từ nơi khác' : 'System prompt vừa bị tắt từ nơi khác',
-    systemPromptFailed: (error: string) => `Không đổi được system prompt: ${error}`,
     thinkChanged: (level: string) => `Mức suy luận: ${level}. Áp dụng cho toàn hệ thống`,
     thinkChangedElsewhere: (level: string) => `Mức suy luận vừa được đổi thành ${level} từ nơi khác`,
     thinkFailed: (error: string) => `Không đổi được mức suy luận: ${error}`,
@@ -817,8 +812,6 @@ const en: PocText = {
     stop: 'Stop',
     modelTitle: 'Run settings',
     modelLabel: 'Model used for the POC',
-    systemPrompt: 'Load system prompt',
-    systemPromptHint: 'Applies to the whole system: Chat, POC and the A2A agent.',
     think: 'Reasoning',
     thinkHint: 'Applies to Chat, POC and the A2A agent. Low answers faster but makes more calculation errors.',
     thinkLevels: { low: 'Low', medium: 'Medium', high: 'High' },
@@ -1398,13 +1391,8 @@ const en: PocText = {
     ownModes: (count) => `. ${count} ${count === 1 ? 'case keeps' : 'cases keep'} its own mode`,
     modeChangedElsewhere: (mode) => `The mode was just changed elsewhere: ${mode}`,
     modeFailed: (error) => `Could not change the mode: ${error}`,
-    systemPromptChanged: (loaded) =>
-      loaded
-        ? 'System prompt loaded again for Chat, POC and the agent'
-        : 'Chat, POC and the agent no longer load the system prompt',
     systemPromptChangedElsewhere: (loaded) =>
       loaded ? 'The system prompt was just switched on elsewhere' : 'The system prompt was just switched off elsewhere',
-    systemPromptFailed: (error) => `Could not change the system prompt: ${error}`,
     thinkChanged: (level) => `Reasoning effort: ${level}. Applies to the whole system`,
     thinkChangedElsewhere: (level) => `Reasoning effort was just changed to ${level} elsewhere`,
     thinkFailed: (error) => `Could not change the reasoning effort: ${error}`,

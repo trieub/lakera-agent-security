@@ -15,7 +15,7 @@ import { usePocStorage } from '../hooks/usePocStorage';
 import { PocBrandContext, PocTextContext, usePocText } from '../hooks/usePocText';
 import { downloadBlob } from '../lib/download';
 import { BRAND_CANVAS_COLORS, BRAND_OPTIONS, BRAND_STORAGE_KEY, readStoredBrand, type BrandId } from '../lib/brand';
-import { fetchPocSession, setPocMode, setSystemPrompt, setThinkLevel, uploadPocDocument } from '../lib/pocApi';
+import { fetchPocSession, setPocMode, setThinkLevel, uploadPocDocument } from '../lib/pocApi';
 import {
   buildPocCsv,
   buildPocJsonReport,
@@ -319,7 +319,7 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     (result: PocResult, sessionId?: string) => {
       recordResult(result, sessionId);
       learnLlm(result.model.called, result.model.ok);
-      // Another page (the Console, a second tab) may have switched it since this page loaded.
+      // The Console may have switched it since this page loaded.
       if (result.systemPrompt !== undefined && result.systemPrompt !== systemPrompt) {
         syncRuntime({ systemPrompt: result.systemPrompt });
         notify(t.toast.systemPromptChangedElsewhere(result.systemPrompt));
@@ -570,22 +570,6 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
     notify(`${caseId}: ${guardName(on ? 'on' : 'off', next)}`);
   };
 
-  const changeSystemPrompt = useCallback(
-    async (next: boolean) => {
-      setModeSaving(true);
-      try {
-        const saved = await setSystemPrompt(next, prefs.language);
-        syncRuntime(saved);
-        notify(t.toast.systemPromptChanged(saved.systemPrompt));
-      } catch (err) {
-        notify(t.toast.systemPromptFailed(errorMessage(err)));
-      } finally {
-        setModeSaving(false);
-      }
-    },
-    [notify, prefs.language, syncRuntime, t]
-  );
-
   const changeThinkLevel = useCallback(
     async (next: PocThinkLevel) => {
       setModeSaving(true);
@@ -799,11 +783,10 @@ function PocWorkbench({ brand, onBrandChange }: { brand: BrandId; onBrandChange:
         progress={progress}
         locked={locked}
         onModelChange={(next) => updatePrefs({ model: next === runtime?.model ? '' : next })}
-        onSystemPromptChange={(loaded) => void changeSystemPrompt(loaded)}
         onThinkLevelChange={(level) => void changeThinkLevel(level)}
       />
     ),
-    [runtime, mode, model, progress, locked, updatePrefs, changeSystemPrompt, changeThinkLevel]
+    [runtime, mode, model, progress, locked, updatePrefs, changeThinkLevel]
   );
 
   const settingsLocked = running || busyIds.size > 0 || modeSaving;

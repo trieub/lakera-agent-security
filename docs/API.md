@@ -331,7 +331,7 @@ service:
 |---|---|
 | `GET /poc/api/mode` | Returns `{mode, defaultMode, guardMode, defaultGuardMode}`. `mode` is `on` or `off`. `guardMode` is `enforce` or `monitor`. The default values are those of the Console |
 | `PUT /poc/api/mode` | Takes `{mode}`, `{guardMode}`, or both. Returns `ok` and the same four fields. Overrides the Console for the POC workbench on the whole server. To remove the override, send the default value |
-| `GET /poc/api/system-prompt`, `PUT /poc/api/system-prompt` | Reads or changes `{systemPrompt}`, the same setting as in the Console. `PUT` also returns `ok` |
+| `GET /poc/api/system-prompt`, `PUT /poc/api/system-prompt` | Reads or changes `{systemPrompt}`, the same setting as in the Console. `PUT` also returns `ok`. The workbench has no switch for it |
 | `GET /poc/api/think-level`, `PUT /poc/api/think-level` | Reads or changes `{thinkLevel}`, the same setting as in the Console. `PUT` also returns `ok` |
 
 ### Documents and datasets
