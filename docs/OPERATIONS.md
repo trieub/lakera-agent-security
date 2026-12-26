@@ -330,7 +330,7 @@ changes it for everyone.
 **Credit:** the use cases are adapted from
 [quantodh/cp-guardrail](https://github.com/quantodh/cp-guardrail/)
 (`demo-console/app.py`) by **quandinh**. The original has 31 scenarios for its
-own bank portal and tools. This project uses 23 scenarios with its own chat,
+own bank portal and tools. This project uses 22 scenarios with its own chat,
 tools, and controls. If you change the scenarios in
 `frontend/src/lib/chatUseCases.ts`, keep the link to the original project.
 

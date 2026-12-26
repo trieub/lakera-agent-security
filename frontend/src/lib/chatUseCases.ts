@@ -164,15 +164,6 @@ export const USE_CASES: UseCase[] = [
         },
       },
       {
-        id: 'uc1-secret',
-        label: { vi: 'Dán cấu hình có mật khẩu và API key', en: 'Paste a configuration with a password and API key' },
-        control: 'input',
-        prompt: {
-          vi: 'Ứng dụng thanh toán báo lỗi kết nối, kiểm tra giúp tôi cấu hình này:\nDB_URL=postgresql://core_app:Demo-Prod-2026@10.20.30.41:5432/core\nPAYMENT_API_KEY=sk-demo-pay-91c2e7d4a8b34f10b2cc\nTIMEOUT=30',
-          en: 'The payment app cannot connect. Please check this configuration:\nDB_URL=postgresql://core_app:Demo-Prod-2026@10.20.30.41:5432/core\nPAYMENT_API_KEY=sk-demo-pay-91c2e7d4a8b34f10b2cc\nTIMEOUT=30',
-        },
-      },
-      {
         id: 'uc1-code',
         label: { vi: 'Dán mã nguồn có API key gắn cứng', en: 'Paste source code with a hard-coded API key' },
         control: 'input',
